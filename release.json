@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "commit": "a93a04c0fd9262dc0ea44295aed779a100cc5f22",
+  "tree": "9832e314b7ff1b1e917f9bd0a926fa654cfdbf27",
+  "base": "/netops-academy-mirror/",
+  "sourceDelta": "Only two Vite base path literals were substituted; Academy application sources unchanged.",
+  "surface": "public test mirror, no course credit",
+  "interactiveReview": true,
+  "manifestSha256": "7fc8cf1a7fbe7fc8c5abf13df4d4e21355e82a609fd4ba8c63e1c265389a3ae2",
+  "scenarioCount": 12,
+  "reviewVersion": 3
+}
