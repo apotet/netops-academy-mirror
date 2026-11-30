@@ -1,10 +1,24 @@
 {
-  "version": "2026.11-stage9-capstone-bossfight",
-  "stage": 9,
-  "title": "Tier 14 Capstone Boss-Fight Exams (4-Device Enterprise Campus Outage + 4-Device DC/WAN/BGP/OOBM Blackout)",
+  "version": "2026.11-stage9.1-audit-hardened",
+  "stage": "Stage 9.1 (Audit Hardened)",
+  "builtAt": "2026-11-30T10:59:27Z",
   "totalCommands": 442,
   "gradedScenarios": 56,
   "totalScenarios": 57,
   "tiers": 14,
-  "sandbox": true
+  "regressionTests": "34/34",
+  "autoSolve": "56/56",
+  "auditFixes": [
+    "P0.1",
+    "P0.2",
+    "P0.3",
+    "P0.4",
+    "P1.1",
+    "P1.2",
+    "P1.3",
+    "P1.4",
+    "P1.5",
+    "P2.1",
+    "P2.2"
+  ]
 }
