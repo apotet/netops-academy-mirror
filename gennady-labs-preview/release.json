@@ -1,15 +1,10 @@
 {
-  "version": "2026.11-stage5-live-syslog-diagnostics",
-  "publishedAt": "2026-11-29T20:32:00-08:00",
-  "gradedScenarios": 42,
-  "totalScenarios": 43,
-  "totalCommands": 329,
-  "liveSyslogMode": true,
-  "tiers": 10,
-  "highlights": [
-    "Dynamic Live Syslog & Diagnostics Mode toggleable on any scenario",
-    "Authentic Cisco terminal monitor, show logging (last N, | include), clear logging, 7 debug tracers & undebug all",
-    "Color-coded terminal syslog stream + dedicated Inspector/Cockpit Logs viewer tab",
-    "New Tier 10: Live NOC / SRE log-driven triage scenarios (10.1 & 10.2)"
-  ]
+  "version": "2026.11-stage6-oobm-deep-troubleshooting",
+  "stage": 6,
+  "title": "OOBM, Terminal Server, Smart PDU & Deep L1/L2/L3 Troubleshooting",
+  "gradedScenarios": 46,
+  "totalScenarios": 47,
+  "totalCommands": 353,
+  "tiers": 11,
+  "liveSyslogMode": true
 }
