@@ -1,6 +1,11 @@
 {
   "target": "gennady-labs-preview",
-  "builtAt": "2026-11-30T02:46:26.499Z",
+  "builtAt": "2026-11-30T03:04:45.446Z",
+  "features": {
+    "dynamicCliHints": true,
+    "hintToggle": true,
+    "verifiedAutoSolveScenarios": 24
+  },
   "curriculum": {
     "networkCliScenarios": 25,
     "gradedScenarios": 24,
@@ -8,33 +13,33 @@
     "ciscoCommands": 89
   },
   "files": {
-    "assets/icons-CvPZXA8w.js": {
-      "bytes": 29604,
-      "sha256": "462f6e8dd467505a90baf770e82480f8e42098766e9a13ff7fd8bfbf3a157739"
+    "assets/icons-DEvlV8kM.js": {
+      "bytes": 30261,
+      "sha256": "48661f3f1c28325c20e173107b9216e57813b0c841a3b3512a07f4987f563270"
     },
-    "assets/index-BT4Fkwbn.js": {
-      "bytes": 402132,
-      "sha256": "51c020a1fd96979b691ae04e9f0a044e65aad7dba8cb74acb12db15c6dcda929"
+    "assets/index-BAJj2nRx.js": {
+      "bytes": 457678,
+      "sha256": "aedf7c52bbfe180f7870fb6833d56a7179e1e976dcd7d78b3db32e8abbf2b194"
     },
-    "assets/index-Zcq9Nmdq.css": {
-      "bytes": 241031,
-      "sha256": "18517591a65f36a7c01e3359b4fc1c8cd9b18bc9a3de8c59353f5330d3d9d7a1"
+    "assets/index-szFcCfpK.css": {
+      "bytes": 243087,
+      "sha256": "37e5cfd853c1315c990e8a94a2ea6ee5100457ee1c9fb17b7db5a3906239d4da"
     },
     "assets/rolldown-runtime-WkwZ5CU-.js": {
       "bytes": 599,
       "sha256": "2629f2ad3cb75a57d98de697127f5af7d777ef572bbcdfa6e3ce8f438cd4527e"
     },
-    "assets/vendor-react-Cj99XhRh.js": {
+    "assets/vendor-react-2SlVNnpS.js": {
       "bytes": 404709,
-      "sha256": "7e3f1bbfe8cc43b9af358f148c20680cf4a79e3ed87dcbdb7401827ef5c9510d"
+      "sha256": "87352eb345edde67d8eefcb94a4823bba4f57205f18c4386be5907a0d4389e32"
     },
     "index.html": {
       "bytes": 3244,
-      "sha256": "2447482cea5048a2eaf8e3dfe524e3c056d2d12035ded594c466306101067d80"
+      "sha256": "e97e996ef579420167f0ffd17a0044c86b0881f2d82979a2e6c3412d82770c5f"
     },
     "netops-labs-prototype.zip": {
-      "bytes": 8120687,
-      "sha256": "169f1e6f54a4778b75fe749324450398a7e2be938b044a0f154f49501d5131f9"
+      "bytes": 8150796,
+      "sha256": "c19cf8a6724881c9ba55b6ef9e80f382cda63884e463d770ac0fe0b4a46174f4"
     }
   }
 }
