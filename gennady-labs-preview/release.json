@@ -1,14 +1,15 @@
 {
-  "version": "2026.11-stage4-ccie-security-vpn-soc",
-  "publishedAt": "2026-11-30T04:09:59.546Z",
-  "gradedScenarios": 40,
-  "totalScenarios": 41,
-  "totalCommands": 314,
-  "ccieSecurityTier": true,
+  "version": "2026.11-stage5-live-syslog-diagnostics",
+  "publishedAt": "2026-11-29T20:30:00-08:00",
+  "gradedScenarios": 42,
+  "totalScenarios": 43,
+  "totalCommands": 329,
+  "liveSyslogMode": true,
+  "tiers": 10,
   "highlights": [
-    "9.1 NAT/PAT Overload & Site-to-Site IPsec IKEv2 VPN (Tunnel0 VTI)",
-    "9.2 Campus First-Hop Security (DHCP Snooping, DAI, IP Source Guard) & CoPP",
-    "9.3 Zone-Based Policy Firewall (ZBFW) & Strict uRPF Perimeter Defense",
-    "9.4 SOC/NOC Observability: NTP, Syslog, SNMPv3 AuthPriv & Flexible NetFlow"
+    "Dynamic Live Syslog & Diagnostics Mode toggleable on any scenario",
+    "Authentic Cisco terminal monitor, show logging (last N, | include), clear logging, 7 debug tracers & undebug all",
+    "Color-coded terminal syslog stream + dedicated Inspector/Cockpit Logs viewer tab",
+    "New Tier 10: Live NOC / SRE log-driven triage scenarios (10.1 & 10.2)"
   ]
 }
