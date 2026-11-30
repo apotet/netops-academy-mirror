@@ -1,8 +1,10 @@
 {
-  "version": "2026.11-stage7-ngfw-asa-ftd",
-  "stage": "Stage 7 — Perimeter Security & NGFW (Cisco ASA / FTD)",
-  "totalCommands": 399,
-  "gradedScenarios": 50,
-  "totalScenarios": 51,
-  "tiers": 12
+  "version": "2026.11-stage8-wifi-wlc9800",
+  "stage": 8,
+  "title": "Corporate Wi-Fi (Cisco Catalyst PoE+ & WLC 9800 Local / FlexConnect / 802.11r-k-v / RRM / ISE 802.1X+SGT / Fabric Wireless)",
+  "totalCommands": 442,
+  "gradedScenarios": 54,
+  "totalScenarios": 55,
+  "tiers": 13,
+  "sandbox": true
 }
