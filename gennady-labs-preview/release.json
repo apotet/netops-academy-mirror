@@ -1,8 +1,8 @@
 {
-  "version": "2026.11-stage6.1-ux-beige-hud-desc",
-  "stage": "Stage 6.1 — Fullscreen Mission HUD, Warm Beige Theme, Anti-Cheat Mode Clear & show interfaces description",
-  "totalCommands": 354,
-  "gradedScenarios": 46,
-  "totalScenarios": 47,
-  "publishedPath": "gennady-labs-preview/"
+  "version": "2026.11-stage7-ngfw-asa-ftd",
+  "stage": "Stage 7 — Perimeter Security & NGFW (Cisco ASA / FTD)",
+  "totalCommands": 399,
+  "gradedScenarios": 50,
+  "totalScenarios": 51,
+  "tiers": 12
 }
