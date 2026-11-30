@@ -1,19 +1,40 @@
 {
-  "schemaVersion": 1,
-  "issue": "apotet/netops-academy#20",
-  "author": "gennady-labs-preview",
-  "base": "/netops-academy-mirror/gennady-labs-preview/",
-  "legacyNetopsSha": "6fb4b3b10a3808329f19314809267cff5d95d424",
-  "academyDevelopSha": "2e9ed0d651f6f28480c3b3531f658105c4551e08",
-  "academyPr19Sha": "a93a04c0fd9262dc0ea44295aed779a100cc5f22",
-  "surface": "isolated interactive labs preview, no course credit",
+  "channel": "gennady-labs-preview",
+  "updatedAtUtc": "2026-11-30T02:20:04Z",
+  "features": [
+    "cockpit-fullscreen-console-cli-and-linux",
+    "three-modes-learn-drill-exam",
+    "progressive-drill-rescue",
+    "timed-exam-verdict-submission"
+  ],
   "files": {
-    "index.html": "276f60edc06ad3f2249082033e5323eb5fa91c37a1c0f8baa772885362f3d966",
-    "netops-labs-prototype.zip": "479505e2a5568a15420de24a108c7426d70fea95767f37c203c5455f64dd37c1",
-    "assets/icons-ClisB_QS.js": "eb5dfd034d9d30755449eaf57c74e0a572ae23ace2a694b093443c47117529b1",
-    "assets/index-BXpTZ-RS.js": "475fa650a2b8d968f8901accaaf417e1d2853827950d4a30cc5017b4c143e423",
-    "assets/index-JL2DVsli.css": "cdf552493fbc13dbe6c6c9f9468705758c9667654815b33a0ed4c3de8b582396",
-    "assets/rolldown-runtime-WkwZ5CU-.js": "2629f2ad3cb75a57d98de697127f5af7d777ef572bbcdfa6e3ce8f438cd4527e",
-    "assets/vendor-react-BP2cuptQ.js": "e1a07f3a767c9ac0dd31889b47bc933deeebd481afe1b6660e8a9bde96b52f4d"
+    "index.html": {
+      "bytes": 3244,
+      "sha256": "0bde66dc3fd0991e49cf3fed93ce48f6aa1f7d802d02a46e4f5cfcefed51eac0"
+    },
+    "netops-labs-prototype.zip": {
+      "bytes": 454411,
+      "sha256": "5d74e3bb23f8bf8998834428e73addef04b2f596de4176fe2cc7b8a405c93171"
+    },
+    "assets/icons-CvPZXA8w.js": {
+      "bytes": 29604,
+      "sha256": "462f6e8dd467505a90baf770e82480f8e42098766e9a13ff7fd8bfbf3a157739"
+    },
+    "assets/index-BHPG9c1f.css": {
+      "bytes": 240917,
+      "sha256": "d7346d0ea0574a69b22a9aa00e8c9d04ac63ee668743da9dd737ae1ff2033716"
+    },
+    "assets/index-DaxLQ1eR.js": {
+      "bytes": 314919,
+      "sha256": "7ef257ea9a5f42b2b4dc4860e3bf10df9f699f0a2252b3422891b15587984ef4"
+    },
+    "assets/rolldown-runtime-WkwZ5CU-.js": {
+      "bytes": 599,
+      "sha256": "2629f2ad3cb75a57d98de697127f5af7d777ef572bbcdfa6e3ce8f438cd4527e"
+    },
+    "assets/vendor-react-Cj99XhRh.js": {
+      "bytes": 404709,
+      "sha256": "7e3f1bbfe8cc43b9af358f148c20680cf4a79e3ed87dcbdb7401827ef5c9510d"
+    }
   }
 }
