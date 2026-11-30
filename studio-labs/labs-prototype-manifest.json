@@ -1,0 +1,29 @@
+{
+  "issue": "apotet/netops-academy#20",
+  "legacySourceSha": "6fb4b3b10a3808329f19314809267cff5d95d424",
+  "academyPr19Sha": "a93a04c0fd9262dc0ea44295aed779a100cc5f22",
+  "academyDevelopSha": "2e9ed0d651f6f28480c3b3531f658105c4551e08",
+  "base": "./",
+  "files": {
+    ".nojekyll": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "assets/icons-C4K6E7cm.js": "167b91708be73a335130fa3c1fde0617e116bbb0e02aaa6e5eb97361e8bce39a",
+    "assets/index-CQ9yXjxX.css": "f227547247f9beb98275e09af06862d070fd639c88dac53f184dd4f64ab67ed4",
+    "assets/index-preview-a21acdb963d7.js": "a21acdb963d7c7e69a24f2a57f76603e7a2ab24262d33687608dc971c7a2f676",
+    "assets/rolldown-runtime-CO0Nlsmt.js": "06d0ca74a36acf0cd424580b87536771e52fa6b7446cb0dc731e599131e54384",
+    "assets/vendor-react-R7CbiS2k.js": "ff5cfc276446c124184885c2e2cd8b5e8411c2c709c08868b09b8f348e5c1452",
+    "index.html": "4c3ea104bd4d45430712301e68911a64afd6a8e2e52f55f0c45d4eb03398d155"
+  },
+  "archiveSha256": "479505e2a5568a15420de24a108c7426d70fea95767f37c203c5455f64dd37c1",
+  "upstreamFiles": {
+    "dist/index.html": "57fc8bfe0b4eedd32b262abea44df4ece964305115abb7365eed5abb7157011d",
+    "dist/assets/icons-C4K6E7cm.js": "167b91708be73a335130fa3c1fde0617e116bbb0e02aaa6e5eb97361e8bce39a",
+    "dist/assets/index-BYb_tZWW.js": "dfa1f207bd17f210870e3e9f6cdf160850b190bcd542345918ca259b5f2c0f7f",
+    "dist/assets/index-CQ9yXjxX.css": "f227547247f9beb98275e09af06862d070fd639c88dac53f184dd4f64ab67ed4",
+    "dist/assets/rolldown-runtime-CO0Nlsmt.js": "06d0ca74a36acf0cd424580b87536771e52fa6b7446cb0dc731e599131e54384",
+    "dist/assets/vendor-react-R7CbiS2k.js": "ff5cfc276446c124184885c2e2cd8b5e8411c2c709c08868b09b8f348e5c1452"
+  },
+  "deploymentOnly": [
+    "Use isolated localStorage keys for preview receipts and theme on the shared GitHub Pages origin.",
+    "Rename the paired bundle to reflect its new digest."
+  ]
+}
