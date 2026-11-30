@@ -1,14 +1,14 @@
 {
-  "version": "2026.11-stage3-ccie-sp-warroom",
-  "publishedAt": "2026-11-30T03:56:16.917Z",
-  "gradedScenarios": 36,
-  "totalScenarios": 37,
-  "totalCommands": 253,
-  "ccieSpWarRoomTier": true,
+  "version": "2026.11-stage4-ccie-security-vpn-soc",
+  "publishedAt": "2026-11-30T04:09:59.546Z",
+  "gradedScenarios": 40,
+  "totalScenarios": 41,
+  "totalCommands": 314,
+  "ccieSecurityTier": true,
   "highlights": [
-    "8.1 Zero-Downtime Core Failover: VRRP Preempt, Track, BFD 50ms, OSPF NSF & SSO",
-    "8.2 Service Provider PE Core: MPLS LDP, SR-MPLS Prefix-SID, VRF RT & MP-BGP VPNv4",
-    "8.3 IPv6 Dual-Stack, OSPFv3 & BGP Prefix-List / Route-Map Traffic Engineering",
-    "8.4 Production P1 War-Room Triage: 4 simultaneous broken subsystems recovery"
+    "9.1 NAT/PAT Overload & Site-to-Site IPsec IKEv2 VPN (Tunnel0 VTI)",
+    "9.2 Campus First-Hop Security (DHCP Snooping, DAI, IP Source Guard) & CoPP",
+    "9.3 Zone-Based Policy Firewall (ZBFW) & Strict uRPF Perimeter Defense",
+    "9.4 SOC/NOC Observability: NTP, Syslog, SNMPv3 AuthPriv & Flexible NetFlow"
   ]
 }
