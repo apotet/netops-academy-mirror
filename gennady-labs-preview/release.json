@@ -1,41 +1,14 @@
 {
-  "target": "gennady-labs-preview",
-  "version": "2026.11-level5-architect-principal",
-  "builtAtUtc": "2026-11-30T03:40:32.145733+00:00",
-  "gradedScenarios": 32,
-  "totalScenarios": 33,
-  "totalCommands": 215,
-  "seniorTier": true,
-  "architectPrincipalTier": true,
-  "dynamicHintsToggle": true,
-  "files": {
-    "index.html": {
-      "bytes": 3244,
-      "sha256": "064ded313334ce192390045108c30275716ba66bd16c16bb678bfe6b2573a158"
-    },
-    "netops-labs-prototype.zip": {
-      "bytes": 5733133,
-      "sha256": "ddb82b5928de60453bb5f1d71b059d0539dfe463fae46f9781e0cbb1e55ba6aa"
-    },
-    "assets/icons-DEvlV8kM.js": {
-      "bytes": 30261,
-      "sha256": "48661f3f1c28325c20e173107b9216e57813b0c841a3b3512a07f4987f563270"
-    },
-    "assets/index-C96AdJsn.js": {
-      "bytes": 617900,
-      "sha256": "070119be2898f5246ac263c90b854c58124d4d7e3b89426aeeac3f785b6a7229"
-    },
-    "assets/index-szFcCfpK.css": {
-      "bytes": 243087,
-      "sha256": "37e5cfd853c1315c990e8a94a2ea6ee5100457ee1c9fb17b7db5a3906239d4da"
-    },
-    "assets/rolldown-runtime-WkwZ5CU-.js": {
-      "bytes": 599,
-      "sha256": "2629f2ad3cb75a57d98de697127f5af7d777ef572bbcdfa6e3ce8f438cd4527e"
-    },
-    "assets/vendor-react-2SlVNnpS.js": {
-      "bytes": 404709,
-      "sha256": "87352eb345edde67d8eefcb94a4823bba4f57205f18c4386be5907a0d4389e32"
-    }
-  }
+  "version": "2026.11-stage3-ccie-sp-warroom",
+  "publishedAt": "2026-11-30T03:56:16.917Z",
+  "gradedScenarios": 36,
+  "totalScenarios": 37,
+  "totalCommands": 253,
+  "ccieSpWarRoomTier": true,
+  "highlights": [
+    "8.1 Zero-Downtime Core Failover: VRRP Preempt, Track, BFD 50ms, OSPF NSF & SSO",
+    "8.2 Service Provider PE Core: MPLS LDP, SR-MPLS Prefix-SID, VRF RT & MP-BGP VPNv4",
+    "8.3 IPv6 Dual-Stack, OSPFv3 & BGP Prefix-List / Route-Map Traffic Engineering",
+    "8.4 Production P1 War-Room Triage: 4 simultaneous broken subsystems recovery"
+  ]
 }
