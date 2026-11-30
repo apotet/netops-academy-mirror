@@ -1,25 +1,28 @@
 {
   "target": "gennady-labs-preview",
-  "builtAt": "2026-11-30T03:04:45.446Z",
-  "features": {
-    "dynamicCliHints": true,
-    "hintToggle": true,
-    "verifiedAutoSolveScenarios": 24
-  },
-  "curriculum": {
-    "networkCliScenarios": 25,
-    "gradedScenarios": 24,
-    "masteryTiers": 6,
-    "ciscoCommands": 89
-  },
+  "version": "2026.11-senior-enterprise-ot",
+  "builtAtUtc": "2026-11-30T03:23:28.200317+00:00",
+  "gradedScenarios": 28,
+  "totalScenarios": 29,
+  "totalCommands": 145,
+  "seniorTier": true,
+  "dynamicHintsToggle": true,
   "files": {
+    "index.html": {
+      "bytes": 3244,
+      "sha256": "a47289096b34ad90d0e1c879375ce0248f68de1c1dd4c6b270b6274c1e3bc9c2"
+    },
+    "netops-labs-prototype.zip": {
+      "bytes": 5685920,
+      "sha256": "5e8ffa4f10e1046b88ab5160f86ee7376cbb0e43cc87a3591cc17ffde0ceb2b6"
+    },
     "assets/icons-DEvlV8kM.js": {
       "bytes": 30261,
       "sha256": "48661f3f1c28325c20e173107b9216e57813b0c841a3b3512a07f4987f563270"
     },
-    "assets/index-BAJj2nRx.js": {
-      "bytes": 457678,
-      "sha256": "aedf7c52bbfe180f7870fb6833d56a7179e1e976dcd7d78b3db32e8abbf2b194"
+    "assets/index-CvbkG6as.js": {
+      "bytes": 530981,
+      "sha256": "3287656d82647728415bfa0bbbedd0d76f95755124e3debb781b4afe7678cd6c"
     },
     "assets/index-szFcCfpK.css": {
       "bytes": 243087,
@@ -32,14 +35,6 @@
     "assets/vendor-react-2SlVNnpS.js": {
       "bytes": 404709,
       "sha256": "87352eb345edde67d8eefcb94a4823bba4f57205f18c4386be5907a0d4389e32"
-    },
-    "index.html": {
-      "bytes": 3244,
-      "sha256": "e97e996ef579420167f0ffd17a0044c86b0881f2d82979a2e6c3412d82770c5f"
-    },
-    "netops-labs-prototype.zip": {
-      "bytes": 8150796,
-      "sha256": "c19cf8a6724881c9ba55b6ef9e80f382cda63884e463d770ac0fe0b4a46174f4"
     }
   }
 }
