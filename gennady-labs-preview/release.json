@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "issue": "apotet/netops-academy#20",
+  "author": "gennady-labs-preview",
+  "base": "/netops-academy-mirror/gennady-labs-preview/",
+  "legacyNetopsSha": "6fb4b3b10a3808329f19314809267cff5d95d424",
+  "academyDevelopSha": "2e9ed0d651f6f28480c3b3531f658105c4551e08",
+  "academyPr19Sha": "a93a04c0fd9262dc0ea44295aed779a100cc5f22",
+  "surface": "isolated interactive labs preview, no course credit",
+  "files": {
+    "index.html": "276f60edc06ad3f2249082033e5323eb5fa91c37a1c0f8baa772885362f3d966",
+    "netops-labs-prototype.zip": "479505e2a5568a15420de24a108c7426d70fea95767f37c203c5455f64dd37c1",
+    "assets/icons-ClisB_QS.js": "eb5dfd034d9d30755449eaf57c74e0a572ae23ace2a694b093443c47117529b1",
+    "assets/index-BXpTZ-RS.js": "475fa650a2b8d968f8901accaaf417e1d2853827950d4a30cc5017b4c143e423",
+    "assets/index-JL2DVsli.css": "cdf552493fbc13dbe6c6c9f9468705758c9667654815b33a0ed4c3de8b582396",
+    "assets/rolldown-runtime-WkwZ5CU-.js": "2629f2ad3cb75a57d98de697127f5af7d777ef572bbcdfa6e3ce8f438cd4527e",
+    "assets/vendor-react-BP2cuptQ.js": "e1a07f3a767c9ac0dd31889b47bc933deeebd481afe1b6660e8a9bde96b52f4d"
+  }
+}
