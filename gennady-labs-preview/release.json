@@ -1,10 +1,10 @@
 {
-  "version": "2026.11-stage8-wifi-wlc9800",
-  "stage": 8,
-  "title": "Corporate Wi-Fi (Cisco Catalyst PoE+ & WLC 9800 Local / FlexConnect / 802.11r-k-v / RRM / ISE 802.1X+SGT / Fabric Wireless)",
+  "version": "2026.11-stage9-capstone-bossfight",
+  "stage": 9,
+  "title": "Tier 14 Capstone Boss-Fight Exams (4-Device Enterprise Campus Outage + 4-Device DC/WAN/BGP/OOBM Blackout)",
   "totalCommands": 442,
-  "gradedScenarios": 54,
-  "totalScenarios": 55,
-  "tiers": 13,
+  "gradedScenarios": 56,
+  "totalScenarios": 57,
+  "tiers": 14,
   "sandbox": true
 }
