@@ -1,10 +1,8 @@
 {
-  "version": "2026.11-stage6-oobm-deep-troubleshooting",
-  "stage": 6,
-  "title": "OOBM, Terminal Server, Smart PDU & Deep L1/L2/L3 Troubleshooting",
+  "version": "2026.11-stage6.1-ux-beige-hud-desc",
+  "stage": "Stage 6.1 — Fullscreen Mission HUD, Warm Beige Theme, Anti-Cheat Mode Clear & show interfaces description",
+  "totalCommands": 354,
   "gradedScenarios": 46,
   "totalScenarios": 47,
-  "totalCommands": 353,
-  "tiers": 11,
-  "liveSyslogMode": true
+  "publishedPath": "gennady-labs-preview/"
 }
