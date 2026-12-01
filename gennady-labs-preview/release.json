@@ -1,24 +1,13 @@
 {
-  "version": "2026.12-stage9.3-unified-ux-mobile",
-  "stage": "Stage 9.3 (Bugfixes + Unified CLI/Linux Shell + CLI Lab 2.0 Topology + Mobile UX)",
-  "publishedAt": "2026-12-01T12:18:00Z",
-  "previewUrl": "https://apotet.github.io/netops-academy-mirror/gennady-labs-preview/",
-  "sourceBranchUrl": "https://github.com/apotet/netops-academy-mirror/tree/gennady-labs-src",
-  "counts": {
-    "gradedScenarios": 56,
-    "totalCatalogScenarios": 57,
-    "linuxScenarios": 4,
-    "uniqueCommandIds": 443
-  },
-  "changelog": {
-    "bugfixes": [
-      "F5 persistence of running-config and startup-config in localStorage (cleared on Reset / Exam / Drill)",
-      "Linux ping -c <N> and flag/argument parser fixed (e.g. ping -c 3 192.168.10.14)",
-      "Physical L1 link synchronization: switchport shutdown or cable break drops LOWER_UP -> NO-CARRIER / state DOWN on attached Linux interfaces",
-      "Unambiguous Cisco IOS command and interface abbreviations (w, wr, int f0/1, g0/1, v10, available() gating)"
-    ],
-    "desktopLayout": "Swapped & unified >=1024px layout for Network CLI and Linux Lab: left full-height terminal, right-top interactive TopologyCanvas, right-bottom tasks/hints/goals/inspector; removed 12:00 timer and padlock icons from Linux Lab Check mode",
-    "topology": "CLI Lab 2.0 topology styling: auto-attached PCs with inline Ping из PC, unclipped hostnames, IP/mask plates, VLAN badges (V10/V20), • CLI & ★ ROOT indicators, collision-free port plates, unified PHY Up / PHY Down (×) / STP Blocking (•) legend",
-    "mobile": "<768px unkernel.dev-style 100dvh + visualViewport layout, max 2 top rows with slide-over drawer, full-height terminal + compact quick-key row (Tab/?/↑/↓/Шаг), fixed 4-icon bottom dock"
-  }
+  "stage": "9.4",
+  "sourceBranch": "gennady-labs-src",
+  "sourceCommit": "d6093bd",
+  "builtAt": "2026-12-01T13:20:58Z",
+  "cliScenarios": 56,
+  "linuxScenarios": 5,
+  "fixes": [
+    "Synchronous F5 hydration & immediate save in Network CLI and Linux Lab (preserves running-config, startup-config and prompt across reloads)",
+    "Restored 5th Linux Lab scenario (linux-foundations-inventory)",
+    "Separated SW1 SWITCH and ROOT/CLI badges, improved port plate readability, and enabled placeholder ping execution on empty Ping click"
+  ]
 }
