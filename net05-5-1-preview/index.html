@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NetOps Academy — § 5.1 Логическая адресация и сети</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;1,6..72,400&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-page: #faf7f2;
+      --bg-card: #ffffff;
+      --bg-well: #f3ede2;
+      --bg-accent-teal: #e9f4f2;
+      --bg-accent-amber: #fdf3e4;
+      --text-primary: #1f1b17;
+      --text-secondary: #5c5349;
+      --text-muted: #84786b;
+      --border-soft: #e6dccb;
+      --border-strong: #d5c7b0;
+      --accent-teal: #0f766e;
+      --accent-amber: #b45309;
+      --accent-ink: #2c251f;
+    }
+
+    html.dark {
+      --bg-page: #141210;
+      --bg-card: #1d1a17;
+      --bg-well: #26221e;
+      --bg-accent-teal: #122927;
+      --bg-accent-amber: #2c2012;
+      --text-primary: #f2ece3;
+      --text-secondary: #bfb5a8;
+      --text-muted: #8f8477;
+      --border-soft: #312b24;
+      --border-strong: #463d34;
+      --accent-teal: #2dd4bf;
+      --accent-amber: #f59e0b;
+      --accent-ink: #f2ece3;
+    }
+
+    body {
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .font-editorial {
+      font-family: 'Newsreader', Georgia, 'Times New Roman', serif;
+    }
+
+    .font-mono-code {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .surface-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-soft);
+    }
+
+    .surface-well {
+      background-color: var(--bg-well);
+      border: 1px solid var(--border-soft);
+    }
+
+    .callout-teal {
+      background-color: var(--bg-accent-teal);
+      border-left: 3px solid var(--accent-teal);
+    }
+
+    .callout-amber {
+      background-color: var(--bg-accent-amber);
+      border-left: 3px solid var(--accent-amber);
+    }
+
+    .text-secondary-ink {
+      color: var(--text-secondary);
+    }
+
+    .text-muted-ink {
+      color: var(--text-muted);
+    }
+
+    .bit-btn {
+      transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .bit-btn:active {
+      transform: scale(0.95);
+    }
+
+    .bit-on {
+      background-color: var(--accent-teal);
+      color: #ffffff;
+      border-color: var(--accent-teal);
+    }
+
+    html.dark .bit-on {
+      color: #0b1615;
+    }
+
+    .bit-off {
+      background-color: var(--bg-card);
+      color: var(--text-secondary);
+      border-color: var(--border-strong);
+    }
+
+    input[type="range"] {
+      accent-color: var(--accent-teal);
+    }
+
+    .reading-prose p {
+      font-size: 1.05rem;
+      line-height: 1.75;
+      color: var(--text-primary);
+      margin-bottom: 1.15rem;
+    }
+
+    .reading-prose strong {
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .pill-net {
+      background-color: var(--bg-accent-teal);
+      color: var(--accent-teal);
+      border: 1px solid color-mix(in srgb, var(--accent-teal) 35%, transparent);
+    }
+
+    .pill-host {
+      background-color: var(--bg-accent-amber);
+      color: var(--accent-amber);
+      border: 1px solid color-mix(in srgb, var(--accent-amber) 35%, transparent);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 backdrop-blur-md border-b" style="background-color: color-mix(in srgb, var(--bg-page) 88%, transparent); border-color: var(--border-soft);">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <span class="w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold shrink-0" style="background-color: var(--accent-teal); color: #ffffff;">NA</span>
+        <div class="truncate">
+          <span class="font-semibold text-sm tracking-tight">NetOps Academy</span>
+          <span class="hidden sm:inline text-xs text-muted-ink ml-2">· Учебник · NET-05</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <span id="headerProgressBadge" class="text-xs font-medium px-2.5 py-1 rounded-full surface-well text-secondary-ink">
+          § 5.1 · В процессе
+        </span>
+        <button id="themeToggle" type="button" class="text-xs font-medium px-3 py-1.5 rounded-lg surface-card hover:opacity-90 transition cursor-pointer" aria-label="Переключить тему">
+          Тёмная
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main 3-Column Editorial Grid -->
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 lg:py-10 flex-1">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+
+      <!-- Left Rail: Chapter Navigation -->
+      <aside class="lg:col-span-3 lg:sticky lg:top-20 space-y-4">
+        <div class="surface-card rounded-2xl p-5">
+          <div class="text-xs uppercase tracking-wider font-semibold text-muted-ink mb-1">Глава NET-05</div>
+          <h2 class="font-editorial text-xl font-semibold leading-snug mb-3">IP-адресация</h2>
+          <p class="text-xs text-secondary-ink leading-relaxed mb-4">
+            Эталонный макет параграфа: минимум академической воды, живой разбор битов и быстрая проверка понимания.
+          </p>
+
+          <nav class="space-y-1.5" aria-label="Оглавление главы">
+            <button type="button" data-section="5.1" class="toc-btn w-full text-left px-3 py-2.5 rounded-xl text-sm font-medium flex items-center justify-between gap-2 transition cursor-pointer" style="background-color: var(--bg-accent-teal); color: var(--accent-teal);">
+              <span class="truncate">§ 5.1 Граница сети и маска</span>
+              <span class="text-[11px] font-mono-code shrink-0">4 мин</span>
+            </button>
+            <button type="button" data-section="5.2" class="toc-btn w-full text-left px-3 py-2 rounded-xl text-sm text-secondary-ink hover:opacity-80 flex items-center justify-between gap-2 transition cursor-pointer">
+              <span class="truncate">§ 5.2 CIDR и нарезка подсетей</span>
+              <span class="text-[11px] text-muted-ink shrink-0">далее</span>
+            </button>
+            <button type="button" data-section="5.3" class="toc-btn w-full text-left px-3 py-2 rounded-xl text-sm text-secondary-ink hover:opacity-80 flex items-center justify-between gap-2 transition cursor-pointer">
+              <span class="truncate">§ 5.3 Спецдиапазоны IPv4</span>
+              <span class="text-[11px] text-muted-ink shrink-0">далее</span>
+            </button>
+            <button type="button" data-section="5.4" class="toc-btn w-full text-left px-3 py-2 rounded-xl text-sm text-secondary-ink hover:opacity-80 flex items-center justify-between gap-2 transition cursor-pointer">
+              <span class="truncate">§ 5.4 IPv6 и SLAAC</span>
+              <span class="text-[11px] text-muted-ink shrink-0">далее</span>
+            </button>
+          </nav>
+
+          <div id="tocNotice" class="hidden mt-3 text-xs p-2.5 rounded-lg surface-well text-secondary-ink"></div>
+        </div>
+
+        <div class="surface-well rounded-2xl p-4 hidden lg:block">
+          <div class="text-xs font-semibold uppercase tracking-wider text-muted-ink mb-2">Маршрут параграфа</div>
+          <ol class="text-xs text-secondary-ink space-y-2">
+            <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full" style="background-color: var(--accent-teal);"></span> 1. Понять идею за 2 минуты</li>
+            <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full" style="background-color: var(--accent-teal);"></span> 2. Покрутить 8 бит и ползунок</li>
+            <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full" style="background-color: var(--accent-teal);"></span> 3. Ответить на 3 живых вопроса</li>
+            <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full" style="background-color: var(--accent-amber);"></span> 4. Проверить на стенде NET-05</li>
+          </ol>
+        </div>
+      </aside>
+
+      <!-- Center Column: Main Editorial Content -->
+      <article class="lg:col-span-6 space-y-7">
+        <!-- Title + Depth Switcher -->
+        <header class="space-y-4">
+          <div class="flex flex-wrap items-center gap-2 text-xs font-medium text-muted-ink">
+            <span class="font-mono-code px-2 py-0.5 rounded-md surface-well">NET-05 · § 5.1</span>
+            <span>Время чтения: ~4 минуты</span>
+          </div>
+
+          <h1 class="font-editorial text-3xl sm:text-4xl font-semibold leading-tight tracking-tight">
+            Логическая адресация и маска: как компьютер понимает, кто «свой», а кто «чужой»
+          </h1>
+
+          <p class="text-base sm:text-lg text-secondary-ink leading-relaxed">
+            Один IP-адрес сам по себе ничего не говорит о размере сети. Всё решает маска — простая черта, которая делит адрес на «улицу» и «квартиру».
+          </p>
+
+          <!-- Depth Switcher -->
+          <div class="inline-flex p-1 rounded-xl surface-well" role="tablist" aria-label="Глубина изложения">
+            <button id="btnBasic" type="button" role="tab" aria-selected="true" class="px-4 py-2 rounded-lg text-sm font-medium transition cursor-pointer surface-card shadow-sm">
+              Базовое объяснение
+            </button>
+            <button id="btnDeep" type="button" role="tab" aria-selected="false" class="px-4 py-2 rounded-lg text-sm font-medium text-secondary-ink transition cursor-pointer">
+              Инженерная глубина
+            </button>
+          </div>
+        </header>
+
+        <!-- Mode A: Basic Explanation -->
+        <section id="contentBasic" class="reading-prose space-y-5">
+          <div>
+            <h2 class="font-editorial text-2xl font-semibold mb-3">1. Аналогия, после которой маски перестают пугать</h2>
+            <p>
+              Представьте почтовый адрес: <strong>улица Ленина, дом 14</strong>. Если ваш друг живёт на той же улице в доме 19, вы просто выйдете из подъезда и дойдёте пешком. А если он живёт на другой улице — вы закажете такси и назовёте водителю адрес.
+            </p>
+            <p>
+              У компьютера ровно та же логика. В каждом IPv4-адресе (например, <span class="font-mono-code text-sm px-1.5 py-0.5 rounded surface-well">192.168.10.14</span>) склеены две части:
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 my-4">
+            <div class="rounded-xl p-4 pill-net">
+              <div class="text-xs font-semibold uppercase tracking-wider mb-1">Левая часть · Сеть («Улица»)</div>
+              <div class="font-mono-code text-lg font-semibold mb-1">192.168.10</div>
+              <div class="text-xs opacity-90">Одинакова у всех соседей. К ним пакет летит напрямую по проводу или Wi-Fi.</div>
+            </div>
+            <div class="rounded-xl p-4 pill-host">
+              <div class="text-xs font-semibold uppercase tracking-wider mb-1">Правая часть · Хост («Дом»)</div>
+              <div class="font-mono-code text-lg font-semibold mb-1">.14</div>
+              <div class="text-xs opacity-90">Уникальный номер конкретного ноутбука, принтера или сервера на этой улице.</div>
+            </div>
+          </div>
+
+          <div>
+            <p>
+              Но как компьютер узнает, где заканчивается название улицы и начинается номер дома? По самим цифрам <span class="font-mono-code text-sm">192.168.10.14</span> этого не видно!
+            </p>
+            <p>
+              Именно для этого рядом всегда пишут <strong>маску</strong> — например, <span class="font-mono-code text-sm px-1.5 py-0.5 rounded surface-well">255.255.255.0</span> или коротко <span class="font-mono-code text-sm px-1.5 py-0.5 rounded surface-well">/24</span>. Она буквально ставит вертикальную черту: <em>«первые 24 бита — это улица, оставшиеся 8 бит — номера домов»</em>.
+            </p>
+          </div>
+
+          <div class="callout-teal rounded-r-xl p-4">
+            <div class="text-xs font-bold uppercase tracking-wider mb-1" style="color: var(--accent-teal);">Главный вопрос, который решает маска</div>
+            <p class="!mb-0 text-sm sm:text-base leading-relaxed">
+              Перед отправкой каждого пакета компьютер сравнивает свою «улицу» и «улицу» получателя. <strong>Совпали</strong> — шлёт напрямую (ищет MAC через ARP). <strong>Не совпали</strong> — отдаёт пакет «таксисту», то есть <strong>шлюзу по умолчанию</strong> (маршрутизатору).
+            </p>
+          </div>
+
+          <div>
+            <h2 class="font-editorial text-2xl font-semibold mb-3 pt-2">2. Почему в маске всегда странные числа: 128, 192, 224, 240, 255?</h2>
+            <p>
+              IPv4-адрес состоит из <strong>32 бит</strong>, разбитых на 4 кусочка по 8 бит (октеты). В маске единицы всегда идут <strong>подряд слева направо без разрывов</strong>, а потом — только нули.
+            </p>
+            <p>
+              У каждого из 8 бит в октете есть свой «вес»: <span class="font-mono-code text-sm">128, 64, 32, 16, 8, 4, 2, 1</span>. Сколько единиц вы включили слева — их сумму и получаете в маске. Не нужно зубрить таблицу — просто покликайте по битам ниже и увидите сами.
+            </p>
+          </div>
+        </section>
+
+        <!-- Mode B: Engineering Depth -->
+        <section id="contentDeep" class="hidden reading-prose space-y-5">
+          <div>
+            <h2 class="font-editorial text-2xl font-semibold mb-3">1. Побитовое AND и непрерывность префикса (RFC 4632)</h2>
+            <p>
+              Сетевой стек ОС не «читает» десятичные октеты — он выполняет побитовую операцию <strong>логического И (AND)</strong> над 32-битным IP-адресом и 32-битной маской. Результат этой операции — <strong>Network ID</strong>.
+            </p>
+            <div class="surface-well rounded-xl p-4 font-mono-code text-xs sm:text-sm space-y-1 overflow-x-auto my-3">
+              <div><span class="text-muted-ink">IP   192.168.10.77 :</span> 11000000.10101000.00001010.<span style="color: var(--accent-teal);">01</span><span style="color: var(--accent-amber);">001101</span></div>
+              <div><span class="text-muted-ink">Mask /26 (.192)    :</span> 11111111.11111111.11111111.<span style="color: var(--accent-teal);">11</span><span class="text-muted-ink">000000</span></div>
+              <div class="pt-1 border-t" style="border-color: var(--border-strong);"><span class="text-muted-ink">AND  Network (.64) :</span> 11000000.10101000.00001010.<span style="color: var(--accent-teal);">01</span>000000</div>
+            </div>
+            <p>
+              После перехода на CIDR (RFC 4632) префикс <span class="font-mono-code text-sm">/N</span> обязан быть <strong>непрерывным блоком из N единиц</strong>. Разрывные маски вроде <span class="font-mono-code text-sm">255.255.255.130</span> недопустимы для маршрутизации (хотя инверсные wildcard-маски в ACL Cisco IOS допускают произвольные битовые шаблоны).
+            </p>
+          </div>
+
+          <div class="callout-amber rounded-r-xl p-4">
+            <div class="text-xs font-bold uppercase tracking-wider mb-1" style="color: var(--accent-amber);">Реальная авария в продакшене: несовпадение масок (/24 vs /25)</div>
+            <p class="!mb-0 text-sm sm:text-base leading-relaxed">
+              Если шлюзу задать <span class="font-mono-code text-xs">192.168.10.1/25</span>, а серверу ошибочно поставить <span class="font-mono-code text-xs">192.168.10.140/24</span>: сервер считает шлюз «локальным» и шлёт ARP-запрос на <span class="font-mono-code text-xs">.1</span>, а шлюз считает <span class="font-mono-code text-xs">.140</span> «чужой сетью» и не отвечает напрямую (или отправляет ответ по default route). Внешне это выглядит как «загадочная пропажа пинга» — и именно это вы будете чинить в задаче <strong>obj-gateway-mismatch</strong>.
+            </p>
+          </div>
+
+          <div>
+            <h2 class="font-editorial text-2xl font-semibold mb-3 pt-1">2. Формула шага подсети («магическое число»)</h2>
+            <p>
+              В рабочем октете (там, где проходит граница маски) шаг между соседними подсетями всегда равен <strong>256 − значение октета маски</strong>. Например, для <span class="font-mono-code text-sm">/26</span> октет маски равен <span class="font-mono-code text-sm">192</span>, значит шаг = <span class="font-mono-code text-sm">256 − 192 = 64</span>. Подсети идут строго кратно 64: <span class="font-mono-code text-sm">.0</span>, <span class="font-mono-code text-sm">.64</span>, <span class="font-mono-code text-sm">.128</span>, <span class="font-mono-code text-sm">.192</span>.
+            </p>
+          </div>
+        </section>
+
+        <!-- Interactive Live Illustration 5.1: 8 Bits + Subnet Boundary -->
+        <section class="surface-card rounded-2xl p-5 sm:p-6 shadow-sm space-y-5" aria-label="Интерактивная иллюстрация 5.1">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="text-[11px] font-mono-code uppercase tracking-wider text-muted-ink">Илл. 5.1 · Живой тренажёр (из IPv4-модуля)</div>
+              <h3 class="font-editorial text-xl font-semibold mt-0.5">Покрути 8 бит октета и посмотри, как двигается граница сети</h3>
+            </div>
+            <button id="resetWidgetBtn" type="button" class="text-xs font-medium px-2.5 py-1.5 rounded-lg surface-well text-secondary-ink hover:opacity-80 cursor-pointer">
+              Сбросить (/26)
+            </button>
+          </div>
+
+          <!-- Part A: 8 Bits of the 4th Octet -->
+          <div class="space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-secondary-ink">
+              <span>Кликни по любому биту 4-го октета маски (единицы заполняются слева непрерывно):</span>
+              <span class="font-mono-code font-semibold" id="octetSummary">Октет = 192 · Шаг = 64</span>
+            </div>
+
+            <div id="bitButtons" class="grid grid-cols-8 gap-1.5 sm:gap-2"></div>
+
+            <div class="flex items-center justify-between text-[11px] text-muted-ink font-mono-code pt-0.5">
+              <span>← Сеть (биты = 1)</span>
+              <span>Хосты (биты = 0) →</span>
+            </div>
+          </div>
+
+          <!-- Part B: Live IP + Prefix Slider -->
+          <div class="surface-well rounded-xl p-4 space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+              <div class="sm:col-span-6">
+                <label for="ipInput" class="block text-xs font-medium text-secondary-ink mb-1">Тестовый IPv4-адрес</label>
+                <input id="ipInput" type="text" value="192.168.10.77" class="w-full px-3 py-2 rounded-lg font-mono-code text-sm surface-card focus:outline-none focus:ring-2" style="--tw-ring-color: var(--accent-teal);" />
+                <div id="ipError" class="hidden text-xs mt-1 text-red-600">Введите корректный IPv4 (4 числа 0–255 через точку)</div>
+              </div>
+              <div class="sm:col-span-6">
+                <div class="flex items-center justify-between text-xs font-medium text-secondary-ink mb-1">
+                  <label for="prefixSlider">Префикс (CIDR)</label>
+                  <span id="prefixBadge" class="font-mono-code font-semibold" style="color: var(--accent-teal);">/26 (255.255.255.192)</span>
+                </div>
+                <input id="prefixSlider" type="range" min="24" max="30" value="26" class="w-full cursor-pointer" />
+                <div class="flex justify-between text-[10px] font-mono-code text-muted-ink mt-0.5">
+                  <span>/24</span><span>/25</span><span>/26</span><span>/27</span><span>/28</span><span>/29</span><span>/30</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Preset Chips -->
+            <div class="flex flex-wrap items-center gap-1.5 text-xs">
+              <span class="text-muted-ink mr-1">Примеры:</span>
+              <button type="button" data-ip="192.168.10.77" data-cidr="26" class="preset-ip px-2.5 py-1 rounded-md surface-card hover:opacity-80 font-mono-code cursor-pointer">192.168.10.77/26</button>
+              <button type="button" data-ip="10.20.30.140" data-cidr="25" class="preset-ip px-2.5 py-1 rounded-md surface-card hover:opacity-80 font-mono-code cursor-pointer">10.20.30.140/25</button>
+              <button type="button" data-ip="172.16.5.205" data-cidr="28" class="preset-ip px-2.5 py-1 rounded-md surface-card hover:opacity-80 font-mono-code cursor-pointer">172.16.5.205/28</button>
+            </div>
+
+            <!-- Live Visual Readout -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
+              <div class="surface-card rounded-xl p-3">
+                <div class="text-[11px] text-muted-ink">Адрес сети</div>
+                <div id="outNetwork" class="font-mono-code text-sm font-semibold mt-0.5" style="color: var(--accent-teal);">192.168.10.64</div>
+              </div>
+              <div class="surface-card rounded-xl p-3">
+                <div class="text-[11px] text-muted-ink">Broadcast</div>
+                <div id="outBroadcast" class="font-mono-code text-sm font-semibold mt-0.5" style="color: var(--accent-amber);">192.168.10.127</div>
+              </div>
+              <div class="surface-card rounded-xl p-3">
+                <div class="text-[11px] text-muted-ink">Рабочие хосты</div>
+                <div id="outRange" class="font-mono-code text-xs sm:text-sm font-semibold mt-0.5">.65 — .126</div>
+              </div>
+              <div class="surface-card rounded-xl p-3">
+                <div class="text-[11px] text-muted-ink">Доступно хостов</div>
+                <div id="outHosts" class="font-mono-code text-sm font-semibold mt-0.5">62 <span class="text-[11px] font-normal text-muted-ink">(шаг 64)</span></div>
+              </div>
+            </div>
+
+            <!-- Plain-language interpretation -->
+            <div id="humanExplain" class="text-xs sm:text-sm text-secondary-ink leading-relaxed pt-1 border-t" style="border-color: var(--border-soft);">
+              Для <strong class="font-mono-code">192.168.10.77/26</strong> шаг сети равен <strong>64</strong>. Ближайшая граница снизу — <strong class="font-mono-code">.64</strong>, следующая начинается с <strong class="font-mono-code">.128</strong>. Значит, «свои» соседи живут с <strong class="font-mono-code">.65</strong> по <strong class="font-mono-code">.126</strong>; всё остальное пойдёт через шлюз.
+            </div>
+          </div>
+        </section>
+
+        <!-- Rule of Practice -->
+        <section class="callout-amber rounded-r-2xl p-5">
+          <div class="text-xs font-bold uppercase tracking-wider mb-1.5" style="color: var(--accent-amber);">Правило практики · Запомни на ночную смену</div>
+          <p class="text-sm sm:text-base leading-relaxed">
+            Первый адрес подсети — это её <strong>имя (вывеска улицы)</strong>, последний — <strong>общий мегафон (Broadcast)</strong>. Ни тот, ни другой нельзя назначать компьютеру. Поэтому рабочих мест всегда на два меньше шага сети: <span class="font-mono-code text-sm font-semibold">шаг − 2</span>.
+          </p>
+        </section>
+
+        <!-- 3-Question Micro Check -->
+        <section class="surface-card rounded-2xl p-5 sm:p-6 space-y-5" aria-label="Быстрая проверка понимания">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="text-[11px] font-mono-code uppercase tracking-wider text-muted-ink">Микро-проверка § 5.1 · без таймера</div>
+              <h3 class="font-editorial text-xl font-semibold mt-0.5">Проверь себя на 3 живых задачах</h3>
+            </div>
+            <span id="quizScore" class="text-xs font-mono-code font-semibold px-2.5 py-1 rounded-full surface-well text-secondary-ink">0 / 3</span>
+          </div>
+
+          <div id="quizContainer" class="space-y-4"></div>
+        </section>
+
+        <!-- Bottom Action Bar -->
+        <footer class="flex flex-wrap items-center justify-between gap-3 pt-2 pb-6">
+          <button id="markReadBtn" type="button" class="px-5 py-2.5 rounded-xl text-sm font-semibold transition cursor-pointer" style="background-color: var(--accent-teal); color: #ffffff;">
+            ✓ Отметить § 5.1 изученным
+          </button>
+          <button id="openLabBtn" type="button" class="px-5 py-2.5 rounded-xl text-sm font-medium surface-card hover:opacity-85 transition cursor-pointer">
+            Проверить на стенде NET-05 →
+          </button>
+        </footer>
+      </article>
+
+      <!-- Right Rail: Margin Notes -->
+      <aside class="lg:col-span-3 lg:sticky lg:top-20 space-y-4">
+        <div class="surface-card rounded-2xl p-5 space-y-4">
+          <div class="text-xs uppercase tracking-wider font-semibold text-muted-ink">Заметки на полях</div>
+
+          <div class="space-y-4 text-xs sm:text-sm leading-relaxed text-secondary-ink">
+            <div class="flex gap-3">
+              <span class="font-mono-code text-xs font-bold shrink-0 mt-0.5" style="color: var(--accent-teal);">01</span>
+              <p><strong>Забудьте про «классы A, B, C»</strong> в современной работе. Сегодня сеть режут любой маской (CIDR) — сеть <span class="font-mono-code text-xs">10.0.0.0/24</span> абсолютно нормальна.</p>
+            </div>
+            <div class="flex gap-3 pt-3 border-t" style="border-color: var(--border-soft);">
+              <span class="font-mono-code text-xs font-bold shrink-0 mt-0.5" style="color: var(--accent-teal);">02</span>
+              <p><strong>Чётность как быстрый тест:</strong> адрес сети всегда <strong>чётный</strong> (<span class="font-mono-code text-xs">.0</span>, <span class="font-mono-code text-xs">.64</span>, <span class="font-mono-code text-xs">.128</span>), а broadcast — всегда <strong>нечётный</strong> (<span class="font-mono-code text-xs">.63</span>, <span class="font-mono-code text-xs">.127</span>, <span class="font-mono-code text-xs">.255</span>).</p>
+            </div>
+            <div class="flex gap-3 pt-3 border-t" style="border-color: var(--border-soft);">
+              <span class="font-mono-code text-xs font-bold shrink-0 mt-0.5" style="color: var(--accent-amber);">03</span>
+              <p><strong>Ловушка шлюза:</strong> если маска на ПК не совпадает с маской на роутере, часть адресов «ослепнет» — это одна из самых частых ошибок новичков.</p>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+    </div>
+  </main>
+
+  <!-- In-page Modal for Lab Transition Preview -->
+  <div id="labModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4" style="background-color: rgba(0,0,0,0.55);">
+    <div class="surface-card rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-mono-code uppercase tracking-wider" style="color: var(--accent-teal);">Переход по контракту Lab Core</span>
+        <button id="closeLabModal" type="button" class="text-sm text-muted-ink hover:opacity-75 cursor-pointer px-2 py-1">✕</button>
+      </div>
+      <h3 class="font-editorial text-xl font-semibold">Стенд NET-05: подсети и шлюз</h3>
+      <p class="text-sm text-secondary-ink leading-relaxed">
+        В полной сборке Academy эта кнопка открывает стенд <span class="font-mono-code text-xs">obj-gateway-mismatch</span> с сохранённым контекстом § 5.1 и возвращает обратно к параграфу с локальной квитанцией практики.
+      </p>
+      <div class="flex justify-end">
+        <button id="confirmLabModal" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold cursor-pointer" style="background-color: var(--accent-teal); color: #ffffff;">
+          Понятно
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const weights = [128, 64, 32, 16, 8, 4, 2, 1];
+      const state = {
+        dark: false,
+        depth: 'basic',
+        ip: '192.168.10.77',
+        cidr: 26,
+        read: false,
+        answers: {}
+      };
+
+      const quizData = [
+        {
+          id: 'q1',
+          question: '1. Компьютеру выдали маску 255.255.255.192. Какой это префикс и сколько рабочих хостов поместится в этой сети?',
+          options: [
+            { text: '/26 · 62 рабочих хоста', correct: true },
+            { text: '/25 · 126 рабочих хостов', correct: false },
+            { text: '/26 · 64 рабочих хоста', correct: false },
+            { text: '/27 · 30 рабочих хостов', correct: false }
+          ],
+          explain: '192 = 128 + 64 (две единицы в 4-м октете), итого 24 + 2 = /26. Шаг сети = 256 − 192 = 64, но 2 адреса заняты под сеть и broadcast, остаётся ровно 62 рабочих хоста.'
+        },
+        {
+          id: 'q2',
+          question: '2. У вашего ноутбука 192.168.10.50/26, а у принтера 192.168.10.70/26. Они на одной «улице» (в одной подсети)?',
+          options: [
+            { text: 'Да, первые три числа 192.168.10 совпадают', correct: false },
+            { text: 'Нет: .50 в подсети .0–.63, а .70 уже в .64–.127', correct: true },
+            { text: 'Да, если подключены к одному коммутатору', correct: false }
+          ],
+          explain: 'При /26 шаг сети равен 64. Первая подсеть — .0…63, вторая — .64…127. Ноутбук (.50) и принтер (.70) живут на разных «улицах», пакет пойдёт через шлюз.'
+        },
+        {
+          id: 'q3',
+          question: '3. Компьютер 10.20.30.10/24 отправляет пакет на 10.20.30.200. Куда он его пошлёт?',
+          options: [
+            { text: 'Напрямую получателю (сначала спросит его MAC через ARP)', correct: true },
+            { text: 'На шлюз по умолчанию, потому что .200 больше 128', correct: false },
+            { text: 'Отбросит пакет, так как .200 — это broadcast', correct: false }
+          ],
+          explain: 'При маске /24 вся «улица» 10.20.30.0 — от .1 до .254. Оба адреса внутри неё, поэтому шлюз не нужен — пакет летит напрямую.'
+        }
+      ];
+
+      // Theme toggle
+      const themeToggle = document.getElementById('themeToggle');
+      themeToggle.addEventListener('click', () => {
+        state.dark = !state.dark;
+        document.documentElement.classList.toggle('dark', state.dark);
+        themeToggle.textContent = state.dark ? 'Светлая' : 'Тёмная';
+      });
+
+      // Depth toggle
+      const btnBasic = document.getElementById('btnBasic');
+      const btnDeep = document.getElementById('btnDeep');
+      const contentBasic = document.getElementById('contentBasic');
+      const contentDeep = document.getElementById('contentDeep');
+
+      function setDepth(mode) {
+        state.depth = mode;
+        const isBasic = mode === 'basic';
+        contentBasic.classList.toggle('hidden', !isBasic);
+        contentDeep.classList.toggle('hidden', isBasic);
+
+        btnBasic.setAttribute('aria-selected', String(isBasic));
+        btnDeep.setAttribute('aria-selected', String(!isBasic));
+
+        if (isBasic) {
+          btnBasic.classList.add('surface-card', 'shadow-sm');
+          btnBasic.classList.remove('text-secondary-ink');
+          btnDeep.classList.remove('surface-card', 'shadow-sm');
+          btnDeep.classList.add('text-secondary-ink');
+        } else {
+          btnDeep.classList.add('surface-card', 'shadow-sm');
+          btnDeep.classList.remove('text-secondary-ink');
+          btnBasic.classList.remove('surface-card', 'shadow-sm');
+          btnBasic.classList.add('text-secondary-ink');
+        }
+      }
+
+      btnBasic.addEventListener('click', () => setDepth('basic'));
+      btnDeep.addEventListener('click', () => setDepth('deep'));
+
+      // TOC buttons
+      const tocNotice = document.getElementById('tocNotice');
+      document.querySelectorAll('.toc-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const sec = btn.getAttribute('data-section');
+          if (sec === '5.1') {
+            tocNotice.classList.add('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          } else {
+            tocNotice.textContent = `Параграф § ${sec} будет собран в том же редакционном формате после приёмки эталона § 5.1.`;
+            tocNotice.classList.remove('hidden');
+          }
+        });
+      });
+
+      // IPv4 helpers
+      function parseIp(str) {
+        const parts = str.trim().split('.');
+        if (parts.length !== 4) return null;
+        const nums = parts.map((p) => (/^\d+$/.test(p) ? Number(p) : -1));
+        if (nums.some((n) => n < 0 || n > 255)) return null;
+        return nums;
+      }
+
+      function renderWidget() {
+        const hostBits = state.cidr - 24; // 0..6 for /24../30
+        const octetVal = weights.slice(0, hostBits).reduce((a, b) => a + b, 0);
+        const step = 256 - octetVal;
+        const usableHosts = Math.max(0, step - 2);
+
+        // Render 8 bit buttons
+        const bitContainer = document.getElementById('bitButtons');
+        bitContainer.innerHTML = '';
+        weights.forEach((w, idx) => {
+          const isOn = idx < hostBits;
+          const isAllowed = idx <= 5; // /25 to /30 (bits 0..5); allow clicking bit 0 to toggle /24 vs /25
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `bit-btn rounded-xl border py-2 px-1 flex flex-col items-center justify-center cursor-pointer ${isOn ? 'bit-on' : 'bit-off'} ${!isAllowed ? 'opacity-45' : ''}`;
+          btn.title = isAllowed ? `Установить /${24 + idx + 1}` : 'Для хостовых подсетей используется до /30';
+          btn.innerHTML = `<span class="font-mono-code text-sm font-bold">${isOn ? '1' : '0'}</span><span class="font-mono-code text-[10px] opacity-80">${w}</span>`;
+          btn.addEventListener('click', () => {
+            if (!isAllowed) return;
+            const targetCidr = 24 + idx + 1;
+            state.cidr = state.cidr === targetCidr ? targetCidr - 1 : targetCidr;
+            if (state.cidr < 24) state.cidr = 24;
+            document.getElementById('prefixSlider').value = String(state.cidr);
+            renderWidget();
+          });
+          bitContainer.appendChild(btn);
+        });
+
+        document.getElementById('octetSummary').textContent = `Октет = ${octetVal} · Шаг = ${step}`;
+        document.getElementById('prefixBadge').textContent = `/${state.cidr} (255.255.255.${octetVal})`;
+
+        const nums = parseIp(state.ip);
+        const ipError = document.getElementById('ipError');
+        if (!nums) {
+          ipError.classList.remove('hidden');
+          return;
+        }
+        ipError.classList.add('hidden');
+
+        const net4 = Math.floor(nums[3] / step) * step;
+        const bcast4 = net4 + step - 1;
+        const first4 = net4 + 1;
+        const last4 = bcast4 - 1;
+        const base = `${nums[0]}.${nums[1]}.${nums[2]}`;
+
+        document.getElementById('outNetwork').textContent = `${base}.${net4}`;
+        document.getElementById('outBroadcast').textContent = `${base}.${bcast4}`;
+        document.getElementById('outRange').textContent = `.${first4} — .${last4}`;
+        document.getElementById('outHosts').innerHTML = `${usableHosts} <span class="text-[11px] font-normal text-muted-ink">(шаг ${step})</span>`;
+
+        const nextNet = net4 + step;
+        const nextText = nextNet <= 255 ? `следующая начинается с <strong class="font-mono-code">.${nextNet}</strong>` : `это последняя подсеть в октете`;
+        document.getElementById('humanExplain').innerHTML =
+          `Для <strong class="font-mono-code">${nums.join('.')}/${state.cidr}</strong> шаг сети равен <strong>${step}</strong>. ` +
+          `Ближайшая граница снизу — <strong class="font-mono-code">.${net4}</strong>, ${nextText}. ` +
+          `Значит, «свои» соседи живут с <strong class="font-mono-code">.${first4}</strong> по <strong class="font-mono-code">.${last4}</strong>; всё остальное пойдёт через шлюз.`;
+      }
+
+      document.getElementById('prefixSlider').addEventListener('input', (e) => {
+        state.cidr = Number(e.target.value);
+        renderWidget();
+      });
+
+      document.getElementById('ipInput').addEventListener('input', (e) => {
+        state.ip = e.target.value;
+        renderWidget();
+      });
+
+      document.getElementById('resetWidgetBtn').addEventListener('click', () => {
+        state.ip = '192.168.10.77';
+        state.cidr = 26;
+        document.getElementById('ipInput').value = state.ip;
+        document.getElementById('prefixSlider').value = String(state.cidr);
+        renderWidget();
+      });
+
+      document.querySelectorAll('.preset-ip').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.ip = btn.getAttribute('data-ip');
+          state.cidr = Number(btn.getAttribute('data-cidr'));
+          document.getElementById('ipInput').value = state.ip;
+          document.getElementById('prefixSlider').value = String(state.cidr);
+          renderWidget();
+        });
+      });
+
+      // Micro-quiz
+      function renderQuiz() {
+        const container = document.getElementById('quizContainer');
+        container.innerHTML = '';
+        let correctCount = 0;
+
+        quizData.forEach((q) => {
+          const chosen = state.answers[q.id];
+          const isAnswered = chosen !== undefined;
+          const isRight = isAnswered && q.options[chosen].correct;
+          if (isRight) correctCount++;
+
+          const card = document.createElement('div');
+          card.className = 'surface-well rounded-xl p-4 space-y-3';
+
+          const title = document.createElement('div');
+          title.className = 'text-sm font-medium leading-snug';
+          title.textContent = q.question;
+          card.appendChild(title);
+
+          const opts = document.createElement('div');
+          opts.className = 'space-y-2';
+
+          q.options.forEach((opt, idx) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            let styleClass = 'surface-card text-secondary-ink hover:opacity-85';
+            if (isAnswered) {
+              if (opt.correct) {
+                styleClass = 'pill-net font-semibold';
+              } else if (idx === chosen && !opt.correct) {
+                styleClass = 'border border-red-400 bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300';
+              }
+            }
+            btn.className = `w-full text-left px-3.5 py-2.5 rounded-lg text-xs sm:text-sm transition cursor-pointer ${styleClass}`;
+            btn.textContent = opt.text;
+            btn.addEventListener('click', () => {
+              state.answers[q.id] = idx;
+              renderQuiz();
+            });
+            opts.appendChild(btn);
+          });
+
+          card.appendChild(opts);
+
+          if (isAnswered) {
+            const fb = document.createElement('div');
+            fb.className = 'text-xs sm:text-sm leading-relaxed pt-2 border-t text-secondary-ink';
+            fb.style.borderColor = 'var(--border-strong)';
+            fb.innerHTML = `<strong style="color: ${isRight ? 'var(--accent-teal)' : 'var(--accent-amber)'};">${isRight ? 'Верно.' : 'Не совсем.'}</strong> ${q.explain}`;
+            card.appendChild(fb);
+          }
+
+          container.appendChild(card);
+        });
+
+        document.getElementById('quizScore').textContent = `${correctCount} / ${quizData.length}`;
+      }
+
+      // Mark read toggle
+      const markReadBtn = document.getElementById('markReadBtn');
+      const headerProgressBadge = document.getElementById('headerProgressBadge');
+      markReadBtn.addEventListener('click', () => {
+        state.read = !state.read;
+        markReadBtn.textContent = state.read ? '✓ Изучено (нажмите для сброса)' : '✓ Отметить § 5.1 изученным';
+        headerProgressBadge.textContent = state.read ? '§ 5.1 · Изучено ✓' : '§ 5.1 · В процессе';
+        headerProgressBadge.style.color = state.read ? 'var(--accent-teal)' : '';
+      });
+
+      // Lab modal
+      const labModal = document.getElementById('labModal');
+      const closeModal = () => labModal.classList.add('hidden');
+      document.getElementById('openLabBtn').addEventListener('click', () => labModal.classList.remove('hidden'));
+      document.getElementById('closeLabModal').addEventListener('click', closeModal);
+      document.getElementById('confirmLabModal').addEventListener('click', closeModal);
+      labModal.addEventListener('click', (e) => {
+        if (e.target === labModal) closeModal();
+      });
+
+      renderWidget();
+      renderQuiz();
+    })();
+  </script>
+</body>
+</html>
