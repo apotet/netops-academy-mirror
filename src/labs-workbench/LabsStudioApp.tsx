@@ -24,7 +24,7 @@ type StudioTab =
 
 const LAB_ITEMS: readonly { id: StudioTab; label: string; shortMeta: string }[] = [
   { id: 'network-cli', label: 'Network CLI', shortMeta: '56 сценариев (Full-Stack + Capstone CCIE Boss-Fight) + полигон · 442 команды Cisco' },
-  { id: 'linux-lab', label: 'Linux Lab', shortMeta: '4 сценария · POSIX VFS + ip/route/ss/systemd' },
+  { id: 'linux-lab', label: 'Linux Lab', shortMeta: '5 сценариев · POSIX VFS + ip/route/ss/systemd' },
   { id: 'packet-lab', label: 'Packet Lab', shortMeta: 'Многохоповый захват · фильтр + декодер L2/802.1Q/L3' },
   { id: 'network-builder', label: 'Network Builder', shortMeta: 'Редактор схемы · live STP · экспорт в CLI' },
   { id: 'code-lab', label: 'Code Lab', shortMeta: 'Декларативный аудит JSON · генератор IOS (zero-eval)' },

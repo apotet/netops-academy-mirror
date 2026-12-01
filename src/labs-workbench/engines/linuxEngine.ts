@@ -1023,7 +1023,76 @@ export function executeLinuxCommand(
   };
 }
 
+const NODE_PASSPORT_CONTENT = 'HOSTNAME=training-node\nASSET_ID=NETOPS-042\nROLE=Учебный сервер';
+
 export const LINUX_SCENARIO_CATALOG: readonly LinuxScenarioSpec[] = [
+  {
+    id: 'linux-foundations-inventory',
+    revision: 1,
+    title: 'Первый вход в Linux: паспорт узла',
+    subtitle: 'Стажёр · навигация, чтение файлов и перенаправление вывода',
+    difficulty: 1,
+    description:
+      'Вы приняли смену на учебном сервере. Найдите и прочитайте паспорт узла в каталоге inbox. Сохраните только значение ASSET_ID в /home/learner/handover/asset-id.txt одной строкой. Оставьте содержимое паспорта без изменений.',
+    hint: 'Проверьте ls -l /home/learner/inbox, прочитайте cat /home/learner/inbox/node-passport.txt и запишите код: echo NETOPS-042 > /home/learner/handover/asset-id.txt',
+    suggestedCommands: [
+      'pwd',
+      'ls -l /home/learner/inbox',
+      'cat /home/learner/inbox/node-passport.txt',
+      'echo NETOPS-042 > /home/learner/handover/asset-id.txt',
+    ],
+    initialState: () => ({
+      hostname: 'training-node',
+      user: 'learner',
+      groups: ['training'],
+      cwd: '/home/learner',
+      vfs: {
+        '/': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+        '/home': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+        '/home/learner': { kind: 'dir', owner: 'learner', group: 'training', mode: '0750' },
+        '/home/learner/inbox': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+        '/home/learner/inbox/node-passport.txt': {
+          kind: 'file',
+          owner: 'root',
+          group: 'root',
+          mode: '0644',
+          content: NODE_PASSPORT_CONTENT,
+        },
+        '/home/learner/inbox/contacts.txt': {
+          kind: 'file',
+          owner: 'root',
+          group: 'root',
+          mode: '0644',
+          content: 'По вопросам инвентаризации обращайтесь к дежурному инженеру.',
+        },
+        '/home/learner/handover': { kind: 'dir', owner: 'learner', group: 'training', mode: '0750' },
+      },
+      interfaces: [
+        { name: 'lo', mac: '00:00:00:00:00:00', adminUp: true, ipv4: { address: '127.0.0.1', prefix: 8 }, mtu: 65536 },
+      ],
+      routes: [],
+      services: [],
+      logs: [],
+      flags: { readFiles: [], successfulPings: [] },
+    }),
+    goals: [
+      {
+        id: 'node-passport-read',
+        label: 'Прочитан исходный паспорт узла',
+        check: (s) =>
+          s.vfs['/home/learner/inbox/node-passport.txt']?.content === NODE_PASSPORT_CONTENT &&
+          s.flags.readFiles.includes('/home/learner/inbox/node-passport.txt'),
+      },
+      {
+        id: 'asset-id-recorded',
+        label: 'Инвентарный код сохранён в handover/asset-id.txt',
+        check: (s) => {
+          const f = s.vfs['/home/learner/handover/asset-id.txt'];
+          return f?.kind === 'file' && (f.content === 'NETOPS-042' || f.content === 'NETOPS-042\n');
+        },
+      },
+    ],
+  },
   {
     id: 'linux-lab-report-console',
     revision: 1,

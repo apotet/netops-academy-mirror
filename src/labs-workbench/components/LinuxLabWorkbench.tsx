@@ -117,6 +117,57 @@ function getDefaultPingTarget(scenarioId: string): string {
   return '127.0.0.1';
 }
 
+interface BootstrappedLinuxSession {
+  readonly scenarioId: string;
+  readonly hostState: LinuxHostState;
+  readonly switchEngine: LabEngine;
+  readonly switchState: NetworkState;
+  readonly activeConsole: 'linux' | 'switch';
+  readonly restored: boolean;
+  readonly initialEntries: TermEntry[];
+}
+
+function bootstrapLinuxSession(
+  scenario: (typeof LINUX_SCENARIO_CATALOG)[number],
+  nextSeq: () => number
+): BootstrappedLinuxSession {
+  const saved = loadLinuxSession(scenario.id);
+  if (saved) {
+    const swEng = createCrossTopologySwitchEngine(saved.switchState);
+    return {
+      scenarioId: scenario.id,
+      hostState: saved.hostState,
+      switchEngine: swEng,
+      switchState: swEng.getState(),
+      activeConsole: scenario.linkedSwitchScenario ? saved.activeConsole : 'linux',
+      restored: true,
+      initialEntries: [
+        {
+          id: nextSeq(),
+          kind: 'info',
+          text: `Linux Lab · ${scenario.title} · Состояние хоста восстановлено после перезагрузки.`,
+        },
+      ],
+    };
+  }
+  const swEng = createCrossTopologySwitchEngine();
+  return {
+    scenarioId: scenario.id,
+    hostState: scenario.initialState(),
+    switchEngine: swEng,
+    switchState: swEng.getState(),
+    activeConsole: 'linux',
+    restored: false,
+    initialEntries: [
+      {
+        id: nextSeq(),
+        kind: 'info',
+        text: `Linux Lab · ${scenario.title} · Введите help для списка команд, Tab для дополнения.`,
+      },
+    ],
+  };
+}
+
 interface LinuxLabWorkbenchProps {
   readonly onReceiptSaved: () => void;
   readonly consoleFullscreen?: boolean;
@@ -157,9 +208,18 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
   const [dockOpen, setDockOpen] = useState<boolean>(false);
   const [dockTab, setDockTab] = useState<LinuxDockTabId>('tasks');
 
-  const [hostState, setHostState] = useState<LinuxHostState>(() => scenario.initialState());
+  const seqRef = useRef(1);
+  const initialBootRef = useRef<BootstrappedLinuxSession | null>(null);
+  if (!initialBootRef.current) {
+    initialBootRef.current = bootstrapLinuxSession(scenario, () => ++seqRef.current);
+  }
+  const initialBoot = initialBootRef.current;
+
+  const [hostState, setHostState] = useState<LinuxHostState>(initialBoot.hostState);
   const [cableUp, setCableUp] = useState<boolean>(true);
-  const [overlay, setOverlay] = useState<TopologyOverlayMode>('vlan');
+  const [overlay, setOverlay] = useState<TopologyOverlayMode>(() =>
+    scenario.linkedSwitchScenario ? 'vlan' : 'l3'
+  );
   const [selectedLinkIndex, setSelectedLinkIndex] = useState<number | null>(null);
   const [pingTarget, setPingTarget] = useState<string>(() => getDefaultPingTarget(scenario.id));
 
@@ -169,16 +229,17 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
   const [bottomTab, setBottomTab] = useState<LinuxBottomTabId>('goals');
   const [inspectorSubTab, setInspectorSubTab] = useState<'vfs' | 'net' | 'services' | 'core'>('vfs');
 
-  // Cross-topology live Cisco SW1 bridge for scenario 4
-  const switchEngineRef = useRef(createCrossTopologySwitchEngine());
-  const [switchState, setSwitchState] = useState<NetworkState>(() => switchEngineRef.current.getState());
-  const [activeConsole, setActiveConsole] = useState<'linux' | 'switch'>('linux');
+  // Cross-topology live Cisco SW1 bridge
+  const switchEngineRef = useRef(initialBoot.switchEngine);
+  const [switchState, setSwitchState] = useState<NetworkState>(initialBoot.switchState);
+  const [activeConsole, setActiveConsole] = useState<'linux' | 'switch'>(initialBoot.activeConsole);
+  const hydratedScenarioIdRef = useRef<string>(initialBoot.scenarioId);
+  const hasPersistedEditsRef = useRef<boolean>(initialBoot.restored);
 
   const [input, setInput] = useState('');
   const [history, setHistory] = useState<string[]>([]);
   const [histIdx, setHistIdx] = useState(-1);
-  const seqRef = useRef(1);
-  const [entries, setEntries] = useState<TermEntry[]>([]);
+  const [entries, setEntries] = useState<TermEntry[]>(initialBoot.initialEntries);
   const endRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -216,36 +277,18 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
     setEntries((prev) => [...prev.slice(-140), ...items.map((x) => ({ ...x, id: ++seqRef.current }))]);
   }, []);
 
-  // Load persisted session (or fresh initial state) when scenario changes
+  // Hydrate when switching to a DIFFERENT scenario (initial mount is hydrated synchronously!)
   useEffect(() => {
     saveActiveLinuxScenarioId(scenario.id);
-    const saved = loadLinuxSession(scenario.id);
-    if (saved) {
-      setHostState(saved.hostState);
-      switchEngineRef.current = createCrossTopologySwitchEngine(saved.switchState);
-      setSwitchState(switchEngineRef.current.getState());
-      setActiveConsole(scenario.linkedSwitchScenario ? saved.activeConsole : 'linux');
-      setEntries([
-        {
-          id: ++seqRef.current,
-          kind: 'info',
-          text: `Linux Lab · ${scenario.title} · Состояние хоста восстановлено после перезагрузки.`,
-        },
-      ]);
-    } else {
-      const freshHost = scenario.initialState();
-      setHostState(freshHost);
-      switchEngineRef.current = createCrossTopologySwitchEngine();
-      setSwitchState(switchEngineRef.current.getState());
-      setActiveConsole('linux');
-      setEntries([
-        {
-          id: ++seqRef.current,
-          kind: 'info',
-          text: `Linux Lab · ${scenario.title} · Введите help для списка команд, Tab для дополнения.`,
-        },
-      ]);
-    }
+    if (hydratedScenarioIdRef.current === scenario.id) return;
+    const nextBoot = bootstrapLinuxSession(scenario, () => ++seqRef.current);
+    hydratedScenarioIdRef.current = nextBoot.scenarioId;
+    hasPersistedEditsRef.current = nextBoot.restored;
+    setHostState(nextBoot.hostState);
+    switchEngineRef.current = nextBoot.switchEngine;
+    setSwitchState(nextBoot.switchState);
+    setActiveConsole(nextBoot.activeConsole);
+    setEntries(nextBoot.initialEntries);
     setCableUp(true);
     setSelectedLinkIndex(null);
     setOverlay(scenario.linkedSwitchScenario ? 'vlan' : 'l3');
@@ -278,6 +321,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
       clearScreen = true
     ) => {
       clearLinuxSession(scenario.id);
+      hasPersistedEditsRef.current = false;
       const freshHost = scenario.initialState();
       setHostState(freshHost);
       switchEngineRef.current = createCrossTopologySwitchEngine();
@@ -374,9 +418,21 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
     onExamPassed: () => recordReceiptNow(effectiveHostStateRef.current),
   });
 
-  // Persist host + switch state across browser reloads (F5) in Learn mode
+  const persistLinuxNow = useCallback(
+    (nextHost: LinuxHostState, nextSwitch: NetworkState, nextConsole: 'linux' | 'switch') => {
+      if (training.mode !== 'learn') return;
+      if (hydratedScenarioIdRef.current !== scenario.id) return;
+      hasPersistedEditsRef.current = true;
+      saveLinuxSession(scenario.id, nextHost, nextSwitch, nextConsole);
+    },
+    [scenario.id, training.mode]
+  );
+
+  // Backup persistence effect (strictly guarded against stale pre-hydration or pre-switch state)
   useEffect(() => {
     if (training.mode !== 'learn') return;
+    if (!hasPersistedEditsRef.current) return;
+    if (hydratedScenarioIdRef.current !== scenario.id) return;
     saveLinuxSession(scenario.id, hostState, switchState, activeConsole);
   }, [training.mode, scenario.id, hostState, switchState, activeConsole]);
 
@@ -456,6 +512,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
       const res = switchEngineRef.current.execute(trimmed);
       const nextSwState = switchEngineRef.current.getState();
       setSwitchState(nextSwState);
+      persistLinuxNow(hostState, nextSwState, 'switch');
       const out: Omit<TermEntry, 'id'>[] = [{ kind: 'cmd', prompt: pBefore, cmd: trimmed, text: '' }];
       if (res.output) out.push({ kind: res.error ? 'stderr' : 'stdout', text: res.output });
       pushEntries(out);
@@ -472,6 +529,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
       externalPing: scenario.linkedSwitchScenario ? evaluateCrossPing : undefined,
     });
     setHostState(nextState);
+    persistLinuxNow(nextState, switchEngineRef.current.getState(), 'linux');
 
     if (result.cleared) {
       setEntries([]);
@@ -512,8 +570,10 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
   }
 
   function handleQuickPing() {
-    const ip = pingTarget.trim();
-    if (!ip) return;
+    const ip = pingTarget.trim() || getDefaultPingTarget(scenario.id);
+    if (!pingTarget.trim()) {
+      setPingTarget(ip);
+    }
     setActiveConsole('linux');
     runLine(`ping -c 3 ${ip}`, 'linux');
     if (isMobile) setMobileDockTab('terminal');

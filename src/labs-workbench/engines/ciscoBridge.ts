@@ -1136,7 +1136,18 @@ export function buildLinuxScenarioTopology(
     };
   }
 
-  // Default (e.g. Scenario 1 VFS permissions): lab-host <-> SW-LAB
+  // Standalone local host (e.g. linux-foundations-inventory with loopback only)
+  if (!hostState.interfaces.some((i) => i.name !== 'lo')) {
+    return {
+      activeDeviceId: 'linux-host',
+      devices: {
+        'linux-host': hostDevice,
+      },
+      links: [],
+    };
+  }
+
+  // Default (e.g. VFS permissions scenario): lab-host <-> SW-LAB
   const swLab: DeviceState = {
     id: 'sw-lab',
     hostname: 'SW-LAB',

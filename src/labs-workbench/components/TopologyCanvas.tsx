@@ -196,9 +196,9 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
 
   const { graph, placedLabels, labelTones, viewBox } = useMemo(() => {
     const rawGraph = computeTopologyLayout(state, false);
-    // Widen device cards dynamically so long hostnames never clip
+    // Keep sockets flush with card edges; only widen if an unusually long hostname exceeds layout width
     const adjustedNodes = rawGraph.nodes.map((node) => {
-      const minW = Math.max(node.width, Math.ceil(node.hostname.length * 9.5 + 56));
+      const minW = Math.max(node.width, Math.ceil(node.hostname.length * 9.8 + 56));
       return { ...node, width: minW };
     });
     const adjustedGraph = {
@@ -258,7 +258,7 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
       labelTones: tones,
       viewBox: vb,
     };
-  }, [state, stpTree, overlay]);
+  }, [state, stpTree, overlay, activeDeviceId, switchCount]);
 
   const traceLinkMap = useMemo(() => {
     const map = new Map<number, 'forwarded' | 'blocked'>();
@@ -437,16 +437,16 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
                 ? 'fill-amber-50 dark:fill-amber-950/95 stroke-amber-400 dark:stroke-amber-600'
                 : tone === 'trunk'
                 ? 'fill-sky-50 dark:fill-sky-950/95 stroke-sky-400 dark:stroke-sky-600'
-                : 'fill-[#fcfaf4]/95 dark:fill-slate-900/95 stroke-[#cfc6b4] dark:stroke-slate-700';
+                : 'fill-white/95 dark:fill-slate-900/95 stroke-[#bfb5a0] dark:stroke-slate-600';
 
             const textClass =
               tone === 'down'
-                ? 'fill-rose-700 dark:fill-rose-300 font-semibold'
+                ? 'fill-rose-800 dark:fill-rose-200'
                 : tone === 'stp-blk'
-                ? 'fill-amber-800 dark:fill-amber-300 font-semibold'
+                ? 'fill-amber-900 dark:fill-amber-200'
                 : tone === 'trunk'
-                ? 'fill-sky-800 dark:fill-sky-300 font-semibold'
-                : 'fill-stone-800 dark:fill-slate-200 font-medium';
+                ? 'fill-sky-900 dark:fill-sky-200'
+                : 'fill-stone-900 dark:fill-slate-100';
 
             return (
               <g
@@ -470,15 +470,18 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
                   y={lbl.y - lbl.height / 2}
                   width={lbl.width}
                   height={lbl.height}
-                  rx={4}
+                  rx={4.5}
                   className={boxClass}
-                  strokeWidth={1.1}
+                  strokeWidth={1.2}
                 />
                 <text
                   x={lbl.x}
-                  y={lbl.y + 3.5}
+                  y={lbl.y + 4}
                   textAnchor="middle"
-                  className={`${textClass} text-[10px] font-mono pointer-events-none`}
+                  fontSize="11"
+                  fontWeight="600"
+                  fontFamily="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"
+                  className={`${textClass} pointer-events-none`}
                 >
                   {lbl.text}
                 </text>
@@ -565,16 +568,19 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
                   strokeWidth={isActive ? 2.4 : 1.4}
                 />
 
-                {/* Top Role Strip inside card */}
+                {/* Top Role Strip inside card (explicit SVG fontSize prevents overlap with right badges) */}
                 <text
-                  x={11}
-                  y={18}
+                  x={10}
+                  y={17.5}
+                  fontSize="9.5"
+                  fontWeight="600"
+                  fontFamily="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"
                   className={
                     isHost
-                      ? 'fill-emerald-700 dark:fill-emerald-400 text-[9.5px] font-mono font-semibold'
+                      ? 'fill-emerald-700 dark:fill-emerald-400'
                       : isRouter
-                      ? 'fill-indigo-700 dark:fill-indigo-300 text-[9.5px] font-mono font-semibold'
-                      : 'fill-stone-500 dark:fill-slate-400 text-[9.5px] font-mono font-semibold'
+                      ? 'fill-indigo-700 dark:fill-indigo-300'
+                      : 'fill-stone-500 dark:fill-slate-400'
                   }
                 >
                   {isHost
@@ -583,14 +589,12 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
                       : 'PC / LINUX'
                     : isRouter
                     ? 'ROUTER'
-                    : isActive && isStpRoot
-                    ? 'SW'
                     : 'SWITCH'}
                 </text>
 
                 {/* Top-Right Contextual Status Badges inside card */}
                 {isHost && hostVlan !== null && hostVlanStyle && (
-                  <g transform={`translate(${w - 44}, 6)`}>
+                  <g transform={`translate(${w - 42}, 6)`}>
                     <rect
                       width={34}
                       height={16}
@@ -614,7 +618,7 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
                 )}
 
                 {!isHost && isStpRoot && (
-                  <g transform={`translate(${w - (isActive ? 98 : 58)}, 6)`}>
+                  <g transform={`translate(${w - (isActive ? 104 : 58)}, 6)`}>
                     <rect
                       width={50}
                       height={16}
@@ -638,15 +642,15 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
                 )}
 
                 {!isHost && isActive && (
-                  <g transform={`translate(${w - 44}, 6)`}>
+                  <g transform={`translate(${w - 48}, 6)`}>
                     <rect
-                      width={36}
+                      width={40}
                       height={16}
                       rx={4}
                       className="fill-[#1e3a8a] dark:fill-sky-600"
                     />
                     <text
-                      x={18}
+                      x={20}
                       y={11.5}
                       textAnchor="middle"
                       fill="#ffffff"
@@ -660,10 +664,10 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
                 )}
 
                 {isHost && isActive && (
-                  <g transform={`translate(${w - (hostVlan !== null ? 84 : 44)}, 6)`}>
-                    <rect width={36} height={16} rx={4} fill="#059669" />
+                  <g transform={`translate(${w - (hostVlan !== null ? 88 : 48)}, 6)`}>
+                    <rect width={40} height={16} rx={4} fill="#059669" />
                     <text
-                      x={18}
+                      x={20}
                       y={11.5}
                       textAnchor="middle"
                       fill="#ffffff"
@@ -681,7 +685,9 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
                   x={w / 2}
                   y={44}
                   textAnchor="middle"
-                  className="fill-stone-950 dark:fill-white text-[15px] font-bold tracking-tight"
+                  fontSize="15.5"
+                  fontWeight="700"
+                  className="fill-stone-950 dark:fill-white tracking-tight"
                 >
                   {node.hostname}
                 </text>

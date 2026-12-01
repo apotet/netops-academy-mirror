@@ -209,6 +209,76 @@ function projectLiveCarrierToLinuxHost(
   };
 }
 
+interface BootstrappedCliSession {
+  readonly scenarioId: string;
+  readonly engine: ReturnType<typeof createCiscoLabEngine>;
+  readonly netState: NetworkState;
+  readonly selectedNodeId: string;
+  readonly hostShells: Record<string, LinuxHostState>;
+  readonly restored: boolean;
+  readonly defaultLive: boolean;
+  readonly initialLines: TerminalLine[];
+}
+
+function bootstrapCliSession(
+  bundle: { readonly scenario: Scenario; readonly isSandbox?: boolean },
+  nextLineId: () => number
+): BootstrappedCliSession {
+  const fresh = createCiscoLabEngine(bundle.scenario);
+  const defaultLive = Boolean(bundle.scenario.liveLogsDefault);
+  const saved = !bundle.isSandbox ? loadCliSession(bundle.scenario) : null;
+
+  let st: NetworkState;
+  let restoredNodeId: string;
+  let restoredShells: Record<string, LinuxHostState> = {};
+
+  if (saved) {
+    fresh.setState(saved.netState);
+    st = fresh.getState();
+    restoredNodeId = st.devices[saved.selectedNodeId] ? saved.selectedNodeId : st.activeDeviceId;
+    if (st.devices[restoredNodeId]?.vendor === 'cisco-ios') {
+      fresh.selectDevice(restoredNodeId);
+      st = fresh.getState();
+    }
+    restoredShells = saved.hostShells ?? {};
+  } else {
+    st = fresh.getState();
+    if (defaultLive) {
+      st = seedLogsIntoNetworkState(bundle.scenario, st);
+      fresh.setState(st);
+    }
+    restoredNodeId = st.activeDeviceId;
+  }
+
+  const initialLines: TerminalLine[] = [
+    {
+      id: nextLineId(),
+      kind: 'info',
+      text: saved
+        ? `Стенд восстановлен: ${bundle.scenario.title} (сохранённые running-config и startup-config загружены)`
+        : `Стенд загружен: ${bundle.scenario.title} (ID: ${bundle.scenario.id})`,
+    },
+  ];
+  if (defaultLive) {
+    initialLines.push({
+      id: nextLineId(),
+      kind: 'syslog-info',
+      text: '● Динамический режим Live Syslog активен — введите "terminal monitor" для стрима событий в консоль или "show logging" для анализа буфера.',
+    });
+  }
+
+  return {
+    scenarioId: bundle.scenario.id,
+    engine: fresh,
+    netState: st,
+    selectedNodeId: restoredNodeId,
+    hostShells: restoredShells,
+    restored: Boolean(saved),
+    defaultLive,
+    initialLines,
+  };
+}
+
 export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
   customScenario,
   onReceiptSaved,
@@ -294,17 +364,25 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
 
   activeBundleIsCustomRef.current = Boolean(customScenario && activeBundle.scenario.id === customScenario.id);
 
-  const engineRef = useRef(createCiscoLabEngine(activeBundle.scenario));
-  const [netState, setNetState] = useState<NetworkState>(() => engineRef.current.getState());
-  const [selectedNodeId, setSelectedNodeId] = useState<string>(() => activeBundle.scenario.initialState.activeDeviceId);
+  const lineIdRef = useRef(1);
+  const initialBootRef = useRef<BootstrappedCliSession | null>(null);
+  if (!initialBootRef.current) {
+    initialBootRef.current = bootstrapCliSession(activeBundle, () => ++lineIdRef.current);
+  }
+  const initialBoot = initialBootRef.current;
+
+  const engineRef = useRef(initialBoot.engine);
+  const [netState, setNetState] = useState<NetworkState>(initialBoot.netState);
+  const [selectedNodeId, setSelectedNodeId] = useState<string>(initialBoot.selectedNodeId);
   const [attemptId, setAttemptId] = useState<string>(() => createAttemptId('cli'));
   const [resetIndex, setResetIndex] = useState(0);
   const [overlay, setOverlay] = useState<TopologyOverlayMode>('vlan');
   const [selectedLinkIndex, setSelectedLinkIndex] = useState<number | null>(null);
   const [activeTrace, setActiveTrace] = useState<PacketPathTrace | null>(null);
   const [inspectorTab, setInspectorTab] = useState<InspectorTab>('goals');
-  const hydratedScenarioIdRef = useRef<string | null>(null);
-  const [liveLogsEnabled, setLiveLogsEnabled] = useState<boolean>(() => Boolean(activeBundle.scenario.liveLogsDefault));
+  const hydratedScenarioIdRef = useRef<string>(initialBoot.scenarioId);
+  const hasPersistedEditsRef = useRef<boolean>(initialBoot.restored);
+  const [liveLogsEnabled, setLiveLogsEnabled] = useState<boolean>(initialBoot.defaultLive);
   const [logFilter, setLogFilter] = useState<'all' | 'alerts' | 'debug'>('all');
   const liveLogTickRef = useRef(0);
   const [dynamicHintsEnabled, setDynamicHintsEnabled] = useState<boolean>(() => {
@@ -324,26 +402,21 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
     });
   }, []);
   const [completedStepIds, setCompletedStepIds] = useState<Set<string>>(() =>
-    advanceDynamicStepProgress(activeBundle.scenario, engineRef.current.getState(), new Set())
+    advanceDynamicStepProgress(activeBundle.scenario, initialBoot.netState, new Set())
   );
   const [lastCommandError, setLastCommandError] = useState<LastCommandError | null>(null);
   const [receiptStatus, setReceiptStatus] = useState<string | null>(null);
 
   // Per-host Linux shell states when clicking PC nodes inside a switch topology
-  const [hostShells, setHostShells] = useState<Record<string, LinuxHostState>>({});
+  const [hostShells, setHostShells] = useState<Record<string, LinuxHostState>>(initialBoot.hostShells);
+  const hostShellsRef = useRef(hostShells);
+  hostShellsRef.current = hostShells;
 
   // Terminal state (ephemeral — intentionally NOT stored in LabSnapshot.state!)
   const [input, setInput] = useState('');
   const [history, setHistory] = useState<string[]>([]);
   const [historyIdx, setHistoryIdx] = useState(-1);
-  const lineIdRef = useRef(1);
-  const [lines, setLines] = useState<TerminalLine[]>([
-    {
-      id: 0,
-      kind: 'info',
-      text: 'NetOps Cisco IOS + Linux Host Engine · Введите ? для контекстной справки или Tab для автодополнения.',
-    },
-  ]);
+  const [lines, setLines] = useState<TerminalLine[]>(initialBoot.initialLines);
   const outputEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -354,36 +427,19 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
     ]);
   }, []);
 
-  // Load or restore persisted engine state when scenario changes (preserves running-config & startup-config across F5!)
+  // Hydrate when the user switches to a DIFFERENT scenario (initial mount is already hydrated synchronously!)
   useEffect(() => {
-    const fresh = createCiscoLabEngine(activeBundle.scenario);
-    const defaultLive = Boolean(activeBundle.scenario.liveLogsDefault);
-    const saved = !activeBundle.isSandbox ? loadCliSession(activeBundle.scenario) : null;
-    let st: NetworkState;
-    let restoredNodeId: string;
-    let restoredShells: Record<string, LinuxHostState> = {};
+    if (hydratedScenarioIdRef.current === activeBundle.scenario.id) return;
+    const nextBoot = bootstrapCliSession(activeBundle, () => ++lineIdRef.current);
 
-    if (saved) {
-      fresh.setState(saved.netState);
-      st = fresh.getState();
-      restoredNodeId = st.devices[saved.selectedNodeId] ? saved.selectedNodeId : st.activeDeviceId;
-      restoredShells = saved.hostShells ?? {};
-    } else {
-      st = fresh.getState();
-      if (defaultLive) {
-        st = seedLogsIntoNetworkState(activeBundle.scenario, st);
-        fresh.setState(st);
-      }
-      restoredNodeId = st.activeDeviceId;
-    }
-
-    engineRef.current = fresh;
-    hydratedScenarioIdRef.current = activeBundle.scenario.id;
+    engineRef.current = nextBoot.engine;
+    hydratedScenarioIdRef.current = nextBoot.scenarioId;
+    hasPersistedEditsRef.current = nextBoot.restored;
     liveLogTickRef.current = 0;
-    setLiveLogsEnabled(defaultLive);
-    setNetState(st);
-    setSelectedNodeId(restoredNodeId);
-    setCompletedStepIds(advanceDynamicStepProgress(activeBundle.scenario, st, new Set()));
+    setLiveLogsEnabled(nextBoot.defaultLive);
+    setNetState(nextBoot.netState);
+    setSelectedNodeId(nextBoot.selectedNodeId);
+    setCompletedStepIds(advanceDynamicStepProgress(activeBundle.scenario, nextBoot.netState, new Set()));
     setLastCommandError(null);
     setAttemptId(createAttemptId('cli'));
     setResetIndex(0);
@@ -391,26 +447,10 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
     setActiveTrace(null);
     setPcPingOutput(null);
     setReceiptStatus(null);
-    setHostShells(restoredShells);
+    setHostShells(nextBoot.hostShells);
     setHistory([]);
     setHistoryIdx(-1);
-    const initialLines: TerminalLine[] = [
-      {
-        id: ++lineIdRef.current,
-        kind: 'info',
-        text: saved
-          ? `Стенд восстановлен: ${activeBundle.scenario.title} (сохранённые running-config и startup-config загружены)`
-          : `Стенд загружен: ${activeBundle.scenario.title} (ID: ${activeBundle.scenario.id})`,
-      },
-    ];
-    if (defaultLive) {
-      initialLines.push({
-        id: ++lineIdRef.current,
-        kind: 'syslog-info',
-        text: '● Динамический режим Live Syslog активен — введите "terminal monitor" для стрима событий в консоль или "show logging" для анализа буфера.',
-      });
-    }
-    setLines(initialLines);
+    setLines(nextBoot.initialLines);
   }, [activeBundle]);
 
   useEffect(() => {
@@ -438,6 +478,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
       clearScreen = true
     ) => {
       clearCliSession(activeBundle.scenario.id);
+      hasPersistedEditsRef.current = false;
       const fresh = createCiscoLabEngine(activeBundle.scenario);
       let st = fresh.getState();
       if (liveLogsEnabled) {
@@ -543,10 +584,26 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
     onExamPassed: () => recordReceiptNow(engineRef.current.getState()),
   });
 
-  // Persist running-config & startup-config across F5 reloads (skipped in exam/sandbox mode)
+  const persistCliNow = useCallback(
+    (
+      nextNetState: NetworkState,
+      nextNodeId: string,
+      nextShells: Record<string, LinuxHostState>
+    ) => {
+      if (activeBundle.isSandbox || training.mode === 'exam') return;
+      if (hydratedScenarioIdRef.current !== activeBundle.scenario.id) return;
+      hasPersistedEditsRef.current = true;
+      saveCliSession(activeBundle.scenario.id, nextNetState, nextNodeId, nextShells);
+    },
+    [activeBundle.isSandbox, activeBundle.scenario.id, training.mode]
+  );
+
+  // Backup persistence effect (strictly guarded against stale pre-hydration or pre-switch netState!)
   useEffect(() => {
     if (activeBundle.isSandbox || training.mode === 'exam') return;
+    if (!hasPersistedEditsRef.current) return;
     if (hydratedScenarioIdRef.current !== activeBundle.scenario.id) return;
+    if (netState !== engineRef.current.getState()) return;
     saveCliSession(activeBundle.scenario.id, netState, selectedNodeId, hostShells);
   }, [activeBundle.isSandbox, activeBundle.scenario.id, training.mode, netState, selectedNodeId, hostShells]);
 
@@ -725,6 +782,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
       engineRef.current.setState(updated);
     }
     setNetState(updated);
+    persistCliNow(updated, selectedNodeId, hostShellsRef.current);
     setCompletedStepIds((prev) => advanceDynamicStepProgress(activeBundle.scenario, updated, prev));
     appendLines([
       {
@@ -765,10 +823,12 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
         if (result.stderr.length) out.push({ kind: 'error', text: result.stderr.join('\n') });
         appendLines(out);
       }
-      setHostShells((prev) => ({ ...prev, [selectedDevice.id]: nextState }));
+      const nextShellsMap = { ...hostShellsRef.current, [selectedDevice.id]: nextState };
+      setHostShells(nextShellsMap);
 
       // Sync Linux NIC adminUp / IPv4 changes back into NetworkState so topology & reachability stay live
       const linuxNic = nextState.interfaces.find((i) => i.name !== 'lo');
+      let latestNet = engineRef.current.getState();
       if (linuxNic && result.mutated) {
         const curNet = engineRef.current.getState();
         const hostDev = curNet.devices[selectedDevice.id];
@@ -804,8 +864,10 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
           };
           engineRef.current.setState(updatedNet);
           setNetState(updatedNet);
+          latestNet = updatedNet;
         }
       }
+      persistCliNow(latestNet, selectedDevice.id, nextShellsMap);
       setInput('');
       return;
     }
@@ -831,6 +893,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
     }
 
     setNetState(updated);
+    persistCliNow(updated, selectedNodeId, hostShellsRef.current);
     setCompletedStepIds((prev) => advanceDynamicStepProgress(activeBundle.scenario, updated, prev));
 
     if (res.error) {
@@ -1580,30 +1643,44 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
             </div>
           </div>
 
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              runInlinePcPingCommand(selectedDevice.id, pcPingInput);
-            }}
-            className="flex items-center gap-1.5"
-          >
-            <input
-              type="text"
-              value={pcPingInput}
-              onChange={(e) => setPcPingInput(e.target.value)}
-              placeholder={`ping -c 3 ${allLinuxHosts.find((h) => h.id !== selectedDevice.id)?.interfaces.eth0?.ipv4?.address ?? '192.168.10.12'}`}
-              autoComplete="off"
-              autoCapitalize="none"
-              spellCheck={false}
-              className="flex-1 min-w-0 px-2.5 py-1 text-[11.5px] font-mono rounded border border-[#cfc6b4] dark:border-slate-700 bg-white dark:bg-slate-950 text-stone-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-emerald-600"
-            />
-            <button
-              type="submit"
-              className="px-2.5 py-1 text-[11px] font-semibold rounded bg-emerald-700 dark:bg-emerald-600 text-white hover:bg-emerald-600 whitespace-nowrap"
-            >
-              Ping
-            </button>
-          </form>
+          {(() => {
+            const peerHost = allLinuxHosts.find((h) => h.id !== selectedDevice.id);
+            const peerIp =
+              peerHost?.interfaces.eth0?.ipv4?.address ??
+              (peerHost ? Object.values(peerHost.interfaces).find((i) => i.ipv4)?.ipv4?.address : undefined) ??
+              '192.168.10.12';
+            const defaultPcPingCmd = `ping -c 3 ${peerIp}`;
+            return (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const effectiveCmd = pcPingInput.trim() || defaultPcPingCmd;
+                  if (!pcPingInput.trim()) {
+                    setPcPingInput(effectiveCmd);
+                  }
+                  runInlinePcPingCommand(selectedDevice.id, effectiveCmd);
+                }}
+                className="flex items-center gap-1.5"
+              >
+                <input
+                  type="text"
+                  value={pcPingInput}
+                  onChange={(e) => setPcPingInput(e.target.value)}
+                  placeholder={defaultPcPingCmd}
+                  autoComplete="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  className="flex-1 min-w-0 px-2.5 py-1 text-[11.5px] font-mono rounded border border-[#cfc6b4] dark:border-slate-700 bg-white dark:bg-slate-950 text-stone-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-emerald-600"
+                />
+                <button
+                  type="submit"
+                  className="px-2.5 py-1 text-[11px] font-semibold rounded bg-emerald-700 dark:bg-emerald-600 text-white hover:bg-emerald-600 whitespace-nowrap"
+                >
+                  Ping
+                </button>
+              </form>
+            );
+          })()}
 
           {pcPingOutput && (
             <pre className="p-2 rounded bg-slate-950 text-slate-200 font-mono text-[10.5px] leading-relaxed whitespace-pre-wrap break-words max-h-[110px] overflow-y-auto">

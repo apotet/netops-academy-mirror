@@ -142,9 +142,9 @@ function isSimpleCycle(ids: string[], links: NetworkLink[]): boolean {
 }
 
 function nodeSize(kind: DeviceKind): { width: number; height: number } {
-  if (kind === 'host') return { width: 144, height: 86 };
-  if (kind === 'router') return { width: 132, height: 82 };
-  return { width: 162, height: 82 };
+  if (kind === 'host') return { width: 162, height: 86 };
+  if (kind === 'router') return { width: 168, height: 84 };
+  return { width: 184, height: 84 };
 }
 
 function layoutInfraNodes(
@@ -541,8 +541,8 @@ export function placePortLabels(
   for (const { port, end, other } of endpoints) {
     const spec = labelSpecs[port.key];
     const text = spec?.text ?? port.shortName;
-    const w = Math.max(44, Math.ceil(text.length * 6.9 + 14));
-    const h = 20;
+    const w = Math.max(52, Math.ceil(text.length * 7.6 + 16));
+    const h = 22;
 
     // Outward direction from socket
     const nx = port.side === 'right' ? 1 : port.side === 'left' ? -1 : 0;
