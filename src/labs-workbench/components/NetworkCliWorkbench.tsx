@@ -34,6 +34,7 @@ import {
   buildCompactCliSnapshot,
   CLI_MASTERY_TIERS,
   CLI_SCENARIO_CATALOG,
+  computeHostInterfaceCarrier,
   createCiscoLabEngine,
   getDeviceRunningConfig,
   getScenarioQuickCommands,
@@ -59,6 +60,13 @@ import {
   measureJsonStateBudget,
   savePracticeReceipt,
 } from '../core/labCoreContract';
+import {
+  clearCliSession,
+  loadActiveCliScenarioId,
+  loadCliSession,
+  saveActiveCliScenarioId,
+  saveCliSession,
+} from '../core/labPersistence';
 import { TopologyCanvas, type TopologyOverlayMode } from './TopologyCanvas';
 import {
   DrillRescueControls,
@@ -71,6 +79,13 @@ import {
 } from './TrainingModeSystem';
 import { ConsoleCockpitOverlay, type CockpitDockTab } from './ConsoleCockpitOverlay';
 import { FullscreenMissionHud } from './FullscreenMissionHud';
+import {
+  MobileLabShell,
+  MobileTerminalQuickKeys,
+  useIsMobileViewport,
+  type MobileDockTabId,
+  type MobileStudioMenuProps,
+} from './MobileLabShell';
 
 interface TerminalLine {
   readonly id: number;
@@ -113,6 +128,7 @@ interface NetworkCliWorkbenchProps {
   readonly onReceiptSaved: () => void;
   readonly consoleFullscreen?: boolean;
   readonly onToggleConsoleFullscreen?: (next: boolean) => void;
+  readonly mobileStudioProps?: MobileStudioMenuProps;
 }
 
 type InspectorTab = 'goals' | 'ports' | 'stp' | 'config' | 'logs' | 'core';
@@ -127,6 +143,8 @@ const CLI_DOCK_TABS: readonly CockpitDockTab[] = [
 function buildVirtualLinuxForHost(state: NetworkState, hostId: string): LinuxHostState {
   const dev = state.devices[hostId];
   const nic = dev ? Object.values(dev.interfaces)[0] : undefined;
+  const nicName = nic?.name ?? 'eth0';
+  const carrierUp = computeHostInterfaceCarrier(state, hostId, nicName);
   return {
     hostname: dev?.hostname.toLowerCase() ?? hostId,
     user: 'root',
@@ -151,21 +169,43 @@ function buildVirtualLinuxForHost(state: NetworkState, hostId: string): LinuxHos
       },
     },
     interfaces: [
-      { name: 'lo', mac: '00:00:00:00:00:00', adminUp: true, ipv4: { address: '127.0.0.1', prefix: 8 }, mtu: 65536 },
+      { name: 'lo', mac: '00:00:00:00:00:00', adminUp: true, carrierUp: true, ipv4: { address: '127.0.0.1', prefix: 8 }, mtu: 65536 },
       {
-        name: nic?.name ?? 'eth0',
+        name: nicName,
         mac: `02:42:ac:10:00:${hostId.slice(-2).padStart(2, '0')}`,
         adminUp: nic?.adminUp ?? true,
+        carrierUp,
         ipv4: nic?.ipv4 ? { ...nic.ipv4 } : undefined,
         mtu: 1500,
       },
     ],
     routes: nic?.ipv4
-      ? [{ destination: `${nic.ipv4.address.split('.').slice(0, 3).join('.')}.0/${nic.ipv4.prefix}`, dev: nic.name, scope: 'link' }]
+      ? [{ destination: `${nic.ipv4.address.split('.').slice(0, 3).join('.')}.0/${nic.ipv4.prefix}`, dev: nicName, scope: 'link' }]
       : [],
     services: [{ name: 'sshd', description: 'OpenSSH Daemon', status: 'active', port: 22, proto: 'tcp' }],
     logs: [],
     flags: { readFiles: [], successfulPings: [] },
+  };
+}
+
+function projectLiveCarrierToLinuxHost(
+  state: NetworkState,
+  hostId: string,
+  shellState: LinuxHostState
+): LinuxHostState {
+  const dev = state.devices[hostId];
+  const netNic = dev ? Object.values(dev.interfaces)[0] : undefined;
+  return {
+    ...shellState,
+    interfaces: shellState.interfaces.map((iface) => {
+      if (iface.name === 'lo') return { ...iface, carrierUp: true };
+      const carrierUp = computeHostInterfaceCarrier(state, hostId, iface.name);
+      return {
+        ...iface,
+        adminUp: netNic ? netNic.adminUp : iface.adminUp,
+        carrierUp,
+      };
+    }),
   };
 }
 
@@ -174,6 +214,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
   onReceiptSaved,
   consoleFullscreen,
   onToggleConsoleFullscreen,
+  mobileStudioProps,
 }) => {
   const scenarios = useMemo(() => {
     if (!customScenario) return CLI_SCENARIO_CATALOG;
@@ -189,11 +230,27 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
     ];
   }, [customScenario]);
 
-  const [selectedId, setSelectedId] = useState<string>(scenarios[0].scenario.id);
+  const [selectedId, setSelectedId] = useState<string>(() => {
+    if (customScenario) return customScenario.id;
+    const savedId = loadActiveCliScenarioId();
+    if (savedId && scenarios.some((s) => s.scenario.id === savedId)) return savedId;
+    return scenarios[0].scenario.id;
+  });
   const [activeTierFilter, setActiveTierFilter] = useState<'all' | CliMasteryCategory>('all');
   const [completedIds, setCompletedIds] = useState<Set<string>>(() => {
     return new Set(listPracticeReceipts().filter((r) => r.outcome === 'passed').map((r) => r.scenario.id));
   });
+  const isMobile = useIsMobileViewport();
+  const [mobileDockTab, setMobileDockTab] = useState<MobileDockTabId>('terminal');
+  const [pcPingInput, setPcPingInput] = useState('');
+  const [pcPingOutput, setPcPingOutput] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!activeBundleIsCustomRef.current) {
+      saveActiveCliScenarioId(selectedId);
+    }
+  }, [selectedId]);
+  const activeBundleIsCustomRef = useRef(false);
 
   const visibleScenarios = useMemo(() => {
     if (activeTierFilter === 'all') return scenarios;
@@ -235,15 +292,18 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
   const [cockpitDockTab, setCockpitDockTab] = useState<CockpitDockTabId>('tasks');
   const [cockpitInspectorSubTab, setCockpitInspectorSubTab] = useState<'ports' | 'stp' | 'config' | 'logs' | 'core'>('ports');
 
+  activeBundleIsCustomRef.current = Boolean(customScenario && activeBundle.scenario.id === customScenario.id);
+
   const engineRef = useRef(createCiscoLabEngine(activeBundle.scenario));
   const [netState, setNetState] = useState<NetworkState>(() => engineRef.current.getState());
   const [selectedNodeId, setSelectedNodeId] = useState<string>(() => activeBundle.scenario.initialState.activeDeviceId);
   const [attemptId, setAttemptId] = useState<string>(() => createAttemptId('cli'));
   const [resetIndex, setResetIndex] = useState(0);
-  const [overlay, setOverlay] = useState<TopologyOverlayMode>('stp');
+  const [overlay, setOverlay] = useState<TopologyOverlayMode>('vlan');
   const [selectedLinkIndex, setSelectedLinkIndex] = useState<number | null>(null);
   const [activeTrace, setActiveTrace] = useState<PacketPathTrace | null>(null);
   const [inspectorTab, setInspectorTab] = useState<InspectorTab>('goals');
+  const hydratedScenarioIdRef = useRef<string | null>(null);
   const [liveLogsEnabled, setLiveLogsEnabled] = useState<boolean>(() => Boolean(activeBundle.scenario.liveLogsDefault));
   const [logFilter, setLogFilter] = useState<'all' | 'alerts' | 'debug'>('all');
   const liveLogTickRef = useRef(0);
@@ -294,35 +354,53 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
     ]);
   }, []);
 
-  // Reset engine when scenario changes
+  // Load or restore persisted engine state when scenario changes (preserves running-config & startup-config across F5!)
   useEffect(() => {
     const fresh = createCiscoLabEngine(activeBundle.scenario);
     const defaultLive = Boolean(activeBundle.scenario.liveLogsDefault);
-    let st = fresh.getState();
-    if (defaultLive) {
-      st = seedLogsIntoNetworkState(activeBundle.scenario, st);
-      fresh.setState(st);
+    const saved = !activeBundle.isSandbox ? loadCliSession(activeBundle.scenario) : null;
+    let st: NetworkState;
+    let restoredNodeId: string;
+    let restoredShells: Record<string, LinuxHostState> = {};
+
+    if (saved) {
+      fresh.setState(saved.netState);
+      st = fresh.getState();
+      restoredNodeId = st.devices[saved.selectedNodeId] ? saved.selectedNodeId : st.activeDeviceId;
+      restoredShells = saved.hostShells ?? {};
+    } else {
+      st = fresh.getState();
+      if (defaultLive) {
+        st = seedLogsIntoNetworkState(activeBundle.scenario, st);
+        fresh.setState(st);
+      }
+      restoredNodeId = st.activeDeviceId;
     }
+
     engineRef.current = fresh;
+    hydratedScenarioIdRef.current = activeBundle.scenario.id;
     liveLogTickRef.current = 0;
     setLiveLogsEnabled(defaultLive);
     setNetState(st);
-    setSelectedNodeId(st.activeDeviceId);
+    setSelectedNodeId(restoredNodeId);
     setCompletedStepIds(advanceDynamicStepProgress(activeBundle.scenario, st, new Set()));
     setLastCommandError(null);
     setAttemptId(createAttemptId('cli'));
     setResetIndex(0);
     setSelectedLinkIndex(null);
     setActiveTrace(null);
+    setPcPingOutput(null);
     setReceiptStatus(null);
-    setHostShells({});
+    setHostShells(restoredShells);
     setHistory([]);
     setHistoryIdx(-1);
     const initialLines: TerminalLine[] = [
       {
         id: ++lineIdRef.current,
         kind: 'info',
-        text: `Стенд загружен: ${activeBundle.scenario.title} (ID: ${activeBundle.scenario.id})`,
+        text: saved
+          ? `Стенд восстановлен: ${activeBundle.scenario.title} (сохранённые running-config и startup-config загружены)`
+          : `Стенд загружен: ${activeBundle.scenario.title} (ID: ${activeBundle.scenario.id})`,
       },
     ];
     if (defaultLive) {
@@ -359,6 +437,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
       bannerText = 'Стенд сброшен к исходному состоянию (консоль и история команд очищены).',
       clearScreen = true
     ) => {
+      clearCliSession(activeBundle.scenario.id);
       const fresh = createCiscoLabEngine(activeBundle.scenario);
       let st = fresh.getState();
       if (liveLogsEnabled) {
@@ -373,6 +452,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
       setLastCommandError(null);
       setResetIndex((r) => r + 1);
       setActiveTrace(null);
+      setPcPingOutput(null);
       setReceiptStatus(null);
       setHostShells({});
       setInput('');
@@ -462,6 +542,13 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
     getGoalsSnapshot,
     onExamPassed: () => recordReceiptNow(engineRef.current.getState()),
   });
+
+  // Persist running-config & startup-config across F5 reloads (skipped in exam/sandbox mode)
+  useEffect(() => {
+    if (activeBundle.isSandbox || training.mode === 'exam') return;
+    if (hydratedScenarioIdRef.current !== activeBundle.scenario.id) return;
+    saveCliSession(activeBundle.scenario.id, netState, selectedNodeId, hostShells);
+  }, [activeBundle.isSandbox, activeBundle.scenario.id, training.mode, netState, selectedNodeId, hostShells]);
 
   // Reveal Verdict Panel in normal view (in fullscreen FullscreenMissionHud auto-expands right above the console)
   useEffect(() => {
@@ -557,7 +644,8 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
 
   const currentLinuxState = useMemo(() => {
     if (!isLinuxNode || !selectedDevice) return null;
-    return hostShells[selectedDevice.id] ?? buildVirtualLinuxForHost(netState, selectedDevice.id);
+    const base = hostShells[selectedDevice.id] ?? buildVirtualLinuxForHost(netState, selectedDevice.id);
+    return projectLiveCarrierToLinuxHost(netState, selectedDevice.id, base);
   }, [hostShells, isLinuxNode, netState, selectedDevice]);
 
   const currentPrompt = isLinuxNode
@@ -678,6 +766,46 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
         appendLines(out);
       }
       setHostShells((prev) => ({ ...prev, [selectedDevice.id]: nextState }));
+
+      // Sync Linux NIC adminUp / IPv4 changes back into NetworkState so topology & reachability stay live
+      const linuxNic = nextState.interfaces.find((i) => i.name !== 'lo');
+      if (linuxNic && result.mutated) {
+        const curNet = engineRef.current.getState();
+        const hostDev = curNet.devices[selectedDevice.id];
+        const existingNic = hostDev?.interfaces[linuxNic.name] ?? Object.values(hostDev?.interfaces ?? {})[0];
+        if (hostDev && existingNic) {
+          const updatedNet: NetworkState = {
+            ...curNet,
+            devices: {
+              ...curNet.devices,
+              [hostDev.id]: {
+                ...hostDev,
+                interfaces: {
+                  ...hostDev.interfaces,
+                  [existingNic.name]: {
+                    ...existingNic,
+                    adminUp: linuxNic.adminUp,
+                    ipv4: linuxNic.ipv4
+                      ? {
+                          address: linuxNic.ipv4.address,
+                          prefix: linuxNic.ipv4.prefix,
+                          mask:
+                            linuxNic.ipv4.prefix === 16
+                              ? '255.255.0.0'
+                              : linuxNic.ipv4.prefix === 8
+                              ? '255.0.0.0'
+                              : '255.255.255.0',
+                        }
+                      : undefined,
+                  },
+                },
+              },
+            },
+          };
+          engineRef.current.setState(updatedNet);
+          setNetState(updatedNet);
+        }
+      }
       setInput('');
       return;
     }
@@ -802,11 +930,44 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
   function runQuickHostPing(fromId: string, toId: string) {
     const trace = traceNetworkPath(netState, fromId, toId);
     setActiveTrace(trace);
+    const fromHost = netState.devices[fromId];
+    const toHost = netState.devices[toId];
+    const targetIp = toHost ? Object.values(toHost.interfaces)[0]?.ipv4?.address : '';
+    const summaryText = `[Ping ${fromHost?.hostname ?? fromId} → ${toHost?.hostname ?? toId}${targetIp ? ` (${targetIp})` : ''}] ${trace.summary}`;
+    setPcPingOutput(summaryText);
     appendLines([
       {
         kind: trace.reachable ? 'output' : 'error',
-        text: `[Трасса ${netState.devices[fromId]?.hostname} → ${netState.devices[toId]?.hostname}] ${trace.summary}`,
+        text: summaryText,
       },
+    ]);
+  }
+
+  function runInlinePcPingCommand(hostId: string, rawCmd: string) {
+    const cleaned = rawCmd.trim();
+    if (!cleaned) return;
+    const cmdLine = cleaned.toLowerCase().startsWith('ping') ? cleaned : `ping -c 3 ${cleaned}`;
+    const baseShell = hostShells[hostId] ?? buildVirtualLinuxForHost(netState, hostId);
+    const liveShell = projectLiveCarrierToLinuxHost(netState, hostId, baseShell);
+    const { nextState, result } = executeLinuxCommand(liveShell, cmdLine, {
+      externalPing: (targetIp: string) => {
+        const targetHost = Object.values(netState.devices).find(
+          (d) => d.vendor === 'linux-host' && Object.values(d.interfaces).some((i) => i.ipv4?.address === targetIp)
+        );
+        if (!targetHost) {
+          return { ok: false, detail: `Узел с IP ${targetIp} не найден в топологии стенда` };
+        }
+        const trace = traceNetworkPath(netState, hostId, targetHost.id);
+        setActiveTrace(trace);
+        return { ok: trace.reachable, detail: trace.summary };
+      },
+    });
+    setHostShells((prev) => ({ ...prev, [hostId]: nextState }));
+    const combined = [...result.stdout, ...result.stderr].join('\n');
+    setPcPingOutput(combined);
+    appendLines([
+      { kind: 'cmd', prompt: `${netState.devices[hostId]?.hostname ?? hostId}#`, command: cmdLine, text: '' },
+      { kind: result.exitCode === 0 ? 'output' : 'error', text: combined },
     ]);
   }
 
@@ -1376,7 +1537,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
         })()}
       </div>
 
-      <div className={compactHeight ? 'h-[310px]' : 'h-[340px] sm:h-[370px]'}>
+      <div className={compactHeight ? 'h-[290px]' : 'h-[300px] sm:h-[330px]'}>
         <TopologyCanvas
           state={netState}
           activeDeviceId={selectedNodeId}
@@ -1385,8 +1546,72 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
           activeTrace={activeTrace}
           onSelectDevice={handleSelectNode}
           onSelectLink={(idx) => setSelectedLinkIndex(idx === selectedLinkIndex ? null : idx)}
+          compact={compactHeight || isMobile}
         />
       </div>
+
+      {/* Inline «Ping из PC» diagnostic panel when a PC / Linux host is selected */}
+      {isLinuxNode && selectedDevice && (
+        <div className="px-3.5 py-2.5 rounded-lg bg-[#fcfaf4] dark:bg-slate-900/90 border border-emerald-300/70 dark:border-emerald-800/70 text-xs space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 font-semibold text-stone-900 dark:text-slate-100">
+              <Wifi className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
+              <span>Ping из {selectedDevice.hostname}</span>
+              <span className="font-mono font-normal text-[11px] text-stone-500 dark:text-slate-400">
+                ({Object.values(selectedDevice.interfaces)[0]?.ipv4?.address ?? 'без IP'})
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {allLinuxHosts
+                .filter((h) => h.id !== selectedDevice.id)
+                .map((peer) => {
+                  const peerIp = Object.values(peer.interfaces)[0]?.ipv4?.address;
+                  return (
+                    <button
+                      key={peer.id}
+                      type="button"
+                      onClick={() => runQuickHostPing(selectedDevice.id, peer.id)}
+                      className="px-2 py-0.5 text-[11px] font-mono font-medium rounded border border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-200 hover:bg-emerald-100 dark:hover:bg-emerald-900/70 whitespace-nowrap"
+                    >
+                      ping {peer.hostname} {peerIp ? `(${peerIp})` : ''}
+                    </button>
+                  );
+                })}
+            </div>
+          </div>
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              runInlinePcPingCommand(selectedDevice.id, pcPingInput);
+            }}
+            className="flex items-center gap-1.5"
+          >
+            <input
+              type="text"
+              value={pcPingInput}
+              onChange={(e) => setPcPingInput(e.target.value)}
+              placeholder={`ping -c 3 ${allLinuxHosts.find((h) => h.id !== selectedDevice.id)?.interfaces.eth0?.ipv4?.address ?? '192.168.10.12'}`}
+              autoComplete="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              className="flex-1 min-w-0 px-2.5 py-1 text-[11.5px] font-mono rounded border border-[#cfc6b4] dark:border-slate-700 bg-white dark:bg-slate-950 text-stone-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-emerald-600"
+            />
+            <button
+              type="submit"
+              className="px-2.5 py-1 text-[11px] font-semibold rounded bg-emerald-700 dark:bg-emerald-600 text-white hover:bg-emerald-600 whitespace-nowrap"
+            >
+              Ping
+            </button>
+          </form>
+
+          {pcPingOutput && (
+            <pre className="p-2 rounded bg-slate-950 text-slate-200 font-mono text-[10.5px] leading-relaxed whitespace-pre-wrap break-words max-h-[110px] overflow-y-auto">
+              {pcPingOutput}
+            </pre>
+          )}
+        </div>
+      )}
 
       {selectedLink && selectedLinkIndex !== null && (
         <div className="flex flex-wrap items-center justify-between gap-3 px-3.5 py-2.5 rounded-lg bg-[#fcfaf4] dark:bg-slate-900/90 border border-[#dfd8c8] dark:border-slate-800 text-xs">
@@ -1761,16 +1986,17 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
     );
   };
 
-  // Shared Interactive Terminal Pane (used in both normal view and full-height cockpit mode!)
-  const renderTerminalPane = (fullHeight: boolean) => (
+  // Shared Interactive Terminal Pane (used in desktop left full-height split, fullscreen cockpit, and mobile shell)
+  const renderTerminalPane = (fullHeight: boolean, mobileMode = false) => (
     <div
       className={`flex flex-col bg-[#0b1220] text-slate-100 overflow-hidden ${
-        fullHeight
+        fullHeight || mobileMode
           ? 'flex-1 min-h-0'
-          : 'rounded-lg border border-[#cfc6b4] dark:border-slate-700 shadow-xs'
+          : 'flex-1 min-h-[540px] lg:min-h-[680px] rounded-lg border border-[#cfc6b4] dark:border-slate-700 shadow-xs'
       }`}
     >
-      {/* Console Device Bar */}
+      {/* Console Device Bar (hidden on mobile because Row 2 of MobileLabShell already renders device tabs) */}
+      {!mobileMode && (
       <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 bg-[#10192b] border-b border-slate-800">
         <div className="flex items-center gap-2 min-w-0">
           <TerminalIcon className="w-4 h-4 text-sky-400 shrink-0" />
@@ -1842,11 +2068,12 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
           )}
         </div>
       </div>
+      )}
 
       {/* Scrollback Terminal Buffer */}
       <div
-        className={`p-3.5 font-mono leading-relaxed overflow-y-auto space-y-1.5 cursor-text ${
-          fullHeight ? 'flex-1 min-h-0 text-[13px]' : 'h-[390px] xl:h-[470px] text-[12.5px]'
+        className={`p-3.5 font-mono leading-relaxed overflow-y-auto space-y-1.5 cursor-text flex-1 min-h-0 ${
+          fullHeight ? 'text-[13px]' : mobileMode ? 'text-[12.5px]' : 'text-[12.5px]'
         }`}
         onClick={() => inputRef.current?.focus()}
         role="log"
@@ -1882,7 +2109,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
           - Drill: Progressive Rescue Bar (and Quick Commands ONLY when unlocked at Level 2)
           - Exam: Strict Locked Notice (ZERO Quick Commands)
           - Learn: Quick Template Commands Bar */}
-      {training.mode === 'drill' && (
+      {!mobileMode && training.mode === 'drill' && (
         <DrillRescueControls
           rescueLevel={training.drillRescueLevel}
           rescueCount={training.drillRescueCount}
@@ -1892,10 +2119,10 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
         />
       )}
 
-      {training.mode === 'exam' && <ExamNoticeLine phase={training.examPhase} />}
+      {!mobileMode && training.mode === 'exam' && <ExamNoticeLine phase={training.examPhase} />}
 
-      {/* Live Context-Aware Dynamic Command Coach Strip (ONLY current stuck step!) */}
-      {showDynamicCommandHint && !dynamicHint.allDone && !training.isExamLocked && (
+      {/* Live Context-Aware Dynamic Command Coach Strip (Desktop / Fullscreen; on mobile kept super clean via «Шаг» button & Tasks dock) */}
+      {!mobileMode && showDynamicCommandHint && !dynamicHint.allDone && !training.isExamLocked && (
         <div className="shrink-0 px-3.5 py-2.5 bg-[#0d182b] border-t border-sky-900/60 space-y-1.5">
           <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
             <div className="flex items-center gap-1.5 text-sky-300 min-w-0">
@@ -1963,7 +2190,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
         </div>
       )}
 
-      {showQuickCommandStrip && (
+      {!mobileMode && showQuickCommandStrip && (
         <div className="shrink-0 px-3 py-2 bg-[#0f1727] border-t border-slate-800/90 flex items-center gap-1.5 overflow-x-auto">
           {quickCommands.map((cmd) => (
             <button
@@ -1977,6 +2204,64 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
             </button>
           ))}
         </div>
+      )}
+
+      {mobileMode && (
+        <MobileTerminalQuickKeys
+          disabled={training.isExamLocked}
+          showHelpKey={!isLinuxNode}
+          stepDisabled={training.mode === 'exam' || !showDynamicCommandHint || dynamicHint.allDone}
+          onTab={() => {
+            if (isLinuxNode && currentLinuxState) {
+              const comp = completeLinuxInput(currentLinuxState, input);
+              if (comp.line !== input) setInput(comp.line);
+              else if (comp.options.length > 1) {
+                appendLines([{ kind: 'info', text: `Варианты: ${comp.options.join('  ')}` }]);
+              }
+            } else {
+              const comp = engineRef.current.complete(input);
+              if (comp.completed && comp.completed !== input) setInput(comp.completed);
+              else if (comp.candidates.length > 1) {
+                appendLines([{ kind: 'info', text: `Варианты: ${comp.candidates.join('  ')}` }]);
+              }
+            }
+            inputRef.current?.focus();
+          }}
+          onHelp={() => {
+            if (isLinuxNode) return;
+            const helpText = engineRef.current.help(input);
+            appendLines([
+              { kind: 'cmd', prompt: currentPrompt, command: `${input}?`, text: '' },
+              { kind: 'output', text: helpText },
+            ]);
+            inputRef.current?.focus();
+          }}
+          onUp={() => {
+            if (!history.length) return;
+            const nextIdx = Math.min(historyIdx + 1, history.length - 1);
+            setHistoryIdx(nextIdx);
+            setInput(history[nextIdx]);
+            inputRef.current?.focus();
+          }}
+          onDown={() => {
+            if (historyIdx <= 0) {
+              setHistoryIdx(-1);
+              setInput('');
+            } else {
+              const nextIdx = historyIdx - 1;
+              setHistoryIdx(nextIdx);
+              setInput(history[nextIdx]);
+            }
+            inputRef.current?.focus();
+          }}
+          onStep={() => {
+            if (dynamicHint.needsDeviceSwitch && dynamicHint.targetDeviceId) {
+              handleSelectNode(dynamicHint.targetDeviceId);
+            } else if (dynamicHint.nextCommand) {
+              insertSuggestedCommand(dynamicHint.nextCommand);
+            }
+          }}
+        />
       )}
 
       {/* Real Keyboard Input Line */}
@@ -2010,7 +2295,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
           aria-label="Строка ввода команды терминала"
           className="flex-1 min-w-0 bg-transparent text-white font-mono text-xs sm:text-[13px] placeholder:text-slate-500 focus:outline-none disabled:opacity-50"
         />
-        {!isLinuxNode && !training.isExamLocked && (
+        {!mobileMode && !isLinuxNode && !training.isExamLocked && (
           <button
             type="button"
             onClick={() => {
@@ -2143,6 +2428,170 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
     );
   }
 
+  // Mobile Mode (< 768px, unkernel.dev style): 100dvh + visualViewport, max 2 top rows, 4-icon bottom dock
+  if (isMobile && !isFullscreen) {
+    const mobileDeviceTabs = [
+      ...allCiscoDevices.map((d) => ({ id: d.id, label: d.hostname, isHost: false })),
+      ...allLinuxHosts.map((h) => ({ id: h.id, label: h.hostname, isHost: true })),
+    ];
+    const goalsBadge =
+      hasGoals && training.showLiveGoalStatus
+        ? `${displayedPassedCount}/${displayedGoals.length}`
+        : undefined;
+
+    const mobileDrawerContent = (
+      <div className="space-y-4">
+        {/* Mastery Track Filter */}
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between">
+            <span className="font-semibold text-stone-700 dark:text-slate-300">Ступень обучения</span>
+            <span className="font-mono tabular-nums text-[11px] text-stone-500 dark:text-slate-400">
+              {completedGradedCount}/{totalGradedScenarios}
+            </span>
+          </div>
+          <div className="flex flex-wrap gap-1">
+            <button
+              type="button"
+              onClick={() => setActiveTierFilter('all')}
+              className={`px-2 py-1 text-[11px] font-medium rounded border ${
+                activeTierFilter === 'all'
+                  ? 'bg-[#1e3a8a] dark:bg-sky-600 text-white border-[#1e3a8a]'
+                  : 'bg-[#f3eee2] dark:bg-slate-900 text-stone-700 dark:text-slate-300 border-[#dfd8c8] dark:border-slate-800'
+              }`}
+            >
+              Все ({scenarios.length})
+            </button>
+            {CLI_MASTERY_TIERS.map((tier) => {
+              const tierItems = scenarios.filter((s) => s.category === tier.id);
+              if (!tierItems.length) return null;
+              return (
+                <button
+                  key={tier.id}
+                  type="button"
+                  onClick={() => {
+                    setActiveTierFilter(tier.id);
+                    if (!tierItems.some((item) => item.scenario.id === selectedId)) {
+                      setSelectedId(tierItems[0].scenario.id);
+                    }
+                  }}
+                  className={`px-2 py-1 text-[11px] font-medium rounded border ${
+                    activeTierFilter === tier.id
+                      ? 'bg-[#1e3a8a] dark:bg-sky-600 text-white border-[#1e3a8a]'
+                      : 'bg-[#f3eee2] dark:bg-slate-900 text-stone-700 dark:text-slate-300 border-[#dfd8c8] dark:border-slate-800'
+                  }`}
+                >
+                  {tier.shortLabel}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Scenario Select */}
+        <div className="space-y-1.5">
+          <label className="block font-semibold text-stone-700 dark:text-slate-300">Сценарий</label>
+          {renderScenarioSelect(true)}
+        </div>
+
+        {/* Training Mode */}
+        <div className="space-y-2">
+          <div className="font-semibold text-stone-700 dark:text-slate-300">Режим работы</div>
+          <ModeSegmentedControl mode={training.mode} hasGoals={hasGoals} onChange={training.switchMode} compact />
+          {training.mode === 'exam' && (
+            <div className="pt-1">
+              <ExamControlBar
+                phase={training.examPhase}
+                remainingSeconds={training.remainingSeconds}
+                onSubmit={training.finalizeExam}
+                onRestart={training.restartExam}
+                compact
+              />
+            </div>
+          )}
+        </div>
+
+        {/* Toggles */}
+        <div className="flex flex-wrap items-center gap-2 pt-1">
+          {training.mode === 'learn' && renderDynamicHintToggle('light')}
+        </div>
+      </div>
+    );
+
+    return (
+      <MobileLabShell
+        scenarioTitle={activeBundle.scenario.title}
+        deviceTabs={mobileDeviceTabs}
+        activeDeviceId={selectedNodeId}
+        onSelectDevice={(id) => {
+          handleSelectNode(id);
+        }}
+        activeDockTab={mobileDockTab}
+        onChangeDockTab={setMobileDockTab}
+        goalsBadge={goalsBadge}
+        drawerContent={mobileDrawerContent}
+        studioMenu={mobileStudioProps}
+        onReset={handleResetClick}
+      >
+        {mobileDockTab === 'terminal' && renderTerminalPane(true, true)}
+
+        {mobileDockTab === 'topology' && (
+          <div className="flex-1 min-h-0 overflow-y-auto p-3 space-y-3">
+            {renderTopologyBlock(false)}
+          </div>
+        )}
+
+        {mobileDockTab === 'tasks' && (
+          <div className="flex-1 min-h-0 overflow-y-auto p-3.5 space-y-3">
+            {training.mode === 'exam' && (
+              <div className="pb-2 border-b border-[#dfd8c8] dark:border-slate-800">
+                <ExamControlBar
+                  phase={training.examPhase}
+                  remainingSeconds={training.remainingSeconds}
+                  onSubmit={training.finalizeExam}
+                  onRestart={training.restartExam}
+                  compact
+                />
+              </div>
+            )}
+            {tasksAndGoalsContent}
+          </div>
+        )}
+
+        {mobileDockTab === 'inspector' && (
+          <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+            <div className="shrink-0 flex items-center gap-1 px-2.5 py-2 border-b border-[#dfd8c8] dark:border-slate-800 bg-[#fcfaf4] dark:bg-slate-900 overflow-x-auto">
+              {(
+                [
+                  ['ports', `Порты ${selectedDevice?.hostname ?? ''}`],
+                  ['stp', 'STP'],
+                  ['config', 'Config'],
+                  ['logs', selectedLogCount > 0 ? `Логи (${selectedLogCount})` : 'Логи'],
+                  ['core', 'Core'],
+                ] as const
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setCockpitInspectorSubTab(id)}
+                  className={`px-2.5 py-1.5 text-xs font-medium rounded whitespace-nowrap transition-colors ${
+                    cockpitInspectorSubTab === id
+                      ? 'bg-[#1e3a8a] dark:bg-sky-600 text-white'
+                      : 'bg-[#ede7da] dark:bg-slate-800 text-stone-700 dark:text-slate-300'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <div className="flex-1 min-h-0 overflow-y-auto p-3.5">
+              {renderInspectorDetail(cockpitInspectorSubTab)}
+            </div>
+          </div>
+        )}
+      </MobileLabShell>
+    );
+  }
+
   return (
     <div className="space-y-4">
       {/* Progressive Mastery Track Strip (Zero -> Enterprise Architect) */}
@@ -2260,13 +2709,18 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
         </div>
       </div>
 
-      {/* Main Two-Zone Engineering Split: Left 58% Topology + Inspector, Right 42% Real Console */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
-        {/* LEFT STAGE: Interactive Topology + Live State Inspector */}
-        <div className="xl:col-span-7 space-y-3">
+      {/* Unified Desktop Split (>= 1024px): Left Full-Height Terminal, Right-Top Interactive Topology, Right-Bottom Tasks & Inspector */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+        {/* LEFT STAGE: Primary Full-Height CLI / Linux Console */}
+        <div className="lg:col-span-6 flex flex-col min-w-0">
+          {renderTerminalPane(false, false)}
+        </div>
+
+        {/* RIGHT STAGE: Top Interactive Topology + Bottom Tasks/Hints/Goals & Inspector */}
+        <div className="lg:col-span-6 flex flex-col gap-3 min-w-0">
           {renderTopologyBlock(false)}
 
-          {/* Bottom Inspector Tabs */}
+          {/* Bottom Inspector & Goals Card */}
           <div className="rounded-lg bg-[#fcfaf4] dark:bg-slate-900 border border-[#dfd8c8] dark:border-slate-800 overflow-hidden">
             <div className="flex items-center gap-1 px-3 pt-2 border-b border-[#dfd8c8] dark:border-slate-800 overflow-x-auto">
               {(
@@ -2301,16 +2755,13 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
               ))}
             </div>
 
-            <div className="p-4 max-h-[320px] overflow-y-auto">
+            <div className="p-4 max-h-[340px] overflow-y-auto">
               {inspectorTab === 'goals'
                 ? tasksAndGoalsContent
                 : renderInspectorDetail(inspectorTab)}
             </div>
           </div>
         </div>
-
-        {/* RIGHT STAGE: Real Interactive Console */}
-        <div className="xl:col-span-5">{renderTerminalPane(false)}</div>
       </div>
     </div>
   );

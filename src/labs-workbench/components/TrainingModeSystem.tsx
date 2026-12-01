@@ -50,6 +50,7 @@ interface UseTrainingSessionArgs {
   readonly difficulty: number;
   readonly hasGoals: boolean;
   readonly goalCount?: number;
+  readonly disableTimer?: boolean;
   readonly onResetLab: () => void;
   readonly onModeSwitch?: (nextMode: TrainingMode) => void;
   readonly getGoalsSnapshot: () => readonly EvaluatedGoalItem[];
@@ -61,6 +62,7 @@ export function useTrainingSession({
   difficulty,
   hasGoals,
   goalCount = 0,
+  disableTimer = false,
   onResetLab,
   onModeSwitch,
   getGoalsSnapshot,
@@ -170,6 +172,7 @@ export function useTrainingSession({
   }
 
   function checkExamExpiredBeforeCommand(): boolean {
+    if (disableTimer) return false;
     if (modeRef.current !== 'exam') return false;
     if (examPhaseRef.current === 'submitted') return true;
     const deadline = deadlineMsRef.current;
@@ -183,6 +186,7 @@ export function useTrainingSession({
 
   // Real wall-clock countdown + visibilitychange/focus resync during exam
   useEffect(() => {
+    if (disableTimer) return;
     if (mode !== 'exam' || examPhase !== 'running') return;
     if (deadlineMsRef.current === null) {
       armWallClock(timeLimitSeconds);
@@ -202,7 +206,7 @@ export function useTrainingSession({
       window.removeEventListener('focus', handleResume);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode, examPhase, timeLimitSeconds]);
+  }, [mode, examPhase, timeLimitSeconds, disableTimer]);
 
   function switchMode(nextMode: TrainingMode) {
     if (nextMode === mode) return;
@@ -423,6 +427,7 @@ interface ExamControlBarProps {
   readonly onSubmit: () => void;
   readonly onRestart: () => void;
   readonly compact?: boolean;
+  readonly hideTimer?: boolean;
 }
 
 export const ExamControlBar: React.FC<ExamControlBarProps> = ({
@@ -431,29 +436,32 @@ export const ExamControlBar: React.FC<ExamControlBarProps> = ({
   onSubmit,
   onRestart,
   compact = false,
+  hideTimer = false,
 }) => {
-  const isUrgent = phase === 'running' && remainingSeconds <= 60;
+  const isUrgent = !hideTimer && phase === 'running' && remainingSeconds <= 60;
 
   return (
     <div className="inline-flex items-center gap-2 shrink-0">
-      <div
-        className={`inline-flex items-center gap-1.5 font-mono tabular-nums font-semibold ${
-          compact ? 'text-xs' : 'text-xs px-2.5 py-1 rounded-md border'
-        } ${
-          isUrgent
-            ? 'text-rose-700 dark:text-rose-400 border-rose-300 dark:border-rose-800 bg-rose-50/70 dark:bg-rose-950/50'
-            : 'text-stone-800 dark:text-slate-100 border-[#dfd8c8] dark:border-slate-700 bg-[#f3eee2] dark:bg-slate-900'
-        }`}
-        aria-label="Оставшееся время проверки"
-      >
-        <Clock className="w-3.5 h-3.5" />
-        <span>{formatClock(remainingSeconds)}</span>
-        {phase === 'running' && !compact && (
-          <span className="font-sans font-normal text-[11px] text-stone-500 dark:text-slate-400">
-            · без подсказок
-          </span>
-        )}
-      </div>
+      {!hideTimer && (
+        <div
+          className={`inline-flex items-center gap-1.5 font-mono tabular-nums font-semibold ${
+            compact ? 'text-xs' : 'text-xs px-2.5 py-1 rounded-md border'
+          } ${
+            isUrgent
+              ? 'text-rose-700 dark:text-rose-400 border-rose-300 dark:border-rose-800 bg-rose-50/70 dark:bg-rose-950/50'
+              : 'text-stone-800 dark:text-slate-100 border-[#dfd8c8] dark:border-slate-700 bg-[#f3eee2] dark:bg-slate-900'
+          }`}
+          aria-label="Оставшееся время проверки"
+        >
+          <Clock className="w-3.5 h-3.5" />
+          <span>{formatClock(remainingSeconds)}</span>
+          {phase === 'running' && !compact && (
+            <span className="font-sans font-normal text-[11px] text-stone-500 dark:text-slate-400">
+              · без подсказок
+            </span>
+          )}
+        </div>
+      )}
 
       {phase === 'running' ? (
         <button
@@ -482,12 +490,14 @@ interface ExamVerdictPanelProps {
   readonly verdict: ExamVerdict;
   readonly onRetry: () => void;
   readonly onReviewInLearn: () => void;
+  readonly hideTimer?: boolean;
 }
 
 export const ExamVerdictPanel: React.FC<ExamVerdictPanelProps> = ({
   verdict,
   onRetry,
   onReviewInLearn,
+  hideTimer = false,
 }) => {
   return (
     <div
@@ -514,8 +524,8 @@ export const ExamVerdictPanel: React.FC<ExamVerdictPanelProps> = ({
         </div>
 
         <div className="font-mono tabular-nums text-xs text-stone-700 dark:text-slate-300">
-          {verdict.passedCount}/{verdict.totalCount} целей · время {formatClock(verdict.elapsedSeconds)} /{' '}
-          {formatClock(verdict.timeLimitSeconds)}
+          {verdict.passedCount}/{verdict.totalCount} целей
+          {!hideTimer && ` · время ${formatClock(verdict.elapsedSeconds)} / ${formatClock(verdict.timeLimitSeconds)}`}
         </div>
       </div>
 
@@ -559,10 +569,13 @@ export const ExamVerdictPanel: React.FC<ExamVerdictPanelProps> = ({
   );
 };
 
-export const ExamNoticeLine: React.FC<{ readonly phase: 'ready' | 'running' | 'submitted' }> = ({ phase }) => (
+export const ExamNoticeLine: React.FC<{
+  readonly phase: 'ready' | 'running' | 'submitted';
+  readonly hideLockIcon?: boolean;
+}> = ({ phase, hideLockIcon = false }) => (
   <div className="flex items-center justify-between gap-2 px-3 py-2 bg-[#0f1727] border-t border-slate-800 text-[11px] text-slate-400">
     <span className="inline-flex items-center gap-1.5">
-      <Lock className="w-3 h-3 text-amber-400" />
+      {!hideLockIcon && <Lock className="w-3 h-3 text-amber-400" />}
       {phase === 'submitted'
         ? 'Попытка зафиксирована. Нажмите «Новая попытка» или переключитесь в «Обучение».'
         : 'Режим проверки: шаблонные команды и пошаговые подсказки отключены. По окончании нажмите «Зафиксировать и проверить».'}

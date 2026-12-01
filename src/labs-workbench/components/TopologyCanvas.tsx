@@ -1,6 +1,13 @@
 import React, { useMemo } from 'react';
-import type { NetworkState } from '../../cli-lab/engine/types';
-import { deriveSpanningTree, isStpLinkForwarding } from '../../cli-lab/engine/SpanningTree';
+import type { DeviceState, NetworkState } from '../../cli-lab/engine/types';
+import { deriveSpanningTree } from '../../cli-lab/engine/SpanningTree';
+import {
+  computeGraphBounds,
+  computeTopologyLayout,
+  placePortLabels,
+  shortIf,
+  type PortLabelSpec,
+} from '../../cli-lab/components/topologyLayout';
 import type { PacketPathTrace } from '../engines/ciscoBridge';
 
 export type TopologyOverlayMode = 'l1' | 'vlan' | 'stp' | 'l3';
@@ -13,115 +20,162 @@ interface TopologyCanvasProps {
   readonly activeTrace: PacketPathTrace | null;
   readonly onSelectDevice: (deviceId: string) => void;
   readonly onSelectLink: (linkIndex: number) => void;
+  readonly compact?: boolean;
 }
 
-interface PositionedNode {
-  id: string;
-  x: number;
-  y: number;
-  kind: 'switch' | 'router' | 'host';
-  hostname: string;
-  ipLabel?: string;
-  stpRoot?: boolean;
-  vlanSummary?: string;
+interface VlanBadgeStyle {
+  readonly fill: string;
+  readonly stroke: string;
+  readonly text: string;
 }
 
-function computeLayout(state: NetworkState): PositionedNode[] {
-  const devices = Object.values(state.devices);
-  const switches = devices.filter((d) => d.vendor === 'cisco-ios');
-  const hosts = devices.filter((d) => d.vendor === 'linux-host');
-  const tree = deriveSpanningTree(state);
+function getVlanBadgeStyle(vlanId: number): VlanBadgeStyle {
+  const palette: Record<number, VlanBadgeStyle> = {
+    1: { fill: '#e7e5e4', stroke: '#a8a29e', text: '#44403c' },
+    10: { fill: '#dbeafe', stroke: '#2563eb', text: '#1d4ed8' },
+    20: { fill: '#ede9fe', stroke: '#7c3aed', text: '#6d28d9' },
+    30: { fill: '#ccfbf1', stroke: '#0d9488', text: '#0f766e' },
+    40: { fill: '#fef3c7', stroke: '#d97706', text: '#b45309' },
+    50: { fill: '#fce7f3', stroke: '#db2777', text: '#be185d' },
+    99: { fill: '#fee2e2', stroke: '#dc2626', text: '#b91c1c' },
+  };
+  if (palette[vlanId]) return palette[vlanId];
+  const cycle = [palette[10], palette[20], palette[30], palette[40], palette[50]];
+  return cycle[Math.abs(vlanId) % cycle.length];
+}
 
-  const positions = new Map<string, { x: number; y: number }>();
-
-  // Deterministic architectural layout tuned for 1, 2, 3, and 4+ switch topologies
-  if (switches.length === 1) {
-    positions.set(switches[0].id, { x: 400, y: 170 });
-  } else if (switches.length === 2) {
-    positions.set(switches[0].id, { x: 240, y: 175 });
-    positions.set(switches[1].id, { x: 560, y: 175 });
-  } else if (switches.length === 3) {
-    positions.set(switches[0].id, { x: 185, y: 195 });
-    positions.set(switches[1].id, { x: 400, y: 105 });
-    positions.set(switches[2].id, { x: 615, y: 195 });
-  } else {
-    // 4+ switches in clean ring / grid
-    const ringCoords = [
-      { x: 255, y: 118 },
-      { x: 545, y: 118 },
-      { x: 545, y: 262 },
-      { x: 255, y: 262 },
-    ];
-    switches.forEach((sw, i) => {
-      if (i < ringCoords.length) {
-        positions.set(sw.id, ringCoords[i]);
-      } else {
-        const angle = (i / switches.length) * Math.PI * 2 - Math.PI / 2;
-        positions.set(sw.id, {
-          x: Math.round(400 + Math.cos(angle) * 210),
-          y: Math.round(190 + Math.sin(angle) * 115),
-        });
-      }
-    });
+function getAttachedHostVlan(state: NetworkState, hostId: string): number | null {
+  const link = state.links.find((l) => l.a === hostId || l.b === hostId);
+  if (!link) return null;
+  const peerId = link.a === hostId ? link.b : link.a;
+  const peerIfName = link.a === hostId ? link.bIf : link.aIf;
+  const peerIf = state.devices[peerId]?.interfaces[peerIfName];
+  if (peerIf?.switchport?.mode === 'access') {
+    return peerIf.switchport.accessVlan ?? 1;
   }
+  return null;
+}
 
-  // Place hosts radially next to their parent switch
-  const hostsPerSwitch = new Map<string, string[]>();
-  for (const h of hosts) {
-    const link = state.links.find((l) => l.a === h.id || l.b === h.id);
-    const swId = link ? (link.a === h.id ? link.b : link.a) : switches[0]?.id ?? '';
-    const arr = hostsPerSwitch.get(swId) ?? [];
-    arr.push(h.id);
-    hostsPerSwitch.set(swId, arr);
+function getPrimaryIpLabel(dev: DeviceState): string | undefined {
+  const ifaces = Object.values(dev.interfaces);
+  const svi = ifaces.find((i) => /^Vlan\d+$/i.test(i.name) && i.ipv4);
+  if (svi?.ipv4) return `${svi.ipv4.address}/${svi.ipv4.prefix}`;
+  const eth = ifaces.find((i) => !/^Loopback/i.test(i.name) && i.ipv4);
+  if (eth?.ipv4) return `${eth.ipv4.address}/${eth.ipv4.prefix}`;
+  const anyIp = ifaces.find((i) => i.ipv4);
+  if (anyIp?.ipv4) return `${anyIp.ipv4.address}/${anyIp.ipv4.prefix}`;
+  return undefined;
+}
+
+function getDeviceSubtitle(
+  dev: DeviceState,
+  kind: 'switch' | 'router' | 'host',
+  overlay: TopologyOverlayMode,
+  stpTree: ReturnType<typeof deriveSpanningTree>,
+  hostOperUp: boolean
+): string {
+  if (kind === 'host') {
+    const ip = getPrimaryIpLabel(dev);
+    if (!hostOperUp) return ip ? `${ip} · DOWN` : 'NO-CARRIER';
+    return ip ?? 'no IPv4';
   }
-
-  for (const [swId, hIds] of hostsPerSwitch.entries()) {
-    const swPos = positions.get(swId) ?? { x: 400, y: 180 };
-    const isLeft = swPos.x < 400;
-    const isTop = swPos.y < 190;
-    hIds.forEach((hId, idx) => {
-      if (switches.length === 1) {
-        const spread = (idx - (hIds.length - 1) / 2) * 170;
-        positions.set(hId, { x: Math.max(95, Math.min(705, swPos.x + spread)), y: 300 });
-      } else {
-        const dx = isLeft ? -155 : 155;
-        const dy = hIds.length > 1 ? (idx === 0 ? -42 : 42) : isTop ? -36 : 36;
-        positions.set(hId, {
-          x: Math.max(82, Math.min(718, swPos.x + dx)),
-          y: Math.max(54, Math.min(326, swPos.y + dy)),
-        });
-      }
-    });
+  if (overlay === 'l3') {
+    return getPrimaryIpLabel(dev) ?? 'L2 only';
   }
-
-  return devices.map((dev) => {
-    const pos = positions.get(dev.id) ?? { x: 400, y: 180 };
-    const isRouter = dev.hostname.toUpperCase().startsWith('R') && Object.values(dev.interfaces).some((i) => !i.switchport && i.ipv4);
-    const kind = dev.vendor === 'linux-host' ? 'host' : isRouter ? 'router' : 'switch';
-    const ipIface = Object.values(dev.interfaces).find((i) => i.ipv4);
-    const ipLabel = ipIface?.ipv4 ? `${ipIface.ipv4.address}/${ipIface.ipv4.prefix}` : undefined;
+  if (overlay === 'stp') {
+    const bridge = stpTree.bridges[dev.id];
+    if (bridge) {
+      return `Pri ${bridge.bridgeId.priority} · Cost ${bridge.rootPathCost}`;
+    }
+    return getPrimaryIpLabel(dev) ?? 'L3 routed';
+  }
+  if (overlay === 'vlan') {
     const vlans = Object.keys(dev.vlans)
       .map(Number)
       .filter((v) => v !== 1)
       .sort((a, b) => a - b);
-    const stpBridge = tree.bridges[dev.id];
-    const stpRoot = stpBridge ? stpBridge.rootDevice === dev.id && switches.length > 1 : false;
-
-    return {
-      id: dev.id,
-      x: pos.x,
-      y: pos.y,
-      kind,
-      hostname: dev.hostname,
-      ipLabel,
-      stpRoot,
-      vlanSummary: vlans.length ? `VLAN ${vlans.join(',')}` : undefined,
-    };
-  });
+    return vlans.length ? `VLAN ${vlans.slice(0, 4).join(',')}${vlans.length > 4 ? '…' : ''}` : 'VLAN 1';
+  }
+  // L1
+  const phys = Object.values(dev.interfaces).filter((i) => !/^(Vlan|Loopback)/i.test(i.name));
+  const upCount = phys.filter((i) => i.adminUp).length;
+  return phys.length ? `L1 ${upCount}/${phys.length} UP` : getPrimaryIpLabel(dev) ?? 'UP';
 }
 
-function shortPort(name: string): string {
-  return name.replace('FastEthernet', 'Fa').replace('GigabitEthernet', 'Gi');
+function formatPortPlate(
+  state: NetworkState,
+  stpTree: ReturnType<typeof deriveSpanningTree>,
+  deviceId: string,
+  ifaceName: string,
+  linkUp: boolean,
+  peerAdminUp: boolean,
+  overlay: TopologyOverlayMode
+): { text: string; tone: 'up' | 'down' | 'stp-blk' | 'trunk' | 'host' } {
+  const dev = state.devices[deviceId];
+  const iface = dev?.interfaces[ifaceName];
+  const short = shortIf(ifaceName);
+
+  if (!dev || !iface) return { text: short, tone: 'up' };
+
+  if (dev.vendor === 'linux-host') {
+    const oper = linkUp && iface.adminUp && peerAdminUp;
+    if (!iface.adminUp) return { text: `${short} SHUT`, tone: 'down' };
+    if (!oper) return { text: `${short} NC`, tone: 'down' };
+    return { text: short, tone: 'host' };
+  }
+
+  if (!iface.adminUp) {
+    return { text: `${short} SHUT`, tone: 'down' };
+  }
+  if (!linkUp || !peerAdminUp) {
+    return { text: `${short} DOWN`, tone: 'down' };
+  }
+
+  const stpPort = stpTree.bridges[deviceId]?.ports[ifaceName];
+  if (stpPort?.portState === 'blocking') {
+    return {
+      text: overlay === 'stp' ? `${short} ND` : `${short} BLK`,
+      tone: 'stp-blk',
+    };
+  }
+
+  if (overlay === 'stp' && stpPort) {
+    const roleTag =
+      stpPort.portRole === 'root'
+        ? 'RP'
+        : stpPort.portRole === 'designated'
+        ? 'DP'
+        : 'ND';
+    return { text: `${short} ${roleTag}`, tone: 'up' };
+  }
+
+  if (overlay === 'l3') {
+    if (iface.ipv4) {
+      const lastOctet = iface.ipv4.address.split('.')[3];
+      return { text: `${short} .${lastOctet}`, tone: 'up' };
+    }
+    if (iface.switchport?.mode === 'trunk') return { text: `${short} TRK`, tone: 'trunk' };
+    if (iface.switchport?.mode === 'access') {
+      return { text: `${short} A:${iface.switchport.accessVlan ?? 1}`, tone: 'up' };
+    }
+    return { text: short, tone: 'up' };
+  }
+
+  if (overlay === 'l1') {
+    return { text: `${short} UP`, tone: 'up' };
+  }
+
+  // Default / VLAN layer
+  if (iface.switchport?.mode === 'trunk') {
+    return { text: `${short} TRK`, tone: 'trunk' };
+  }
+  if (iface.switchport?.mode === 'access') {
+    return { text: `${short} A:${iface.switchport.accessVlan ?? 1}`, tone: 'up' };
+  }
+  if (iface.ipv4) {
+    return { text: `${short} L3`, tone: 'up' };
+  }
+  return { text: short, tone: 'up' };
 }
 
 export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
@@ -132,10 +186,79 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
   activeTrace,
   onSelectDevice,
   onSelectLink,
+  compact = false,
 }) => {
-  const nodes = useMemo(() => computeLayout(state), [state]);
-  const nodeMap = useMemo(() => new Map(nodes.map((n) => [n.id, n])), [nodes]);
   const stpTree = useMemo(() => deriveSpanningTree(state), [state]);
+  const switchCount = useMemo(
+    () => Object.values(state.devices).filter((d) => d.vendor === 'cisco-ios').length,
+    [state]
+  );
+
+  const { graph, placedLabels, labelTones, viewBox } = useMemo(() => {
+    const rawGraph = computeTopologyLayout(state, false);
+    // Widen device cards dynamically so long hostnames never clip
+    const adjustedNodes = rawGraph.nodes.map((node) => {
+      const minW = Math.max(node.width, Math.ceil(node.hostname.length * 9.5 + 56));
+      return { ...node, width: minW };
+    });
+    const adjustedGraph = {
+      ...rawGraph,
+      nodes: adjustedNodes,
+      nodeMap: Object.fromEntries(adjustedNodes.map((n) => [n.id, n])),
+    };
+
+    const specs: Record<string, PortLabelSpec> = {};
+    const tones: Record<string, 'up' | 'down' | 'stp-blk' | 'trunk' | 'host'> = {};
+
+    for (const ll of adjustedGraph.links) {
+      const link = state.links[ll.index];
+      if (!link) continue;
+      const ifA = state.devices[link.a]?.interfaces[link.aIf];
+      const ifB = state.devices[link.b]?.interfaces[link.bIf];
+
+      const plateA = formatPortPlate(
+        state,
+        stpTree,
+        link.a,
+        link.aIf,
+        link.up,
+        Boolean(ifB?.adminUp),
+        overlay
+      );
+      const plateB = formatPortPlate(
+        state,
+        stpTree,
+        link.b,
+        link.bIf,
+        link.up,
+        Boolean(ifA?.adminUp),
+        overlay
+      );
+
+      specs[ll.a.key] = { text: plateA.text };
+      specs[ll.b.key] = { text: plateB.text };
+      tones[ll.a.key] = plateA.tone;
+      tones[ll.b.key] = plateB.tone;
+    }
+
+    const labels = placePortLabels(adjustedGraph, specs);
+    const bounds = computeGraphBounds(adjustedGraph, labels);
+    // Keep sensible minimum framing so 1-2 node topologies never blow up awkwardly
+    const minW = 540;
+    const minH = 260;
+    const width = Math.max(bounds.width, minW);
+    const height = Math.max(bounds.height, minH);
+    const cx = (bounds.minX + bounds.maxX) / 2;
+    const cy = (bounds.minY + bounds.maxY) / 2;
+    const vb = `${Math.round(cx - width / 2)} ${Math.round(cy - height / 2)} ${Math.round(width)} ${Math.round(height)}`;
+
+    return {
+      graph: adjustedGraph,
+      placedLabels: labels,
+      labelTones: tones,
+      viewBox: vb,
+    };
+  }, [state, stpTree, overlay]);
 
   const traceLinkMap = useMemo(() => {
     const map = new Map<number, 'forwarded' | 'blocked'>();
@@ -148,260 +271,491 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
   }, [activeTrace]);
 
   return (
-    <div className="relative w-full h-full min-h-[300px] select-none bg-[#f3eee2] dark:bg-[#08101d] rounded-lg border border-[#dfd8c8] dark:border-slate-800 overflow-hidden">
-      {/* Subtle engineering blueprint dot grid */}
-      <svg
-        viewBox="0 0 800 380"
-        className="w-full h-full block"
-        role="img"
-        aria-label="Интерактивная сетевая топология стенда"
-      >
-        <defs>
-          <pattern id="topo-grid" width="24" height="24" patternUnits="userSpaceOnUse">
-            <circle cx="1" cy="1" r="1" className="fill-[#cfc6b4]/80 dark:fill-slate-700/50" />
-          </pattern>
-        </defs>
-        <rect width="800" height="380" fill="url(#topo-grid)" />
+    <div className="flex flex-col w-full h-full min-h-[260px] select-none bg-[#f5f1e6] dark:bg-[#08101d] rounded-lg border border-[#dfd8c8] dark:border-slate-800 overflow-hidden">
+      {/* Main Interactive SVG Canvas */}
+      <div className="relative flex-1 min-h-0">
+        <svg
+          viewBox={viewBox}
+          preserveAspectRatio="xMidYMid meet"
+          className="w-full h-full block"
+          role="img"
+          aria-label="Интерактивная сетевая топология стенда"
+        >
+          <defs>
+            <pattern id="topo-grid-v2" width="24" height="24" patternUnits="userSpaceOnUse">
+              <circle cx="1" cy="1" r="1" className="fill-[#cfc6b4]/75 dark:fill-slate-700/45" />
+            </pattern>
+          </defs>
+          <rect x="-4000" y="-4000" width="8000" height="8000" fill="url(#topo-grid-v2)" />
 
-        {/* Links */}
-        {state.links.map((link, idx) => {
-          const a = nodeMap.get(link.a);
-          const b = nodeMap.get(link.b);
-          if (!a || !b) return null;
+          {/* Cables & Midpoint Indicators */}
+          {graph.links.map((ll) => {
+            const link = state.links[ll.index];
+            if (!link) return null;
 
-          const devA = state.devices[link.a];
-          const devB = state.devices[link.b];
-          const ifA = devA?.interfaces[link.aIf];
-          const ifB = devB?.interfaces[link.bIf];
-          const adminBothUp = Boolean(ifA?.adminUp && ifB?.adminUp);
-          const linkOperUp = link.up && adminBothUp;
+            const devA = state.devices[link.a];
+            const devB = state.devices[link.b];
+            const ifA = devA?.interfaces[link.aIf];
+            const ifB = devB?.interfaces[link.bIf];
+            const adminBothUp = Boolean(ifA?.adminUp && ifB?.adminUp);
+            const phyUp = link.up && adminBothUp;
 
-          const stpA = stpTree.bridges[link.a]?.ports[link.aIf];
-          const stpB = stpTree.bridges[link.b]?.ports[link.bIf];
-          const isStpBlocked = stpA?.portState === 'blocking' || stpB?.portState === 'blocking';
-          const isTrunk = ifA?.switchport?.mode === 'trunk' || ifB?.switchport?.mode === 'trunk';
-          const traceStatus = traceLinkMap.get(idx);
-          const isSelected = selectedLinkIndex === idx;
+            const stpA = stpTree.bridges[link.a]?.ports[link.aIf];
+            const stpB = stpTree.bridges[link.b]?.ports[link.bIf];
+            const isStpBlocked = phyUp && (stpA?.portState === 'blocking' || stpB?.portState === 'blocking');
 
-          // Determine visual stroke strictly paired with text labels (no hue-only signaling!)
-          let strokeClass = 'stroke-slate-400 dark:stroke-slate-600';
-          let strokeDash: string | undefined;
-          let strokeWidth = isSelected ? 3.2 : 2;
+            const traceStatus = traceLinkMap.get(ll.index);
+            const isSelected = selectedLinkIndex === ll.index;
 
-          if (!link.up) {
-            strokeClass = 'stroke-rose-500 dark:stroke-rose-500';
-            strokeDash = '6 5';
-          } else if (!adminBothUp) {
-            strokeClass = 'stroke-amber-500/80 dark:stroke-amber-400/70';
-            strokeDash = '4 4';
-          } else if (overlay === 'stp' && isStpBlocked) {
-            strokeClass = 'stroke-amber-500 dark:stroke-amber-400';
-            strokeDash = '6 4';
-          } else if (traceStatus === 'forwarded') {
-            strokeClass = 'stroke-emerald-500 dark:stroke-emerald-400';
-            strokeWidth = 3.5;
-          } else if (traceStatus === 'blocked') {
-            strokeClass = 'stroke-rose-500 dark:stroke-rose-400';
-            strokeDash = '5 4';
-            strokeWidth = 3;
-          } else if (isTrunk && linkOperUp) {
-            strokeClass = 'stroke-sky-600 dark:stroke-sky-400';
-            strokeWidth = isSelected ? 3.2 : 2.5;
-          } else if (linkOperUp) {
-            strokeClass = 'stroke-emerald-600/80 dark:stroke-emerald-400/75';
-          }
+            let strokeColor = '#059669'; // PHY Up: solid green
+            let strokeDash: string | undefined;
+            let strokeWidth = isSelected ? 3.8 : 2.6;
 
-          const mx = (a.x + b.x) / 2;
-          const my = (a.y + b.y) / 2;
+            if (!phyUp) {
+              strokeColor = '#e11d48'; // PHY Down: red dashed + (×)
+              strokeDash = '7 5';
+            } else if (isStpBlocked) {
+              strokeColor = '#d97706'; // STP Blocking: orange dashed + (•)
+              strokeDash = '6 4';
+            } else if (traceStatus === 'forwarded') {
+              strokeColor = '#10b981';
+              strokeWidth = 4;
+            } else if (traceStatus === 'blocked') {
+              strokeColor = '#e11d48';
+              strokeDash = '6 4';
+              strokeWidth = 3.5;
+            }
 
-          // Endpoint label positions (24% from each end)
-          const ax = a.x + (b.x - a.x) * 0.25;
-          const ay = a.y + (b.y - a.y) * 0.25;
-          const bx = b.x + (a.x - b.x) * 0.25;
-          const by = b.y + (a.y - b.y) * 0.25;
+            const socketColorA = !ifA?.adminUp || !link.up
+              ? '#e11d48'
+              : stpA?.portState === 'blocking'
+              ? '#d97706'
+              : phyUp
+              ? '#10b981'
+              : '#e11d48';
 
-          const midLabel = !link.up
-            ? 'DOWN (L1)'
-            : !adminBothUp
-            ? 'ADMIN DOWN'
-            : overlay === 'stp' && isStpBlocked
-            ? 'STP BLK'
-            : overlay === 'vlan' && isTrunk
-            ? `TRUNK ${(ifA?.switchport?.trunkAllowed ?? ifB?.switchport?.trunkAllowed ?? []).join(',') || 'none'}`
-            : overlay === 'vlan' && !isTrunk
-            ? `V${ifA?.switchport?.accessVlan ?? ifB?.switchport?.accessVlan ?? '1'}`
-            : isTrunk
-            ? '802.1Q'
-            : '';
+            const socketColorB = !ifB?.adminUp || !link.up
+              ? '#e11d48'
+              : stpB?.portState === 'blocking'
+              ? '#d97706'
+              : phyUp
+              ? '#10b981'
+              : '#e11d48';
 
-          const fwdVlan10 = isStpLinkForwarding(state, stpTree, link, 10);
+            return (
+              <g
+                key={`${link.a}-${link.aIf}-${link.b}-${link.bIf}-${ll.index}`}
+                className="cursor-pointer group"
+                onClick={() => onSelectLink(ll.index)}
+              >
+                {/* Wide clickable hit area */}
+                <path d={ll.pathD} fill="none" stroke="transparent" strokeWidth={18} />
 
-          return (
-            <g
-              key={`${link.a}-${link.aIf}-${link.b}-${link.bIf}-${idx}`}
-              className="cursor-pointer group"
-              onClick={() => onSelectLink(idx)}
-            >
-              {/* Wide invisible hit target for easy clicking on desktop & mobile */}
-              <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="transparent" strokeWidth={18} />
-              <line
-                x1={a.x}
-                y1={a.y}
-                x2={b.x}
-                y2={b.y}
-                className={`${strokeClass} transition-colors duration-150`}
-                strokeWidth={strokeWidth}
-                strokeDasharray={strokeDash}
-              />
-
-              {/* Animated packet tracer pulse along forwarded path */}
-              {traceStatus === 'forwarded' && (
-                <circle r="4.5" className="fill-emerald-500 dark:fill-emerald-300">
-                  <animateMotion
-                    dur="1.3s"
-                    repeatCount="indefinite"
-                    path={`M${a.x},${a.y} L${b.x},${b.y}`}
+                {/* Selection halo */}
+                {isSelected && (
+                  <path
+                    d={ll.pathD}
+                    fill="none"
+                    stroke="#38bdf8"
+                    strokeOpacity={0.35}
+                    strokeWidth={8}
+                    strokeLinecap="round"
                   />
-                </circle>
-              )}
+                )}
 
-              {/* Port labels */}
-              <text
-                x={ax}
-                y={ay - 6}
-                textAnchor="middle"
-                className="fill-slate-500 dark:fill-slate-400 text-[9.5px] font-mono pointer-events-none"
-              >
-                {shortPort(link.aIf)}
-                {overlay === 'stp' && stpA ? ` · ${stpA.portRole === 'root' ? 'R' : stpA.portRole === 'designated' ? 'D' : stpA.portState === 'blocking' ? 'BLK' : '—'}` : ''}
-              </text>
-              <text
-                x={bx}
-                y={by - 6}
-                textAnchor="middle"
-                className="fill-slate-500 dark:fill-slate-400 text-[9.5px] font-mono pointer-events-none"
-              >
-                {shortPort(link.bIf)}
-                {overlay === 'stp' && stpB ? ` · ${stpB.portRole === 'root' ? 'R' : stpB.portRole === 'designated' ? 'D' : stpB.portState === 'blocking' ? 'BLK' : '—'}` : ''}
-              </text>
+                {/* Actual Cable */}
+                <path
+                  d={ll.pathD}
+                  fill="none"
+                  stroke={strokeColor}
+                  strokeWidth={strokeWidth}
+                  strokeDasharray={strokeDash}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
 
-              {/* Midpoint state label */}
-              {(midLabel || isSelected) && (
-                <g transform={`translate(${mx}, ${my})`}>
-                  <rect
-                    x={-40}
-                    y={-10}
-                    width={80}
-                    height={19}
-                    rx={4}
-                    className={
-                      !link.up || traceStatus === 'blocked'
-                        ? 'fill-rose-50 dark:fill-rose-950/90 stroke-rose-400 dark:stroke-rose-700'
-                        : isStpBlocked
-                        ? 'fill-amber-50 dark:fill-amber-950/90 stroke-amber-400 dark:stroke-amber-700'
-                        : isSelected
-                        ? 'fill-[#eef2ff] dark:fill-sky-950/90 stroke-[#1e3a8a] dark:stroke-sky-500'
-                        : 'fill-[#fcfaf4]/95 dark:fill-slate-900/95 stroke-[#dfd8c8] dark:stroke-slate-700'
-                    }
+                {/* Animated Packet Tracer Dot */}
+                {traceStatus === 'forwarded' && (
+                  <circle r="5" fill="#10b981" stroke="#ffffff" strokeWidth={1.5}>
+                    <animateMotion dur="1.25s" repeatCount="indefinite" path={ll.pathD} />
+                  </circle>
+                )}
+
+                {/* Endpoint Port Status Dots */}
+                <circle
+                  cx={ll.a.x}
+                  cy={ll.a.y}
+                  r={4.8}
+                  fill={socketColorA}
+                  stroke="#ffffff"
+                  strokeWidth={1.4}
+                />
+                <circle
+                  cx={ll.b.x}
+                  cy={ll.b.y}
+                  r={4.8}
+                  fill={socketColorB}
+                  stroke="#ffffff"
+                  strokeWidth={1.4}
+                />
+
+                {/* Midpoint (×) for PHY Down */}
+                {!phyUp && (
+                  <g transform={`translate(${ll.midX}, ${ll.midY})`}>
+                    <circle r={10} fill="#fff1f2" stroke="#e11d48" strokeWidth={1.6} />
+                    <text
+                      y={4}
+                      textAnchor="middle"
+                      fill="#be123c"
+                      fontSize="13"
+                      fontWeight="700"
+                      fontFamily="monospace"
+                    >
+                      ×
+                    </text>
+                  </g>
+                )}
+
+                {/* Midpoint (•) for STP Blocking */}
+                {isStpBlocked && (
+                  <g transform={`translate(${ll.midX}, ${ll.midY})`}>
+                    <circle r={10} fill="#fffbeb" stroke="#d97706" strokeWidth={1.6} />
+                    <circle r={3.6} fill="#d97706" />
+                  </g>
+                )}
+              </g>
+            );
+          })}
+
+          {/* Collision-Free Endpoint Port Plates (Fa0/1 A:10, TRK, SHUT, RP/DP/ND) */}
+          {placedLabels.map((lbl) => {
+            const tone = labelTones[lbl.key] ?? 'up';
+            const boxClass =
+              tone === 'down'
+                ? 'fill-rose-50 dark:fill-rose-950/95 stroke-rose-400 dark:stroke-rose-700'
+                : tone === 'stp-blk'
+                ? 'fill-amber-50 dark:fill-amber-950/95 stroke-amber-400 dark:stroke-amber-600'
+                : tone === 'trunk'
+                ? 'fill-sky-50 dark:fill-sky-950/95 stroke-sky-400 dark:stroke-sky-600'
+                : 'fill-[#fcfaf4]/95 dark:fill-slate-900/95 stroke-[#cfc6b4] dark:stroke-slate-700';
+
+            const textClass =
+              tone === 'down'
+                ? 'fill-rose-700 dark:fill-rose-300 font-semibold'
+                : tone === 'stp-blk'
+                ? 'fill-amber-800 dark:fill-amber-300 font-semibold'
+                : tone === 'trunk'
+                ? 'fill-sky-800 dark:fill-sky-300 font-semibold'
+                : 'fill-stone-800 dark:fill-slate-200 font-medium';
+
+            return (
+              <g
+                key={lbl.key}
+                className="cursor-pointer"
+                onClick={() => onSelectLink(lbl.linkIndex)}
+              >
+                {lbl.leader && (
+                  <line
+                    x1={lbl.socketX}
+                    y1={lbl.socketY}
+                    x2={lbl.x}
+                    y2={lbl.y}
+                    className="stroke-stone-400/70 dark:stroke-slate-600/80"
                     strokeWidth={1}
+                    strokeDasharray="2 2"
                   />
+                )}
+                <rect
+                  x={lbl.x - lbl.width / 2}
+                  y={lbl.y - lbl.height / 2}
+                  width={lbl.width}
+                  height={lbl.height}
+                  rx={4}
+                  className={boxClass}
+                  strokeWidth={1.1}
+                />
+                <text
+                  x={lbl.x}
+                  y={lbl.y + 3.5}
+                  textAnchor="middle"
+                  className={`${textClass} text-[10px] font-mono pointer-events-none`}
+                >
+                  {lbl.text}
+                </text>
+              </g>
+            );
+          })}
+
+          {/* Device Cards (Switches, Routers, PC / Linux Hosts) */}
+          {graph.nodes.map((node) => {
+            const dev = state.devices[node.id];
+            if (!dev) return null;
+            const isActive = node.id === activeDeviceId;
+            const isHost = node.kind === 'host';
+            const isRouter = node.kind === 'router';
+
+            const stpBridge = stpTree.bridges[node.id];
+            const isStpRoot = Boolean(stpBridge && stpBridge.rootDevice === node.id && switchCount > 1);
+            const hostVlan = isHost ? getAttachedHostVlan(state, node.id) : null;
+            const hostVlanStyle = hostVlan !== null ? getVlanBadgeStyle(hostVlan) : null;
+
+            // Compute whether host has active L1 carrier + adminUp
+            const hostLink = isHost
+              ? state.links.find((l) => l.a === node.id || l.b === node.id)
+              : undefined;
+            const hostNic = isHost ? Object.values(dev.interfaces)[0] : undefined;
+            const peerIf =
+              hostLink && isHost
+                ? state.devices[hostLink.a === node.id ? hostLink.b : hostLink.a]?.interfaces[
+                    hostLink.a === node.id ? hostLink.bIf : hostLink.aIf
+                  ]
+                : undefined;
+            const hostOperUp = !isHost
+              ? true
+              : Boolean(hostNic?.adminUp && (!hostLink || (hostLink.up && (peerIf?.adminUp ?? true))));
+
+            const subtitle = getDeviceSubtitle(dev, node.kind, overlay, stpTree, hostOperUp);
+            const w = node.width;
+            const h = node.height;
+
+            return (
+              <g
+                key={node.id}
+                transform={`translate(${node.x - w / 2}, ${node.y - h / 2})`}
+                className="cursor-pointer"
+                onClick={() => onSelectDevice(node.id)}
+                role="button"
+                tabIndex={0}
+                aria-label={`Выбрать узел ${node.hostname}`}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onSelectDevice(node.id);
+                  }
+                }}
+              >
+                {/* Outer Active Glow */}
+                {isActive && (
+                  <rect
+                    x={-3}
+                    y={-3}
+                    width={w + 6}
+                    height={h + 6}
+                    rx={isHost ? 13 : 10}
+                    fill="none"
+                    className={isHost ? 'stroke-emerald-500/40' : 'stroke-[#1e3a8a]/35 dark:stroke-sky-400/40'}
+                    strokeWidth={3}
+                  />
+                )}
+
+                {/* Main Device Card */}
+                <rect
+                  width={w}
+                  height={h}
+                  rx={isHost ? 10 : 8}
+                  className={
+                    isActive
+                      ? isHost
+                        ? 'fill-[#fcfaf4] dark:fill-[#0d1c2e] stroke-emerald-600 dark:stroke-emerald-400'
+                        : 'fill-[#fcfaf4] dark:fill-[#0d1c2e] stroke-[#1e3a8a] dark:stroke-sky-400'
+                      : isHost
+                      ? 'fill-[#f0ebe0] dark:fill-[#0f1a2a] stroke-[#c7beab] dark:stroke-slate-700 hover:stroke-emerald-600 dark:hover:stroke-emerald-400'
+                      : 'fill-[#fcfaf4] dark:fill-[#0f1a2a] stroke-[#c7beab] dark:stroke-slate-700 hover:stroke-[#1e3a8a] dark:hover:stroke-sky-400'
+                  }
+                  strokeWidth={isActive ? 2.4 : 1.4}
+                />
+
+                {/* Top Role Strip inside card */}
+                <text
+                  x={11}
+                  y={18}
+                  className={
+                    isHost
+                      ? 'fill-emerald-700 dark:fill-emerald-400 text-[9.5px] font-mono font-semibold'
+                      : isRouter
+                      ? 'fill-indigo-700 dark:fill-indigo-300 text-[9.5px] font-mono font-semibold'
+                      : 'fill-stone-500 dark:fill-slate-400 text-[9.5px] font-mono font-semibold'
+                  }
+                >
+                  {isHost
+                    ? isActive && hostVlan !== null
+                      ? 'PC'
+                      : 'PC / LINUX'
+                    : isRouter
+                    ? 'ROUTER'
+                    : isActive && isStpRoot
+                    ? 'SW'
+                    : 'SWITCH'}
+                </text>
+
+                {/* Top-Right Contextual Status Badges inside card */}
+                {isHost && hostVlan !== null && hostVlanStyle && (
+                  <g transform={`translate(${w - 44}, 6)`}>
+                    <rect
+                      width={34}
+                      height={16}
+                      rx={4}
+                      fill={hostVlanStyle.fill}
+                      stroke={hostVlanStyle.stroke}
+                      strokeWidth={1}
+                    />
+                    <text
+                      x={17}
+                      y={11.5}
+                      textAnchor="middle"
+                      fill={hostVlanStyle.text}
+                      fontSize="9.5"
+                      fontWeight="700"
+                      fontFamily="monospace"
+                    >
+                      V{hostVlan}
+                    </text>
+                  </g>
+                )}
+
+                {!isHost && isStpRoot && (
+                  <g transform={`translate(${w - (isActive ? 98 : 58)}, 6)`}>
+                    <rect
+                      width={50}
+                      height={16}
+                      rx={4}
+                      fill="#fef3c7"
+                      stroke="#d97706"
+                      strokeWidth={1}
+                    />
+                    <text
+                      x={25}
+                      y={11.5}
+                      textAnchor="middle"
+                      fill="#92400e"
+                      fontSize="9"
+                      fontWeight="700"
+                      fontFamily="monospace"
+                    >
+                      ★ ROOT
+                    </text>
+                  </g>
+                )}
+
+                {!isHost && isActive && (
+                  <g transform={`translate(${w - 44}, 6)`}>
+                    <rect
+                      width={36}
+                      height={16}
+                      rx={4}
+                      className="fill-[#1e3a8a] dark:fill-sky-600"
+                    />
+                    <text
+                      x={18}
+                      y={11.5}
+                      textAnchor="middle"
+                      fill="#ffffff"
+                      fontSize="9"
+                      fontWeight="700"
+                      fontFamily="monospace"
+                    >
+                      • CLI
+                    </text>
+                  </g>
+                )}
+
+                {isHost && isActive && (
+                  <g transform={`translate(${w - (hostVlan !== null ? 84 : 44)}, 6)`}>
+                    <rect width={36} height={16} rx={4} fill="#059669" />
+                    <text
+                      x={18}
+                      y={11.5}
+                      textAnchor="middle"
+                      fill="#ffffff"
+                      fontSize="9"
+                      fontWeight="700"
+                      fontFamily="monospace"
+                    >
+                      • CLI
+                    </text>
+                  </g>
+                )}
+
+                {/* Large, Unclipped Device Hostname */}
+                <text
+                  x={w / 2}
+                  y={44}
+                  textAnchor="middle"
+                  className="fill-stone-950 dark:fill-white text-[15px] font-bold tracking-tight"
+                >
+                  {node.hostname}
+                </text>
+
+                {/* Bottom Plate: IP/mask plate on PCs, clean metadata bar on Switches/Routers */}
+                {isHost ? (
+                  <g transform={`translate(9, ${h - 27})`}>
+                    <rect
+                      width={w - 18}
+                      height={19}
+                      rx={4}
+                      className={
+                        hostOperUp
+                          ? 'fill-[#fcfaf4] dark:fill-slate-950/90 stroke-[#d6cebc] dark:stroke-slate-700'
+                          : 'fill-rose-50 dark:fill-rose-950/80 stroke-rose-300 dark:stroke-rose-700'
+                      }
+                      strokeWidth={1}
+                    />
+                    <text
+                      x={(w - 18) / 2}
+                      y={13}
+                      textAnchor="middle"
+                      className={
+                        hostOperUp
+                          ? 'fill-stone-800 dark:fill-slate-200 text-[10px] font-mono font-medium'
+                          : 'fill-rose-700 dark:fill-rose-300 text-[10px] font-mono font-semibold'
+                      }
+                    >
+                      {subtitle}
+                    </text>
+                  </g>
+                ) : (
                   <text
-                    y={3}
+                    x={w / 2}
+                    y={h - 11}
                     textAnchor="middle"
-                    className={
-                      !link.up || traceStatus === 'blocked'
-                        ? 'fill-rose-700 dark:fill-rose-300 text-[9px] font-mono font-semibold'
-                        : isStpBlocked
-                        ? 'fill-amber-800 dark:fill-amber-300 text-[9px] font-mono font-semibold'
-                        : 'fill-slate-700 dark:fill-slate-200 text-[9px] font-mono font-medium'
-                    }
+                    className="fill-stone-500 dark:fill-slate-400 text-[10.5px] font-mono"
                   >
-                    {midLabel || (fwdVlan10 ? 'UP · FWD' : 'UP')}
+                    {subtitle}
                   </text>
-                </g>
-              )}
-            </g>
-          );
-        })}
+                )}
+              </g>
+            );
+          })}
+        </svg>
+      </div>
 
-        {/* Devices & Linux Hosts */}
-        {nodes.map((node) => {
-          const isActive = node.id === activeDeviceId;
-          const isHost = node.kind === 'host';
-          const width = isHost ? 104 : 118;
-          const height = isHost ? 46 : 54;
-
-          return (
-            <g
-              key={node.id}
-              transform={`translate(${node.x - width / 2}, ${node.y - height / 2})`}
-              className="cursor-pointer"
-              onClick={() => onSelectDevice(node.id)}
-              role="button"
-              tabIndex={0}
-              aria-label={`Выбрать узел ${node.hostname}`}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  onSelectDevice(node.id);
-                }
-              }}
-            >
-              <rect
-                width={width}
-                height={height}
-                rx={isHost ? 8 : 6}
-                className={
-                  isActive
-                    ? 'fill-[#fcfaf4] dark:fill-slate-900 stroke-[#1e3a8a] dark:stroke-sky-400'
-                    : isHost
-                    ? 'fill-[#ede7da] dark:fill-slate-900/85 stroke-[#cfc6b4] dark:stroke-slate-700 hover:stroke-stone-500'
-                    : 'fill-[#fcfaf4] dark:fill-slate-900/95 stroke-[#cfc6b4] dark:stroke-slate-700 hover:stroke-[#1e3a8a]'
-                }
-                strokeWidth={isActive ? 2.2 : 1.2}
-              />
-
-              {/* Subtle hardware type header text (clean metadata, no pills) */}
-              <text
-                x={10}
-                y={16}
-                className={
-                  isActive
-                    ? 'fill-sky-700 dark:fill-sky-300 text-[9px] font-mono font-semibold'
-                    : 'fill-slate-500 dark:fill-slate-400 text-[9px] font-mono'
-                }
-              >
-                {isHost ? 'LINUX HOST' : node.kind === 'router' ? 'IOS ROUTER' : 'CISCO L2'}
-                {node.stpRoot ? ' · ROOT' : ''}
-              </text>
-
-              {/* Hostname */}
-              <text
-                x={10}
-                y={33}
-                className="fill-slate-900 dark:fill-slate-100 text-[13px] font-semibold"
-              >
-                {node.hostname}
-              </text>
-
-              {/* Bottom contextual readout (L3 IP or VLANs) */}
-              <text
-                x={10}
-                y={height - 7}
-                className="fill-slate-500 dark:fill-slate-400 text-[9.5px] font-mono"
-              >
-                {overlay === 'l3' || isHost
-                  ? node.ipLabel ?? 'no ipv4'
-                  : node.vlanSummary ?? (node.ipLabel ?? 'VLAN 1')}
-              </text>
-            </g>
-          );
-        })}
-      </svg>
-
-      {/* Quiet bottom-left canvas hint */}
-      <div className="absolute bottom-2.5 left-3 pointer-events-none text-[11px] text-stone-600 dark:text-slate-400 bg-[#fcfaf4]/90 dark:bg-slate-900/85 px-2.5 py-1 rounded border border-[#dfd8c8] dark:border-slate-800/80">
-        Клик по узлу — переключить консоль (Cisco IOS / Linux) · Клик по линку — инспектор и отказ L1
+      {/* Unified Link Legend Bar */}
+      <div
+        className={`shrink-0 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3 ${
+          compact ? 'py-1.5 text-[10.5px]' : 'py-2 text-[11px]'
+        } bg-[#fcfaf4] dark:bg-[#0b1322] border-t border-[#dfd8c8] dark:border-slate-800 text-stone-600 dark:text-slate-300`}
+      >
+        <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 font-mono">
+          <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+            <span className="inline-block w-4 h-0.5 bg-emerald-600 rounded-full" />
+            <span>PHY Up</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+            <span className="inline-block w-4 border-t-2 border-dashed border-rose-600" />
+            <span className="text-rose-700 dark:text-rose-400 font-semibold">(×)</span>
+            <span>PHY Down</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+            <span className="inline-block w-4 border-t-2 border-dashed border-amber-600" />
+            <span className="text-amber-700 dark:text-amber-400 font-semibold">(•)</span>
+            <span>STP Blocking</span>
+          </span>
+        </div>
+        {!compact && (
+          <span className="text-[10.5px] text-stone-500 dark:text-slate-400 hidden sm:inline">
+            Клик по узлу — консоль / Ping из PC · Клик по кабелю — обрыв L1
+          </span>
+        )}
       </div>
     </div>
   );

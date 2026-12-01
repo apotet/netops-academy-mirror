@@ -15,6 +15,7 @@ import { ciscoIosProfile } from '../../cli-lab/vendors/cisco-ios/profile';
 import { ciscoIosCommands } from '../../cli-lab/vendors/cisco-ios/commands';
 import { formatRunningConfig } from '../../cli-lab/vendors/cisco-ios/configFormatter';
 import type { DeviceState, GoalCheckResult, NetworkState, Scenario } from '../../cli-lab/engine/types';
+import type { LinuxHostState, LinuxScenarioSpec } from './linuxEngine';
 
 // All 11 real legacy Cisco IOS scenarios preserved with original IDs
 import { ciscoIosModesScenario } from '../../cli-lab/scenarios/cisco-ios-modes';
@@ -758,8 +759,420 @@ export const CISCO_LAB_ADAPTER_REF: ContractRef = {
   revision: 2,
 };
 
+function inferScenarioSubnets(scenario: Scenario, state: NetworkState): string[] {
+  const usedIps = new Set<string>();
+  const prefixes: string[] = [];
+  const pushPrefix = (ip: string) => {
+    const parts = ip.split('.');
+    if (parts.length !== 4) return;
+    const prefix = parts.slice(0, 3).join('.');
+    if (!prefixes.includes(prefix)) prefixes.push(prefix);
+  };
+
+  for (const dev of Object.values(state.devices)) {
+    for (const iface of Object.values(dev.interfaces)) {
+      if (iface.ipv4?.address) {
+        usedIps.add(iface.ipv4.address);
+        if (!iface.name.startsWith('Loopback') && !iface.name.startsWith('Management')) {
+          pushPrefix(iface.ipv4.address);
+        }
+      }
+    }
+    for (const pool of Object.values(dev.dhcpPools ?? {})) {
+      if (pool.network) pushPrefix(pool.network);
+    }
+  }
+
+  const descIps = `${scenario.title} ${scenario.description}`.match(/\b(?:10|172|192)\.\d{1,3}\.\d{1,3}\.\d{1,3}\b/g) ?? [];
+  for (const ip of descIps) {
+    if (!ip.startsWith('127.')) pushPrefix(ip);
+  }
+  if (prefixes.length === 0) prefixes.push('192.168.10');
+  return prefixes;
+}
+
+function pickFreeHostIp(subnetPrefix: string, preferredLastOctet: number, usedIps: Set<string>): string {
+  for (let oct = preferredLastOctet; oct <= 240; oct += 1) {
+    const candidate = `${subnetPrefix}.${oct}`;
+    if (!usedIps.has(candidate)) {
+      usedIps.add(candidate);
+      return candidate;
+    }
+  }
+  return `${subnetPrefix}.${preferredLastOctet}`;
+}
+
+/**
+ * Attaches simulated PC / Linux end-hosts to scenarios testing VLAN, ARP, DHCP, L3, or ping
+ * when the baseline scenario defines only switches/routers.
+ * Never mutates switch configuration or existing links so GoalEvaluator contracts remain 100% intact.
+ */
+export function augmentTopologyWithEndHosts(scenario: Scenario, state: NetworkState): NetworkState {
+  const existingHosts = Object.values(state.devices).filter((d) => d.vendor === 'linux-host');
+  if (existingHosts.length > 0) return state;
+
+  const text = `${scenario.id} ${scenario.title} ${scenario.description}`.toLowerCase();
+  const hasNetworkGoal = scenario.goals.some((g) =>
+    /^(vlan\.|interface\.(access|ip|trunk)|svi\.|dhcp\.|hsrp\.|ospf\.|host\.|route\.|nat\.|acl\.)/i.test(
+      g.type
+    )
+  );
+  const shouldAttachHosts =
+    /vlan|arp|dhcp|l3|ping|svi|roas|inter-vlan|hsrp|ospf|access|trunk|gw|gateway/.test(text) ||
+    hasNetworkGoal;
+
+  if (!shouldAttachHosts) return state;
+
+  const linkedPorts = new Set<string>();
+  for (const link of state.links) {
+    linkedPorts.add(`${link.a}:${link.aIf}`);
+    linkedPorts.add(`${link.b}:${link.bIf}`);
+  }
+
+  const isEdgeCandidatePort = (ifName: string, iface: DeviceState['interfaces'][string]): boolean => {
+    if (/^(Vlan|Loopback|Port-channel|Tunnel|Management|nve)/i.test(ifName)) return false;
+    if (ifName.includes('.')) return false;
+    // Prefer access switchports or unlinked LAN interfaces; never hijack trunk or routed WAN/P2P ports
+    if (iface.switchport?.mode === 'trunk') return false;
+    if (!/^(FastEthernet|GigabitEthernet|Ethernet)/i.test(ifName)) return false;
+    if (iface.ipv4 && !iface.switchport) {
+      if (iface.ipv4.prefix >= 30) return false;
+      if (/^(198\.51\.100\.|203\.0\.113\.|192\.0\.2\.)/.test(iface.ipv4.address)) return false;
+    }
+    return true;
+  };
+
+  const ciscoDevices = Object.values(state.devices).filter((d) => d.vendor === 'cisco-ios');
+  const candidates: Array<{ deviceId: string; ifName: string; accessVlan?: number }> = [];
+
+  // First pass: one unused edge port per switch/router (preferring switches with access ports)
+  const orderedDevices = [...ciscoDevices].sort((a, b) => {
+    const aSw = Object.values(a.interfaces).some((i) => i.switchport) ? 0 : 1;
+    const bSw = Object.values(b.interfaces).some((i) => i.switchport) ? 0 : 1;
+    return aSw - bSw;
+  });
+
+  for (const dev of orderedDevices) {
+    const freePorts = Object.entries(dev.interfaces)
+      .filter(([name, iface]) => !linkedPorts.has(`${dev.id}:${name}`) && isEdgeCandidatePort(name, iface))
+      .sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true }));
+    if (freePorts.length > 0) {
+      candidates.push({
+        deviceId: dev.id,
+        ifName: freePorts[0][0],
+        accessVlan: freePorts[0][1].switchport?.accessVlan,
+      });
+    }
+  }
+
+  // Second pass: if only 1 candidate found (single-switch lab), grab a second free port on that switch
+  if (candidates.length === 1) {
+    const first = candidates[0];
+    const dev = state.devices[first.deviceId];
+    const secondPort = Object.entries(dev.interfaces)
+      .filter(
+        ([name, iface]) =>
+          name !== first.ifName &&
+          !linkedPorts.has(`${dev.id}:${name}`) &&
+          isEdgeCandidatePort(name, iface)
+      )
+      .sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true }))[0];
+    if (secondPort) {
+      candidates.push({
+        deviceId: dev.id,
+        ifName: secondPort[0],
+        accessVlan: secondPort[1].switchport?.accessVlan,
+      });
+    }
+  }
+
+  const chosen = candidates.slice(0, 2);
+  if (chosen.length === 0) return state;
+
+  const usedIps = new Set<string>();
+  for (const dev of Object.values(state.devices)) {
+    for (const iface of Object.values(dev.interfaces)) {
+      if (iface.ipv4?.address) usedIps.add(iface.ipv4.address);
+    }
+  }
+
+  const subnets = inferScenarioSubnets(scenario, state);
+  const next: NetworkState = {
+    ...state,
+    devices: { ...state.devices },
+    links: [...state.links],
+  };
+
+  chosen.forEach((slot, idx) => {
+    const hostId = `pc${idx + 1}`;
+    if (next.devices[hostId]) return;
+    const hostname = `PC${idx + 1}`;
+    const subnetPrefix =
+      chosen.length >= 2 && subnets.length >= 2 && slot.accessVlan && chosen[0].accessVlan !== chosen[1].accessVlan
+        ? subnets[idx % subnets.length]
+        : subnets[0];
+    const ipAddress = pickFreeHostIp(subnetPrefix, 11 + idx, usedIps);
+    next.devices[hostId] = {
+      id: hostId,
+      hostname,
+      vendor: 'linux-host',
+      privilege: 15,
+      modeCtx: { mode: 'exec' },
+      interfaces: {
+        eth0: {
+          name: 'eth0',
+          adminUp: true,
+          ipv4: { address: ipAddress, mask: '255.255.255.0', prefix: 24 },
+        },
+      },
+      vlans: {},
+      routes: [],
+    };
+    next.links.push({
+      a: hostId,
+      aIf: 'eth0',
+      b: slot.deviceId,
+      bIf: slot.ifName,
+      up: true,
+    });
+  });
+
+  return next;
+}
+
+/**
+ * Computes physical L1 carrier status for a Linux host interface connected to a switch/router.
+ * Returns false (NO-CARRIER / loss of LOWER_UP) if the cable is cut OR the peer switch port is shutdown.
+ */
+export function computeHostInterfaceCarrier(
+  state: NetworkState,
+  hostId: string,
+  ifName = 'eth0'
+): boolean {
+  const link =
+    state.links.find(
+      (l) => (l.a === hostId && l.aIf === ifName) || (l.b === hostId && l.bIf === ifName)
+    ) ?? state.links.find((l) => l.a === hostId || l.b === hostId);
+  if (!link) return true;
+  if (!link.up) return false;
+  const peerId = link.a === hostId ? link.b : link.a;
+  const peerIfName = link.a === hostId ? link.bIf : link.aIf;
+  const peerDev = state.devices[peerId];
+  const peerIf = peerDev?.interfaces[peerIfName];
+  if (!peerIf) return true;
+  return Boolean(peerIf.adminUp);
+}
+
+/**
+ * Synthesizes a live NetworkState for Linux Lab scenarios so Linux Lab renders
+ * the exact same interactive visual topology (UnifiedTopologyGraph) as Network CLI.
+ */
+export function buildLinuxScenarioTopology(
+  scenario: LinuxScenarioSpec,
+  hostState: LinuxHostState,
+  switchState: NetworkState,
+  cableUp = true
+): NetworkState {
+  const primaryNic = hostState.interfaces.find((i) => i.name !== 'lo') ?? hostState.interfaces[0];
+  const hostIp = primaryNic?.ipv4
+    ? {
+        address: primaryNic.ipv4.address,
+        mask: primaryNic.ipv4.prefix === 16 ? '255.255.0.0' : primaryNic.ipv4.prefix === 8 ? '255.0.0.0' : '255.255.255.0',
+        prefix: primaryNic.ipv4.prefix,
+      }
+    : undefined;
+  const nicName = primaryNic?.name ?? 'eth0';
+  const hostAdminUp = Boolean(primaryNic?.adminUp);
+
+  const hostDevice: DeviceState = {
+    id: 'linux-host',
+    hostname: hostState.hostname,
+    vendor: 'linux-host',
+    privilege: 15,
+    modeCtx: { mode: 'exec' },
+    interfaces: {
+      [nicName]: {
+        name: nicName,
+        adminUp: hostAdminUp,
+        ipv4: hostIp,
+      },
+    },
+    vlans: {},
+    routes: hostState.routes
+      .filter((r) => r.destination === 'default' && r.gateway)
+      .map((r) => ({ prefix: '0.0.0.0', mask: '0.0.0.0', prefixLen: 0, nextHop: r.gateway! })),
+  };
+
+  if (scenario.linkedSwitchScenario) {
+    const sw1 = switchState.devices.sw1;
+    const sw1Clone: DeviceState = sw1
+      ? structuredClone(sw1)
+      : {
+          id: 'sw1',
+          hostname: 'SW1',
+          vendor: 'cisco-ios',
+          privilege: 0,
+          modeCtx: { mode: 'exec' },
+          interfaces: {
+            'FastEthernet0/1': { name: 'FastEthernet0/1', adminUp: true, switchport: { mode: 'access', accessVlan: 1 } },
+            'FastEthernet0/2': { name: 'FastEthernet0/2', adminUp: true, switchport: { mode: 'access', accessVlan: 10 } },
+          },
+          vlans: {
+            1: { id: 1, name: 'default', active: true },
+            10: { id: 10, name: 'APP_VLAN', active: true },
+          },
+          routes: [],
+        };
+
+    const dbDevice: DeviceState = {
+      id: 'db-01',
+      hostname: 'db-01',
+      vendor: 'linux-host',
+      privilege: 15,
+      modeCtx: { mode: 'exec' },
+      interfaces: {
+        eth0: {
+          name: 'eth0',
+          adminUp: true,
+          ipv4: { address: '10.10.10.20', mask: '255.255.255.0', prefix: 24 },
+        },
+      },
+      vlans: {},
+      routes: [],
+    };
+
+    return {
+      activeDeviceId: 'linux-host',
+      devices: {
+        'linux-host': hostDevice,
+        sw1: sw1Clone,
+        'db-01': dbDevice,
+      },
+      links: [
+        { a: 'linux-host', aIf: nicName, b: 'sw1', bIf: 'FastEthernet0/1', up: cableUp },
+        { a: 'sw1', aIf: 'FastEthernet0/2', b: 'db-01', bIf: 'eth0', up: true },
+      ],
+    };
+  }
+
+  if (scenario.id === 'linux-net-interface-routing') {
+    const gwDevice: DeviceState = {
+      id: 'gw-20',
+      hostname: 'GW-20',
+      vendor: 'cisco-ios',
+      privilege: 15,
+      modeCtx: { mode: 'privileged' },
+      interfaces: {
+        'GigabitEthernet0/0': {
+          name: 'GigabitEthernet0/0',
+          adminUp: true,
+          ipv4: { address: '10.20.0.1', mask: '255.255.255.0', prefix: 24 },
+        },
+        'GigabitEthernet0/1': {
+          name: 'GigabitEthernet0/1',
+          adminUp: true,
+          ipv4: { address: '172.16.50.1', mask: '255.255.255.0', prefix: 24 },
+        },
+      },
+      vlans: {},
+      routes: [],
+    };
+    const zabbixDevice: DeviceState = {
+      id: 'zabbix',
+      hostname: 'zabbix-srv',
+      vendor: 'linux-host',
+      privilege: 15,
+      modeCtx: { mode: 'exec' },
+      interfaces: {
+        eth0: {
+          name: 'eth0',
+          adminUp: true,
+          ipv4: { address: '172.16.50.10', mask: '255.255.255.0', prefix: 24 },
+        },
+      },
+      vlans: {},
+      routes: [],
+    };
+    return {
+      activeDeviceId: 'linux-host',
+      devices: {
+        'linux-host': hostDevice,
+        'gw-20': gwDevice,
+        zabbix: zabbixDevice,
+      },
+      links: [
+        { a: 'linux-host', aIf: nicName, b: 'gw-20', bIf: 'GigabitEthernet0/0', up: cableUp },
+        { a: 'gw-20', aIf: 'GigabitEthernet0/1', b: 'zabbix', bIf: 'eth0', up: true },
+      ],
+    };
+  }
+
+  if (scenario.id === 'linux-systemd-service-incident') {
+    const lbDevice: DeviceState = {
+      id: 'lb-gw',
+      hostname: 'LB-GW',
+      vendor: 'cisco-ios',
+      privilege: 15,
+      modeCtx: { mode: 'privileged' },
+      interfaces: {
+        'GigabitEthernet0/0': {
+          name: 'GigabitEthernet0/0',
+          adminUp: true,
+          ipv4: { address: '10.30.0.1', mask: '255.255.255.0', prefix: 24 },
+        },
+      },
+      vlans: {},
+      routes: [],
+    };
+    return {
+      activeDeviceId: 'linux-host',
+      devices: {
+        'linux-host': hostDevice,
+        'lb-gw': lbDevice,
+      },
+      links: [
+        { a: 'linux-host', aIf: nicName, b: 'lb-gw', bIf: 'GigabitEthernet0/0', up: cableUp },
+      ],
+    };
+  }
+
+  // Default (e.g. Scenario 1 VFS permissions): lab-host <-> SW-LAB
+  const swLab: DeviceState = {
+    id: 'sw-lab',
+    hostname: 'SW-LAB',
+    vendor: 'cisco-ios',
+    privilege: 15,
+    modeCtx: { mode: 'privileged' },
+    interfaces: {
+      'FastEthernet0/1': {
+        name: 'FastEthernet0/1',
+        adminUp: true,
+        switchport: { mode: 'access', accessVlan: 20 },
+      },
+    },
+    vlans: {
+      1: { id: 1, name: 'default', active: true },
+      20: { id: 20, name: 'LAB_MGMT', active: true },
+    },
+    routes: [],
+  };
+
+  return {
+    activeDeviceId: 'linux-host',
+    devices: {
+      'linux-host': hostDevice,
+      'sw-lab': swLab,
+    },
+    links: [
+      { a: 'linux-host', aIf: nicName, b: 'sw-lab', bIf: 'FastEthernet0/1', up: cableUp },
+    ],
+  };
+}
+
 export function createCiscoLabEngine(scenario: Scenario): LabEngine {
-  return new LabEngine(ciscoIosProfile, ciscoIosCommands, structuredClone(scenario.initialState));
+  const base = structuredClone(scenario.initialState);
+  const augmented = augmentTopologyWithEndHosts(scenario, base);
+  return new LabEngine(ciscoIosProfile, ciscoIosCommands, augmented);
 }
 
 export function projectNetworkTopology(scenarioId: string, state: NetworkState): LabTopology {

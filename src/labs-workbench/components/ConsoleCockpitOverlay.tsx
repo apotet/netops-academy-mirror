@@ -38,6 +38,7 @@ interface ConsoleCockpitOverlayProps {
   readonly terminalPane: React.ReactNode;
   readonly dockContent: React.ReactNode;
   readonly mobileDockTitle?: string;
+  readonly hideExamTimer?: boolean;
 }
 
 export const ConsoleCockpitOverlay: React.FC<ConsoleCockpitOverlayProps> = ({
@@ -61,6 +62,7 @@ export const ConsoleCockpitOverlay: React.FC<ConsoleCockpitOverlayProps> = ({
   terminalPane,
   dockContent,
   mobileDockTitle = 'Панель',
+  hideExamTimer = false,
 }) => {
   // Lock body scroll and register cockpit hotkeys: Esc exits fullscreen, Ctrl/Cmd+B toggles side dock
   useEffect(() => {
@@ -124,6 +126,7 @@ export const ConsoleCockpitOverlay: React.FC<ConsoleCockpitOverlayProps> = ({
               onSubmit={onExamSubmit}
               onRestart={onExamRestart}
               compact
+              hideTimer={hideExamTimer}
             />
           )}
         </div>

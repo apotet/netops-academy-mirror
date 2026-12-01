@@ -23,8 +23,94 @@ export interface LinuxInterface {
   readonly name: string;
   mac: string;
   adminUp: boolean;
+  /** Physical link carrier state (L1). Undefined defaults to true; false renders NO-CARRIER & drops LOWER_UP. */
+  carrierUp?: boolean;
   ipv4?: { address: string; prefix: number };
   mtu: number;
+}
+
+export function isLinuxInterfaceOperUp(iface: LinuxInterface): boolean {
+  if (iface.name === 'lo') return iface.adminUp;
+  return iface.adminUp && iface.carrierUp !== false;
+}
+
+function formatLinuxInterfaceFlags(iface: LinuxInterface): string {
+  if (iface.name === 'lo') {
+    return iface.adminUp ? 'LOOPBACK,UP,LOWER_UP' : 'LOOPBACK';
+  }
+  if (!iface.adminUp) {
+    return 'BROADCAST,MULTICAST';
+  }
+  if (iface.carrierUp === false) {
+    return 'NO-CARRIER,BROADCAST,MULTICAST,UP';
+  }
+  return 'BROADCAST,MULTICAST,UP,LOWER_UP';
+}
+
+interface ParsedPingArgs {
+  target?: string;
+  count: number;
+  sourceIface?: string;
+  error?: string;
+}
+
+function parsePingArgs(args: string[]): ParsedPingArgs {
+  let count = 2;
+  let sourceIface: string | undefined;
+  let target: string | undefined;
+  const valueFlags = new Set(['-c', '-W', '-w', '-i', '-s', '-t', '-I', '-M', '-Q', '-S']);
+  const boolFlags = new Set(['-n', '-q', '-4', '-6', '-v', '-a', '-A', '-D', '-O', '-f', '-R', '-b']);
+
+  for (let i = 0; i < args.length; i += 1) {
+    const token = args[i];
+    if (token === '--') {
+      if (i + 1 < args.length && !target) target = args[i + 1];
+      break;
+    }
+    if (token.startsWith('-') && token.length > 1) {
+      // Support attached short form like -c3 or -W2
+      const shortFlag = token.slice(0, 2);
+      if (valueFlags.has(shortFlag)) {
+        const val = token.length > 2 ? token.slice(2) : args[i + 1];
+        if (token.length === 2) i += 1;
+        if (val === undefined) {
+          return { count, error: `ping: option requires an argument -- '${shortFlag[1]}'` };
+        }
+        if (shortFlag === '-c') {
+          if (!/^\d+$/.test(val) || Number(val) < 1) {
+            return { count, error: `ping: invalid count of packets to transmit: '${val}'` };
+          }
+          count = Math.min(20, Number(val));
+        } else if (shortFlag === '-I') {
+          sourceIface = val;
+        }
+        continue;
+      }
+      if (boolFlags.has(token)) continue;
+      // Ignore unknown single-dash switches rather than treating them as IP
+      continue;
+    }
+    if (!target) {
+      target = token;
+    }
+  }
+  return { target, count, sourceIface };
+}
+
+function resolveEtcHostsTarget(state: LinuxHostState, rawTarget: string): string {
+  if (/^\d+\.\d+\.\d+\.\d+$/.test(rawTarget)) return rawTarget;
+  const hostsFile = state.vfs['/etc/hosts'];
+  if (!hostsFile?.content) return rawTarget;
+  const needle = rawTarget.toLowerCase();
+  for (const line of hostsFile.content.split('\n')) {
+    const cleaned = line.replace(/#.*$/, '').trim();
+    if (!cleaned) continue;
+    const parts = cleaned.split(/\s+/);
+    if (parts.length >= 2 && parts.slice(1).some((alias) => alias.toLowerCase() === needle)) {
+      return parts[0];
+    }
+  }
+  return rawTarget;
 }
 
 export interface LinuxRoute {
@@ -643,19 +729,22 @@ export function executeLinuxCommand(
           break;
         }
         if (sub === '-br' && (effectiveSub === 'a' || effectiveSub === 'addr')) {
-          stdout = next.interfaces.map(
-            (i) =>
-              `${i.name.padEnd(10)} ${(i.adminUp ? 'UP' : 'DOWN').padEnd(8)} ${
-                i.ipv4 ? `${i.ipv4.address}/${i.ipv4.prefix}` : ''
-              }`
-          );
+          stdout = next.interfaces.map((i) => {
+            const oper = isLinuxInterfaceOperUp(i);
+            return `${i.name.padEnd(10)} ${(oper ? 'UP' : 'DOWN').padEnd(8)} ${
+              i.ipv4 ? `${i.ipv4.address}/${i.ipv4.prefix}` : ''
+            }`;
+          });
           break;
         }
-        stdout = next.interfaces.flatMap((i, idx) => [
-          `${idx + 1}: ${i.name}: <${i.adminUp ? 'BROADCAST,MULTICAST,UP,LOWER_UP' : 'BROADCAST,MULTICAST'}> mtu ${i.mtu} state ${i.adminUp ? 'UP' : 'DOWN'}`,
-          `    link/ether ${i.mac} brd ff:ff:ff:ff:ff:ff`,
-          ...(i.ipv4 ? [`    inet ${i.ipv4.address}/${i.ipv4.prefix} scope global ${i.name}`] : []),
-        ]);
+        stdout = next.interfaces.flatMap((i, idx) => {
+          const oper = isLinuxInterfaceOperUp(i);
+          return [
+            `${idx + 1}: ${i.name}: <${formatLinuxInterfaceFlags(i)}> mtu ${i.mtu} state ${oper ? 'UP' : 'DOWN'}`,
+            `    link/ether ${i.mac} brd ff:ff:ff:ff:ff:ff`,
+            ...(i.ipv4 ? [`    inet ${i.ipv4.address}/${i.ipv4.prefix} scope global ${i.name}`] : []),
+          ];
+        });
       } else if (sub === 'link') {
         if (args[1] === 'set' && args[2] && (args[3] === 'up' || args[3] === 'down')) {
           const iface = next.interfaces.find((i) => i.name === args[2]);
@@ -665,11 +754,17 @@ export function executeLinuxCommand(
           }
           iface.adminUp = args[3] === 'up';
           mutated = true;
-          stdout = [`Интерфейс ${iface.name} переведён в состояние ${iface.adminUp ? 'UP' : 'DOWN'}`];
+          const oper = isLinuxInterfaceOperUp(iface);
+          stdout = [
+            iface.adminUp && iface.carrierUp === false
+              ? `Интерфейс ${iface.name} административно UP, но физический линк отсутствует (NO-CARRIER, state DOWN)`
+              : `Интерфейс ${iface.name} переведён в состояние ${oper ? 'UP' : 'DOWN'}`,
+          ];
         } else {
-          stdout = next.interfaces.map(
-            (i, idx) => `${idx + 1}: ${i.name}: state ${i.adminUp ? 'UP' : 'DOWN'} mtu ${i.mtu} mac ${i.mac}`
-          );
+          stdout = next.interfaces.map((i, idx) => {
+            const oper = isLinuxInterfaceOperUp(i);
+            return `${idx + 1}: ${i.name}: <${formatLinuxInterfaceFlags(i)}> mtu ${i.mtu} state ${oper ? 'UP' : 'DOWN'} mac ${i.mac}`;
+          });
         }
       } else if (sub === 'r' || sub === 'route') {
         if (args[1] === 'add' && args[2] === 'default' && args[3] === 'via' && args[4]) {
@@ -703,25 +798,63 @@ export function executeLinuxCommand(
     }
 
     case 'ping': {
-      const targetIp = args.find((a) => !a.startsWith('-'));
-      if (!targetIp) {
-        fail('ping: укажите целевой IP-адрес');
+      const parsedPing = parsePingArgs(args);
+      if (parsedPing.error) {
+        fail(parsedPing.error);
         break;
       }
+      if (!parsedPing.target) {
+        fail('ping: укажите целевой IP-адрес (например: ping -c 3 192.168.10.14)');
+        break;
+      }
+      const targetIp = resolveEtcHostsTarget(next, parsedPing.target);
+      const count = parsedPing.count;
       pingTarget = targetIp;
-      if (targetIp === '127.0.0.1') {
+
+      const buildReplies = (ip: string, baseMs: number) =>
+        Array.from({ length: count }, (_, idx) => {
+          const rtt = Math.max(0.03, baseMs + ((idx % 3) - 1) * 0.06).toFixed(2);
+          return `64 bytes from ${ip}: icmp_seq=${idx + 1} ttl=64 time=${rtt} ms`;
+        });
+
+      if (targetIp === '127.0.0.1' || targetIp === 'localhost') {
         pingOk = true;
         stdout = [
           `PING 127.0.0.1 (127.0.0.1) 56(84) bytes of data.`,
-          `64 bytes from 127.0.0.1: icmp_seq=1 ttl=64 time=0.04 ms`,
-          `1 packets transmitted, 1 received, 0% packet loss`,
+          ...buildReplies('127.0.0.1', 0.04),
+          `--- 127.0.0.1 ping statistics ---`,
+          `${count} packets transmitted, ${count} received, 0% packet loss`,
         ];
         break;
       }
-      const primaryNic = next.interfaces.find((i) => i.name !== 'lo');
-      if (!primaryNic || !primaryNic.adminUp || !primaryNic.ipv4) {
+
+      if (Number.isNaN(ipToInt(targetIp))) {
         pingOk = false;
-        fail(`ping: connect: Network is unreachable (интерфейс ${primaryNic?.name ?? 'eth0'} ${primaryNic?.adminUp ? 'без IP' : 'DOWN'})`);
+        fail(`ping: ${parsedPing.target}: Temporary failure in name resolution (укажите IPv4 или имя из /etc/hosts)`);
+        break;
+      }
+
+      const primaryNic = parsedPing.sourceIface
+        ? next.interfaces.find((i) => i.name === parsedPing.sourceIface)
+        : next.interfaces.find((i) => i.name !== 'lo');
+      if (!primaryNic) {
+        pingOk = false;
+        fail(`ping: unknown interface ${parsedPing.sourceIface ?? 'eth0'}`);
+        break;
+      }
+      if (!primaryNic.adminUp) {
+        pingOk = false;
+        fail(`ping: connect: Network is unreachable (интерфейс ${primaryNic.name} DOWN)`);
+        break;
+      }
+      if (primaryNic.carrierUp === false) {
+        pingOk = false;
+        fail(`ping: connect: Network is unreachable (интерфейс ${primaryNic.name} NO-CARRIER / state DOWN — проверьте физический линк или порт коммутатора)`);
+        break;
+      }
+      if (!primaryNic.ipv4) {
+        pingOk = false;
+        fail(`ping: connect: Network is unreachable (интерфейс ${primaryNic.name} без IP)`);
         break;
       }
 
@@ -731,17 +864,18 @@ export function executeLinuxCommand(
         if (res.ok) {
           stdout = [
             `PING ${targetIp} (${targetIp}) from ${primaryNic.ipv4.address}: 56 data bytes`,
-            `64 bytes from ${targetIp}: icmp_seq=1 ttl=64 time=1.2 ms`,
-            `64 bytes from ${targetIp}: icmp_seq=2 ttl=64 time=1.1 ms`,
+            ...buildReplies(targetIp, 1.15),
             `--- ${targetIp} ping statistics ---`,
-            `2 packets transmitted, 2 received, 0% packet loss · ${res.detail}`,
+            `${count} packets transmitted, ${count} received, 0% packet loss · ${res.detail}`,
           ];
           if (!next.flags.successfulPings.includes(targetIp)) {
             next.flags.successfulPings.push(targetIp);
             mutated = true;
           }
         } else {
-          fail(`PING ${targetIp}: 100% packet loss — ${res.detail}`);
+          fail(
+            `PING ${targetIp} (${targetIp}) 56(84) bytes of data.\n--- ${targetIp} ping statistics ---\n${count} packets transmitted, 0 received, 100% packet loss — ${res.detail}`
+          );
         }
         break;
       }
@@ -779,10 +913,9 @@ export function executeLinuxCommand(
         if (pingOk) {
           stdout = [
             `PING ${targetIp} (${targetIp}) 56(84) bytes of data.`,
-            `64 bytes from ${targetIp}: icmp_seq=1 ttl=64 time=0.84 ms`,
-            `64 bytes from ${targetIp}: icmp_seq=2 ttl=64 time=0.79 ms`,
+            ...buildReplies(targetIp, 0.82),
             `--- ${targetIp} ping statistics ---`,
-            `2 packets transmitted, 2 received, 0% packet loss (модель сетевого стека)`,
+            `${count} packets transmitted, ${count} received, 0% packet loss (модель сетевого стека)`,
           ];
           if (!next.flags.successfulPings.includes(targetIp)) {
             next.flags.successfulPings.push(targetIp);
@@ -791,7 +924,9 @@ export function executeLinuxCommand(
         }
       } else {
         pingOk = false;
-        fail(`PING ${targetIp}: Destination Host Unreachable (узел не найден в учебной топологии)`);
+        fail(
+          `PING ${targetIp} (${targetIp}) 56(84) bytes of data.\n--- ${targetIp} ping statistics ---\n${count} packets transmitted, 0 received, 100% packet loss — Destination Host Unreachable`
+        );
       }
       break;
     }

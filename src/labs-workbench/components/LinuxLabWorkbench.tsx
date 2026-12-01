@@ -4,13 +4,15 @@ import {
   Circle,
   Eraser,
   FolderTree,
-  Lock,
+  Layers,
   Maximize2,
   Network,
   Play,
   RotateCcw,
   Server,
   Terminal as TerminalIcon,
+  Unplug,
+  Wifi,
 } from 'lucide-react';
 import {
   buildLinuxObservation,
@@ -18,14 +20,24 @@ import {
   completeLinuxInput,
   executeLinuxCommand,
   formatModeSymbolic,
+  isLinuxInterfaceOperUp,
   LINUX_SCENARIO_CATALOG,
   type LinuxHostState,
 } from '../engines/linuxEngine';
+import { buildLinuxScenarioTopology } from '../engines/ciscoBridge';
 import { LabEngine } from '../../cli-lab/engine/LabEngine';
 import { ciscoIosProfile } from '../../cli-lab/vendors/cisco-ios/profile';
 import { ciscoIosCommands } from '../../cli-lab/vendors/cisco-ios/commands';
 import type { NetworkState } from '../../cli-lab/engine/types';
 import { createAttemptId, measureJsonStateBudget, savePracticeReceipt } from '../core/labCoreContract';
+import {
+  clearLinuxSession,
+  loadActiveLinuxScenarioId,
+  loadLinuxSession,
+  saveActiveLinuxScenarioId,
+  saveLinuxSession,
+} from '../core/labPersistence';
+import { TopologyCanvas, type TopologyOverlayMode } from './TopologyCanvas';
 import {
   DrillRescueControls,
   ExamControlBar,
@@ -37,6 +49,13 @@ import {
 } from './TrainingModeSystem';
 import { ConsoleCockpitOverlay, type CockpitDockTab } from './ConsoleCockpitOverlay';
 import { FullscreenMissionHud } from './FullscreenMissionHud';
+import {
+  MobileLabShell,
+  MobileTerminalQuickKeys,
+  useIsMobileViewport,
+  type MobileDockTabId,
+  type MobileStudioMenuProps,
+} from './MobileLabShell';
 
 interface TermEntry {
   readonly id: number;
@@ -46,55 +65,84 @@ interface TermEntry {
   readonly kind: 'cmd' | 'stdout' | 'stderr' | 'info';
 }
 
-type LinuxDockTabId = 'tasks' | 'system';
+type LinuxDockTabId = 'tasks' | 'topology' | 'system';
+type LinuxBottomTabId = 'goals' | 'vfs' | 'net' | 'services' | 'core';
 
 const LINUX_DOCK_TABS: readonly CockpitDockTab[] = [
   { id: 'tasks', label: 'Задание' },
+  { id: 'topology', label: 'Топология' },
   { id: 'system', label: 'Файлы и система' },
 ];
 
-function createCrossTopologySwitchEngine(): LabEngine {
-  const initial: NetworkState = {
-    activeDeviceId: 'sw1',
-    devices: {
-      sw1: {
-        id: 'sw1',
-        hostname: 'SW1',
-        vendor: 'cisco-ios',
-        privilege: 0,
-        modeCtx: { mode: 'exec' },
-        interfaces: {
-          'FastEthernet0/1': { name: 'FastEthernet0/1', adminUp: true, switchport: { mode: 'access', accessVlan: 1 } },
-          'FastEthernet0/2': { name: 'FastEthernet0/2', adminUp: true, switchport: { mode: 'access', accessVlan: 10 } },
+function createCrossTopologySwitchEngine(initialOverride?: NetworkState): LabEngine {
+  const initial: NetworkState = initialOverride
+    ? structuredClone(initialOverride)
+    : {
+        activeDeviceId: 'sw1',
+        devices: {
+          sw1: {
+            id: 'sw1',
+            hostname: 'SW1',
+            vendor: 'cisco-ios',
+            privilege: 0,
+            modeCtx: { mode: 'exec' },
+            interfaces: {
+              'FastEthernet0/1': {
+                name: 'FastEthernet0/1',
+                adminUp: true,
+                switchport: { mode: 'access', accessVlan: 1 },
+              },
+              'FastEthernet0/2': {
+                name: 'FastEthernet0/2',
+                adminUp: true,
+                switchport: { mode: 'access', accessVlan: 10 },
+              },
+            },
+            vlans: {
+              1: { id: 1, name: 'default', active: true },
+              10: { id: 10, name: 'APP_VLAN', active: true },
+            },
+            routes: [],
+          },
         },
-        vlans: {
-          1: { id: 1, name: 'default', active: true },
-          10: { id: 10, name: 'APP_VLAN', active: true },
-        },
-        routes: [],
-      },
-    },
-    links: [],
-  };
+        links: [],
+      };
   return new LabEngine(ciscoIosProfile, ciscoIosCommands, initial);
+}
+
+function getDefaultPingTarget(scenarioId: string): string {
+  if (scenarioId === 'linux-cross-topology-vlan') return '10.10.10.20';
+  if (scenarioId === 'linux-net-interface-routing') return '172.16.50.10';
+  if (scenarioId === 'linux-systemd-service-incident') return '10.30.0.1';
+  return '127.0.0.1';
 }
 
 interface LinuxLabWorkbenchProps {
   readonly onReceiptSaved: () => void;
   readonly consoleFullscreen?: boolean;
   readonly onToggleConsoleFullscreen?: (next: boolean) => void;
+  readonly mobileStudioProps?: MobileStudioMenuProps;
 }
 
 export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
   onReceiptSaved,
   consoleFullscreen,
   onToggleConsoleFullscreen,
+  mobileStudioProps,
 }) => {
-  const [scenarioId, setScenarioId] = useState<string>(LINUX_SCENARIO_CATALOG[0].id);
+  const [scenarioId, setScenarioId] = useState<string>(() => {
+    const saved = loadActiveLinuxScenarioId();
+    if (saved && LINUX_SCENARIO_CATALOG.some((s) => s.id === saved)) return saved;
+    return LINUX_SCENARIO_CATALOG[0].id;
+  });
+
   const scenario = useMemo(
     () => LINUX_SCENARIO_CATALOG.find((s) => s.id === scenarioId) ?? LINUX_SCENARIO_CATALOG[0],
     [scenarioId]
   );
+
+  const isMobile = useIsMobileViewport();
+  const [mobileDockTab, setMobileDockTab] = useState<MobileDockTabId>('terminal');
 
   const [localFullscreen, setLocalFullscreen] = useState(false);
   const isFullscreen = consoleFullscreen ?? localFullscreen;
@@ -110,13 +158,16 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
   const [dockTab, setDockTab] = useState<LinuxDockTabId>('tasks');
 
   const [hostState, setHostState] = useState<LinuxHostState>(() => scenario.initialState());
-  const hostStateRef = useRef(hostState);
-  hostStateRef.current = hostState;
+  const [cableUp, setCableUp] = useState<boolean>(true);
+  const [overlay, setOverlay] = useState<TopologyOverlayMode>('vlan');
+  const [selectedLinkIndex, setSelectedLinkIndex] = useState<number | null>(null);
+  const [pingTarget, setPingTarget] = useState<string>(() => getDefaultPingTarget(scenario.id));
 
   const [attemptId, setAttemptId] = useState(() => createAttemptId('linux'));
   const [resetIndex, setResetIndex] = useState(0);
   const [receiptMsg, setReceiptMsg] = useState<string | null>(null);
-  const [inspectorTab, setInspectorTab] = useState<'vfs' | 'net' | 'services' | 'core'>('vfs');
+  const [bottomTab, setBottomTab] = useState<LinuxBottomTabId>('goals');
+  const [inspectorSubTab, setInspectorSubTab] = useState<'vfs' | 'net' | 'services' | 'core'>('vfs');
 
   // Cross-topology live Cisco SW1 bridge for scenario 4
   const switchEngineRef = useRef(createCrossTopologySwitchEngine());
@@ -131,34 +182,84 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
   const endRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
+  // Project live L1 carrier state (from cableUp + SW1 Fa0/1 adminUp) onto Linux interfaces
+  const primaryCarrierUp = useMemo(() => {
+    if (!cableUp) return false;
+    if (scenario.linkedSwitchScenario) {
+      const fa1 = switchState.devices.sw1?.interfaces['FastEthernet0/1'];
+      if (fa1 && !fa1.adminUp) return false;
+    }
+    return true;
+  }, [cableUp, scenario.linkedSwitchScenario, switchState]);
+
+  const effectiveHostState = useMemo<LinuxHostState>(
+    () => ({
+      ...hostState,
+      interfaces: hostState.interfaces.map((iface) =>
+        iface.name === 'lo'
+          ? { ...iface, carrierUp: true }
+          : { ...iface, carrierUp: primaryCarrierUp }
+      ),
+    }),
+    [hostState, primaryCarrierUp]
+  );
+
+  const effectiveHostStateRef = useRef(effectiveHostState);
+  effectiveHostStateRef.current = effectiveHostState;
+
+  const topologyState = useMemo(
+    () => buildLinuxScenarioTopology(scenario, effectiveHostState, switchState, cableUp),
+    [scenario, effectiveHostState, switchState, cableUp]
+  );
+
   const pushEntries = useCallback((items: Omit<TermEntry, 'id'>[]) => {
     setEntries((prev) => [...prev.slice(-140), ...items.map((x) => ({ ...x, id: ++seqRef.current }))]);
   }, []);
 
+  // Load persisted session (or fresh initial state) when scenario changes
   useEffect(() => {
-    const freshHost = scenario.initialState();
-    setHostState(freshHost);
-    hostStateRef.current = freshHost;
-    switchEngineRef.current = createCrossTopologySwitchEngine();
-    setSwitchState(switchEngineRef.current.getState());
-    setActiveConsole('linux');
+    saveActiveLinuxScenarioId(scenario.id);
+    const saved = loadLinuxSession(scenario.id);
+    if (saved) {
+      setHostState(saved.hostState);
+      switchEngineRef.current = createCrossTopologySwitchEngine(saved.switchState);
+      setSwitchState(switchEngineRef.current.getState());
+      setActiveConsole(scenario.linkedSwitchScenario ? saved.activeConsole : 'linux');
+      setEntries([
+        {
+          id: ++seqRef.current,
+          kind: 'info',
+          text: `Linux Lab · ${scenario.title} · Состояние хоста восстановлено после перезагрузки.`,
+        },
+      ]);
+    } else {
+      const freshHost = scenario.initialState();
+      setHostState(freshHost);
+      switchEngineRef.current = createCrossTopologySwitchEngine();
+      setSwitchState(switchEngineRef.current.getState());
+      setActiveConsole('linux');
+      setEntries([
+        {
+          id: ++seqRef.current,
+          kind: 'info',
+          text: `Linux Lab · ${scenario.title} · Введите help для списка команд, Tab для дополнения.`,
+        },
+      ]);
+    }
+    setCableUp(true);
+    setSelectedLinkIndex(null);
+    setOverlay(scenario.linkedSwitchScenario ? 'vlan' : 'l3');
+    setPingTarget(getDefaultPingTarget(scenario.id));
     setAttemptId(createAttemptId('linux'));
     setResetIndex(0);
     setReceiptMsg(null);
     setHistory([]);
     setHistIdx(-1);
-    setEntries([
-      {
-        id: ++seqRef.current,
-        kind: 'info',
-        text: `Linux Lab · ${scenario.title} · Введите help для списка команд, Tab для дополнения.`,
-      },
-    ]);
   }, [scenario]);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-  }, [entries, isFullscreen]);
+  }, [entries, isFullscreen, mobileDockTab]);
 
   // Auto-focus Linux terminal input on entering fullscreen
   useEffect(() => {
@@ -168,9 +269,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
   }, [isFullscreen]);
 
   const clearConsoleView = useCallback((bannerText?: string) => {
-    setEntries(
-      bannerText ? [{ id: ++seqRef.current, kind: 'info', text: bannerText }] : []
-    );
+    setEntries(bannerText ? [{ id: ++seqRef.current, kind: 'info', text: bannerText }] : []);
   }, []);
 
   const resetHostCore = useCallback(
@@ -178,12 +277,14 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
       bannerText = 'Хост сброшен в начальное состояние (консоль и история команд очищены).',
       clearScreen = true
     ) => {
+      clearLinuxSession(scenario.id);
       const freshHost = scenario.initialState();
       setHostState(freshHost);
-      hostStateRef.current = freshHost;
       switchEngineRef.current = createCrossTopologySwitchEngine();
       setSwitchState(switchEngineRef.current.getState());
       setActiveConsole('linux');
+      setCableUp(true);
+      setSelectedLinkIndex(null);
       setResetIndex((r) => r + 1);
       setReceiptMsg(null);
       setInput('');
@@ -222,12 +323,12 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
   );
 
   const { observation, goalResults } = useMemo(
-    () => buildLinuxObservation(scenario, hostState, attemptId, resetIndex),
-    [scenario, hostState, attemptId, resetIndex]
+    () => buildLinuxObservation(scenario, effectiveHostState, attemptId, resetIndex),
+    [scenario, effectiveHostState, attemptId, resetIndex]
   );
   const snapshot = useMemo(
-    () => buildLinuxSnapshot(scenario, hostState, attemptId, resetIndex),
-    [scenario, hostState, attemptId, resetIndex]
+    () => buildLinuxSnapshot(scenario, effectiveHostState, attemptId, resetIndex),
+    [scenario, effectiveHostState, attemptId, resetIndex]
   );
   const budget = useMemo(() => measureJsonStateBudget(snapshot.state), [snapshot]);
 
@@ -235,7 +336,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
   const hasGoals = scenario.goals.length > 0;
 
   const getGoalsSnapshot = useCallback(() => {
-    const current = buildLinuxObservation(scenario, hostStateRef.current, attemptId, resetIndex);
+    const current = buildLinuxObservation(scenario, effectiveHostStateRef.current, attemptId, resetIndex);
     return current.goalResults.map((g) => ({
       id: g.id,
       label: g.label,
@@ -257,10 +358,12 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
     [scenario, attemptId, resetIndex, onReceiptSaved]
   );
 
+  // Linux Lab unified contract: NO 12:00 timer and NO padlock icons in Check mode
   const training = useTrainingSession({
     scenarioKey: scenario.id,
     difficulty: scenarioDifficulty,
     hasGoals,
+    disableTimer: true,
     onResetLab: () =>
       resetHostCore(
         'Режим проверки: хост сброшен, консоль и история команд очищены. Выполните задание без подсказок и нажмите «Зафиксировать и проверить».',
@@ -268,13 +371,21 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
       ),
     onModeSwitch: handleModeSwitch,
     getGoalsSnapshot,
-    onExamPassed: () => recordReceiptNow(hostStateRef.current),
+    onExamPassed: () => recordReceiptNow(effectiveHostStateRef.current),
   });
+
+  // Persist host + switch state across browser reloads (F5) in Learn mode
+  useEffect(() => {
+    if (training.mode !== 'learn') return;
+    saveLinuxSession(scenario.id, hostState, switchState, activeConsole);
+  }, [training.mode, scenario.id, hostState, switchState, activeConsole]);
 
   const prompt =
     activeConsole === 'switch'
       ? switchEngineRef.current.getPrompt()
-      : `${hostState.user}@${hostState.hostname}:${hostState.cwd}${hostState.user === 'root' ? '#' : '$'}`;
+      : `${effectiveHostState.user}@${effectiveHostState.hostname}:${effectiveHostState.cwd}${
+          effectiveHostState.user === 'root' ? '#' : '$'
+        }`;
 
   function handleResetClick() {
     if (training.mode === 'exam') {
@@ -294,36 +405,57 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
   }
 
   function evaluateCrossPing(targetIp: string): { ok: boolean; detail: string } {
+    if (!cableUp) {
+      return {
+        ok: false,
+        detail: 'Физический линк между app-01 (eth0) и SW1 (Fa0/1) разомкнут (L1 NO-CARRIER).',
+      };
+    }
     if (targetIp !== '10.10.10.20') {
-      return { ok: false, detail: `Узел ${targetIp} отсутствует в сегменте (целевой сервер db-01: 10.10.10.20)` };
+      return {
+        ok: false,
+        detail: `Узел ${targetIp} отсутствует в сегменте (целевой сервер db-01: 10.10.10.20)`,
+      };
     }
     const sw = switchEngineRef.current.getState().devices.sw1;
     const fa1 = sw?.interfaces['FastEthernet0/1'];
     const fa2 = sw?.interfaces['FastEthernet0/2'];
-    if (!fa1?.adminUp) return { ok: false, detail: 'Порт SW1 FastEthernet0/1 выключен (admin down)' };
+    if (!fa1?.adminUp) {
+      return {
+        ok: false,
+        detail: 'Порт SW1 FastEthernet0/1 выключен (shutdown -> eth0 NO-CARRIER / DOWN)',
+      };
+    }
     if (fa1.switchport?.mode !== 'access' || fa1.switchport.accessVlan !== 10) {
       return {
         ok: false,
-        detail: `Изоляция L2: SW1 Fa0/1 сейчас в VLAN ${fa1.switchport?.accessVlan ?? 1}, а db-01 на Fa0/2 в VLAN 10. Переключитесь на консоль SW1!`,
+        detail: `Изоляция L2: SW1 Fa0/1 сейчас в VLAN ${
+          fa1.switchport?.accessVlan ?? 1
+        }, а db-01 на Fa0/2 в VLAN 10. Переключитесь на консоль SW1!`,
       };
     }
     if (!fa2?.adminUp || fa2.switchport?.accessVlan !== 10) {
       return { ok: false, detail: 'Порт db-01 на SW1 Fa0/2 не готов в VLAN 10' };
     }
-    return { ok: true, detail: 'app-01 (eth0 UP) → SW1 Fa0/1 (VLAN 10) → SW1 Fa0/2 (VLAN 10) → db-01' };
+    return {
+      ok: true,
+      detail: 'app-01 (eth0 UP) → SW1 Fa0/1 (VLAN 10) → SW1 Fa0/2 (VLAN 10) → db-01',
+    };
   }
 
-  function runLine(raw: string) {
+  function runLine(raw: string, forceConsole?: 'linux' | 'switch') {
     if (training.isExamLocked || training.checkExamExpiredBeforeCommand()) return;
     const trimmed = raw.trim();
     if (!trimmed) return;
+    const targetConsole = forceConsole ?? activeConsole;
     setHistory((prev) => [trimmed, ...prev.filter((h) => h !== trimmed)].slice(0, 40));
     setHistIdx(-1);
 
-    if (activeConsole === 'switch') {
+    if (targetConsole === 'switch') {
       const pBefore = switchEngineRef.current.getPrompt();
       const res = switchEngineRef.current.execute(trimmed);
-      setSwitchState(switchEngineRef.current.getState());
+      const nextSwState = switchEngineRef.current.getState();
+      setSwitchState(nextSwState);
       const out: Omit<TermEntry, 'id'>[] = [{ kind: 'cmd', prompt: pBefore, cmd: trimmed, text: '' }];
       if (res.output) out.push({ kind: res.error ? 'stderr' : 'stdout', text: res.output });
       pushEntries(out);
@@ -331,17 +463,20 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
       return;
     }
 
-    const { nextState, result } = executeLinuxCommand(hostState, trimmed, {
+    const hostPrompt = `${effectiveHostStateRef.current.user}@${effectiveHostStateRef.current.hostname}:${
+      effectiveHostStateRef.current.cwd
+    }${effectiveHostStateRef.current.user === 'root' ? '#' : '$'}`;
+
+    const { nextState, result } = executeLinuxCommand(effectiveHostStateRef.current, trimmed, {
       peerTargets: scenario.peerTargets,
       externalPing: scenario.linkedSwitchScenario ? evaluateCrossPing : undefined,
     });
     setHostState(nextState);
-    hostStateRef.current = nextState;
 
     if (result.cleared) {
       setEntries([]);
     } else {
-      const out: Omit<TermEntry, 'id'>[] = [{ kind: 'cmd', prompt, cmd: trimmed, text: '' }];
+      const out: Omit<TermEntry, 'id'>[] = [{ kind: 'cmd', prompt: hostPrompt, cmd: trimmed, text: '' }];
       if (result.stdout.length) out.push({ kind: 'stdout', text: result.stdout.join('\n') });
       if (result.stderr.length) out.push({ kind: 'stderr', text: result.stderr.join('\n') });
       pushEntries(out);
@@ -351,6 +486,37 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
       recordReceiptNow(nextState);
     }
     setInput('');
+  }
+
+  function handleSelectTopologyDevice(deviceId: string) {
+    if (deviceId === 'sw1' && scenario.linkedSwitchScenario) {
+      setActiveConsole('switch');
+      if (isMobile) setMobileDockTab('terminal');
+      inputRef.current?.focus();
+      return;
+    }
+    if (deviceId === 'linux-host') {
+      setActiveConsole('linux');
+      if (isMobile) setMobileDockTab('terminal');
+      inputRef.current?.focus();
+      return;
+    }
+    // Clicking a peer node (db-01, zabbix, gw-20, lb-gw) prefills ping target
+    const peerDev = topologyState.devices[deviceId];
+    const peerIp = peerDev
+      ? Object.values(peerDev.interfaces).find((i) => i.ipv4)?.ipv4?.address
+      : undefined;
+    if (peerIp) {
+      setPingTarget(peerIp);
+    }
+  }
+
+  function handleQuickPing() {
+    const ip = pingTarget.trim();
+    if (!ip) return;
+    setActiveConsole('linux');
+    runLine(`ping -c 3 ${ip}`, 'linux');
+    if (isMobile) setMobileDockTab('terminal');
   }
 
   function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
@@ -368,7 +534,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
         const comp = switchEngineRef.current.complete(input);
         if (comp.completed && comp.completed !== input) setInput(comp.completed);
       } else {
-        const comp = completeLinuxInput(hostState, input);
+        const comp = completeLinuxInput(effectiveHostState, input);
         if (comp.line !== input) setInput(comp.line);
         else if (comp.options.length > 1) {
           pushEntries([{ kind: 'info', text: `Дополнения: ${comp.options.join('  ')}` }]);
@@ -394,11 +560,22 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
   }
 
   const passedCount = goalResults.filter((g) => g.passed).length;
-  const swFa1 = switchState.devices.sw1?.interfaces['FastEthernet0/1'];
   const activeQuickCommands =
     activeConsole === 'switch'
       ? ['enable', 'conf t', 'int fa0/1', 'switchport access vlan 10', 'show vlan brief']
       : scenario.suggestedCommands;
+
+  const displayedLinuxGoals =
+    training.mode === 'exam'
+      ? !training.showLiveGoalStatus
+        ? scenario.goals.map((g) => ({ id: g.id, label: g.label, passed: false }))
+        : training.verdict
+        ? training.verdict.goals
+        : scenario.goals.map((g) => ({ id: g.id, label: g.label, passed: false }))
+      : goalResults;
+
+  const displayedLinuxPassed =
+    training.mode === 'exam' ? (training.verdict?.passedCount ?? 0) : passedCount;
 
   const renderScenarioSelect = (compactSelect = false) => (
     <select
@@ -419,69 +596,145 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
     </select>
   );
 
-  // Cross-Layer Topology Strip for Scenario 4 (used inside normal view AND inside fullscreen terminal header)
-  const crossLayerBanner = scenario.linkedSwitchScenario ? (
-    <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 rounded-lg bg-[#fcfaf4] dark:bg-slate-900 border border-[#dfd8c8] dark:border-slate-800 text-xs">
-      <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
-        <span
-          className={
-            hostState.interfaces.find((i) => i.name === 'eth0')?.adminUp
-              ? 'text-emerald-700 dark:text-emerald-400 font-semibold'
-              : 'text-rose-600 dark:text-rose-400 font-semibold'
-          }
-        >
-          app-01 (eth0: {hostState.interfaces.find((i) => i.name === 'eth0')?.adminUp ? 'UP' : 'DOWN'})
-        </span>
-        <span className="text-stone-400">───</span>
-        <span
-          className={
-            swFa1?.switchport?.accessVlan === 10
-              ? 'text-emerald-700 dark:text-emerald-400 font-semibold'
-              : 'text-amber-700 dark:text-amber-400 font-semibold'
-          }
-        >
-          SW1 Fa0/1 (VLAN {swFa1?.switchport?.accessVlan ?? 1})
-        </span>
-        <span className="text-stone-400">───</span>
-        <span className="text-emerald-700 dark:text-emerald-400">SW1 Fa0/2 (VLAN 10)</span>
-        <span className="text-stone-400">───</span>
-        <span className="text-stone-800 dark:text-slate-200">db-01 (10.10.10.20)</span>
-      </div>
+  // Shared Interactive Visual Topology Block (same TopologyCanvas as Network CLI!)
+  const renderTopologyBlock = (compact: boolean) => {
+    const selectedLink =
+      selectedLinkIndex !== null ? topologyState.links[selectedLinkIndex] ?? null : null;
+    const isHostCableSelected = selectedLinkIndex === 0;
 
-      <div className="flex items-center gap-1 p-0.5 rounded-md bg-[#ede7da] dark:bg-slate-800 border border-[#dfd8c8] dark:border-slate-700">
-        <button
-          type="button"
-          onClick={() => {
-            setActiveConsole('linux');
-            inputRef.current?.focus();
-          }}
-          className={`px-2 py-1 rounded text-[11px] font-medium whitespace-nowrap ${
-            activeConsole === 'linux'
-              ? 'bg-[#fcfaf4] dark:bg-slate-900 text-stone-900 dark:text-slate-100 shadow-xs'
-              : 'text-stone-600 dark:text-slate-400'
-          }`}
-        >
-          app-01 (Linux)
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            setActiveConsole('switch');
-            inputRef.current?.focus();
-          }}
-          className={`px-2 py-1 rounded text-[11px] font-medium whitespace-nowrap ${
-            activeConsole === 'switch'
-              ? 'bg-[#fcfaf4] dark:bg-slate-900 text-stone-900 dark:text-slate-100 shadow-xs'
-              : 'text-stone-600 dark:text-slate-400'
-          }`}
-        >
-          SW1 (Cisco IOS)
-        </button>
-      </div>
-    </div>
-  ) : null;
+    return (
+      <div className="rounded-lg bg-[#fcfaf4] dark:bg-slate-900 border border-[#dfd8c8] dark:border-slate-800 p-3 space-y-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-stone-800 dark:text-slate-200">
+            <Layers className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
+            <span>Интерактивная топология</span>
+          </div>
+          <div className="flex items-center gap-1 p-0.5 rounded-md bg-[#ede7da] dark:bg-slate-800 border border-[#dfd8c8] dark:border-slate-700">
+            {(
+              [
+                ['l1', 'L1'],
+                ['vlan', 'VLAN'],
+                ['stp', 'STP'],
+                ['l3', 'L3'],
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setOverlay(id)}
+                className={`px-2 py-0.5 text-[11px] font-medium rounded transition-colors ${
+                  overlay === id
+                    ? 'bg-[#fcfaf4] dark:bg-slate-900 text-stone-900 dark:text-slate-100 shadow-xs'
+                    : 'text-stone-600 dark:text-slate-400 hover:text-stone-900 dark:hover:text-slate-200'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
 
-  // Shared Task Brief, Hints, Rescue Controls & Goals Panel
+        <TopologyCanvas
+          state={topologyState}
+          activeDeviceId={activeConsole === 'switch' ? 'sw1' : 'linux-host'}
+          overlay={overlay}
+          selectedLinkIndex={selectedLinkIndex}
+          activeTrace={null}
+          onSelectDevice={handleSelectTopologyDevice}
+          onSelectLink={(idx) => setSelectedLinkIndex((cur) => (cur === idx ? null : idx))}
+          compact={compact}
+        />
+
+        {/* Inline Ping from Linux Host bar */}
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#ece5d7] dark:border-slate-800 text-xs">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <Wifi className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400 shrink-0" />
+            <span className="font-mono text-[11px] font-semibold text-stone-800 dark:text-slate-200 whitespace-nowrap">
+              Ping из {effectiveHostState.hostname}:
+            </span>
+            <input
+              type="text"
+              value={pingTarget}
+              onChange={(e) => setPingTarget(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  handleQuickPing();
+                }
+              }}
+              aria-label="Целевой IP для ping"
+              className="w-[122px] px-2 py-1 text-[11px] font-mono rounded border border-[#cfc6b4] dark:border-slate-700 bg-white dark:bg-slate-950 text-stone-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-emerald-600"
+            />
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              disabled={training.isExamLocked}
+              onClick={handleQuickPing}
+              className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium rounded bg-emerald-700 hover:bg-emerald-600 text-white whitespace-nowrap transition-colors disabled:opacity-40"
+            >
+              <Play className="w-3 h-3" />
+              Ping из PC
+            </button>
+          </div>
+        </div>
+
+        {/* Selected Cable Inspector with L1 Break / Restore */}
+        {selectedLink && (
+          <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-md bg-[#f3eee2] dark:bg-slate-800/80 border border-[#dfd8c8] dark:border-slate-700 text-xs">
+            <div className="font-mono text-[11px] text-stone-800 dark:text-slate-200">
+              <span className="font-semibold">
+                {topologyState.devices[selectedLink.a]?.hostname ?? selectedLink.a} ({selectedLink.aIf})
+              </span>
+              <span className="mx-1.5 text-stone-400">↔</span>
+              <span className="font-semibold">
+                {topologyState.devices[selectedLink.b]?.hostname ?? selectedLink.b} ({selectedLink.bIf})
+              </span>
+              <span
+                className={`ml-2 font-semibold ${
+                  selectedLink.up
+                    ? 'text-emerald-700 dark:text-emerald-400'
+                    : 'text-rose-700 dark:text-rose-400'
+                }`}
+              >
+                {selectedLink.up ? 'PHY UP' : 'PHY DOWN'}
+              </span>
+            </div>
+
+            {isHostCableSelected && (
+              <button
+                type="button"
+                disabled={training.isExamLocked}
+                onClick={() => {
+                  const next = !cableUp;
+                  setCableUp(next);
+                  pushEntries([
+                    {
+                      kind: 'info',
+                      text: next
+                        ? `L1: кабель ${effectiveHostState.hostname} ↔ uplink восстановлен (LOWER_UP).`
+                        : `L1: кабель ${effectiveHostState.hostname} ↔ uplink разомкнут (NO-CARRIER).`,
+                    },
+                  ]);
+                }}
+                className={`inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium rounded border whitespace-nowrap transition-colors disabled:opacity-40 ${
+                  cableUp
+                    ? 'border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/50 text-rose-800 dark:text-rose-200 hover:bg-rose-100'
+                    : 'border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-200 hover:bg-emerald-100'
+                }`}
+              >
+                <Unplug className="w-3 h-3" />
+                {cableUp ? 'Разорвать кабель (L1)' : 'Восстановить кабель'}
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  // Shared Task Brief, Hints, Rescue Controls & Goals Panel (NO padlocks, NO countdown timer)
   const taskBriefContent = (
     <div className="space-y-3 text-xs">
       <div className="font-semibold text-sm text-stone-900 dark:text-slate-100">{scenario.title}</div>
@@ -495,6 +748,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
           verdict={training.verdict}
           onRetry={training.restartExam}
           onReviewInLearn={() => training.switchMode('learn')}
+          hideTimer
         />
       )}
 
@@ -519,299 +773,276 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
         </div>
       )}
 
-      {(() => {
-        const displayedLinuxGoals =
-          training.mode === 'exam'
-            ? !training.showLiveGoalStatus
-              ? scenario.goals.map((g) => ({ id: g.id, label: g.label, passed: false }))
-              : training.verdict
-              ? training.verdict.goals
-              : scenario.goals.map((g) => ({ id: g.id, label: g.label, passed: false }))
-            : goalResults;
-        const displayedLinuxPassed =
-          training.mode === 'exam' ? (training.verdict?.passedCount ?? 0) : passedCount;
-        return (
-          <div className="space-y-1.5 pt-1">
-            <div className="flex items-center justify-between gap-2">
-              <span className="font-semibold text-stone-800 dark:text-slate-200">
-                {training.mode === 'exam' && training.examPhase === 'running'
-                  ? 'Критерии проверки (оцениваются после фиксации)'
-                  : training.mode === 'exam' && training.verdict
-                  ? 'Зафиксированные результаты проверки'
-                  : 'Цели задания'}
-              </span>
-              {training.showLiveGoalStatus && (
-                <span className="font-mono tabular-nums text-[11px] text-stone-500 dark:text-slate-400">
-                  {displayedLinuxPassed}/{displayedLinuxGoals.length}
-                </span>
+      <div className="space-y-1.5 pt-1">
+        <div className="flex items-center justify-between gap-2">
+          <span className="font-semibold text-stone-800 dark:text-slate-200">
+            {training.mode === 'exam' && training.examPhase === 'running'
+              ? 'Критерии проверки (оцениваются после фиксации)'
+              : training.mode === 'exam' && training.verdict
+              ? 'Зафиксированные результаты проверки'
+              : 'Цели задания'}
+          </span>
+          {training.showLiveGoalStatus && (
+            <span className="font-mono tabular-nums text-[11px] text-stone-500 dark:text-slate-400">
+              {displayedLinuxPassed}/{displayedLinuxGoals.length}
+            </span>
+          )}
+        </div>
+        <ul className="space-y-1.5">
+          {displayedLinuxGoals.map((g) => (
+            <li key={g.id} className="flex items-start gap-2">
+              {!training.showLiveGoalStatus ? (
+                <Circle className="w-4 h-4 text-stone-300 dark:text-slate-600 shrink-0 mt-0.5" />
+              ) : g.passed ? (
+                <CheckCircle2 className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0 mt-0.5" />
+              ) : (
+                <Circle className="w-4 h-4 text-stone-300 dark:text-slate-600 shrink-0 mt-0.5" />
               )}
-            </div>
-            <ul className="space-y-1.5">
-              {displayedLinuxGoals.map((g) => (
-                <li key={g.id} className="flex items-start gap-2">
-                  {!training.showLiveGoalStatus ? (
-                    <Lock className="w-3.5 h-3.5 text-stone-400 dark:text-slate-500 shrink-0 mt-0.5" />
-                  ) : g.passed ? (
-                    <CheckCircle2 className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0 mt-0.5" />
-                  ) : (
-                    <Circle className="w-4 h-4 text-stone-300 dark:text-slate-600 shrink-0 mt-0.5" />
-                  )}
-                  <span
-                    className={
-                      !training.showLiveGoalStatus
-                        ? 'text-stone-700 dark:text-slate-300'
-                        : g.passed
-                        ? 'text-emerald-800 dark:text-emerald-300 font-medium'
-                        : 'text-stone-600 dark:text-slate-300'
-                    }
-                  >
-                    {g.label}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        );
-      })()}
+              <span
+                className={
+                  !training.showLiveGoalStatus
+                    ? 'text-stone-700 dark:text-slate-300'
+                    : g.passed
+                    ? 'text-emerald-800 dark:text-emerald-300 font-medium'
+                    : 'text-stone-600 dark:text-slate-300'
+                }
+              >
+                {g.label}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
     </div>
   );
 
-  // Shared Live System State Inspector (VFS / Net / Services / Core)
-  const systemInspectorContent = (
-    <div className="rounded-lg bg-[#fcfaf4] dark:bg-slate-900 border border-[#dfd8c8] dark:border-slate-800 overflow-hidden">
-      <div className="flex items-center gap-1 px-3 pt-2 border-b border-[#dfd8c8] dark:border-slate-800 overflow-x-auto">
-        {(
-          [
-            ['vfs', 'Файлы и права', FolderTree],
-            ['net', 'Сеть и маршруты', Network],
-            ['services', 'Сервисы', Server],
-            ['core', 'Lab Core', TerminalIcon],
-          ] as const
-        ).map(([id, label, Icon]) => (
-          <button
-            key={id}
-            type="button"
-            onClick={() => setInspectorTab(id)}
-            className={`inline-flex items-center gap-1.5 px-2.5 py-2 text-xs font-medium border-b-2 whitespace-nowrap ${
-              inspectorTab === id
-                ? 'border-emerald-700 dark:border-emerald-400 text-stone-900 dark:text-slate-100'
-                : 'border-transparent text-stone-500 dark:text-slate-400 hover:text-stone-900 dark:hover:text-slate-200'
-            }`}
-          >
-            <Icon className="w-3.5 h-3.5" />
-            {label}
-          </button>
-        ))}
-      </div>
+  // Detail renderer for VFS / Net / Services / Core tabs
+  const renderInspectorDetail = (tab: 'vfs' | 'net' | 'services' | 'core') => {
+    if (tab === 'vfs') {
+      return (
+        <table className="w-full text-left border-collapse font-mono text-[11px]">
+          <thead>
+            <tr className="border-b border-[#dfd8c8] dark:border-slate-800 text-stone-500">
+              <th className="py-1 pr-2">Путь</th>
+              <th className="py-1 pr-2">Права</th>
+              <th className="py-1 pr-2">Octal</th>
+              <th className="py-1">Владелец</th>
+            </tr>
+          </thead>
+          <tbody>
+            {Object.entries(effectiveHostState.vfs)
+              .sort(([a], [b]) => a.localeCompare(b))
+              .map(([path, node]) => (
+                <tr key={path} className="border-b border-[#ece5d7] dark:border-slate-800/60">
+                  <td className="py-1.5 pr-2 font-medium text-stone-900 dark:text-slate-100">{path}</td>
+                  <td className="py-1.5 pr-2 text-sky-700 dark:text-sky-400">{formatModeSymbolic(node)}</td>
+                  <td className="py-1.5 pr-2 tabular-nums text-slate-700 dark:text-slate-300">{node.mode}</td>
+                  <td className="py-1.5 text-slate-500 dark:text-slate-400">
+                    {node.owner}:{node.group}
+                  </td>
+                </tr>
+              ))}
+          </tbody>
+        </table>
+      );
+    }
 
-      <div className="p-4 text-xs max-h-[340px] overflow-y-auto">
-        {inspectorTab === 'vfs' && (
-          <table className="w-full text-left border-collapse font-mono text-[11px]">
-            <thead>
-              <tr className="border-b border-[#dfd8c8] dark:border-slate-800 text-stone-500">
-                <th className="py-1 pr-2">Путь</th>
-                <th className="py-1 pr-2">Права</th>
-                <th className="py-1 pr-2">Octal</th>
-                <th className="py-1">Владелец</th>
-              </tr>
-            </thead>
-            <tbody>
-              {Object.entries(hostState.vfs)
-                .sort(([a], [b]) => a.localeCompare(b))
-                .map(([path, node]) => (
-                  <tr key={path} className="border-b border-[#ece5d7] dark:border-slate-800/60">
-                    <td className="py-1.5 pr-2 font-medium text-stone-900 dark:text-slate-100">{path}</td>
-                    <td className="py-1.5 pr-2 text-sky-700 dark:text-sky-400">{formatModeSymbolic(node)}</td>
-                    <td className="py-1.5 pr-2 tabular-nums text-slate-700 dark:text-slate-300">{node.mode}</td>
-                    <td className="py-1.5 text-slate-500 dark:text-slate-400">
-                      {node.owner}:{node.group}
-                    </td>
-                  </tr>
-                ))}
-            </tbody>
-          </table>
-        )}
-
-        {inspectorTab === 'net' && (
-          <div className="space-y-3 font-mono text-[11px]">
-            <div>
-              <div className="text-slate-500 mb-1">Интерфейсы</div>
-              {hostState.interfaces.map((i) => (
+    if (tab === 'net') {
+      return (
+        <div className="space-y-3 font-mono text-[11px]">
+          <div>
+            <div className="text-slate-500 mb-1">Интерфейсы</div>
+            {effectiveHostState.interfaces.map((i) => {
+              const operUp = isLinuxInterfaceOperUp(i);
+              const noCarrier = i.adminUp && i.carrierUp === false;
+              return (
                 <div
                   key={i.name}
                   className="flex items-center justify-between py-1 border-b border-slate-100 dark:border-slate-800/60"
                 >
                   <span className="font-semibold text-slate-900 dark:text-slate-100">{i.name}</span>
-                  <span className={i.adminUp ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}>
-                    {i.adminUp ? 'UP' : 'DOWN'}
+                  <span
+                    className={
+                      operUp
+                        ? 'text-emerald-700 dark:text-emerald-400'
+                        : 'text-rose-600 dark:text-rose-400'
+                    }
+                  >
+                    {operUp ? 'UP' : noCarrier ? 'NO-CARRIER (DOWN)' : 'DOWN'}
                   </span>
                   <span className="tabular-nums text-slate-700 dark:text-slate-300">
                     {i.ipv4 ? `${i.ipv4.address}/${i.ipv4.prefix}` : 'no ip'}
                   </span>
                 </div>
-              ))}
-            </div>
-            <div>
-              <div className="text-slate-500 mb-1">Таблица маршрутизации</div>
-              {hostState.routes.map((r, idx) => (
-                <div key={idx} className="py-0.5 text-slate-700 dark:text-slate-300">
-                  {r.destination === 'default'
-                    ? `default via ${r.gateway} dev ${r.dev}`
-                    : `${r.destination} dev ${r.dev}`}
-                </div>
-              ))}
-            </div>
+              );
+            })}
           </div>
-        )}
-
-        {inspectorTab === 'services' && (
-          <div className="space-y-2 font-mono text-[11px]">
-            {hostState.services.map((s) => (
-              <div
-                key={s.name}
-                className="flex items-center justify-between py-1.5 border-b border-slate-100 dark:border-slate-800/60"
-              >
-                <div>
-                  <div className="font-semibold text-slate-900 dark:text-slate-100">{s.name}.service</div>
-                  <div className="text-slate-500 font-sans">{s.description}</div>
-                </div>
-                <div className="text-right">
-                  <div
-                    className={
-                      s.status === 'active'
-                        ? 'text-emerald-700 dark:text-emerald-400 font-semibold'
-                        : 'text-rose-600 dark:text-rose-400 font-semibold'
-                    }
-                  >
-                    {s.status.toUpperCase()}
-                  </div>
-                  {s.port && (
-                    <div className="text-slate-500">
-                      :{s.port}/{s.proto}
-                    </div>
-                  )}
-                </div>
+          <div>
+            <div className="text-slate-500 mb-1">Таблица маршрутизации</div>
+            {effectiveHostState.routes.map((r, idx) => (
+              <div key={idx} className="py-0.5 text-slate-700 dark:text-slate-300">
+                {r.destination === 'default'
+                  ? `default via ${r.gateway} dev ${r.dev}`
+                  : `${r.destination} dev ${r.dev}`}
               </div>
             ))}
           </div>
-        )}
+        </div>
+      );
+    }
 
-        {inspectorTab === 'core' && (
-          <div className="space-y-2 font-mono text-[11px] text-slate-700 dark:text-slate-300">
-            <div>
-              scenarioRef: {snapshot.scenarioRef.id}@{snapshot.scenarioRef.revision}
+    if (tab === 'services') {
+      return (
+        <div className="space-y-2 font-mono text-[11px]">
+          {effectiveHostState.services.map((s) => (
+            <div
+              key={s.name}
+              className="flex items-center justify-between py-1.5 border-b border-slate-100 dark:border-slate-800/60"
+            >
+              <div>
+                <div className="font-semibold text-slate-900 dark:text-slate-100">{s.name}.service</div>
+                <div className="text-slate-500 font-sans">{s.description}</div>
+              </div>
+              <div className="text-right">
+                <div
+                  className={
+                    s.status === 'active'
+                      ? 'text-emerald-700 dark:text-emerald-400 font-semibold'
+                      : 'text-rose-600 dark:text-rose-400 font-semibold'
+                  }
+                >
+                  {s.status.toUpperCase()}
+                </div>
+                {s.port && (
+                  <div className="text-slate-500">
+                    :{s.port}/{s.proto}
+                  </div>
+                )}
+              </div>
             </div>
-            <div>
-              adapterRef: {snapshot.adapterRef.id}@{snapshot.adapterRef.revision}
-            </div>
-            <div>
-              JSON state budget: {budget.nodes}/4096 · depth {budget.maxDepth}/12 · str {budget.maxStringLength}/1024 ·{' '}
-              {budget.withinCoreLimit ? 'OK' : 'LIMIT'}
-            </div>
-            <div>
-              attempt: {observation.attemptId} · reset #{observation.resetIndex} · credit: {observation.credit}
-            </div>
-            <div>
-              {training.showLiveGoalStatus
-                ? `passed: ${String(
-                    training.mode === 'exam' && training.verdict
-                      ? training.verdict.passed
-                      : observation.passed
-                  )}`
-                : 'exam: in-progress (результат скрыт до фиксации)'}
-            </div>
-          </div>
-        )}
+          ))}
+        </div>
+      );
+    }
+
+    return (
+      <div className="space-y-2 font-mono text-[11px] text-slate-700 dark:text-slate-300">
+        <div>
+          scenarioRef: {snapshot.scenarioRef.id}@{snapshot.scenarioRef.revision}
+        </div>
+        <div>
+          adapterRef: {snapshot.adapterRef.id}@{snapshot.adapterRef.revision}
+        </div>
+        <div>
+          JSON state budget: {budget.nodes}/4096 · depth {budget.maxDepth}/12 · str {budget.maxStringLength}/1024 ·{' '}
+          {budget.withinCoreLimit ? 'OK' : 'LIMIT'}
+        </div>
+        <div>
+          attempt: {observation.attemptId} · reset #{observation.resetIndex} · credit: {observation.credit}
+        </div>
+        <div>
+          {training.showLiveGoalStatus
+            ? `passed: ${String(
+                training.mode === 'exam' && training.verdict
+                  ? training.verdict.passed
+                  : observation.passed
+              )}`
+            : 'exam: in-progress (результат скрыт до фиксации)'}
+        </div>
       </div>
-    </div>
-  );
+    );
+  };
 
-  // Shared Terminal Pane (normal + full-height cockpit mode)
-  const renderTerminalPane = (fullHeight: boolean) => (
+  // Shared Terminal Pane (normal full-height desktop + fullscreen cockpit + clean mobile)
+  const renderTerminalPane = (fullHeight: boolean, mobileMode = false) => (
     <div
       className={`flex flex-col bg-[#0b1220] text-slate-100 overflow-hidden ${
         fullHeight
           ? 'flex-1 min-h-0'
-          : 'rounded-lg border border-[#cfc6b4] dark:border-slate-700'
+          : 'flex-1 min-h-[540px] lg:min-h-[640px] rounded-lg border border-[#cfc6b4] dark:border-slate-700'
       }`}
     >
-      {/* Console Header */}
-      <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 bg-[#10192b] border-b border-slate-800">
-        <div className="flex items-center gap-2 text-xs font-mono">
-          <TerminalIcon className="w-4 h-4 text-emerald-400 shrink-0" />
-          <span className="font-semibold text-white">
-            {activeConsole === 'switch' ? 'SW1 · Cisco IOS' : `${hostState.user}@${hostState.hostname}`}
-          </span>
-          <span className="text-slate-400">
-            · {activeConsole === 'switch' ? 'switchport / vlan' : `cwd: ${hostState.cwd}`}
-          </span>
-        </div>
+      {/* Console Header (omitted on mobile where top bar already displays scenario + device tabs) */}
+      {!mobileMode && (
+        <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 bg-[#10192b] border-b border-slate-800">
+          <div className="flex items-center gap-2 text-xs font-mono">
+            <TerminalIcon className="w-4 h-4 text-emerald-400 shrink-0" />
+            <span className="font-semibold text-white">
+              {activeConsole === 'switch'
+                ? 'SW1 · Cisco IOS'
+                : `${effectiveHostState.user}@${effectiveHostState.hostname}`}
+            </span>
+            <span className="text-slate-400">
+              · {activeConsole === 'switch' ? 'switchport / vlan' : `cwd: ${effectiveHostState.cwd}`}
+            </span>
+          </div>
 
-        <div className="flex items-center gap-2 flex-wrap">
-          {scenario.linkedSwitchScenario && (
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveConsole('linux');
-                  inputRef.current?.focus();
-                }}
-                className={`px-2 py-0.5 rounded text-[11px] font-mono transition-colors ${
-                  activeConsole === 'linux'
-                    ? 'bg-emerald-600 text-white'
-                    : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
-                }`}
-              >
-                app-01
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveConsole('switch');
-                  inputRef.current?.focus();
-                }}
-                className={`px-2 py-0.5 rounded text-[11px] font-mono transition-colors ${
-                  activeConsole === 'switch'
-                    ? 'bg-sky-600 text-white'
-                    : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
-                }`}
-              >
-                SW1
-              </button>
-            </div>
-          )}
+          <div className="flex items-center gap-2 flex-wrap">
+            {scenario.linkedSwitchScenario && (
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveConsole('linux');
+                    inputRef.current?.focus();
+                  }}
+                  className={`px-2 py-0.5 rounded text-[11px] font-mono transition-colors ${
+                    activeConsole === 'linux'
+                      ? 'bg-emerald-600 text-white'
+                      : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                  }`}
+                >
+                  {effectiveHostState.hostname}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveConsole('switch');
+                    inputRef.current?.focus();
+                  }}
+                  className={`px-2 py-0.5 rounded text-[11px] font-mono transition-colors ${
+                    activeConsole === 'switch'
+                      ? 'bg-sky-600 text-white'
+                      : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                  }`}
+                >
+                  SW1
+                </button>
+              </div>
+            )}
 
-          <button
-            type="button"
-            onClick={() => {
-              clearConsoleView();
-              inputRef.current?.focus();
-            }}
-            title="Очистить экран терминала (Ctrl+L)"
-            className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium rounded border border-slate-700 bg-slate-800/90 text-slate-300 hover:bg-slate-700 hover:text-white whitespace-nowrap transition-colors"
-          >
-            <Eraser className="w-3 h-3" />
-            <span className="hidden sm:inline">Очистить</span>
-          </button>
-
-          {!fullHeight && (
             <button
               type="button"
-              onClick={() => setFullscreen(true)}
-              title="Открыть Linux-консоль на весь экран с компактным заданием"
-              className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium rounded bg-slate-800 text-emerald-300 hover:bg-slate-700 hover:text-white whitespace-nowrap transition-colors"
+              onClick={() => {
+                clearConsoleView();
+                inputRef.current?.focus();
+              }}
+              title="Очистить экран терминала (Ctrl+L)"
+              className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium rounded border border-slate-700 bg-slate-800/90 text-slate-300 hover:bg-slate-700 hover:text-white whitespace-nowrap transition-colors"
             >
-              <Maximize2 className="w-3 h-3" />
-              Во весь экран
+              <Eraser className="w-3 h-3" />
+              <span className="hidden sm:inline">Очистить</span>
             </button>
-          )}
+
+            {!fullHeight && (
+              <button
+                type="button"
+                onClick={() => setFullscreen(true)}
+                title="Открыть Linux-консоль на весь экран с компактным заданием"
+                className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium rounded bg-slate-800 text-emerald-300 hover:bg-slate-700 hover:text-white whitespace-nowrap transition-colors"
+              >
+                <Maximize2 className="w-3 h-3" />
+                Во весь экран
+              </button>
+            )}
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Scrollback Terminal Buffer */}
       <div
-        className={`p-4 font-mono leading-relaxed overflow-y-auto space-y-1.5 cursor-text ${
-          fullHeight ? 'flex-1 min-h-0 text-[13px]' : 'h-[390px] xl:h-[440px] text-[12.5px]'
+        className={`p-3.5 font-mono leading-relaxed overflow-y-auto space-y-1.5 cursor-text flex-1 min-h-0 ${
+          fullHeight ? 'text-[13px]' : 'text-[12.5px]'
         }`}
         onClick={() => inputRef.current?.focus()}
         role="log"
@@ -821,7 +1052,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
           <div key={entry.id} className="whitespace-pre-wrap break-words">
             {entry.kind === 'cmd' && (
               <div>
-                <span className={activeConsole === 'switch' ? 'text-sky-400' : 'text-emerald-400'}>
+                <span className={entry.prompt?.includes('#') || entry.prompt?.includes('>') ? 'text-sky-400' : 'text-emerald-400'}>
                   {entry.prompt}{' '}
                 </span>
                 <span className="text-white font-medium">{entry.cmd}</span>
@@ -835,8 +1066,8 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
         <div ref={endRef} />
       </div>
 
-      {/* Mode-Aware Bottom Helper Bar */}
-      {training.mode === 'drill' && (
+      {/* Mode-Aware Bottom Helper Bar (Desktop / Fullscreen) */}
+      {!mobileMode && training.mode === 'drill' && (
         <DrillRescueControls
           rescueLevel={training.drillRescueLevel}
           rescueCount={training.drillRescueCount}
@@ -846,9 +1077,11 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
         />
       )}
 
-      {training.mode === 'exam' && <ExamNoticeLine phase={training.examPhase} />}
+      {!mobileMode && training.mode === 'exam' && (
+        <ExamNoticeLine phase={training.examPhase} hideLockIcon />
+      )}
 
-      {training.showQuickCommands && (
+      {!mobileMode && training.showQuickCommands && (
         <div className="shrink-0 px-3 py-2 bg-[#0f1727] border-t border-slate-800 flex items-center gap-1.5 overflow-x-auto">
           {activeQuickCommands.map((cmd) => (
             <button
@@ -862,6 +1095,62 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
             </button>
           ))}
         </div>
+      )}
+
+      {/* Compact Single Quick-Key Row on Mobile */}
+      {mobileMode && (
+        <MobileTerminalQuickKeys
+          disabled={training.isExamLocked}
+          showHelpKey={activeConsole === 'switch'}
+          stepDisabled={training.mode === 'exam' || !training.showQuickCommands}
+          onTab={() => {
+            if (activeConsole === 'switch') {
+              const comp = switchEngineRef.current.complete(input);
+              if (comp.completed && comp.completed !== input) setInput(comp.completed);
+            } else {
+              const comp = completeLinuxInput(effectiveHostState, input);
+              if (comp.line !== input) setInput(comp.line);
+              else if (comp.options.length > 1) {
+                pushEntries([{ kind: 'info', text: `Дополнения: ${comp.options.join('  ')}` }]);
+              }
+            }
+            inputRef.current?.focus();
+          }}
+          onHelp={() => {
+            if (activeConsole !== 'switch') return;
+            const helpText = switchEngineRef.current.help(input);
+            pushEntries([
+              { kind: 'cmd', prompt, cmd: `${input}?`, text: '' },
+              { kind: 'stdout', text: helpText },
+            ]);
+            inputRef.current?.focus();
+          }}
+          onUp={() => {
+            if (!history.length) return;
+            const idx = Math.min(histIdx + 1, history.length - 1);
+            setHistIdx(idx);
+            setInput(history[idx]);
+            inputRef.current?.focus();
+          }}
+          onDown={() => {
+            if (histIdx <= 0) {
+              setHistIdx(-1);
+              setInput('');
+            } else {
+              const idx = histIdx - 1;
+              setHistIdx(idx);
+              setInput(history[idx]);
+            }
+            inputRef.current?.focus();
+          }}
+          onStep={() => {
+            const suggested = activeQuickCommands[0];
+            if (suggested) {
+              setInput(suggested);
+              inputRef.current?.focus();
+            }
+          }}
+        />
       )}
 
       {/* Keyboard Command Input */}
@@ -915,13 +1204,36 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
   if (isFullscreen) {
     const dockContent = (
       <>
-        {dockTab === 'tasks' && (
-          <div className="space-y-4">
-            {crossLayerBanner}
-            {taskBriefContent}
+        {dockTab === 'tasks' && taskBriefContent}
+        {dockTab === 'topology' && renderTopologyBlock(true)}
+        {dockTab === 'system' && (
+          <div className="space-y-3">
+            <div className="flex items-center gap-1 p-0.5 rounded-md bg-[#ede7da] dark:bg-slate-800/80 border border-[#dfd8c8] dark:border-slate-700 overflow-x-auto">
+              {(
+                [
+                  ['vfs', 'Файлы'],
+                  ['net', 'Сеть'],
+                  ['services', 'Сервисы'],
+                  ['core', 'Lab Core'],
+                ] as const
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setInspectorSubTab(id)}
+                  className={`px-2.5 py-1 text-xs font-medium rounded whitespace-nowrap transition-colors ${
+                    inspectorSubTab === id
+                      ? 'bg-[#fcfaf4] dark:bg-slate-900 text-stone-900 dark:text-slate-100 shadow-xs'
+                      : 'text-stone-600 dark:text-slate-400 hover:text-stone-900 dark:hover:text-slate-200'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            {renderInspectorDetail(inspectorSubTab)}
           </div>
         )}
-        {dockTab === 'system' && systemInspectorContent}
       </>
     );
 
@@ -938,19 +1250,11 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
         description={scenario.description}
         mode={training.mode}
         showLiveGoalStatus={training.showLiveGoalStatus}
-        goals={
-          training.mode === 'exam'
-            ? !training.showLiveGoalStatus
-              ? scenario.goals.map((g) => ({ id: g.id, label: g.label, passed: false }))
-              : training.verdict
-              ? training.verdict.goals
-              : scenario.goals.map((g) => ({ id: g.id, label: g.label, passed: false }))
-            : goalResults.map((g) => ({
-                id: g.id,
-                label: g.label,
-                passed: g.passed,
-              }))
-        }
+        goals={displayedLinuxGoals.map((g) => ({
+          id: g.id,
+          label: g.label,
+          passed: g.passed,
+        }))}
         allDone={
           training.mode === 'exam'
             ? Boolean(training.verdict?.passed)
@@ -961,6 +1265,8 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
         onExamRetry={training.restartExam}
         onExamReviewInLearn={() => training.switchMode('learn')}
         onNextScenario={nextLinuxScenario ? () => setScenarioId(nextLinuxScenario.id) : null}
+        hideExamLocks
+        hideExamTimer
       />
     );
 
@@ -983,13 +1289,137 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
         activeDockTab={dockTab}
         onSelectDockTab={(id) => setDockTab(id as LinuxDockTabId)}
         missionStrip={missionStrip}
-        terminalPane={renderTerminalPane(true)}
+        terminalPane={renderTerminalPane(true, false)}
         dockContent={dockContent}
-        mobileDockTitle="Задание и файлы"
+        mobileDockTitle="Задание, схема и файлы"
+        hideExamTimer
       />
     );
   }
 
+  // Mobile Mode (< 768px, unkernel.dev style): 100dvh + visualViewport, max 2 top rows, 4-icon bottom dock
+  if (isMobile && !isFullscreen) {
+    const mobileDeviceTabs = scenario.linkedSwitchScenario
+      ? [
+          { id: 'linux', label: effectiveHostState.hostname, isHost: true },
+          { id: 'switch', label: 'SW1', isHost: false },
+        ]
+      : [{ id: 'linux', label: effectiveHostState.hostname, isHost: true }];
+
+    const goalsBadge =
+      hasGoals && training.showLiveGoalStatus
+        ? `${displayedLinuxPassed}/${displayedLinuxGoals.length}`
+        : undefined;
+
+    const mobileDrawerContent = (
+      <div className="space-y-4">
+        <div className="space-y-1.5">
+          <label className="block font-semibold text-stone-700 dark:text-slate-300">
+            Сценарий Linux
+          </label>
+          {renderScenarioSelect(true)}
+        </div>
+
+        <div className="space-y-2">
+          <div className="font-semibold text-stone-700 dark:text-slate-300">Режим работы</div>
+          <ModeSegmentedControl
+            mode={training.mode}
+            hasGoals={hasGoals}
+            onChange={training.switchMode}
+            compact
+          />
+          {training.mode === 'exam' && (
+            <div className="pt-1">
+              <ExamControlBar
+                phase={training.examPhase}
+                remainingSeconds={training.remainingSeconds}
+                onSubmit={training.finalizeExam}
+                onRestart={training.restartExam}
+                compact
+                hideTimer
+              />
+            </div>
+          )}
+        </div>
+      </div>
+    );
+
+    return (
+      <MobileLabShell
+        scenarioTitle={scenario.title}
+        deviceTabs={mobileDeviceTabs}
+        activeDeviceId={activeConsole}
+        onSelectDevice={(id) => {
+          setActiveConsole(id === 'switch' ? 'switch' : 'linux');
+        }}
+        activeDockTab={mobileDockTab}
+        onChangeDockTab={setMobileDockTab}
+        goalsBadge={goalsBadge}
+        drawerContent={mobileDrawerContent}
+        studioMenu={mobileStudioProps}
+        onReset={handleResetClick}
+      >
+        {mobileDockTab === 'terminal' && renderTerminalPane(true, true)}
+
+        {mobileDockTab === 'topology' && (
+          <div className="flex-1 min-h-0 overflow-y-auto p-3 space-y-3">
+            {renderTopologyBlock(false)}
+          </div>
+        )}
+
+        {mobileDockTab === 'tasks' && (
+          <div className="flex-1 min-h-0 overflow-y-auto p-3.5 space-y-3">
+            {training.mode === 'exam' && (
+              <div className="pb-2 border-b border-[#dfd8c8] dark:border-slate-800">
+                <ExamControlBar
+                  phase={training.examPhase}
+                  remainingSeconds={training.remainingSeconds}
+                  onSubmit={training.finalizeExam}
+                  onRestart={training.restartExam}
+                  compact
+                  hideTimer
+                />
+              </div>
+            )}
+            {taskBriefContent}
+          </div>
+        )}
+
+        {mobileDockTab === 'inspector' && (
+          <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+            <div className="shrink-0 flex items-center gap-1 px-2.5 py-2 border-b border-[#dfd8c8] dark:border-slate-800 bg-[#fcfaf4] dark:bg-slate-900 overflow-x-auto">
+              {(
+                [
+                  ['vfs', 'Файлы'],
+                  ['net', 'Сеть'],
+                  ['services', 'Сервисы'],
+                  ['core', 'Core'],
+                ] as const
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setInspectorSubTab(id)}
+                  className={`px-2.5 py-1.5 text-xs font-medium rounded whitespace-nowrap transition-colors ${
+                    inspectorSubTab === id
+                      ? 'bg-[#1e3a8a] dark:bg-sky-600 text-white'
+                      : 'bg-[#ede7da] dark:bg-slate-800 text-stone-700 dark:text-slate-300'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <div className="flex-1 min-h-0 overflow-y-auto p-3.5">
+              {renderInspectorDetail(inspectorSubTab)}
+            </div>
+          </div>
+        )}
+      </MobileLabShell>
+    );
+  }
+
+  // Unified Desktop Layout (>= 1024px): Left Full-Height Terminal, Right-Top Interactive Topology, Right-Bottom Tasks & System Inspector
   return (
     <div className="space-y-4">
       {/* Header Controls */}
@@ -1005,7 +1435,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
               <>
                 <span aria-hidden="true">·</span>
                 <span className="font-mono tabular-nums font-medium text-stone-700 dark:text-slate-200">
-                  Цели {passedCount}/{goalResults.length}
+                  Цели {displayedLinuxPassed}/{displayedLinuxGoals.length}
                 </span>
               </>
             )}
@@ -1025,6 +1455,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
               remainingSeconds={training.remainingSeconds}
               onSubmit={training.finalizeExam}
               onRestart={training.restartExam}
+              hideTimer
             />
           )}
 
@@ -1048,18 +1479,59 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
         </div>
       </div>
 
-      {/* Cross-Layer Topology Banner for Scenario 4 */}
-      {crossLayerBanner}
+      {/* Unified Desktop Split (>= 1024px) matching Network CLI */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+        {/* LEFT STAGE: Primary Full-Height Linux / SW1 Console */}
+        <div className="lg:col-span-6 flex flex-col min-w-0">
+          {renderTerminalPane(false, false)}
+        </div>
 
-      {/* Split Grid: Left Real Linux Terminal (7 cols), Right Live System Inspector & Goals (5 cols) */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
-        <div className="xl:col-span-7">{renderTerminalPane(false)}</div>
+        {/* RIGHT STAGE: Top Interactive Visual Topology + Bottom Tasks & System Inspector */}
+        <div className="lg:col-span-6 flex flex-col gap-3 min-w-0">
+          {renderTopologyBlock(false)}
 
-        <div className="xl:col-span-5 space-y-4">
-          <div className="p-4 rounded-lg bg-[#fcfaf4] dark:bg-slate-900 border border-[#dfd8c8] dark:border-slate-800">
-            {taskBriefContent}
+          {/* Bottom Tabbed Tasks & Inspector Card */}
+          <div className="rounded-lg bg-[#fcfaf4] dark:bg-slate-900 border border-[#dfd8c8] dark:border-slate-800 overflow-hidden">
+            <div className="flex items-center gap-1 px-3 pt-2 border-b border-[#dfd8c8] dark:border-slate-800 overflow-x-auto">
+              {(
+                [
+                  [
+                    'goals',
+                    `Задачи и цели${
+                      displayedLinuxGoals.length && training.showLiveGoalStatus
+                        ? ` (${displayedLinuxPassed}/${displayedLinuxGoals.length})`
+                        : ''
+                    }`,
+                    null,
+                  ],
+                  ['vfs', 'Файлы и права', FolderTree],
+                  ['net', 'Сеть и маршруты', Network],
+                  ['services', 'Сервисы', Server],
+                  ['core', 'Lab Core', TerminalIcon],
+                ] as const
+              ).map(([tabId, label, Icon]) => (
+                <button
+                  key={tabId}
+                  type="button"
+                  onClick={() => setBottomTab(tabId)}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-2 text-xs font-medium border-b-2 whitespace-nowrap transition-colors ${
+                    bottomTab === tabId
+                      ? 'border-emerald-700 dark:border-emerald-400 text-stone-900 dark:text-slate-100'
+                      : 'border-transparent text-stone-500 dark:text-slate-400 hover:text-stone-900 dark:hover:text-slate-200'
+                  }`}
+                >
+                  {Icon && <Icon className="w-3.5 h-3.5" />}
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            <div className="p-4 text-xs max-h-[340px] overflow-y-auto">
+              {bottomTab === 'goals'
+                ? taskBriefContent
+                : renderInspectorDetail(bottomTab)}
+            </div>
           </div>
-          {systemInspectorContent}
         </div>
       </div>
     </div>

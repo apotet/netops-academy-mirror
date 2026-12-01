@@ -11,6 +11,7 @@ import {
   PacketLabWorkbench,
 } from './components/ExtendedLabsWorkbenches';
 import { ArchitectureBlueprintView } from './components/ArchitectureBlueprintView';
+import type { MobileStudioMenuProps } from './components/MobileLabShell';
 
 type StudioTab =
   | 'network-cli'
@@ -73,10 +74,23 @@ export const LabsStudioApp: React.FC = () => {
 
   const currentMeta = LAB_ITEMS.find((i) => i.id === activeTab) ?? LAB_ITEMS[0];
 
+  const mobileStudioProps: MobileStudioMenuProps = {
+    activeLabTab: activeTab,
+    labItems: LAB_ITEMS.map(({ id, label }) => ({ id, label })),
+    onSwitchLabTab: (id) => handleSwitchTab(id as StudioTab),
+    isDark,
+    onToggleTheme: () => setIsDark((d) => !d),
+    zipHref: `${import.meta.env.BASE_URL}netops-labs-prototype.zip`,
+  };
+
   return (
     <div className="min-h-screen flex flex-col bg-[#f6f3ea] dark:bg-[#07111f] text-stone-900 dark:text-slate-100">
-      {/* Strict 3-Zone Top Navigation Bar */}
-      <header className="w-full border-b border-[#dfd8c8] dark:border-slate-800 bg-[#fcfaf4]/95 dark:bg-[#091524]/95">
+      {/* Strict 3-Zone Top Navigation Bar (hidden on mobile for console labs so MobileLabShell owns 100dvh) */}
+      <header
+        className={`w-full border-b border-[#dfd8c8] dark:border-slate-800 bg-[#fcfaf4]/95 dark:bg-[#091524]/95 ${
+          isConsoleLab ? 'hidden md:block' : ''
+        }`}
+      >
         <div
           className={`${
             fullscreen ? 'max-w-full px-4 sm:px-6' : 'max-w-[1440px] mx-auto px-4 sm:px-8'
@@ -151,12 +165,22 @@ export const LabsStudioApp: React.FC = () => {
       {/* Main Content Container */}
       <main
         className={`flex-1 w-full ${
-          fullscreen ? 'max-w-full px-4 sm:px-6 py-4' : 'max-w-[1440px] mx-auto px-4 sm:px-8 py-6'
-        } space-y-5`}
+          isConsoleLab
+            ? fullscreen
+              ? 'max-w-full p-0 md:px-6 md:py-4 space-y-0 md:space-y-5'
+              : 'max-w-[1440px] mx-auto p-0 md:px-8 md:py-6 space-y-0 md:space-y-5'
+            : fullscreen
+            ? 'max-w-full px-4 sm:px-6 py-4 space-y-5'
+            : 'max-w-[1440px] mx-auto px-4 sm:px-8 py-6 space-y-5'
+        }`}
       >
         {/* Editorial Studio Header + 6-Lab Segmented Bar */}
         {!fullscreen && (
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-4 border-b border-[#dfd8c8] dark:border-slate-800">
+          <div
+            className={`${
+              isConsoleLab ? 'hidden md:flex' : 'flex'
+            } flex-col lg:flex-row lg:items-end justify-between gap-4 pb-4 border-b border-[#dfd8c8] dark:border-slate-800`}
+          >
             <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-2 text-xs text-stone-500 dark:text-slate-400">
                 <span>Инженерная среда лабораторий</span>
@@ -196,7 +220,11 @@ export const LabsStudioApp: React.FC = () => {
         )}
 
         {/* Complete 6-Lab + Architecture Interactive Switcher */}
-        <div className="flex items-center justify-between gap-3 flex-wrap">
+        <div
+          className={`${
+            isConsoleLab ? 'hidden md:flex' : 'flex'
+          } items-center justify-between gap-3 flex-wrap`}
+        >
           <div
             role="tablist"
             aria-label="Выбор инженерной лаборатории"
@@ -240,6 +268,7 @@ export const LabsStudioApp: React.FC = () => {
               onReceiptSaved={() => setReceiptCount(listPracticeReceipts().length)}
               consoleFullscreen={consoleFullscreen}
               onToggleConsoleFullscreen={setConsoleFullscreen}
+              mobileStudioProps={mobileStudioProps}
             />
           )}
           {activeTab === 'linux-lab' && (
@@ -247,6 +276,7 @@ export const LabsStudioApp: React.FC = () => {
               onReceiptSaved={() => setReceiptCount(listPracticeReceipts().length)}
               consoleFullscreen={consoleFullscreen}
               onToggleConsoleFullscreen={setConsoleFullscreen}
+              mobileStudioProps={mobileStudioProps}
             />
           )}
           {activeTab === 'packet-lab' && <PacketLabWorkbench />}
@@ -259,7 +289,11 @@ export const LabsStudioApp: React.FC = () => {
 
       {/* Quiet Editorial Footer */}
       {!fullscreen && (
-        <footer className="w-full border-t border-[#dfd8c8] dark:border-slate-800 py-4 mt-8">
+        <footer
+          className={`w-full border-t border-[#dfd8c8] dark:border-slate-800 py-4 mt-8 ${
+            isConsoleLab ? 'hidden md:block' : ''
+          }`}
+        >
           <div className="max-w-[1440px] mx-auto px-4 sm:px-8 flex flex-wrap items-center justify-between gap-2 text-xs text-stone-500 dark:text-slate-400">
             <span>NetOps Academy · Изолированный прототип инженерных лабораторий (Issue #20)</span>
             <span>Клиентская детерминированная симуляция · без исполнения кода на хосте · credit: none</span>

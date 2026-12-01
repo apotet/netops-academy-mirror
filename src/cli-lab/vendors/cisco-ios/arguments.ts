@@ -55,29 +55,49 @@ export function l2InterfaceAvailable(device: import('../../engine/types').Device
 
 export function normalizeIfaceName(raw: string): string {
   const compact = raw.replace(/\s+/g, '');
-  const m = /^(fa|fastethernet|gi|gigabitethernet|te|tengigabitethernet|eth|ethernet|vlan|lo|loopback|po|port-channel|nve|tu|tunnel|mgmt|management)(\d+(?:\/\d+)*(?:\.\d+)?)$/i.exec(compact);
+  const m = /^(f|fa|fas|fast|fastethernet|g|gi|gig|gigabitethernet|te|ten|tengigabitethernet|e|et|eth|ethernet|v|vl|vla|vlan|l|lo|loo|loop|loopback|p|po|por|port-channel|nve|tu|tun|tunnel|m|mg|mgmt|management)(\d+(?:\/\d+)*(?:\.\d+)?)$/i.exec(compact);
   if (!m) return compact;
+  const prefix = m[1].toLowerCase();
   const names: Record<string, string> = {
+    f: 'FastEthernet',
     fa: 'FastEthernet',
+    fas: 'FastEthernet',
+    fast: 'FastEthernet',
     fastethernet: 'FastEthernet',
+    g: 'GigabitEthernet',
     gi: 'GigabitEthernet',
+    gig: 'GigabitEthernet',
     gigabitethernet: 'GigabitEthernet',
     te: 'TenGigabitEthernet',
+    ten: 'TenGigabitEthernet',
     tengigabitethernet: 'TenGigabitEthernet',
+    e: 'Ethernet',
+    et: 'Ethernet',
     eth: 'Ethernet',
     ethernet: 'Ethernet',
+    v: 'Vlan',
+    vl: 'Vlan',
+    vla: 'Vlan',
     vlan: 'Vlan',
+    l: 'Loopback',
     lo: 'Loopback',
+    loo: 'Loopback',
+    loop: 'Loopback',
     loopback: 'Loopback',
+    p: 'Port-channel',
     po: 'Port-channel',
+    por: 'Port-channel',
     'port-channel': 'Port-channel',
     nve: 'nve',
     tu: 'Tunnel',
+    tun: 'Tunnel',
     tunnel: 'Tunnel',
+    m: 'Management',
+    mg: 'Management',
     mgmt: 'Management',
     management: 'Management',
   };
-  return names[m[1].toLowerCase()] + m[2];
+  return names[prefix] + m[2];
 }
 
 export function canCreateLogicalInterface(name: string, device?: import('../../engine/types').DeviceState): boolean {
@@ -126,9 +146,9 @@ export const interfaceArgument: CommandArgument = {
 };
 // Preserve the existing IOS spelling "interface Fa 0/1" without accepting arbitrary trailing tokens.
 export const interfaceTypeArgument: CommandArgument = { name: 'INTERFACE-TYPE', description: 'Interface type followed by number', validate: (value, device) =>
-  /^(fa|fastethernet|gi|gigabitethernet|te|tengigabitethernet|eth|ethernet|vlan|lo|loopback|po|port-channel|nve|tu|tunnel|mgmt|management)$/i.test(value) &&
+  /^(f|fa|fas|fast|fastethernet|g|gi|gig|gigabitethernet|te|ten|tengigabitethernet|e|et|eth|ethernet|v|vl|vla|vlan|l|lo|loo|loop|loopback|p|po|por|port-channel|nve|tu|tun|tunnel|m|mg|mgmt|management)$/i.test(value) &&
   (
-    /^(lo|loopback|po|port-channel|nve|tu|tunnel)$/i.test(value) ||
+    /^(l|lo|loo|loop|loopback|p|po|por|port-channel|nve|tu|tun|tunnel)$/i.test(value) ||
     Object.keys(device?.interfaces ?? {}).some(name => name.startsWith(normalizeIfaceName(value + '0').slice(0, -1)))
   ) };
 export const interfaceNumberArgument: CommandArgument = { name: 'INTERFACE-NUMBER', description: 'Existing port number', validate: (value, device, preceding) => {

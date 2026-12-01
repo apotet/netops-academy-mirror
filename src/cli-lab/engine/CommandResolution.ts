@@ -26,8 +26,8 @@ function completedForbiddenDo(specs: CommandSpec[], words: string[], privilege: 
 }
 
 /** Resolve a completed 'do' prefix with the same mode/privilege rules as Enter. */
-export function commandContext(specs: CommandSpec[], words: string[], mode: DeviceMode, privilege: number) {
-  const leading = resolveKeywords(specs, words.slice(0, 1), mode, privilege);
+export function commandContext(specs: CommandSpec[], words: string[], mode: DeviceMode, privilege: number, device?: DeviceState) {
+  const leading = resolveKeywords(specs, words.slice(0, 1), mode, privilege, device);
   const delegated = words.length > 0 && !leading.ambiguous && leading.tokens[0] === 'do' &&
     leading.candidates.some(s => s.match.length === 1 && s.match[0] === 'do');
   return {
@@ -50,8 +50,10 @@ export function resolveKeywords(
   words: string[],
   mode: DeviceMode,
   privilege: number,
+  device?: DeviceState,
 ): { tokens: string[]; candidates: CommandSpec[]; ambiguous?: string[] } {
-  let candidates = specs.filter(s => s.modes.includes(mode) && (s.minPrivilege ?? 0) <= privilege);
+  let candidates = specs.filter(s => s.modes.includes(mode) && (s.minPrivilege ?? 0) <= privilege &&
+    (!s.available || !device || s.available(device)));
   const tokens = [...words];
   for (let i = 0; i < words.length; i++) {
     const token = words[i].toLowerCase();
@@ -81,7 +83,7 @@ export interface CommandInspection {
 export function inspectCommand(
   specs: CommandSpec[], words: string[], mode: DeviceMode, privilege: number, device?: DeviceState,
 ): CommandInspection {
-  const context = commandContext(specs, words, mode, privilege);
+  const context = commandContext(specs, words, mode, privilege, device);
   if (context.delegated && completedForbiddenDo(context.specs, context.words, context.privilege)) {
     return {
       status: 'invalid',

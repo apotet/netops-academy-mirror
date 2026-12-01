@@ -39,6 +39,8 @@ interface FullscreenMissionHudProps {
   readonly onExamRetry?: () => void;
   readonly onExamReviewInLearn?: () => void;
   readonly onNextScenario?: (() => void) | null;
+  readonly hideExamLocks?: boolean;
+  readonly hideExamTimer?: boolean;
 }
 
 export const FullscreenMissionHud: React.FC<FullscreenMissionHudProps> = ({
@@ -56,6 +58,8 @@ export const FullscreenMissionHud: React.FC<FullscreenMissionHudProps> = ({
   onExamRetry,
   onExamReviewInLearn,
   onNextScenario,
+  hideExamLocks = false,
+  hideExamTimer = false,
 }) => {
   const [expanded, setExpanded] = useState(false);
 
@@ -124,7 +128,7 @@ export const FullscreenMissionHud: React.FC<FullscreenMissionHudProps> = ({
           title="Развернуть или свернуть условие задания и прогресс (Alt+T)"
           className="flex items-center gap-2 min-w-0 flex-1 text-left group"
         >
-          {mode === 'exam' && !verdict ? (
+          {mode === 'exam' && !verdict && !hideExamLocks ? (
             <Lock className="w-3.5 h-3.5 text-amber-700 dark:text-amber-400 shrink-0" />
           ) : allDone && showLiveGoalStatus && goals.length > 0 ? (
             <CheckCircle2 className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0" />
@@ -211,6 +215,7 @@ export const FullscreenMissionHud: React.FC<FullscreenMissionHudProps> = ({
               verdict={verdict}
               onRetry={onExamRetry}
               onReviewInLearn={onExamReviewInLearn}
+              hideTimer={hideExamTimer}
             />
           )}
 
@@ -271,7 +276,11 @@ export const FullscreenMissionHud: React.FC<FullscreenMissionHudProps> = ({
                   {goals.map((g) => (
                     <li key={g.id} className="flex items-start gap-1.5 leading-snug">
                       {!showLiveGoalStatus ? (
-                        <Lock className="w-3.5 h-3.5 text-stone-400 dark:text-slate-500 shrink-0 mt-0.5" />
+                        hideExamLocks ? (
+                          <Circle className="w-3.5 h-3.5 text-stone-300 dark:text-slate-600 shrink-0 mt-0.5" />
+                        ) : (
+                          <Lock className="w-3.5 h-3.5 text-stone-400 dark:text-slate-500 shrink-0 mt-0.5" />
+                        )
                       ) : g.passed ? (
                         <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400 shrink-0 mt-0.5" />
                       ) : (
