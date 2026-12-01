@@ -1,8 +1,8 @@
 {
-  "version": "2026.12-stage9.1-linux-coach-parity",
-  "stage": "Stage 9.1 · Linux Lab Command Coach",
-  "builtAt": "2026-12-01T00:51:33Z",
-  "sourceCommit": "25929f41f498b39dbacb75a6b9cd69c7dde535af",
+  "version": "2026.12-stage9.1-linux-progressive-assistant",
+  "stage": "Stage 9.1 · Linux Lab Progressive Assistant",
+  "builtAt": "2026-12-01T01:13:10Z",
+  "sourceCommit": "e4656b9860d71b820c66966229c6f75b18f24d12",
   "totalCommands": 442,
   "gradedScenarios": 56,
   "totalScenarios": 57,
@@ -13,8 +13,13 @@
     "scenarioRevision": 2,
     "regressionTests": "8/8",
     "consoleControls": [
-      "dynamic-hints",
+      "progressive-hints",
       "live-journal"
+    ],
+    "hintLevels": [
+      "direction",
+      "diagnostic-command",
+      "next-command"
     ]
   }
 }
