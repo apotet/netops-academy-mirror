@@ -1,13 +1,15 @@
 {
-  "stage": "9.4",
+  "stage": "9.5",
+  "version": "2026.05.stage9.5",
+  "builtAt": "2026-12-01T21:37:58Z",
   "sourceBranch": "gennady-labs-src",
-  "sourceCommit": "d6093bd",
-  "builtAt": "2026-12-01T13:20:58Z",
+  "sourceCommit": "f9cc68730f1b3c35e5cf3b3a28cb905c24c053dd",
   "cliScenarios": 56,
   "linuxScenarios": 5,
-  "fixes": [
-    "Synchronous F5 hydration & immediate save in Network CLI and Linux Lab (preserves running-config, startup-config and prompt across reloads)",
+  "highlights": [
+    "iOS mobile terminal keyboard UX (<768px): 16px input (no Safari zoom), visualViewport --vvh/--vvt fixed shell, auto-scroll to bottom, 36px dark compact header & hidden bottom dock when keyboard is open",
+    "Real F5 persistence restoration for Network CLI & Linux Lab (hostname, running-config, startup-config, prompt, and Linux state survive F5)",
     "Restored 5th Linux Lab scenario (linux-foundations-inventory)",
-    "Separated SW1 SWITCH and ROOT/CLI badges, improved port plate readability, and enabled placeholder ping execution on empty Ping click"
+    "Topology UI polish: SW1 ROOT/SWITCH badge spacing, crisp port labels, and empty Ping из PC executing placeholder command"
   ]
 }
