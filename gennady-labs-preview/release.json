@@ -1,38 +1,22 @@
 {
-  "version": "2026.12-stage9.1-linux-foundations-inventory",
-  "stage": "Stage 9.1 · Linux Lab First Inventory",
-  "builtAt": "2026-12-01T05:20:41Z",
-  "sourceCommit": "81433376d82637ee7f9fd1bacafe618d27b0fb33",
-  "totalCommands": 442,
-  "gradedScenarios": 56,
-  "totalScenarios": 57,
-  "tiers": 14,
-  "linuxLab": {
-    "scenarioCount": 5,
-    "pilotScenario": "linux-cross-topology-vlan",
-    "scenarioRevision": 2,
-    "regressionTests": "16/16",
-    "consoleControls": [
-      "progressive-hints",
-      "live-journal",
-      "per-device-history",
-      "diagnostic-feedback",
-      "mobile-hint-insert",
-      "ordered-diagnostic-hints",
-      "text-only-drill-hints",
-      "contextual-network-help",
-      "compact-mobile-console"
-    ],
-    "hintLevels": [
-      "direction",
-      "diagnostic-command",
-      "next-command"
-    ],
-    "drillHintLevels": [
-      "direction",
-      "interpretation",
-      "expected-result"
-    ],
-    "defaultScenario": "linux-foundations-inventory"
+  "version": "2026.12-stage9.2-audit-hardened",
+  "stage": "Stage 9.2 (Audit Hardened)",
+  "publishedAt": "2026-12-01T10:23:45Z",
+  "previewUrl": "https://apotet.github.io/netops-academy-mirror/gennady-labs-preview/",
+  "sourceBranchUrl": "https://github.com/apotet/netops-academy-mirror/tree/gennady-labs-src",
+  "counts": {
+    "gradedScenarios": 56,
+    "totalCatalogScenarios": 57,
+    "uniqueCommandIds": 443,
+    "questionBankCount": 862
+  },
+  "auditHardening": {
+    "p0_1": "Static exam criteria before lock + frozen verdict after lock in CLI & Linux normal panels, HUD, header badges, and Lab Core inspectors",
+    "p0_2": "Multi-protocol/port first-match ACL evaluation (TCP/443, TCP/80, TCP/22, UDP/53, ICMP) and exact DHCP range/mask validation",
+    "p0_3": "Live OSPF FULL neighbor validation over UP links, EVPN NVE source interface existence check, WAN DF-ping target/size/Tunnel0-up binding, and NetFlow UDP flood ACL verification",
+    "p1_1": "Explicit scenario-defined device platform gating (platform: 'nx-os') independent of hostname",
+    "p1_3": "Canonical resolved commandId syslog emission (wr m, do wr m, cop ru st, rel) and NVRAM logging buffered persistence",
+    "p1_4": "Explicit trunk 'all'/'none' snapshot states, lossless bounded base64 bitset encoding <= 688 chars, and 1024-char string limit in labCoreContract",
+    "p1_5": "Synced issue-171-baseline.json protected hashes and canonical test:cli-audit + test:cli-all npm scripts"
   }
 }
