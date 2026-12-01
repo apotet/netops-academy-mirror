@@ -1,8 +1,8 @@
 {
-  "version": "2026.12-stage9.1-linux-drill-coach",
-  "stage": "Stage 9.1 · Linux Lab Drill Coach",
-  "builtAt": "2026-12-01T04:06:08Z",
-  "sourceCommit": "d3ec317e1cf7ccd8408134d4748437400c298708",
+  "version": "2026.12-stage9.1-linux-network-help",
+  "stage": "Stage 9.1 · Linux Lab Network Help",
+  "builtAt": "2026-12-01T04:25:13Z",
+  "sourceCommit": "ef35fc84eb5151dc61a06802254072d8900c9da0",
   "totalCommands": 442,
   "gradedScenarios": 56,
   "totalScenarios": 57,
@@ -11,7 +11,7 @@
     "scenarioCount": 4,
     "pilotScenario": "linux-cross-topology-vlan",
     "scenarioRevision": 2,
-    "regressionTests": "10/10",
+    "regressionTests": "13/13",
     "consoleControls": [
       "progressive-hints",
       "live-journal",
@@ -19,7 +19,8 @@
       "diagnostic-feedback",
       "mobile-hint-insert",
       "ordered-diagnostic-hints",
-      "text-only-drill-hints"
+      "text-only-drill-hints",
+      "contextual-network-help"
     ],
     "hintLevels": [
       "direction",
