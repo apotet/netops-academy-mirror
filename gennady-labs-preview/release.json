@@ -1,24 +1,16 @@
 {
-  "version": "2026.11-stage9.1-audit-hardened",
-  "stage": "Stage 9.1 (Audit Hardened)",
-  "builtAt": "2026-11-30T10:59:27Z",
+  "version": "2026.12-stage9.1-linux-vlan-pilot",
+  "stage": "Stage 9.1 · Linux Lab VLAN Pilot",
+  "builtAt": "2026-12-01T00:22:36Z",
+  "sourceCommit": "e8d0b063c1e8b0e93cc515fdf5f3e104fb28c9d4",
   "totalCommands": 442,
   "gradedScenarios": 56,
   "totalScenarios": 57,
   "tiers": 14,
-  "regressionTests": "34/34",
-  "autoSolve": "56/56",
-  "auditFixes": [
-    "P0.1",
-    "P0.2",
-    "P0.3",
-    "P0.4",
-    "P1.1",
-    "P1.2",
-    "P1.3",
-    "P1.4",
-    "P1.5",
-    "P2.1",
-    "P2.2"
-  ]
+  "linuxLab": {
+    "scenarioCount": 4,
+    "pilotScenario": "linux-cross-topology-vlan",
+    "scenarioRevision": 2,
+    "regressionTests": "5/5"
+  }
 }
