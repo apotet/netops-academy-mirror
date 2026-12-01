@@ -1,0 +1,4010 @@
+[
+  {
+    "id": "l4-directory-remote-industrial-ports",
+    "title": "Порты служб: LDAP, RDP и Modbus TCP",
+    "category": "L4 · Порты сервисов",
+    "hasPro": true,
+    "relatedCount": 3,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "IP ведёт к узлу, TCP-порт — к программе"
+      },
+      {
+        "idx": 1,
+        "heading": "LDAP: 389/TCP без начального TLS"
+      },
+      {
+        "idx": 2,
+        "heading": "RDP: 3389/TCP, но бывает и UDP"
+      },
+      {
+        "idx": 3,
+        "heading": "Modbus TCP: 502/TCP и промышленная зона"
+      }
+    ],
+    "proSections": [
+      {
+        "idx": 0,
+        "heading": "TCP listener и функциональная проверка"
+      },
+      {
+        "idx": 1,
+        "heading": "LDAP bind, StartTLS, LDAPS"
+      },
+      {
+        "idx": 2,
+        "heading": "RDP и удалённый доступ"
+      },
+      {
+        "idx": 3,
+        "heading": "Modbus/TCP и защита оборудования"
+      }
+    ]
+  },
+  {
+    "id": "l2-hsr-redundancy",
+    "title": "HSR: кольцо с безударным резервированием",
+    "category": "L2 · Резервирование",
+    "hasPro": true,
+    "relatedCount": 1,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "Зачем в технологическом кольце нужен второй путь"
+      },
+      {
+        "idx": 1,
+        "heading": "Две копии одного кадра"
+      },
+      {
+        "idx": 2,
+        "heading": "HSR не блокирует один путь, как STP"
+      },
+      {
+        "idx": 3,
+        "heading": "Чем отличается PRP и как проверять"
+      }
+    ],
+    "proSections": [
+      {
+        "idx": 0,
+        "heading": "Принцип 0-ms seamless switchover"
+      },
+      {
+        "idx": 1,
+        "heading": "Duplicate handling and supervision"
+      },
+      {
+        "idx": 2,
+        "heading": "Сравнение STP/RSTP и HSR"
+      },
+      {
+        "idx": 3,
+        "heading": "HSR vs PRP"
+      }
+    ]
+  },
+  {
+    "id": "l1-copper-fault-poe",
+    "title": "Медная линия и PoE: дефекты, pass-through и проверка",
+    "category": "L1 · Диагностика и питание",
+    "hasPro": true,
+    "relatedCount": 7,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "Надрез на медной жиле — не просто косметика"
+      },
+      {
+        "idx": 1,
+        "heading": "Pass-through 8P8C: жилы видны насквозь"
+      },
+      {
+        "idx": 2,
+        "heading": "Потемнение контактов: описание не равно диагнозу"
+      },
+      {
+        "idx": 3,
+        "heading": "PoE: PSE питает, PD потребляет"
+      },
+      {
+        "idx": 4,
+        "heading": "LAN, BASE-X и показания PoE-тестера"
+      },
+      {
+        "idx": 5,
+        "heading": "Cat6A на упаковке — характеристика компонента"
+      }
+    ],
+    "proSections": [
+      {
+        "idx": 0,
+        "heading": "Повреждённые проводники и диагностика"
+      },
+      {
+        "idx": 1,
+        "heading": "Pass-through 8P8C и качество контакта"
+      },
+      {
+        "idx": 2,
+        "heading": "Состояние jack и проверка кабельного канала"
+      },
+      {
+        "idx": 3,
+        "heading": "PoE detection, PSE и PD"
+      },
+      {
+        "idx": 4,
+        "heading": "PoE test interface и no-load voltage"
+      }
+    ]
+  },
+  {
+    "id": "l7-http-status-basics",
+    "title": "HTTP: коды 301 и 404 без путаницы",
+    "category": "L7 · HTTP",
+    "hasPro": true,
+    "relatedCount": 2,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "Статус HTTP — результат обработки запроса"
+      },
+      {
+        "idx": 1,
+        "heading": "301 Moved Permanently"
+      },
+      {
+        "idx": 2,
+        "heading": "404 Not Found"
+      },
+      {
+        "idx": 3,
+        "heading": "Как не перепутать с 201, 502 и редиректами"
+      }
+    ],
+    "proSections": [
+      {
+        "idx": 0,
+        "heading": "Семейства статусов и границы протоколов"
+      },
+      {
+        "idx": 1,
+        "heading": "301 и Location"
+      },
+      {
+        "idx": 2,
+        "heading": "404 vs 410"
+      },
+      {
+        "idx": 3,
+        "heading": "Диагностика HTTP-кодов"
+      }
+    ]
+  },
+  {
+    "id": "l1-fiber-splicing",
+    "title": "Сварка оптики: подготовка волокна, КДЗС и кассеты",
+    "category": "L1 · Оптические линии",
+    "hasPro": true,
+    "relatedCount": 16,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "Сначала разобраться, что именно подготовлено"
+      },
+      {
+        "idx": 1,
+        "heading": "Стриппер и скалыватель — не одно и то же"
+      },
+      {
+        "idx": 2,
+        "heading": "Что означают кадры сварочного аппарата"
+      },
+      {
+        "idx": 3,
+        "heading": "КДЗС и нагреватель защищают стык, но не лечат его"
+      },
+      {
+        "idx": 4,
+        "heading": "Кассета: держатель гильз и запас волокна"
+      },
+      {
+        "idx": 5,
+        "heading": "Класс OM3 выбирают по надписи"
+      }
+    ],
+    "proSections": [
+      {
+        "idx": 0,
+        "heading": "Разделка и совместимость оптического оконцевания"
+      },
+      {
+        "idx": 1,
+        "heading": "Прецизионный скол и алгоритм совмещения"
+      },
+      {
+        "idx": 2,
+        "heading": "Оценка потерь сварки и приёмочный контроль"
+      },
+      {
+        "idx": 3,
+        "heading": "Защита КДЗС, нагрев и кассетирование"
+      },
+      {
+        "idx": 4,
+        "heading": "Оптические обозначения и границы видимого"
+      }
+    ]
+  },
+  {
+    "id": "l1-optical-testing-equipment",
+    "title": "Оптические измерения и физические интерфейсы",
+    "category": "L1 · Приборы и порты",
+    "hasPro": true,
+    "relatedCount": 10,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "VFL показывает видимый свет, но не измеряет dB"
+      },
+      {
+        "idx": 1,
+        "heading": "dBm и dB: прочитай единицы около числа"
+      },
+      {
+        "idx": 2,
+        "heading": "OTDR: единицы расстояния могут быть не метрическими"
+      },
+      {
+        "idx": 3,
+        "heading": "Микроскоп проверяет чистоту торца"
+      },
+      {
+        "idx": 4,
+        "heading": "Муфта защищает сварки, но не превращается в коммутатор"
+      },
+      {
+        "idx": 5,
+        "heading": "100BASE-TX/FX и PoE узнаём по маркировке"
+      }
+    ],
+    "proSections": [
+      {
+        "idx": 0,
+        "heading": "Локализация видимым светом и безопасность"
+      },
+      {
+        "idx": 1,
+        "heading": "Оптическая мощность и reference"
+      },
+      {
+        "idx": 2,
+        "heading": "OTDR: ft, IOR и длина запуска"
+      },
+      {
+        "idx": 3,
+        "heading": "Инспекция торца и пассивная муфта"
+      },
+      {
+        "idx": 4,
+        "heading": "Преобразование среды и питание на порту"
+      }
+    ]
+  },
+  {
+    "id": "l1-copper-cable",
+    "title": "Медная СКС: витая пара, экраны и маркировка",
+    "category": "L1 · Медная кабельная система",
+    "hasPro": true,
+    "relatedCount": 13,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "Экраны вокруг кабеля и внутри него"
+      },
+      {
+        "idx": 1,
+        "heading": "Solid или stranded?"
+      },
+      {
+        "idx": 2,
+        "heading": "Четыре пары и категория — разные строки"
+      },
+      {
+        "idx": 3,
+        "heading": "LSHF и PVC — что они говорят про оболочку"
+      },
+      {
+        "idx": 4,
+        "heading": "Проверка фото и реальной линии"
+      }
+    ],
+    "proSections": [
+      {
+        "idx": 0,
+        "heading": "Overall и individual pair screening"
+      },
+      {
+        "idx": 1,
+        "heading": "Состав проводников и оконцевание"
+      },
+      {
+        "idx": 2,
+        "heading": "Маркировка кабеля vs испытания канала"
+      },
+      {
+        "idx": 3,
+        "heading": "Материалы оболочки и пожарная безопасность"
+      }
+    ]
+  },
+  {
+    "id": "l1-copper-installation",
+    "title": "Медная СКС: 8P8C, патч-панель и монтажные инструменты",
+    "category": "L1 · Монтаж медной сети",
+    "hasPro": true,
+    "relatedCount": 10,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "Зачем различать 8P8C и телефонные штекеры"
+      },
+      {
+        "idx": 1,
+        "heading": "Keystone и панель — пассивная организация проводки"
+      },
+      {
+        "idx": 2,
+        "heading": "Разделка, резка, IDC и обжим: разные инструменты"
+      },
+      {
+        "idx": 3,
+        "heading": "Тональный генератор помогает найти кабель"
+      },
+      {
+        "idx": 4,
+        "heading": "Контроль результата и исполнительная документация"
+      }
+    ],
+    "proSections": [
+      {
+        "idx": 0,
+        "heading": "Механический интерфейс и распиновка"
+      },
+      {
+        "idx": 1,
+        "heading": "Keystone, IDC и пассивная панель"
+      },
+      {
+        "idx": 2,
+        "heading": "Инструментальные функции и риск повреждения"
+      },
+      {
+        "idx": 3,
+        "heading": "Трассировка и ограничения измерения"
+      }
+    ]
+  },
+  {
+    "id": "l1-fiber-hardware",
+    "title": "Оптика на фото: LC, SC, ST, FC, SFP и кросс",
+    "category": "L1 · Оптические соединения",
+    "hasPro": true,
+    "relatedCount": 26,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "Четыре вида оптических разъёмов"
+      },
+      {
+        "idx": 1,
+        "heading": "Цвет помогает, но не заменяет паспорт"
+      },
+      {
+        "idx": 2,
+        "heading": "Патч-корд, свободное волокно и кросс"
+      },
+      {
+        "idx": 3,
+        "heading": "Что видно на SFP и GBIC"
+      },
+      {
+        "idx": 4,
+        "heading": "Что показывает рефлектограмма OTDR"
+      },
+      {
+        "idx": 5,
+        "heading": "Как отвечать на фото-вопрос"
+      }
+    ],
+    "proSections": [
+      {
+        "idx": 0,
+        "heading": "Феррулы и механическое сопряжение"
+      },
+      {
+        "idx": 1,
+        "heading": "UPC/APC и модальность волокна"
+      },
+      {
+        "idx": 2,
+        "heading": "Модуль SFP/GBIC и контакты"
+      },
+      {
+        "idx": 3,
+        "heading": "Пассивный ODF и трасса кабеля"
+      },
+      {
+        "idx": 4,
+        "heading": "OTDR: расстояние, dB и мёртвые зоны"
+      }
+    ]
+  },
+  {
+    "id": "l3-route-selection",
+    "title": "L3: маршрут к назначению и самая длинная маска",
+    "category": "L3 · Маршрутизация",
+    "hasPro": true,
+    "relatedCount": 2,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "IP-адрес определяет направление"
+      },
+      {
+        "idx": 1,
+        "heading": "Сначала совпадение, затем самая длинная маска"
+      },
+      {
+        "idx": 2,
+        "heading": "Что происходит после выбора маршрута"
+      }
+    ],
+    "proSections": [
+      {
+        "idx": 0,
+        "heading": "Два отдельных фильтра маршрута"
+      },
+      {
+        "idx": 1,
+        "heading": "RIB/FIB, route selection и разрешение next hop"
+      },
+      {
+        "idx": 2,
+        "heading": "Команды и граничный тест"
+      }
+    ]
+  },
+  {
+    "id": "l4-service-ports",
+    "title": "TCP/UDP-порты: как найти нужную службу",
+    "category": "TCP/IP · L4",
+    "hasPro": true,
+    "relatedCount": 10,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "IP находит сервер, порт — службу"
+      },
+      {
+        "idx": 1,
+        "heading": "Веб и удалённый доступ"
+      },
+      {
+        "idx": 2,
+        "heading": "FTP и электронная почта"
+      },
+      {
+        "idx": 3,
+        "heading": "Как не перепутать диапазоны портов"
+      }
+    ],
+    "proSections": [
+      {
+        "idx": 0,
+        "heading": "Transport demux и проверка слушающего сокета"
+      },
+      {
+        "idx": 1,
+        "heading": "Номера и реальный транспорт"
+      },
+      {
+        "idx": 2,
+        "heading": "FTP и роли почтовых портов"
+      },
+      {
+        "idx": 3,
+        "heading": "Нормальная последовательность проверки"
+      }
+    ]
+  },
+  {
+    "id": "l12-wifi-standards-roaming",
+    "title": "Wi-Fi: стандарты 802.11, диапазоны, ширина каналов, DFS и роуминг",
+    "category": "L1–L2 · Беспроводные сети",
+    "hasPro": true,
+    "relatedCount": 12,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "Стандарты 802.11ax (Wi-Fi 6/6E) и 802.11be (Wi-Fi 7)"
+      },
+      {
+        "idx": 1,
+        "heading": "Диапазоны 2,4 / 5 / 6 ГГц и правило 1–6–11"
+      },
+      {
+        "idx": 2,
+        "heading": "Ширина канала 20 / 40 / 80 / 160 МГц: скорость одного теста против ёмкости офиса"
+      },
+      {
+        "idx": 3,
+        "heading": "Каналы DFS в 5 ГГц и защита от радаров"
+      },
+      {
+        "idx": 4,
+        "heading": "RSSI, шум и SNR — что реально решает скорость"
+      },
+      {
+        "idx": 5,
+        "heading": "Роуминг, поправки 802.11k/v/r и проблема Sticky client"
+      }
+    ],
+    "proSections": [
+      {
+        "idx": 0,
+        "heading": "OFDMA, MU-MIMO и переход в 6 ГГц (802.11ax/be)"
+      },
+      {
+        "idx": 1,
+        "heading": "Частотное планирование: 2,4 / 5 / 6 ГГц и полоса пропускания"
+      },
+      {
+        "idx": 2,
+        "heading": "DFS и управление радарными событиями"
+      },
+      {
+        "idx": 3,
+        "heading": "SNR, шумовая полка и бюджет мощности (Tx Power Symmetry)"
+      },
+      {
+        "idx": 4,
+        "heading": "Оркестрация роуминга: 802.11k / v / r и Basic Data Rates"
+      }
+    ]
+  },
+  {
+    "id": "l2-wifi-security-diagnostics",
+    "title": "Безопасность Wi-Fi (WPA2/WPA3, 802.1X, PMF) и диагностика радиоэфира",
+    "category": "Диагностика",
+    "hasPro": true,
+    "relatedCount": 13,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "WPA2-PSK, 4-way handshake и защита SAE в WPA3-Personal"
+      },
+      {
+        "idx": 1,
+        "heading": "Защита управляющих кадров PMF (IEEE 802.11w) против Deauth-атак"
+      },
+      {
+        "idx": 2,
+        "heading": "Корпоративный Wi-Fi: 802.1X, EAP и RADIUS вместо общего пароля"
+      },
+      {
+        "idx": 3,
+        "heading": "Скрытый SSID и MAC-фильтр — иллюзия безопасности"
+      },
+      {
+        "idx": 4,
+        "heading": "CSMA/CA, Channel Utilization и CCI против ACI"
+      },
+      {
+        "idx": 5,
+        "heading": "Скрытые узлы (RTS/CTS), реальная пропускная способность и ошибки VLAN на AP"
+      }
+    ],
+    "proSections": [
+      {
+        "idx": 0,
+        "heading": "WPA2-PSK против WPA3-SAE и атака KRACK"
+      },
+      {
+        "idx": 1,
+        "heading": "PMF (802.11w) и границы эффективности обфускации"
+      },
+      {
+        "idx": 2,
+        "heading": "Enterprise 802.1X / EAP-TLS и диагностика доверия RADIUS"
+      },
+      {
+        "idx": 3,
+        "heading": "Airtime Utilization, CSMA/CA и различие CCI / ACI"
+      },
+      {
+        "idx": 4,
+        "heading": "Hidden Node, потолок PHY goodput и L2-стык AP—коммутатор"
+      }
+    ]
+  },
+  {
+    "id": "l7-monitoring-snmp-syslog",
+    "title": "SNMP v2c/v3 и Syslog: телеметрия, события и корреляция",
+    "category": "L7 · Мониторинг и журналы",
+    "hasPro": true,
+    "relatedCount": 14,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "SNMPv2c против SNMPv3 и ловушка EngineID"
+      },
+      {
+        "idx": 1,
+        "heading": "Дерево MIB, OID и 64-битные счётчики ifXTable"
+      },
+      {
+        "idx": 2,
+        "heading": "Polling (UDP 161) и уведомления (UDP 162): почему одних трапов мало"
+      },
+      {
+        "idx": 3,
+        "heading": "Syslog: PRI, Facility и фильтрация по Severity"
+      },
+      {
+        "idx": 4,
+        "heading": "Куда пишутся логи на устройстве и как защититься от шторма"
+      },
+      {
+        "idx": 5,
+        "heading": "Межсистемная корреляция инцидентов по времени NTP"
+      }
+    ],
+    "proSections": [
+      {
+        "idx": 0,
+        "heading": "SNMPv3 USM: уровни защиты и конфликт snmpEngineID"
+      },
+      {
+        "idx": 1,
+        "heading": "IF-MIB Counter32 vs Counter64 и нагрузка на SNMP ENGINE"
+      },
+      {
+        "idx": 2,
+        "heading": "Надёжность доставки: Polling + Traps + InformRequest"
+      },
+      {
+        "idx": 3,
+        "heading": "Архитектура Syslog: PRI, пороги и выбор транспорта"
+      },
+      {
+        "idx": 4,
+        "heading": "Стабильный источник, VRF и защита от шторма сообщений"
+      },
+      {
+        "idx": 5,
+        "heading": "Корреляция событий в инциденте"
+      }
+    ]
+  },
+  {
+    "id": "ts-zabbix-monitoring",
+    "title": "Zabbix и диагностика инцидентов: метрики, триггеры и ложные тревоги",
+    "category": "Диагностика",
+    "hasPro": true,
+    "relatedCount": 12,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "Типы элементов данных Zabbix: пассивный и активный агент, SNMP и Trapper"
+      },
+      {
+        "idx": 1,
+        "heading": "Preprocessing: счётчики в бит/с и Discard unchanged with heartbeat"
+      },
+      {
+        "idx": 2,
+        "heading": "LLD, фильтры, Overrides и пользовательские макросы шаблонов"
+      },
+      {
+        "idx": 3,
+        "heading": "Триггеры, гистерезис (Hysteresis) и зависимости от шлюза"
+      },
+      {
+        "idx": 4,
+        "heading": "Ошибки CRC против сбросов очередей ifOutDiscards и микровсплески"
+      },
+      {
+        "idx": 5,
+        "heading": "Сортировка отказов доступности и защита от ложных тревог"
+      }
+    ],
+    "proSections": [
+      {
+        "idx": 0,
+        "heading": "Сетевая топология сбора в Zabbix"
+      },
+      {
+        "idx": 1,
+        "heading": "Preprocessing и экономия базы истории"
+      },
+      {
+        "idx": 2,
+        "heading": "LLD-фильтры, Overrides и макросы без форка шаблонов"
+      },
+      {
+        "idx": 3,
+        "heading": "Триггеры: сглаживание, Hysteresis и Dependencies"
+      },
+      {
+        "idx": 4,
+        "heading": "Диагностика ошибок интерфейса и скрытых микровсплесков"
+      },
+      {
+        "idx": 5,
+        "heading": "Систематическая локализация недоступности и ложных тревог"
+      }
+    ]
+  },
+  {
+    "id": "l2-igmp-snooping",
+    "title": "IGMP Snooping: почему multicast заливает весь VLAN",
+    "category": "L2 · Multicast",
+    "hasPro": true,
+    "relatedCount": 2,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "Поток есть, а список получателей неизвестен"
+      },
+      {
+        "idx": 1,
+        "heading": "Подсмотреть отчёты и сузить передачу"
+      },
+      {
+        "idx": 2,
+        "heading": "Почему нужен querier"
+      },
+      {
+        "idx": 3,
+        "heading": "Уход зрителя и порядок проверки"
+      }
+    ],
+    "proSections": [
+      {
+        "idx": 0,
+        "heading": "Snooping state и область forwarding"
+      },
+      {
+        "idx": 1,
+        "heading": "Querier, queries и aging"
+      },
+      {
+        "idx": 2,
+        "heading": "Report suppression и видимость подписчиков"
+      },
+      {
+        "idx": 3,
+        "heading": "Leave, last-member checking и диагностика"
+      }
+    ]
+  },
+  {
+    "id": "l7-dns-ttl",
+    "title": "DNS TTL: почему после смены IP открывается старый адрес",
+    "category": "L7 · DNS",
+    "hasPro": true,
+    "relatedCount": 0,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "Одна запись — несколько независимых копий"
+      },
+      {
+        "idx": 1,
+        "heading": "TTL уменьшают до смены адреса"
+      },
+      {
+        "idx": 2,
+        "heading": "Кэшировать можно и отсутствие ответа нужного типа"
+      },
+      {
+        "idx": 3,
+        "heading": "Проверять нужный кэш и не обещать общий flush"
+      }
+    ],
+    "proSections": [
+      {
+        "idx": 0,
+        "heading": "Authoritative data и recursive cache"
+      },
+      {
+        "idx": 1,
+        "heading": "Плановая смена IP"
+      },
+      {
+        "idx": 2,
+        "heading": "NXDOMAIN, NODATA и SOA"
+      },
+      {
+        "idx": 3,
+        "heading": "Flush, приложение и проверка результата"
+      }
+    ]
+  },
+  {
+    "id": "l2-dai",
+    "title": "Dynamic ARP Inspection: защита от поддельных ARP",
+    "category": "L2 · Безопасность",
+    "hasPro": true,
+    "relatedCount": 0,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "Чужой MAC под видом шлюза"
+      },
+      {
+        "idx": 1,
+        "heading": "С чем сравнить объявление"
+      },
+      {
+        "idx": 2,
+        "heading": "Что проверяет DAI"
+      },
+      {
+        "idx": 3,
+        "heading": "Не путать потерю ARP с выключенным портом"
+      }
+    ],
+    "proSections": [
+      {
+        "idx": 0,
+        "heading": "ARP validation и границы защиты"
+      },
+      {
+        "idx": 1,
+        "heading": "Binding database и статические устройства"
+      },
+      {
+        "idx": 2,
+        "heading": "Trusted и untrusted — отдельная модель DAI"
+      },
+      {
+        "idx": 3,
+        "heading": "Validation drop, rate limit и recovery"
+      }
+    ]
+  },
+  {
+    "id": "l2-ipsg",
+    "title": "IP Source Guard: проверка источника на порту",
+    "category": "L2 · Безопасность",
+    "hasPro": true,
+    "relatedCount": 0,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "Пакет от чужого IP"
+      },
+      {
+        "idx": 1,
+        "heading": "Привязка важнее одного адреса"
+      },
+      {
+        "idx": 2,
+        "heading": "Когда IP задан вручную"
+      },
+      {
+        "idx": 3,
+        "heading": "Что проверять, если законный трафик пропал"
+      }
+    ],
+    "proSections": [
+      {
+        "idx": 0,
+        "heading": "Проверка источника на ingress"
+      },
+      {
+        "idx": 1,
+        "heading": "Dynamic binding и DHCP Snooping"
+      },
+      {
+        "idx": 2,
+        "heading": "Static binding и жизненный цикл подключения"
+      },
+      {
+        "idx": 3,
+        "heading": "Диагностика фильтра и соседних механизмов"
+      }
+    ]
+  },
+  {
+    "id": "l2-bpdu-guard",
+    "title": "BPDU Guard и Root Guard: защита топологии STP",
+    "category": "L2 · STP",
+    "hasPro": true,
+    "relatedCount": 0,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "За розеткой ожидали компьютер, а появился мост"
+      },
+      {
+        "idx": 1,
+        "heading": "Не дать корню прийти с неверной стороны"
+      },
+      {
+        "idx": 2,
+        "heading": "Не смешивать с Loop Guard"
+      },
+      {
+        "idx": 3,
+        "heading": "Восстанавливать после поиска причины"
+      }
+    ],
+    "proSections": [
+      {
+        "idx": 0,
+        "heading": "BPDU Guard на edge-подключении"
+      },
+      {
+        "idx": 1,
+        "heading": "Root Guard и область root-inconsistent"
+      },
+      {
+        "idx": 2,
+        "heading": "Loop Guard не заменяет Root Guard или UDLD"
+      },
+      {
+        "idx": 3,
+        "heading": "Err-disable, recovery и диагностика"
+      }
+    ]
+  },
+  {
+    "id": "ts-optics",
+    "title": "Оптика: DOM и FEC — когда линк врёт",
+    "category": "Диагностика",
+    "hasPro": true,
+    "relatedCount": 2,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "Смотреть запас, а не только Link Up"
+      },
+      {
+        "idx": 1,
+        "heading": "Сравнить с порогами своего модуля"
+      },
+      {
+        "idx": 2,
+        "heading": "FEC исправляет часть ошибок до потери данных"
+      },
+      {
+        "idx": 3,
+        "heading": "Проверить режимы и собрать общую картину"
+      },
+      {
+        "idx": 4,
+        "heading": "Как измерить потери одного стыка"
+      }
+    ],
+    "proSections": [
+      {
+        "idx": 0,
+        "heading": "Что измеряет DOM/DDM"
+      },
+      {
+        "idx": 1,
+        "heading": "Rx power, температура и пороги"
+      },
+      {
+        "idx": 2,
+        "heading": "FEC и наблюдаемость ошибок"
+      },
+      {
+        "idx": 3,
+        "heading": "BASE-R, RS и план проверки"
+      },
+      {
+        "idx": 4,
+        "heading": "Двустороннее измерение OTDR"
+      }
+    ]
+  },
+  {
+    "id": "l3-masks",
+    "title": "Маска и префикс: что означают биты",
+    "category": "L3 · Адресация",
+    "hasPro": true,
+    "relatedCount": 9,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "Адрес состоит из сети и хоста"
+      },
+      {
+        "idx": 1,
+        "heading": "Маска показывает границу"
+      },
+      {
+        "idx": 2,
+        "heading": "Префикс /24 — это 24 единицы"
+      },
+      {
+        "idx": 3,
+        "heading": "Единицы не возвращаются после нулей"
+      }
+    ],
+    "proSections": [
+      {
+        "idx": 0,
+        "heading": "Сетевая и хостовая части определяются маской"
+      },
+      {
+        "idx": 1,
+        "heading": "Двоичная запись и wildcard"
+      },
+      {
+        "idx": 2,
+        "heading": "Prefix length и контекст VLSM"
+      },
+      {
+        "idx": 3,
+        "heading": "Проверка непрерывности на всём адресе"
+      }
+    ]
+  },
+  {
+    "id": "l3-private-ipv4",
+    "title": "IPv4: частные и специальные адреса",
+    "category": "L3 · IPv4",
+    "hasPro": true,
+    "relatedCount": 1,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "Зачем нужны частные адреса"
+      },
+      {
+        "idx": 1,
+        "heading": "Как вычислить границы трёх блоков"
+      },
+      {
+        "idx": 2,
+        "heading": "Частный адрес — не любой специальный"
+      },
+      {
+        "idx": 3,
+        "heading": "Проверяем на примерах"
+      }
+    ],
+    "proSections": [
+      {
+        "idx": 0,
+        "heading": "Адресные блоки и точные диапазоны"
+      },
+      {
+        "idx": 1,
+        "heading": "Специальные диапазоны, которые путают с RFC 1918"
+      },
+      {
+        "idx": 2,
+        "heading": "Диагностика и адресный план"
+      }
+    ]
+  },
+  {
+    "id": "l3-subnets",
+    "title": "Подсети: как резать сеть и считать хосты",
+    "category": "L3 · Адресация",
+    "hasPro": true,
+    "relatedCount": 10,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "Подсеть — сеть внутри сети"
+      },
+      {
+        "idx": 1,
+        "heading": "Адрес сети и broadcast не назначаются обычным хостам"
+      },
+      {
+        "idx": 2,
+        "heading": "Сколько хостов помещается"
+      },
+      {
+        "idx": 3,
+        "heading": "Как сравнить два адреса"
+      }
+    ],
+    "proSections": [
+      {
+        "idx": 0,
+        "heading": "Разбиение, выравнивание и VLSM"
+      },
+      {
+        "idx": 1,
+        "heading": "Network, broadcast и допустимый диапазон"
+      },
+      {
+        "idx": 2,
+        "heading": "Формула и границы её применения"
+      },
+      {
+        "idx": 3,
+        "heading": "Одинаковая подсеть и разные локальные представления"
+      }
+    ]
+  },
+  {
+    "id": "cli-save-config",
+    "title": "Сохранение конфигурации: running и startup",
+    "category": "CLI · Управление",
+    "hasPro": true,
+    "relatedCount": 0,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "Две конфигурации для двух задач"
+      },
+      {
+        "idx": 1,
+        "heading": "Записать проверенные изменения"
+      },
+      {
+        "idx": 2,
+        "heading": "Что произойдёт после reload"
+      },
+      {
+        "idx": 3,
+        "heading": "Проверить копию и подготовить резерв"
+      }
+    ],
+    "proSections": [
+      {
+        "idx": 0,
+        "heading": "Running-config и startup-config"
+      },
+      {
+        "idx": 1,
+        "heading": "Copy и write memory: направление и область записи"
+      },
+      {
+        "idx": 2,
+        "heading": "Reload и выбранный источник загрузки"
+      },
+      {
+        "idx": 3,
+        "heading": "Проверка, архивирование и защита резервных копий"
+      }
+    ]
+  },
+  {
+    "id": "cli-trunk-vlan-diagnostics",
+    "title": "Почему один VLAN проходит по trunk, а другой нет",
+    "category": "CLI · Диагностика",
+    "hasPro": true,
+    "relatedCount": 1,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "Сначала зафиксировать путь и состояние порта"
+      },
+      {
+        "idx": 1,
+        "heading": "Прочитать все списки show interfaces trunk"
+      },
+      {
+        "idx": 2,
+        "heading": "Разделить разрешение и pruning"
+      },
+      {
+        "idx": 3,
+        "heading": "Согласовать native VLAN и проверить результат"
+      }
+    ],
+    "proSections": [
+      {
+        "idx": 0,
+        "heading": "Собрать данные на обоих концах"
+      },
+      {
+        "idx": 1,
+        "heading": "Allowed list против фактической передачи"
+      },
+      {
+        "idx": 2,
+        "heading": "VTP pruning и STP нельзя смешивать"
+      },
+      {
+        "idx": 3,
+        "heading": "Native mismatch и inconsistent-порты"
+      }
+    ]
+  },
+  {
+    "id": "l3-eigrp",
+    "title": "EIGRP: резервные пути, метрики и соседство",
+    "category": "L3 · Маршрутизация",
+    "hasPro": true,
+    "relatedCount": 6,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "Сначала безопасный резерв, затем несколько путей"
+      },
+      {
+        "idx": 1,
+        "heading": "Добавить стоимость выбранному маршруту"
+      },
+      {
+        "idx": 2,
+        "heading": "Не смешивать метрику и доверие источнику"
+      },
+      {
+        "idx": 3,
+        "heading": "После включения проверки ключом пропало соседство"
+      }
+    ],
+    "proSections": [
+      {
+        "idx": 0,
+        "heading": "DUAL, FD/RD и Variance"
+      },
+      {
+        "idx": 1,
+        "heading": "Offset-list и область её действия"
+      },
+      {
+        "idx": 2,
+        "heading": "RIB: internal, external и local summary"
+      },
+      {
+        "idx": 3,
+        "heading": "Classic EIGRP MD5: совместимость проверки"
+      }
+    ]
+  },
+  {
+    "id": "l3-bgp",
+    "title": "BGP: соседство, распространение и выбор выхода",
+    "category": "L3 · Маршрутизация",
+    "hasPro": true,
+    "relatedCount": 7,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "Сеанс и маршрут — разные проверки"
+      },
+      {
+        "idx": 1,
+        "heading": "Почему цепочки iBGP недостаточно"
+      },
+      {
+        "idx": 2,
+        "heading": "Достигнуть следующего узла и не принять петлю"
+      },
+      {
+        "idx": 3,
+        "heading": "Локальный выбор и политика для всей системы"
+      }
+    ],
+    "proSections": [
+      {
+        "idx": 0,
+        "heading": "FSM и стандартные параметры Cisco"
+      },
+      {
+        "idx": 1,
+        "heading": "iBGP advertisement и Route Reflection"
+      },
+      {
+        "idx": 2,
+        "heading": "NEXT_HOP и AS_PATH: разные условия пригодности"
+      },
+      {
+        "idx": 3,
+        "heading": "Weight перед Local Preference"
+      }
+    ]
+  },
+  {
+    "id": "l4-lb",
+    "title": "Load Balancing: проверки, распределение и сессии",
+    "category": "L4–L7 · Балансировка",
+    "hasPro": true,
+    "relatedCount": 3,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "Проверка сервера и новые подключения"
+      },
+      {
+        "idx": 1,
+        "heading": "Очередь или число активных соединений"
+      },
+      {
+        "idx": 2,
+        "heading": "Привязка к серверу и сохранность сессии"
+      }
+    ],
+    "proSections": [
+      {
+        "idx": 0,
+        "heading": "Health state, eligibility и текущие соединения"
+      },
+      {
+        "idx": 1,
+        "heading": "Round Robin и Least Connections"
+      },
+      {
+        "idx": 2,
+        "heading": "Session affinity не реплицирует состояние"
+      }
+    ]
+  },
+  {
+    "id": "cli-vlan-trunk",
+    "title": "Cisco CLI: access, trunk и allowed VLAN — от настройки к диагностике",
+    "category": "CLI · Коммутация",
+    "hasPro": true,
+    "relatedCount": 0,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "Access и trunk делают разную работу"
+      },
+      {
+        "idx": 1,
+        "heading": "Пример: VLAN 10 на access-порту"
+      },
+      {
+        "idx": 2,
+        "heading": "Пример: trunk между SW1 и SW2"
+      },
+      {
+        "idx": 3,
+        "heading": "Диагностика без угадывания причины"
+      }
+    ],
+    "proSections": [
+      {
+        "idx": 0,
+        "heading": "Контроль плоскости VLAN и трафика"
+      },
+      {
+        "idx": 1,
+        "heading": "Грамматика конфигурации и изменение allowed list"
+      },
+      {
+        "idx": 2,
+        "heading": "Troubleshooting без спойлеров"
+      }
+    ]
+  },
+  {
+    "id": "cli-ip-static-route",
+    "title": "Cisco CLI: IP, маска, SVI и маршрут по умолчанию",
+    "category": "CLI · IPv4 и маршрутизация",
+    "hasPro": true,
+    "relatedCount": 1,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "Адрес назначается интерфейсу, а не вводится сам по себе"
+      },
+      {
+        "idx": 1,
+        "heading": "Маска и сетевой префикс"
+      },
+      {
+        "idx": 2,
+        "heading": "SVI — это не создание VLAN"
+      },
+      {
+        "idx": 3,
+        "heading": "Маршрут по умолчанию и сохранение"
+      }
+    ],
+    "proSections": [
+      {
+        "idx": 0,
+        "heading": "IPv4 assignment and context"
+      },
+      {
+        "idx": 1,
+        "heading": "SVI local autostate и end-to-end reachability"
+      },
+      {
+        "idx": 2,
+        "heading": "Route defaults и сохранение"
+      }
+    ]
+  },
+  {
+    "id": "l2-vlan-security",
+    "title": "Безопасность VLAN и ограничения доступа",
+    "category": "L2 · Коммутация",
+    "hasPro": true,
+    "relatedCount": 11,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "VLAN · DTP"
+      },
+      {
+        "idx": 1,
+        "heading": "VLAN · Allowed list"
+      },
+      {
+        "idx": 2,
+        "heading": "VLAN · Double tagging"
+      },
+      {
+        "idx": 3,
+        "heading": "VLAN · Несовпадение native"
+      },
+      {
+        "idx": 4,
+        "heading": "VLAN · Изоляция"
+      },
+      {
+        "idx": 5,
+        "heading": "Port Security · Restrict"
+      },
+      {
+        "idx": 6,
+        "heading": "Port Security · Sticky"
+      },
+      {
+        "idx": 7,
+        "heading": "Port Security · Телефон и ПК"
+      },
+      {
+        "idx": 8,
+        "heading": "Port Security · Подмена"
+      },
+      {
+        "idx": 9,
+        "heading": "Port Security · Замена устройства"
+      },
+      {
+        "idx": 10,
+        "heading": "VLAN · DHCP Snooping"
+      }
+    ],
+    "proSections": [
+      {
+        "idx": 0,
+        "heading": "VLAN · DTP"
+      },
+      {
+        "idx": 1,
+        "heading": "VLAN · Allowed list"
+      },
+      {
+        "idx": 2,
+        "heading": "VLAN · Double tagging"
+      },
+      {
+        "idx": 3,
+        "heading": "VLAN · Несовпадение native"
+      },
+      {
+        "idx": 4,
+        "heading": "VLAN · Изоляция"
+      },
+      {
+        "idx": 5,
+        "heading": "Port Security · Restrict"
+      },
+      {
+        "idx": 6,
+        "heading": "Port Security · Sticky"
+      },
+      {
+        "idx": 7,
+        "heading": "Port Security · Телефон и ПК"
+      },
+      {
+        "idx": 8,
+        "heading": "Port Security · Подмена"
+      },
+      {
+        "idx": 9,
+        "heading": "Port Security · Замена устройства"
+      },
+      {
+        "idx": 10,
+        "heading": "VLAN · DHCP Snooping"
+      }
+    ]
+  },
+  {
+    "id": "l2-stp-guard-design",
+    "title": "Защита STP: edge, границы и восстановление",
+    "category": "L2 · Коммутация",
+    "hasPro": true,
+    "relatedCount": 10,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "Проверить распределение по членам EtherChannel"
+      },
+      {
+        "idx": 1,
+        "heading": "RSTP · Источник topology change"
+      },
+      {
+        "idx": 2,
+        "heading": "RSTP · Совместимость со STP"
+      },
+      {
+        "idx": 3,
+        "heading": "STP · PVID inconsistency"
+      },
+      {
+        "idx": 4,
+        "heading": "MSTP · Исчерпание hops"
+      },
+      {
+        "idx": 5,
+        "heading": "STP · EtherChannel"
+      },
+      {
+        "idx": 6,
+        "heading": "STP · Выбор защиты"
+      },
+      {
+        "idx": 7,
+        "heading": "STP · BPDU Filter"
+      },
+      {
+        "idx": 8,
+        "heading": "MSTP · Граница региона"
+      },
+      {
+        "idx": 9,
+        "heading": "MSTP · Общая инстанция"
+      }
+    ],
+    "proSections": [
+      {
+        "idx": 0,
+        "heading": "RSTP · Источник topology change"
+      },
+      {
+        "idx": 1,
+        "heading": "RSTP · Совместимость со STP"
+      },
+      {
+        "idx": 2,
+        "heading": "STP · PVID inconsistency"
+      },
+      {
+        "idx": 3,
+        "heading": "MSTP · Исчерпание hops"
+      },
+      {
+        "idx": 4,
+        "heading": "STP · EtherChannel"
+      },
+      {
+        "idx": 5,
+        "heading": "STP · Выбор защиты"
+      },
+      {
+        "idx": 6,
+        "heading": "STP · BPDU Filter"
+      },
+      {
+        "idx": 7,
+        "heading": "MSTP · Граница региона"
+      },
+      {
+        "idx": 8,
+        "heading": "MSTP · Общая инстанция"
+      }
+    ]
+  },
+  {
+    "id": "cli-ios-modes",
+    "title": "Режимы Cisco IOS: как не заблудиться в консоли",
+    "category": "CLI · Управление оборудованием",
+    "hasPro": true,
+    "relatedCount": 0,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "Консоль — это несколько комнат, а не одна строка"
+      },
+      {
+        "idx": 1,
+        "heading": "Как войти в настройки"
+      },
+      {
+        "idx": 2,
+        "heading": "Как вернуться и не потеряться"
+      },
+      {
+        "idx": 3,
+        "heading": "Посмотреть состояние, не выходя из настройки"
+      },
+      {
+        "idx": 4,
+        "heading": "Самая частая ловушка: настроить — не значит сохранить"
+      }
+    ],
+    "proSections": [
+      {
+        "idx": 0,
+        "heading": "Command modes и контекст разбора"
+      },
+      {
+        "idx": 1,
+        "heading": "Переходы и уровни доступа"
+      },
+      {
+        "idx": 2,
+        "heading": "EXEC-команды в configuration mode"
+      },
+      {
+        "idx": 3,
+        "heading": "Configuration state и persistence"
+      },
+      {
+        "idx": 4,
+        "heading": "Проверка понимания на оборудовании"
+      }
+    ]
+  },
+  {
+    "id": "cli-console-ssh-telnet",
+    "title": "Console, SSH и Telnet: как подключиться к Cisco",
+    "category": "CLI · Управление оборудованием",
+    "hasPro": true,
+    "relatedCount": 1,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "Два пути к одному устройству"
+      },
+      {
+        "idx": 1,
+        "heading": "Как подключиться консольным кабелем"
+      },
+      {
+        "idx": 2,
+        "heading": "Почему SSH обычно выбирают вместо Telnet"
+      },
+      {
+        "idx": 3,
+        "heading": "Почему SSH может не подключаться"
+      },
+      {
+        "idx": 4,
+        "heading": "Что можно попробовать в нашем NetOps уже сейчас"
+      }
+    ],
+    "proSections": [
+      {
+        "idx": 0,
+        "heading": "Out-of-band Console против in-band management"
+      },
+      {
+        "idx": 1,
+        "heading": "Последовательный порт: что значит 9600 8N1"
+      },
+      {
+        "idx": 2,
+        "heading": "SSHv2: минимальные компоненты и последовательность"
+      },
+      {
+        "idx": 3,
+        "heading": "Telnet и ограничения безопасности"
+      },
+      {
+        "idx": 4,
+        "heading": "Диагностика по уровням отказа"
+      }
+    ]
+  },
+  {
+    "id": "cli-show-help-tab",
+    "title": "Cisco IOS: show, TAB и ? — диагностика без угадайки",
+    "category": "CLI · Управление оборудованием",
+    "hasPro": true,
+    "relatedCount": 1,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "Не помнишь команду? Спроси у консоли"
+      },
+      {
+        "idx": 1,
+        "heading": "TAB дополняет, но не выбирает за тебя"
+      },
+      {
+        "idx": 2,
+        "heading": "Диагностика через show: три простых вопроса"
+      },
+      {
+        "idx": 3,
+        "heading": "Сокращения и ошибки — это тоже информация"
+      },
+      {
+        "idx": 4,
+        "heading": "Практика: как найти проблему на порту"
+      }
+    ],
+    "proSections": [
+      {
+        "idx": 0,
+        "heading": "Контекстная грамматика IOS"
+      },
+      {
+        "idx": 1,
+        "heading": "Однозначные префиксы, TAB и разбор Enter"
+      },
+      {
+        "idx": 2,
+        "heading": "Оперативное состояние против configured state"
+      },
+      {
+        "idx": 3,
+        "heading": "Режим, привилегии и do"
+      },
+      {
+        "idx": 4,
+        "heading": "Алгоритм диагностики, который масштабируется"
+      }
+    ]
+  },
+  {
+    "id": "l2-svi",
+    "title": "SVI: где VLAN, а где IP-адрес коммутатора",
+    "category": "CLI · Коммутация и управление",
+    "hasPro": true,
+    "relatedCount": 0,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "Две разные вещи с одним номером 10"
+      },
+      {
+        "idx": 1,
+        "heading": "Тот самый случай из CLI: как выйти из config-vlan"
+      },
+      {
+        "idx": 2,
+        "heading": "Зачем SVI нужен обычному L2-коммутатору"
+      },
+      {
+        "idx": 3,
+        "heading": "Почему IP есть, а связи нет"
+      },
+      {
+        "idx": 4,
+        "heading": "Не заучивай вслепую — спроси Cisco"
+      }
+    ],
+    "proSections": [
+      {
+        "idx": 0,
+        "heading": "VLAN ID и Interface Vlan ID — не одно и то же"
+      },
+      {
+        "idx": 1,
+        "heading": "Management-plane SVI против inter-VLAN routing"
+      },
+      {
+        "idx": 2,
+        "heading": "SVI autostate, administrative и line protocol"
+      },
+      {
+        "idx": 3,
+        "heading": "Оперативная проверка"
+      },
+      {
+        "idx": 4,
+        "heading": "Привилегии, синтаксис и сохранение"
+      }
+    ]
+  },
+  {
+    "id": "tls-sni",
+    "title": "TLS и SNI: как сервер выбирает сертификат для HTTPS",
+    "category": "L7 · TLS / HTTPS",
+    "hasPro": true,
+    "relatedCount": 3,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "Зачем перед передачей договариваться о защите"
+      },
+      {
+        "idx": 1,
+        "heading": "Как сервер понимает, какой сайт запрошен"
+      },
+      {
+        "idx": 2,
+        "heading": "Чем имя сертификата отличается от адреса"
+      },
+      {
+        "idx": 3,
+        "heading": "Порядок работы и диагностика"
+      }
+    ],
+    "proSections": [
+      {
+        "idx": 0,
+        "heading": "Что такое TLS и HTTPS"
+      },
+      {
+        "idx": 1,
+        "heading": "Что такое сертификат и зачем он нужен"
+      },
+      {
+        "idx": 2,
+        "heading": "Что означает SNI"
+      },
+      {
+        "idx": 3,
+        "heading": "Почему на одном IP работают несколько HTTPS-сайтов"
+      },
+      {
+        "idx": 4,
+        "heading": "Как это работает"
+      },
+      {
+        "idx": 5,
+        "heading": "Пример"
+      },
+      {
+        "idx": 6,
+        "heading": "Почему сертификат по умолчанию иногда подходит"
+      },
+      {
+        "idx": 7,
+        "heading": "DNS, SNI и HTTP Host — разные вещи"
+      },
+      {
+        "idx": 8,
+        "heading": "Диагностика"
+      },
+      {
+        "idx": 9,
+        "heading": "Типичные проблемы и исключения"
+      },
+      {
+        "idx": 10,
+        "heading": "Что запомнить"
+      }
+    ]
+  },
+  {
+    "id": "l2-access-guard",
+    "title": "Port Security и DHCP Snooping: защита access-портов",
+    "category": "L2 · Коммутация",
+    "hasPro": true,
+    "relatedCount": 7,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "Зачем порту помнить разрешённые устройства"
+      },
+      {
+        "idx": 1,
+        "heading": "Выкинуть нарушителя или закрыть весь порт"
+      },
+      {
+        "idx": 2,
+        "heading": "Как запомнить адрес и сохранить его после перезапуска"
+      },
+      {
+        "idx": 3,
+        "heading": "Зачем DHCP Snooping"
+      },
+      {
+        "idx": 4,
+        "heading": "Почему после включения пропадает DHCP"
+      },
+      {
+        "idx": 5,
+        "heading": "Binding и что дальше"
+      }
+    ],
+    "proSections": [
+      {
+        "idx": 0,
+        "heading": "Зачем Port Security"
+      },
+      {
+        "idx": 1,
+        "heading": "Режимы нарушения"
+      },
+      {
+        "idx": 2,
+        "heading": "Static, dynamic и sticky"
+      },
+      {
+        "idx": 3,
+        "heading": "Зачем DHCP Snooping"
+      },
+      {
+        "idx": 4,
+        "heading": "Почему после включения пропадает DHCP"
+      },
+      {
+        "idx": 5,
+        "heading": "Binding и что дальше"
+      }
+    ]
+  },
+  {
+    "id": "l3-vrrp",
+    "title": "VRRP: один шлюз на несколько маршрутизаторов",
+    "category": "L3 · Маршрутизация",
+    "hasPro": true,
+    "relatedCount": 5,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "Один общий адрес вместо смены настройки компьютера"
+      },
+      {
+        "idx": 1,
+        "heading": "Что видит компьютер при отказе"
+      },
+      {
+        "idx": 2,
+        "heading": "Как выбирают активного участника"
+      },
+      {
+        "idx": 3,
+        "heading": "Что должно совпадать и как идут объявления"
+      },
+      {
+        "idx": 4,
+        "heading": "Вернуть роль основному или оставить работающий резерв"
+      },
+      {
+        "idx": 5,
+        "heading": "Как проверить конкретное переключение"
+      }
+    ],
+    "proSections": [
+      {
+        "idx": 0,
+        "heading": "Зачем VRRP"
+      },
+      {
+        "idx": 1,
+        "heading": "Роли"
+      },
+      {
+        "idx": 2,
+        "heading": "Что должно совпадать"
+      },
+      {
+        "idx": 3,
+        "heading": "Транспорт"
+      },
+      {
+        "idx": 4,
+        "heading": "Preemption"
+      }
+    ]
+  },
+  {
+    "id": "ts-copp-storm",
+    "title": "CoPP и Storm Control: когда трафик режется без ошибок на порту",
+    "category": "Диагностика",
+    "hasPro": true,
+    "relatedCount": 3,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "Когда потоком занят сам коммутатор"
+      },
+      {
+        "idx": 1,
+        "heading": "Обращение к устройству и передача через него"
+      },
+      {
+        "idx": 2,
+        "heading": "Зачем ограничивать широковещание"
+      },
+      {
+        "idx": 3,
+        "heading": "Почему кадры пропадают без ошибок на порту"
+      },
+      {
+        "idx": 4,
+        "heading": "Как проверить предположение"
+      }
+    ],
+    "proSections": [
+      {
+        "idx": 0,
+        "heading": "Что такое CoPP"
+      },
+      {
+        "idx": 1,
+        "heading": "Потери до ≠ через"
+      },
+      {
+        "idx": 2,
+        "heading": "Что такое Storm Control"
+      },
+      {
+        "idx": 3,
+        "heading": "Нет CRC ≠ нет потерь"
+      },
+      {
+        "idx": 4,
+        "heading": "Команды проверки"
+      }
+    ]
+  },
+  {
+    "id": "l2-access-auth",
+    "title": "802.1X и LLDP-MED: доступ и Voice VLAN",
+    "category": "L2 · Коммутация",
+    "hasPro": true,
+    "relatedCount": 2,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "Кто участвует в проверке доступа"
+      },
+      {
+        "idx": 1,
+        "heading": "Разговор по кабелю до открытия доступа"
+      },
+      {
+        "idx": 2,
+        "heading": "1812 и 1813: коммутатор разговаривает с сервером"
+      },
+      {
+        "idx": 3,
+        "heading": "Записка телефону про голосовую сеть"
+      },
+      {
+        "idx": 4,
+        "heading": "Как отличить эту записку от CDP"
+      },
+      {
+        "idx": 5,
+        "heading": "Что ещё должно быть настроено"
+      }
+    ],
+    "proSections": [
+      {
+        "idx": 0,
+        "heading": "Supplicant / authenticator / RADIUS"
+      },
+      {
+        "idx": 1,
+        "heading": "EAPOL до авторизации"
+      },
+      {
+        "idx": 2,
+        "heading": "Порты RADIUS 1812/1813"
+      },
+      {
+        "idx": 3,
+        "heading": "Что делает LLDP-MED"
+      },
+      {
+        "idx": 4,
+        "heading": "Чего LLDP-MED не делает"
+      }
+    ]
+  },
+  {
+    "id": "l3-rpki",
+    "title": "RPKI: почему Established не значит, что маршрут принят",
+    "category": "L3 · Маршрутизация",
+    "hasPro": true,
+    "relatedCount": 1,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "Почему чужое объявление адресов опасно"
+      },
+      {
+        "idx": 1,
+        "heading": "Есть разрешение, нет записи или найдено несоответствие"
+      },
+      {
+        "idx": 2,
+        "heading": "Что именно сравнивают"
+      },
+      {
+        "idx": 3,
+        "heading": "Один набор разрешений — разные результаты"
+      },
+      {
+        "idx": 4,
+        "heading": "Установленная сессия и принятый маршрут — разные проверки"
+      },
+      {
+        "idx": 5,
+        "heading": "Как проверить конкретный отказ"
+      }
+    ],
+    "proSections": [
+      {
+        "idx": 0,
+        "heading": "Что разрешает ROA"
+      },
+      {
+        "idx": 1,
+        "heading": "Valid, Invalid и NotFound"
+      },
+      {
+        "idx": 2,
+        "heading": "Established не означает принятие маршрута"
+      },
+      {
+        "idx": 3,
+        "heading": "Пример и проверка"
+      }
+    ]
+  },
+  {
+    "id": "l4-tcp-loss",
+    "title": "Как TCP замечает потерю: Fast Retransmit и NTP в логах",
+    "category": "L4 · Транспорт",
+    "hasPro": true,
+    "relatedCount": 3,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "Как понять, что данные не дошли"
+      },
+      {
+        "idx": 1,
+        "heading": "Дождаться срока или повторить раньше"
+      },
+      {
+        "idx": 2,
+        "heading": "Как сообщить о частях за пробелом"
+      },
+      {
+        "idx": 3,
+        "heading": "Почему повтор не означает обрыв кабеля"
+      },
+      {
+        "idx": 4,
+        "heading": "Как сопоставить повтор с событиями устройств"
+      }
+    ],
+    "proSections": [
+      {
+        "idx": 0,
+        "heading": "Fast Retransmit: не ждать RTO"
+      },
+      {
+        "idx": 1,
+        "heading": "NTP: сопоставить события в логах"
+      }
+    ]
+  },
+  {
+    "id": "tcp-window-retransmit",
+    "title": "TCP: окно, повторы и два направления обмена",
+    "category": "TCP/IP · Транспорт",
+    "hasPro": false,
+    "relatedCount": 9,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "Как отправитель не переполняет получателя"
+      },
+      {
+        "idx": 1,
+        "heading": "Нулевое окно и persist: ждать, но не потерять связь"
+      },
+      {
+        "idx": 2,
+        "heading": "Window Scale: исключение для SYN и SYN-ACK"
+      },
+      {
+        "idx": 3,
+        "heading": "Повтор и измерение задержки: алгоритм Карна"
+      },
+      {
+        "idx": 4,
+        "heading": "Дублированные данные не становятся новым сообщением"
+      },
+      {
+        "idx": 5,
+        "heading": "Seq и ACK относятся к разным направлениям"
+      },
+      {
+        "idx": 6,
+        "heading": "FIN и half-close: закончить отправку, продолжая приём"
+      },
+      {
+        "idx": 7,
+        "heading": "Встречные кортежи и счётчик соединений"
+      },
+      {
+        "idx": 8,
+        "heading": "Bandwidth-delay product: сколько данных должно помещаться в пути"
+      },
+      {
+        "idx": 9,
+        "heading": "Практика: два направления на TCP-стенде"
+      },
+      {
+        "idx": 10,
+        "heading": "Четыре практических вывода"
+      }
+    ],
+    "proSections": []
+  },
+  {
+    "id": "tcpip-model",
+    "title": "TCP/IP: четыре уровня и инкапсуляция",
+    "category": "TCP/IP",
+    "hasPro": true,
+    "relatedCount": 16,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "Зачем делить работу сети на слои"
+      },
+      {
+        "idx": 1,
+        "heading": "Что видит человек и что видит кабель"
+      },
+      {
+        "idx": 2,
+        "heading": "Почему TCP/IP не копирует OSI один в один"
+      },
+      {
+        "idx": 3,
+        "heading": "Кому доставлять на каждом шаге"
+      },
+      {
+        "idx": 4,
+        "heading": "Как сообщение собирают и разбирают"
+      }
+    ],
+    "proSections": [
+      {
+        "idx": 0,
+        "heading": "Четыре уровня DoD"
+      },
+      {
+        "idx": 1,
+        "heading": "Чем TCP/IP отличается от OSI"
+      },
+      {
+        "idx": 2,
+        "heading": "Вниз: что добавляет каждый шаг"
+      },
+      {
+        "idx": 3,
+        "heading": "Вверх: что снимается при приёме"
+      },
+      {
+        "idx": 4,
+        "heading": "Зачем транспортному уровню порты"
+      }
+    ]
+  },
+  {
+    "id": "l3-icmp-basics",
+    "title": "ICMP и ping: где живёт служебное сообщение",
+    "category": "L3 · ICMP",
+    "hasPro": true,
+    "relatedCount": 3,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "Зачем IP нужны служебные сообщения"
+      },
+      {
+        "idx": 1,
+        "heading": "Три оболочки в одном захвате"
+      },
+      {
+        "idx": 2,
+        "heading": "ICMP в OSI и TCP/IP"
+      }
+    ],
+    "proSections": [
+      {
+        "idx": 0,
+        "heading": "Вложение и поля"
+      },
+      {
+        "idx": 1,
+        "heading": "Как проверить захват"
+      }
+    ]
+  },
+  {
+    "id": "tcpip-encapsulation",
+    "title": "TCP/IP: инкапсуляция, фрагменты и туннели",
+    "category": "TCP/IP",
+    "hasPro": true,
+    "relatedCount": 19,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "Порты и адреса на разных участках пути"
+      },
+      {
+        "idx": 1,
+        "heading": "Что происходит при передаче пакета"
+      },
+      {
+        "idx": 2,
+        "heading": "Protocol: кому передать содержимое IPv4"
+      },
+      {
+        "idx": 3,
+        "heading": "Длины вложенных частей и дополнение Ethernet"
+      },
+      {
+        "idx": 4,
+        "heading": "Фрагменты IPv4: Identification, Offset и MF"
+      },
+      {
+        "idx": 5,
+        "heading": "PPP после IPCP: согласование уже выполнено"
+      },
+      {
+        "idx": 6,
+        "heading": "GRE: транзитный узел доставляет внешний пакет"
+      },
+      {
+        "idx": 7,
+        "heading": "FCS и checksum: что именно проверено"
+      },
+      {
+        "idx": 8,
+        "heading": "Четыре практических вывода"
+      }
+    ],
+    "proSections": [
+      {
+        "idx": 0,
+        "heading": "Иерархия полей: от Ethernet до приложения"
+      },
+      {
+        "idx": 1,
+        "heading": "Проверка MTU, TCP MSS и длины UDP"
+      },
+      {
+        "idx": 2,
+        "heading": "Фрагменты IPv4 и ограничения транспорта"
+      },
+      {
+        "idx": 3,
+        "heading": "Туннель и PPP: какой адрес реально маршрутизируют"
+      },
+      {
+        "idx": 4,
+        "heading": "FCS, IPv4 checksum и диагностика повреждений"
+      }
+    ]
+  },
+  {
+    "id": "osi-session-presentation",
+    "title": "OSI L5 и L6: диалог и представление данных",
+    "category": "OSI · L5–L6",
+    "hasPro": true,
+    "relatedCount": 3,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "Транспорт и диалог — не одно и то же"
+      },
+      {
+        "idx": 1,
+        "heading": "Где реально находится сеансовая логика"
+      },
+      {
+        "idx": 2,
+        "heading": "L6: одинаковый смысл — разные байты"
+      },
+      {
+        "idx": 3,
+        "heading": "Как L5 и L6 сопоставляются с TCP/IP"
+      }
+    ],
+    "proSections": [
+      {
+        "idx": 0,
+        "heading": "Transport connection и Session service"
+      },
+      {
+        "idx": 1,
+        "heading": "Presentation service и кодирование"
+      },
+      {
+        "idx": 2,
+        "heading": "Соответствие модели без фиктивных заголовков"
+      }
+    ]
+  },
+  {
+    "id": "osi-pdu",
+    "title": "OSI: уровни и единицы данных",
+    "category": "OSI",
+    "hasPro": true,
+    "relatedCount": 20,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "Зачем каждому уровню своя упаковка"
+      },
+      {
+        "idx": 1,
+        "heading": "Чем внешняя оболочка отличается от внутренней"
+      },
+      {
+        "idx": 2,
+        "heading": "Что снимает получатель и в каком порядке"
+      },
+      {
+        "idx": 3,
+        "heading": "Почему упаковка меняется по дороге"
+      },
+      {
+        "idx": 4,
+        "heading": "Как пользоваться уровнями при разборе"
+      }
+    ],
+    "proSections": [
+      {
+        "idx": 0,
+        "heading": "Семь уровней коротко"
+      },
+      {
+        "idx": 1,
+        "heading": "PDU: бит, кадр, пакет, сегмент"
+      },
+      {
+        "idx": 2,
+        "heading": "Что уровень не обязан видеть ниже"
+      },
+      {
+        "idx": 3,
+        "heading": "Частая путаница: L2 и L3"
+      }
+    ]
+  },
+  {
+    "id": "l7-dns",
+    "title": "DNS: как имя становится адресом",
+    "category": "L7 · Сервисы",
+    "hasPro": true,
+    "relatedCount": 10,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "Усечение ответа и передача зоны"
+      },
+      {
+        "idx": 1,
+        "heading": "Зачем имени нужен адрес"
+      },
+      {
+        "idx": 2,
+        "heading": "Кто спрашивает и кто отвечает"
+      },
+      {
+        "idx": 3,
+        "heading": "Почему ответ может быть старым"
+      },
+      {
+        "idx": 4,
+        "heading": "Какие данные можно попросить"
+      },
+      {
+        "idx": 5,
+        "heading": "Локальная таблица и порядок поиска"
+      },
+      {
+        "idx": 6,
+        "heading": "Почему внутри и снаружи ответы могут различаться"
+      },
+      {
+        "idx": 7,
+        "heading": "Как передаётся запрос"
+      },
+      {
+        "idx": 8,
+        "heading": "Как разбирать ошибку поиска"
+      }
+    ],
+    "proSections": [
+      {
+        "idx": 0,
+        "heading": "Усечение ответа и передача зоны"
+      },
+      {
+        "idx": 1,
+        "heading": "A и AAAA: адреса и алиасы"
+      },
+      {
+        "idx": 2,
+        "heading": "Рекурсия против итерации"
+      },
+      {
+        "idx": 3,
+        "heading": "UDP/53 и когда нужен TCP/53"
+      },
+      {
+        "idx": 4,
+        "heading": "Кэш и TTL"
+      },
+      {
+        "idx": 5,
+        "heading": "Если имя не резолвится"
+      }
+    ]
+  },
+  {
+    "id": "l7-dhcp",
+    "title": "DHCP: как клиент получает адрес",
+    "category": "L7 · Сервисы",
+    "hasPro": true,
+    "relatedCount": 9,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "Зачем клиенту спрашивать адрес"
+      },
+      {
+        "idx": 1,
+        "heading": "Кто может ответить и почему чужой сервер опасен"
+      },
+      {
+        "idx": 2,
+        "heading": "Зачем доверять проверенному пути"
+      },
+      {
+        "idx": 3,
+        "heading": "Как клиент договаривается о выдаче"
+      },
+      {
+        "idx": 4,
+        "heading": "Какие параметры и порты проверять"
+      },
+      {
+        "idx": 5,
+        "heading": "Что коммутатор запоминает после аренды"
+      },
+      {
+        "idx": 6,
+        "heading": "Почему лимит может остановить обычные устройства"
+      },
+      {
+        "idx": 7,
+        "heading": "С чего начать при отсутствии адреса"
+      }
+    ],
+    "proSections": [
+      {
+        "idx": 0,
+        "heading": "DORA по шагам"
+      },
+      {
+        "idx": 1,
+        "heading": "Порты клиента и сервера"
+      },
+      {
+        "idx": 2,
+        "heading": "Что обычно приходит в предложении"
+      },
+      {
+        "idx": 3,
+        "heading": "DHCP и DHCP Snooping — разные задачи"
+      }
+    ]
+  },
+  {
+    "id": "l7-dns-dhcp",
+    "title": "DNS и DHCP: ответы, подсеть клиента и продление аренды",
+    "category": "L7 · Сетевые службы",
+    "hasPro": false,
+    "relatedCount": 4,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "Сначала получить настройки, затем найти адрес по имени"
+      },
+      {
+        "idx": 1,
+        "heading": "NOERROR/NODATA и NXDOMAIN: чего именно нет"
+      },
+      {
+        "idx": 2,
+        "heading": "Relay и giaddr: из какой сети пришёл клиент"
+      },
+      {
+        "idx": 3,
+        "heading": "T1, T2 и срок аренды: три разные границы"
+      },
+      {
+        "idx": 4,
+        "heading": "Пример: прошло 3200 секунд из 3600"
+      },
+      {
+        "idx": 5,
+        "heading": "MX: меньший номер предпочтительнее, следующий — резервный"
+      },
+      {
+        "idx": 6,
+        "heading": "Четыре практических вывода"
+      }
+    ],
+    "proSections": []
+  },
+  {
+    "id": "l7-services",
+    "title": "Прикладные сервисы: части файла, доверие и порядок обмена",
+    "category": "L7 · Прикладные службы",
+    "hasPro": false,
+    "relatedCount": 6,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "Что нужно выяснить в прикладном обмене"
+      },
+      {
+        "idx": 1,
+        "heading": "HTTP 206: куда записать полученную часть"
+      },
+      {
+        "idx": 2,
+        "heading": "mTLS: доверие клиентскому CA настраивают на сервере"
+      },
+      {
+        "idx": 3,
+        "heading": "SSH local forwarding: к цели подключается jump"
+      },
+      {
+        "idx": 4,
+        "heading": "NTP KoD RATE: увеличить интервал запросов"
+      },
+      {
+        "idx": 5,
+        "heading": "Syslog PRI: сначала разобрать, затем фильтровать"
+      },
+      {
+        "idx": 6,
+        "heading": "SMTP submission: STARTTLS на порту 587"
+      },
+      {
+        "idx": 7,
+        "heading": "Четыре практических вывода"
+      }
+    ],
+    "proSections": []
+  },
+  {
+    "id": "l4-tcp",
+    "title": "TCP: handshake и зачем три шага",
+    "category": "L4 · Транспорт",
+    "hasPro": true,
+    "relatedCount": 17,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "Откуда берётся порт клиента"
+      },
+      {
+        "idx": 1,
+        "heading": "Сначала договориться об обмене"
+      },
+      {
+        "idx": 2,
+        "heading": "Как понимают, что данные дошли"
+      },
+      {
+        "idx": 3,
+        "heading": "Почему повтор не доказывает потерю данных"
+      },
+      {
+        "idx": 4,
+        "heading": "Поток не сохраняет границы отправок"
+      },
+      {
+        "idx": 5,
+        "heading": "Сброс и спокойное завершение — разные события"
+      },
+      {
+        "idx": 6,
+        "heading": "Как различают несколько соединений"
+      }
+    ],
+    "proSections": [
+      {
+        "idx": 0,
+        "heading": "Откуда берётся порт клиента"
+      },
+      {
+        "idx": 1,
+        "heading": "SYN: инициатор начинает соединение"
+      },
+      {
+        "idx": 2,
+        "heading": "SYN-ACK: сервер отвечает и начинает своё направление"
+      },
+      {
+        "idx": 3,
+        "heading": "ACK: зачем нужен третий шаг"
+      },
+      {
+        "idx": 4,
+        "heading": "RST: сброс вместо нормального завершения"
+      },
+      {
+        "idx": 5,
+        "heading": "Чем UDP отличается"
+      },
+      {
+        "idx": 6,
+        "heading": "Зачем порты"
+      }
+    ]
+  },
+  {
+    "id": "l2-vlan",
+    "title": "VLAN и 802.1Q",
+    "category": "L2 · Коммутация",
+    "hasPro": true,
+    "relatedCount": 6,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "Один коммутатор, несколько отдельных сетей"
+      },
+      {
+        "idx": 1,
+        "heading": "Почему разные розетки ещё не означают разные сети"
+      },
+      {
+        "idx": 2,
+        "heading": "Что видит компьютер на обычном порту"
+      },
+      {
+        "idx": 3,
+        "heading": "Что меняется на общем соединении"
+      },
+      {
+        "idx": 4,
+        "heading": "Как принимают кадр без метки"
+      },
+      {
+        "idx": 5,
+        "heading": "Куда дойдёт сообщение для всех и кто ответит за шлюз"
+      },
+      {
+        "idx": 6,
+        "heading": "Как прочитать метку в дампе"
+      }
+    ],
+    "proSections": [
+      {
+        "idx": 0,
+        "heading": "Зачем VLAN"
+      },
+      {
+        "idx": 1,
+        "heading": "Тег 802.1Q"
+      },
+      {
+        "idx": 2,
+        "heading": "Access и trunk"
+      },
+      {
+        "idx": 3,
+        "heading": "Native VLAN"
+      },
+      {
+        "idx": 4,
+        "heading": "Что ломается при mismatch"
+      }
+    ]
+  },
+  {
+    "id": "l2-stp",
+    "title": "STP: как выбирается root и зачем блокировка",
+    "category": "L2 · Коммутация",
+    "hasPro": true,
+    "relatedCount": 5,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "Почему кадр возвращается"
+      },
+      {
+        "idx": 1,
+        "heading": "Зачем держать исправный путь в резерве"
+      },
+      {
+        "idx": 2,
+        "heading": "Общая точка отсчёта и пути к ней"
+      },
+      {
+        "idx": 3,
+        "heading": "Порт в резерве, порт выключен и кабель повреждён"
+      },
+      {
+        "idx": 4,
+        "heading": "Быстрый старт порта для компьютера"
+      },
+      {
+        "idx": 5,
+        "heading": "Если вместо компьютера подключили коммутатор"
+      },
+      {
+        "idx": 6,
+        "heading": "Как проверить схему и не спутать с агрегатом"
+      }
+    ],
+    "proSections": [
+      {
+        "idx": 0,
+        "heading": "Петля без STP"
+      },
+      {
+        "idx": 1,
+        "heading": "Bridge ID и выбор root"
+      },
+      {
+        "idx": 2,
+        "heading": "Blocking и Discarding"
+      },
+      {
+        "idx": 3,
+        "heading": "Чем RSTP быстрее и почему это не LACP"
+      }
+    ]
+  },
+  {
+    "id": "l2-ethernet",
+    "title": "Ethernet: кадр, MAC и таблица коммутатора",
+    "category": "L2 · Коммутация",
+    "hasPro": true,
+    "relatedCount": 12,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "Зачем нужны адреса отправителя и получателя"
+      },
+      {
+        "idx": 1,
+        "heading": "Почему слишком короткого кадра недостаточно"
+      },
+      {
+        "idx": 2,
+        "heading": "Одновременно в обе стороны или по очереди"
+      },
+      {
+        "idx": 3,
+        "heading": "Что находится в заголовке и в конце"
+      },
+      {
+        "idx": 4,
+        "heading": "Как коммутатор запоминает и выбирает порт"
+      },
+      {
+        "idx": 5,
+        "heading": "Если получатель неизвестен или адресованы все"
+      },
+      {
+        "idx": 6,
+        "heading": "Кадр, пакет и таблица соседей — разные вещи"
+      },
+      {
+        "idx": 7,
+        "heading": "Как проверить наблюдение"
+      }
+    ],
+    "proSections": [
+      {
+        "idx": 0,
+        "heading": "Что такое Ethernet-кадр"
+      },
+      {
+        "idx": 1,
+        "heading": "По какому адресу пересылает коммутатор"
+      },
+      {
+        "idx": 2,
+        "heading": "Unknown unicast"
+      },
+      {
+        "idx": 3,
+        "heading": "MAC-таблица — не ARP"
+      }
+    ]
+  },
+  {
+    "id": "l3-ospf",
+    "title": "OSPF: соседство, cost и DR",
+    "category": "L3 · Маршрутизация",
+    "hasPro": true,
+    "relatedCount": 8,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "Зачем рассказывать друг другу о сетях"
+      },
+      {
+        "idx": 1,
+        "heading": "Собрать карту, а не просто повторить ответ соседа"
+      },
+      {
+        "idx": 2,
+        "heading": "Как выбирается более короткий путь"
+      },
+      {
+        "idx": 3,
+        "heading": "Сосед — не просто доступный адрес"
+      },
+      {
+        "idx": 4,
+        "heading": "Почему не каждая пара обменивается полной картой"
+      },
+      {
+        "idx": 5,
+        "heading": "Что смотреть, если соседство не получилось"
+      }
+    ],
+    "proSections": [
+      {
+        "idx": 0,
+        "heading": "Link-state против distance-vector"
+      },
+      {
+        "idx": 1,
+        "heading": "Cost: выбирается сумма"
+      },
+      {
+        "idx": 2,
+        "heading": "DR и BDR на broadcast-сегменте"
+      },
+      {
+        "idx": 3,
+        "heading": "Если сосед не встаёт"
+      }
+    ]
+  },
+  {
+    "id": "l3-arp",
+    "title": "ARP: чей MAC нужен для IP",
+    "category": "L3 · Маршрутизация",
+    "hasPro": true,
+    "relatedCount": 6,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "Зачем знать адрес на кабеле"
+      },
+      {
+        "idx": 1,
+        "heading": "Для соседа и для далёкого узла нужны разные получатели"
+      },
+      {
+        "idx": 2,
+        "heading": "Почему чужой ответ опасен"
+      },
+      {
+        "idx": 3,
+        "heading": "Адрес известен, но давно не проверялся — или пока неизвестен"
+      },
+      {
+        "idx": 4,
+        "heading": "Две таблицы отвечают на разные вопросы"
+      }
+    ],
+    "proSections": [
+      {
+        "idx": 0,
+        "heading": "Зачем ARP"
+      },
+      {
+        "idx": 1,
+        "heading": "Локальный IP или удалённая сеть"
+      },
+      {
+        "idx": 2,
+        "heading": "Что означает incomplete"
+      },
+      {
+        "idx": 3,
+        "heading": "ARP-кэш — не MAC-таблица коммутатора"
+      }
+    ]
+  },
+  {
+    "id": "l3-nat",
+    "title": "NAT: что меняется в пакете",
+    "category": "L3 · Маршрутизация",
+    "hasPro": true,
+    "relatedCount": 6,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "Зачем внутреннему компьютеру внешний адрес"
+      },
+      {
+        "idx": 1,
+        "heading": "Замена только адреса"
+      },
+      {
+        "idx": 2,
+        "heading": "Когда нужно различать ещё и порты"
+      },
+      {
+        "idx": 3,
+        "heading": "Кто видит какой адрес"
+      },
+      {
+        "idx": 4,
+        "heading": "Чем это отличается от пересылки и изменения назначения"
+      },
+      {
+        "idx": 5,
+        "heading": "Как проверить конкретный обмен"
+      }
+    ],
+    "proSections": [
+      {
+        "idx": 0,
+        "heading": "Source NAT и PAT"
+      },
+      {
+        "idx": 1,
+        "heading": "Что меняется и что сохраняется"
+      },
+      {
+        "idx": 2,
+        "heading": "Отличие от обычного форварда"
+      },
+      {
+        "idx": 3,
+        "heading": "Где смотреть трансляцию"
+      }
+    ]
+  },
+  {
+    "id": "l3-ipv6",
+    "title": "IPv6: SLAAC и локальный сегмент",
+    "category": "L3 · Маршрутизация",
+    "hasPro": true,
+    "relatedCount": 7,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "Восемь групп вместо четырёх чисел"
+      },
+      {
+        "idx": 1,
+        "heading": "Как убрать нули и не изменить адрес"
+      },
+      {
+        "idx": 2,
+        "heading": "Маршрутизатор сообщает часть адреса, компьютер достраивает остальное"
+      },
+      {
+        "idx": 3,
+        "heading": "Как узнать соседа без ARP"
+      },
+      {
+        "idx": 4,
+        "heading": "Собственный адрес, локальная сеть и шлюз — отдельные настройки"
+      },
+      {
+        "idx": 5,
+        "heading": "Если виден только адрес местного канала"
+      }
+    ],
+    "proSections": [
+      {
+        "idx": 0,
+        "heading": "Link-local fe80::/10 и локальный сосед"
+      },
+      {
+        "idx": 1,
+        "heading": "RA и default router"
+      },
+      {
+        "idx": 2,
+        "heading": "SLAAC и независимые флаги A/L"
+      },
+      {
+        "idx": 3,
+        "heading": "DAD: проверить уникальность адреса"
+      },
+      {
+        "idx": 4,
+        "heading": "Если есть только link-local"
+      }
+    ]
+  },
+  {
+    "id": "ts-method",
+    "title": "Порядок диагностики: снизу вверх",
+    "category": "Диагностика",
+    "hasPro": true,
+    "relatedCount": 10,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "Сверить состояние промышленного кольца"
+      },
+      {
+        "idx": 1,
+        "heading": "Как проверить отказ strict uRPF"
+      },
+      {
+        "idx": 2,
+        "heading": "Не меняй всё сразу"
+      },
+      {
+        "idx": 3,
+        "heading": "Одно наблюдение отвечает на один вопрос"
+      },
+      {
+        "idx": 4,
+        "heading": "Первая проверка — дешёвая и обратимая"
+      },
+      {
+        "idx": 5,
+        "heading": "Выбирай следующий слой по симптому"
+      },
+      {
+        "idx": 6,
+        "heading": "Доступность узла не равна работе сервиса"
+      },
+      {
+        "idx": 7,
+        "heading": "Подтверди результат той же проверкой"
+      }
+    ],
+    "proSections": [
+      {
+        "idx": 0,
+        "heading": "Как проверить отказ strict uRPF"
+      },
+      {
+        "idx": 1,
+        "heading": "Нет link — начать с L1"
+      },
+      {
+        "idx": 2,
+        "heading": "Link есть, но ping не проходит"
+      },
+      {
+        "idx": 3,
+        "heading": "Ping по IP есть, а по имени нет"
+      },
+      {
+        "idx": 4,
+        "heading": "Не прыгать сразу в приложение"
+      }
+    ]
+  },
+  {
+    "id": "qos-basics",
+    "title": "QoS: метки, очереди и перегрузка",
+    "category": "QoS · Качество обслуживания",
+    "hasPro": true,
+    "relatedCount": 9,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "Зачем метить важный трафик"
+      },
+      {
+        "idx": 1,
+        "heading": "Метка — подсказка, а не гарантия"
+      },
+      {
+        "idx": 2,
+        "heading": "Почему голос и файл разделяют по очередям"
+      },
+      {
+        "idx": 3,
+        "heading": "802.1p: приоритет в Ethernet-кадре"
+      },
+      {
+        "idx": 4,
+        "heading": "DSCP: метка в IP-пакете"
+      },
+      {
+        "idx": 5,
+        "heading": "Кто решает, доверять ли маркировке"
+      },
+      {
+        "idx": 6,
+        "heading": "Ограничить скорость и сгладить передачу — разные действия"
+      },
+      {
+        "idx": 7,
+        "heading": "Сообщить о перегрузке и поставить передачу на паузу"
+      },
+      {
+        "idx": 8,
+        "heading": "Как проверить реальную обработку"
+      }
+    ],
+    "proSections": [
+      {
+        "idx": 0,
+        "heading": "DSCP и ECN в DS-поле IP"
+      },
+      {
+        "idx": 1,
+        "heading": "Как CE превращается в реакцию конечного узла"
+      },
+      {
+        "idx": 2,
+        "heading": "Проверка политики на порту"
+      }
+    ]
+  },
+  {
+    "id": "l2-stp-election",
+    "title": "STP Advanced: Bridge ID, стоимость пути и роли портов",
+    "category": "L2 · Коммутация",
+    "hasPro": true,
+    "relatedCount": 4,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "Сначала выбирают корень"
+      },
+      {
+        "idx": 1,
+        "heading": "Как считать стоимость пути"
+      },
+      {
+        "idx": 2,
+        "heading": "Если стоимости равны"
+      },
+      {
+        "idx": 3,
+        "heading": "Роли по сегментам"
+      },
+      {
+        "idx": 4,
+        "heading": "Пример проверки"
+      }
+    ],
+    "proSections": [
+      {
+        "idx": 0,
+        "heading": "Структура priority vector"
+      },
+      {
+        "idx": 1,
+        "heading": "BID и Extended System ID"
+      },
+      {
+        "idx": 2,
+        "heading": "Накопление cost"
+      },
+      {
+        "idx": 3,
+        "heading": "Designated и Alternate"
+      },
+      {
+        "idx": 4,
+        "heading": "Проверка Cisco"
+      }
+    ]
+  },
+  {
+    "id": "l2-rstp-convergence",
+    "title": "RSTP Advanced: переключение путей и Proposal/Agreement",
+    "category": "L2 · Коммутация",
+    "hasPro": true,
+    "relatedCount": 3,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "Резервный путь уже известен"
+      },
+      {
+        "idx": 1,
+        "heading": "Proposal и Agreement"
+      },
+      {
+        "idx": 2,
+        "heading": "Зачем нужна синхронизация"
+      },
+      {
+        "idx": 3,
+        "heading": "Edge и защита"
+      },
+      {
+        "idx": 4,
+        "heading": "Диагностика после отказа"
+      }
+    ],
+    "proSections": [
+      {
+        "idx": 0,
+        "heading": "Role transition"
+      },
+      {
+        "idx": 1,
+        "heading": "Rapid transition handshake"
+      },
+      {
+        "idx": 2,
+        "heading": "Operational edge"
+      },
+      {
+        "idx": 3,
+        "heading": "Отказ и сходимость"
+      },
+      {
+        "idx": 4,
+        "heading": "Проверка"
+      }
+    ]
+  },
+  {
+    "id": "l2-stp-protection",
+    "title": "STP Advanced: Root Guard, Loop Guard и UDLD",
+    "category": "L2 · Коммутация",
+    "hasPro": true,
+    "relatedCount": 5,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "Root Guard: не пускать чужой корень"
+      },
+      {
+        "idx": 1,
+        "heading": "Loop Guard: не открыть петлю"
+      },
+      {
+        "idx": 2,
+        "heading": "UDLD: что, если оптика только в одну сторону"
+      },
+      {
+        "idx": 3,
+        "heading": "Не путать с BPDU Guard"
+      },
+      {
+        "idx": 4,
+        "heading": "Действия инженера"
+      }
+    ],
+    "proSections": [
+      {
+        "idx": 0,
+        "heading": "Root-inconsistent"
+      },
+      {
+        "idx": 1,
+        "heading": "Loop-inconsistent"
+      },
+      {
+        "idx": 2,
+        "heading": "UDLD modes"
+      },
+      {
+        "idx": 3,
+        "heading": "Сопоставление"
+      },
+      {
+        "idx": 4,
+        "heading": "Команды"
+      }
+    ]
+  },
+  {
+    "id": "l2-mstp-advanced",
+    "title": "MSTP Advanced: CIST, MSTI, регионы и VLAN mapping",
+    "category": "L2 · Коммутация",
+    "hasPro": true,
+    "relatedCount": 5,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "Зачем MSTP группирует VLAN"
+      },
+      {
+        "idx": 1,
+        "heading": "Три части идентичности региона"
+      },
+      {
+        "idx": 2,
+        "heading": "CIST и внутренние деревья"
+      },
+      {
+        "idx": 3,
+        "heading": "Планируем разные пути VLAN"
+      },
+      {
+        "idx": 4,
+        "heading": "Граница с внешней RSTP-сетью"
+      },
+      {
+        "idx": 5,
+        "heading": "Как менять без аварии"
+      }
+    ],
+    "proSections": [
+      {
+        "idx": 0,
+        "heading": "Region identity"
+      },
+      {
+        "idx": 1,
+        "heading": "CIST vs MSTI"
+      },
+      {
+        "idx": 2,
+        "heading": "Mapping и корни"
+      },
+      {
+        "idx": 3,
+        "heading": "Master/Boundary"
+      },
+      {
+        "idx": 4,
+        "heading": "Cisco диагностика"
+      }
+    ]
+  },
+  {
+    "id": "expert-mrp-vlan-failover",
+    "title": "Экспертный кейс · MRP переключился, контроллер пропал",
+    "category": "Экспертные кейсы",
+    "hasPro": true,
+    "relatedCount": 1,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "Раздели переключение кольца и доставку данных"
+      },
+      {
+        "idx": 1,
+        "heading": "Найди место потери"
+      },
+      {
+        "idx": 2,
+        "heading": "Практика по схеме"
+      }
+    ],
+    "proSections": [
+      {
+        "idx": 0,
+        "heading": "Сопоставь два независимых источника"
+      },
+      {
+        "idx": 1,
+        "heading": "Подготовь минимальное изменение"
+      },
+      {
+        "idx": 2,
+        "heading": "Практика. Журнал контрольного переключения"
+      }
+    ]
+  },
+  {
+    "id": "expert-dnat-reply-policy",
+    "title": "Экспертный кейс · ответ сервера ушёл через другой экран",
+    "category": "Экспертные кейсы",
+    "hasPro": true,
+    "relatedCount": 1,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "Разбери вход и ответ по отдельности"
+      },
+      {
+        "idx": 1,
+        "heading": "Ограничь изменение тестовой парой"
+      },
+      {
+        "idx": 2,
+        "heading": "Практика. Поиск обратной записи"
+      }
+    ],
+    "proSections": [
+      {
+        "idx": 0,
+        "heading": "Восстанови адреса в четырёх точках"
+      },
+      {
+        "idx": 1,
+        "heading": "Сверь маршрут и состояние"
+      },
+      {
+        "idx": 2,
+        "heading": "Практика. Сопоставление полей"
+      }
+    ]
+  },
+  {
+    "id": "expert-optical-reserve-margin",
+    "title": "Экспертный кейс · оптическая линия на резерве",
+    "category": "Экспертные кейсы",
+    "hasPro": true,
+    "relatedCount": 1,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "Найди участок с изменением"
+      },
+      {
+        "idx": 1,
+        "heading": "Проверь запас целой линии"
+      },
+      {
+        "idx": 2,
+        "heading": "Практика. Решение по двум протоколам измерений"
+      }
+    ],
+    "proSections": [
+      {
+        "idx": 0,
+        "heading": "Проверь привязку события"
+      },
+      {
+        "idx": 1,
+        "heading": "Раздели локализацию и приёмку"
+      },
+      {
+        "idx": 2,
+        "heading": "Практика. Критерии возврата и отката"
+      }
+    ]
+  },
+  {
+    "id": "l4-tcp-sack",
+    "title": "TCP SACK: подтверждение отдельных блоков после потери",
+    "category": "L4 · TCP",
+    "hasPro": true,
+    "relatedCount": 1,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "Почему одного ACK иногда мало"
+      },
+      {
+        "idx": 1,
+        "heading": "SACK описывает принятые участки за пробелом"
+      },
+      {
+        "idx": 2,
+        "heading": "На что смотреть в захвате"
+      }
+    ],
+    "proSections": [
+      {
+        "idx": 0,
+        "heading": "Согласование и формат TCP-опции"
+      },
+      {
+        "idx": 1,
+        "heading": "Как использовать при расследовании потерь"
+      }
+    ]
+  },
+  {
+    "id": "l1-copper-mark-frequency",
+    "title": "Маркировка медного кабеля: MHz и скорость линии",
+    "category": "L1 · Визуальная диагностика",
+    "hasPro": true,
+    "relatedCount": 1,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "Прочитай цифры на кабеле"
+      },
+      {
+        "idx": 1,
+        "heading": "Мегагерцы — не мегабиты"
+      }
+    ],
+    "proSections": [
+      {
+        "idx": 0,
+        "heading": "Категория и испытательный профиль"
+      },
+      {
+        "idx": 1,
+        "heading": "Проверка факта на фотографии"
+      }
+    ]
+  },
+  {
+    "id": "l1-optical-panel-photo",
+    "title": "Оптический кросс на фотографии: колпачки, КДЗС, кассеты",
+    "category": "L1 · Визуальная диагностика",
+    "hasPro": true,
+    "relatedCount": 4,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "Отдели разъёмы от кассет и запаса"
+      },
+      {
+        "idx": 1,
+        "heading": "Гильзы сварок и доступ к лоткам"
+      },
+      {
+        "idx": 2,
+        "heading": "Что защищают светлые колпачки"
+      }
+    ],
+    "proSections": [
+      {
+        "idx": 0,
+        "heading": "Состав ODF и геометрия изображения"
+      },
+      {
+        "idx": 1,
+        "heading": "Держатели КДЗС и механизмы открытия"
+      },
+      {
+        "idx": 2,
+        "heading": "Проверка оконцеваний"
+      }
+    ]
+  },
+  {
+    "id": "l1-copper-termination-quality",
+    "title": "Медная СКС: контакты, распиновка и проверка оконцеваний",
+    "category": "L1 · Монтаж",
+    "hasPro": true,
+    "relatedCount": 8,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "Сначала разглядеть контакт, а не угадывать по названию"
+      },
+      {
+        "idx": 1,
+        "heading": "Оболочка под прижимом, пары как можно ближе к контакту"
+      },
+      {
+        "idx": 2,
+        "heading": "Что реально проверяет прибор"
+      }
+    ],
+    "proSections": [
+      {
+        "idx": 0,
+        "heading": "Совместимость и осмотр после обжима"
+      },
+      {
+        "idx": 1,
+        "heading": "Диагностика T568 и измерения"
+      }
+    ]
+  },
+  {
+    "id": "l1-copper-cabinet-labeling",
+    "title": "Шкаф и патч-панель: трассировка, маркировка и укладка",
+    "category": "L1 · Кабельная инфраструктура",
+    "hasPro": true,
+    "relatedCount": 4,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "Заводская цифра не равна адресу удалённой розетки"
+      },
+      {
+        "idx": 1,
+        "heading": "Пучки, радиусы изгиба и доступ для обслуживания"
+      },
+      {
+        "idx": 2,
+        "heading": "Практика: пройти порт до конца"
+      }
+    ],
+    "proSections": [
+      {
+        "idx": 0,
+        "heading": "Администрирование СКС"
+      },
+      {
+        "idx": 1,
+        "heading": "Механика и диагностика стойки"
+      }
+    ]
+  },
+  {
+    "id": "l1-poe-screen-reading",
+    "title": "PoE на приборе: напряжение, классы, PSE и маркировка портов",
+    "category": "L1 · Питание Ethernet",
+    "hasPro": true,
+    "relatedCount": 4,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "PSE предлагает питание, PD его принимает"
+      },
+      {
+        "idx": 1,
+        "heading": "Что можно узнать по наклейке и дисплею"
+      },
+      {
+        "idx": 2,
+        "heading": "Как избежать ложного вывода"
+      }
+    ],
+    "proSections": [
+      {
+        "idx": 0,
+        "heading": "PoE detection/classification"
+      },
+      {
+        "idx": 1,
+        "heading": "Измерение и диагностика"
+      }
+    ]
+  },
+  {
+    "id": "l1-fiber-identification",
+    "title": "Оптические модули и маркировка: OM3, SM/MM, BiDi и наклейки",
+    "category": "L1 · Оптика",
+    "hasPro": true,
+    "relatedCount": 6,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "Сначала буквальная надпись, потом вывод"
+      },
+      {
+        "idx": 1,
+        "heading": "SM, MM, BiDi и наклейка трансивера"
+      },
+      {
+        "idx": 2,
+        "heading": "Подбирать пару надо по параметрам"
+      }
+    ],
+    "proSections": [
+      {
+        "idx": 0,
+        "heading": "Оптическая совместимость"
+      },
+      {
+        "idx": 1,
+        "heading": "Маркировка кабеля и верификация"
+      }
+    ]
+  },
+  {
+    "id": "l1-otdr-trace-interpretation",
+    "title": "Рефлектометр OTDR: импульс, трассы и отражения",
+    "category": "L1 · Измерения оптики",
+    "hasPro": true,
+    "relatedCount": 5,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "Что написано в строке измерения"
+      },
+      {
+        "idx": 1,
+        "heading": "Импульс и форма события"
+      },
+      {
+        "idx": 2,
+        "heading": "Stacked и Overlay — это способ отображения"
+      }
+    ],
+    "proSections": [
+      {
+        "idx": 0,
+        "heading": "Параметры и погрешности"
+      },
+      {
+        "idx": 1,
+        "heading": "Интерпретация рефлектограммы"
+      }
+    ]
+  },
+  {
+    "id": "l1-switch-panel-identification",
+    "title": "Панель коммутатора: combo-порты, LED и оптические гнёзда",
+    "category": "L1/L2 · Оборудование",
+    "hasPro": true,
+    "relatedCount": 4,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "Один номер — альтернативные физические интерфейсы"
+      },
+      {
+        "idx": 1,
+        "heading": "Что вставляется в клетку SFP"
+      },
+      {
+        "idx": 2,
+        "heading": "Индикатор — не доказательство скорости по умолчанию"
+      }
+    ],
+    "proSections": [
+      {
+        "idx": 0,
+        "heading": "Combo и логические порты"
+      },
+      {
+        "idx": 1,
+        "heading": "Форм-фактор и LED"
+      }
+    ]
+  },
+  {
+    "id": "ts-cli-network-basics",
+    "title": "CLI диагностика сети: ipconfig, nslookup, traceroute, ip route и ss",
+    "category": "Диагностика · CLI",
+    "hasPro": true,
+    "relatedCount": 6,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "У каждой проверки свой вопрос"
+      },
+      {
+        "idx": 1,
+        "heading": "Проверить, слушает ли приложение порт"
+      },
+      {
+        "idx": 2,
+        "heading": "Сначала снимок состояния, потом изменение"
+      }
+    ],
+    "proSections": [
+      {
+        "idx": 0,
+        "heading": "Маршрут и DNS отдельно"
+      },
+      {
+        "idx": 1,
+        "heading": "TCP/UDP и привязка процесса"
+      }
+    ]
+  },
+  {
+    "id": "l1-phy-symbol-rate",
+    "title": "Физический уровень: символы, биты и многоуровневое кодирование",
+    "category": "L1 · Кодирование",
+    "hasPro": true,
+    "relatedCount": 1,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "Символ не всегда означает один бит"
+      },
+      {
+        "idx": 1,
+        "heading": "Формула, которую легко проверить"
+      },
+      {
+        "idx": 2,
+        "heading": "Почему скорость полезных данных меньше"
+      }
+    ],
+    "proSections": [
+      {
+        "idx": 0,
+        "heading": "Связь с PAM4"
+      },
+      {
+        "idx": 1,
+        "heading": "Инженерная проверка единиц"
+      }
+    ]
+  },
+  {
+    "id": "l4-tcp-connection-closing",
+    "title": "TCP: FIN, RST и TIME-WAIT при завершении соединения",
+    "category": "L4 · TCP",
+    "hasPro": true,
+    "relatedCount": 1,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "Два разных способа закончить TCP"
+      },
+      {
+        "idx": 1,
+        "heading": "Почему нельзя сразу забыть старое соединение"
+      },
+      {
+        "idx": 2,
+        "heading": "Как проверять в системе"
+      }
+    ],
+    "proSections": [
+      {
+        "idx": 0,
+        "heading": "Нормативная роль TIME-WAIT"
+      },
+      {
+        "idx": 1,
+        "heading": "Рекомендации по диагностике"
+      }
+    ]
+  },
+  {
+    "id": "tcpip-end-to-end-principle",
+    "title": "TCP/IP: best-effort IP и ответственность конечных узлов",
+    "category": "TCP/IP · Архитектура",
+    "hasPro": true,
+    "relatedCount": 3,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "IP пытается доставить пакет, но не обещает"
+      },
+      {
+        "idx": 1,
+        "heading": "Проверка результата — задача конечных участников"
+      },
+      {
+        "idx": 2,
+        "heading": "Зачем инженеру обе модели"
+      }
+    ],
+    "proSections": [
+      {
+        "idx": 0,
+        "heading": "Best-effort routing"
+      },
+      {
+        "idx": 1,
+        "heading": "Границы end-to-end"
+      }
+    ]
+  },
+  {
+    "id": "l7-mail-mx",
+    "title": "DNS MX: куда отправлять электронную почту",
+    "category": "L7 · DNS и почта",
+    "hasPro": true,
+    "relatedCount": 1,
+    "sections": [
+      {
+        "idx": 0,
+        "heading": "Письму нужен адрес почтового сервера"
+      },
+      {
+        "idx": 1,
+        "heading": "Как выбрать сервер по MX"
+      },
+      {
+        "idx": 2,
+        "heading": "Короткая проверка на практике"
+      }
+    ],
+    "proSections": [
+      {
+        "idx": 0,
+        "heading": "DNS-формат и поведение отправителя"
+      },
+      {
+        "idx": 1,
+        "heading": "Проверить без ложных выводов"
+      }
+    ]
+  }
+]

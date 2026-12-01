@@ -1,0 +1,42 @@
+{
+  "name": "osi-tcpip-trainer",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "test:shared-assets": "node scripts/shared-assets.test.mjs",
+    "test:photo-review": "node scripts/photo-review.test.mjs",
+    "preview": "vite preview",
+    "clean": "rm -rf dist",
+    "lint": "tsc --noEmit",
+    "validate:questions": "node scripts/validate-questions.mjs",
+    "coverage:explanations": "node scripts/coverage-report.mjs",
+    "test:logic": "node scripts/quiz-logic.test.mjs",
+    "test:explanations": "node scripts/explanations-quality.test.mjs",
+    "test:review-navigation": "node scripts/review-navigation.test.mjs",
+    "validate:learning-levels": "node scripts/validate-learning-levels.mjs",
+    "test:learning-levels": "node scripts/learning-levels.test.mjs",
+    "test:cli-audit": "node scripts/cli-audit-hardening.test.mjs",
+    "test:cli-all": "sh -c 'for f in scripts/cli-*.test.mjs; do echo \">>> $f\"; node \"$f\" || exit 1; done'"
+  },
+  "dependencies": {
+    "@tailwindcss/vite": "^4.3.3",
+    "@vitejs/plugin-react": "^6.1.1",
+    "lucide-react": "^0.546.0",
+    "motion": "^12.23.24",
+    "react": "^19.0.1",
+    "react-dom": "^19.0.1",
+    "vite": "^8.3.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.14.0",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "autoprefixer": "^10.4.21",
+    "esbuild": "^0.28.0",
+    "tailwindcss": "^4.3.3",
+    "typescript": "^7.0.2"
+  }
+}

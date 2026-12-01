@@ -1,0 +1,1157 @@
+/**
+ * Adapter bridging the REAL 39-command Cisco IOS simulator from legacy NetOps
+ * (`src/cli-lab/engine/*`, `src/cli-lab/vendors/cisco-ios/*`, `src/cli-lab/scenarios/*`)
+ * into the NetOps Academy Lab Core lifecycle & Unified Topology projection.
+ */
+
+import { LabEngine } from '../../cli-lab/engine/LabEngine';
+import { deriveSpanningTree, isStpLinkForwarding, type SpanningTreeResult } from '../../cli-lab/engine/SpanningTree';
+import { deriveVlanForwarding } from '../../cli-lab/engine/VlanForwarding';
+import { evaluateGoals } from '../../cli-lab/engine/GoalEvaluator';
+import { hasUnsavedChanges } from '../../cli-lab/engine/ConfigPersistence';
+import { checkHostIpv4Reachability } from '../../cli-lab/engine/HostIpv4Reachability';
+import { checkSviIpv4Reachability } from '../../cli-lab/engine/SviIpv4Reachability';
+import { ciscoIosProfile } from '../../cli-lab/vendors/cisco-ios/profile';
+import { ciscoIosCommands } from '../../cli-lab/vendors/cisco-ios/commands';
+import { formatRunningConfig } from '../../cli-lab/vendors/cisco-ios/configFormatter';
+import type { DeviceState, GoalCheckResult, NetworkState, Scenario } from '../../cli-lab/engine/types';
+
+// All 11 real legacy Cisco IOS scenarios preserved with original IDs
+import { ciscoIosModesScenario } from '../../cli-lab/scenarios/cisco-ios-modes';
+import { ciscoShowDiagnosticScenario } from '../../cli-lab/scenarios/cisco-show-diagnostic';
+import { ciscoVlanAccessScenario } from '../../cli-lab/scenarios/cisco-vlan-access';
+import { ciscoAccessSviFollowupScenario } from '../../cli-lab/scenarios/cisco-access-svi-followup';
+import { ciscoTrunkScenario } from '../../cli-lab/scenarios/cisco-trunk';
+import { ciscoL3GatewayScenario } from '../../cli-lab/scenarios/cisco-l3-gateway';
+import { ciscoTwoSwitchVlanScenario } from '../../cli-lab/scenarios/cisco-two-switch-vlan';
+import { ciscoTwoSwitchTrunkDiagnosticScenario } from '../../cli-lab/scenarios/cisco-two-switch-trunk-diagnostics';
+import { ciscoTwoSwitchSviScenario } from '../../cli-lab/scenarios/cisco-two-switch-svi';
+import { ciscoThreeSwitchMissingVlanScenario } from '../../cli-lab/scenarios/cisco-three-switch-missing-vlan';
+import { ciscoFourSwitchHostRingScenario } from '../../cli-lab/scenarios/cisco-four-switch-host-ring';
+
+// 13 new progressive Cisco IOS mastery scenarios (Zero -> Enterprise Architect)
+import {
+  architectEnterpriseCapstoneScenario,
+  iosBasicsCdpPortRecoveryScenario,
+  iosBasicsHardeningMgmtScenario,
+  iosBasicsPassportNvramScenario,
+  iosBasicsSshVtyScenario,
+  l2EtherchannelLacpScenario,
+  l2PortSecurityNativeVlanScenario,
+  l3BranchHqStaticRoutingScenario,
+  l3RouterOnAStickScenario,
+  proDhcpExtendedAclScenario,
+  proHsrpActiveStandbyScenario,
+  proOspfSingleAreaScenario,
+  stpRootElectionScenario,
+} from '../../cli-lab/scenarios/cisco-mastery-curriculum';
+import {
+  seniorAaaNacEemScenario,
+  seniorEnterpriseQosScenario,
+  seniorIndustrialOtScenario,
+  seniorVrfBgpMulticastScenario,
+} from '../../cli-lab/scenarios/cisco-senior-curriculum';
+import {
+  archDcVxlanEvpnVpcScenario,
+  archNetDevOpsYangTelemetryScenario,
+  archSdAccessLispSgtScenario,
+  archSdWanAarMacsecScenario,
+} from '../../cli-lab/scenarios/cisco-architect-curriculum';
+import {
+  ccieIpv6DualStackOspfv3BgpScenario,
+  ccieSpMplsL3vpnSrScenario,
+  ccieWarRoomIncidentTriageScenario,
+  ccieZeroDowntimeVrrpBfdScenario,
+} from '../../cli-lab/scenarios/cisco-ccie-curriculum';
+import {
+  secCampusFhsCoppScenario,
+  secNatPatIpsecIkev2Scenario,
+  secSocNetflowSnmpv3AuditScenario,
+  secZbfwUrpfPerimeterScenario,
+} from '../../cli-lab/scenarios/cisco-security-curriculum';
+import {
+  liveLogCampusTriageScenario,
+  liveLogCoreBgpVpnOutageScenario,
+} from '../../cli-lab/scenarios/cisco-live-logs-curriculum';
+import {
+  oobmMgmtVrfScenario,
+  oobmTerminalServerPduScenario,
+  tshootL1L2DuplexStormScenario,
+  tshootMtuAsymmetricNetflowScenario,
+} from '../../cli-lab/scenarios/cisco-oobm-tshoot-curriculum';
+import {
+  fwAsaFailoverAnyconnect2faScenario,
+  fwAsaZonesNatDmzScenario,
+  fwFtdNgfwIpsAvcTlsScenario,
+  fwPerimeterIncidentTriageScenario,
+} from '../../cli-lab/scenarios/cisco-firewall-ngfw-curriculum';
+import {
+  wifiApPoeWlcLocalModeScenario,
+  wifiFlexconnectRoamingRrmScenario,
+  wifiIncidentLiveTriageScenario,
+  wifiIseDot1xSgtFabricScenario,
+} from '../../cli-lab/scenarios/cisco-wireless-wlc-curriculum';
+import {
+  capstoneCampusWifiNgfwOutageScenario,
+  capstoneDcWanSreBlackoutScenario,
+} from '../../cli-lab/scenarios/cisco-capstone-curriculum';
+
+import type { ContractRef, LabObservation, LabSnapshot, LabTopology } from '../core/labCoreContract';
+
+export type CliMasteryCategory =
+  | '01 · Основы IOS'
+  | '02 · L2 VLAN и Trunk'
+  | '03 · Агрегация и STP'
+  | '04 · L3, SVI и Inter-VLAN'
+  | '05 · OSPF, ACL, DHCP и HSRP'
+  | '06 · Senior Enterprise и OT'
+  | '07 · Архитектор сетей'
+  | '08 · SP, IPv6 и War-Room'
+  | '09 · Периметр, VPN и Безопасность'
+  | '10 · Диагностика по логам (Live)'
+  | '11 · OOBM и Глубокий Траблшутинг'
+  | '12 · Периметр и NGFW (ASA / FTD)'
+  | '13 · Корпоративный Wi-Fi (WLC 9800)'
+  | '14 · Финальный экзамен (Capstone)'
+  | 'Свободная практика';
+
+export const CLI_MASTERY_TIERS: readonly { id: CliMasteryCategory; shortLabel: string; rank: string }[] = [
+  { id: '01 · Основы IOS', shortLabel: '01 Основы IOS', rank: 'Старт с нуля' },
+  { id: '02 · L2 VLAN и Trunk', shortLabel: '02 VLAN & Trunk', rank: 'Junior' },
+  { id: '03 · Агрегация и STP', shortLabel: '03 STP & LACP', rank: 'Middle' },
+  { id: '04 · L3, SVI и Inter-VLAN', shortLabel: '04 L3 & Inter-VLAN', rank: 'CCNA' },
+  { id: '05 · OSPF, ACL, DHCP и HSRP', shortLabel: '05 OSPF · ACL · HSRP', rank: 'Pro / CCNP' },
+  { id: '06 · Senior Enterprise и OT', shortLabel: '06 Senior & OT', rank: 'Senior / Lead' },
+  { id: '07 · Архитектор сетей', shortLabel: '07 Архитектор', rank: 'Principal' },
+  { id: '08 · SP, IPv6 и War-Room', shortLabel: '08 CCIE & War-Room', rank: 'CCIE / Distinguished' },
+  { id: '09 · Периметр, VPN и Безопасность', shortLabel: '09 Security & VPN', rank: 'CCIE Security' },
+  { id: '10 · Диагностика по логам (Live)', shortLabel: '10 Live Syslog', rank: 'Live NOC / SRE' },
+  { id: '11 · OOBM и Глубокий Траблшутинг', shortLabel: '11 OOBM & T-Shoot', rank: 'Principal SRE / Ops' },
+  { id: '12 · Периметр и NGFW (ASA / FTD)', shortLabel: '12 NGFW / ASA / FTD', rank: 'Junior → Senior Firewall' },
+  { id: '13 · Корпоративный Wi-Fi (WLC 9800)', shortLabel: '13 Wi-Fi & WLC 9800', rank: 'Junior → Senior Wireless' },
+  { id: '14 · Финальный экзамен (Capstone)', shortLabel: '14 Capstone Exam', rank: 'CCIE Boss-Fight' },
+  { id: 'Свободная практика', shortLabel: 'Полигон', rank: 'Sandbox' },
+];
+
+export interface CliScenarioBundle {
+  readonly scenario: Scenario;
+  readonly category: CliMasteryCategory;
+  readonly legacyFile: string;
+  readonly revision: number;
+  readonly isSandbox?: boolean;
+}
+
+function buildFreeSandboxScenario(): Scenario {
+  const base = structuredClone(ciscoFourSwitchHostRingScenario.initialState);
+  for (const swId of ['sw1', 'sw2', 'sw3', 'sw4']) {
+    const sw = base.devices[swId];
+    if (!sw) continue;
+    sw.privilege = 15;
+    sw.modeCtx = { mode: 'privileged' };
+    sw.vlans[10] = { id: 10, name: 'OFFICE', active: true };
+    sw.vlans[20] = { id: 20, name: 'SERVERS', active: true };
+    sw.interfaces['Vlan10'] = {
+      name: 'Vlan10',
+      adminUp: true,
+      ipv4: {
+        address: `10.10.10.${swId === 'sw1' ? 1 : swId === 'sw2' ? 2 : swId === 'sw3' ? 3 : 4}`,
+        prefix: 24,
+        mask: '255.255.255.0',
+      },
+    };
+  }
+  return {
+    id: 'netops-sandbox-four-switch-ring',
+    title: 'Свободный полигон: 4 коммутатора, 8 Linux-хостов и STP',
+    description:
+      'Полноценная свободная практика без ограничений по шагам: управляйте всеми 4 Cisco-коммутаторами, подключайтесь к Linux-хостам PC1–PC8, рвите физические линки на топологии и тестируйте любые из 70+ команд Cisco IOS.',
+    vendor: 'cisco-ios',
+    concepts: ['vlan', 'trunk', 'stp', 'svi', 'linux-host', 'free-practice'],
+    difficulty: 2,
+    modesAllowed: ['learn', 'drill', 'task'],
+    initialState: base,
+    steps: [
+      {
+        id: 'sandbox-explore',
+        instruction: 'Свободная практика: настройте STP priority, VLAN, EtherChannel, SSH, OSPF или протестируйте отказ линка прямо на схеме.',
+        hint: 'Попробуйте: show spanning-tree, show cdp neighbors, show vlan brief, ping 10.10.10.2, или кликните по ПК PC1.',
+        explanation: 'Все изменения немедленно отражаются в модели STP, таблице портов и трассировке пакетов.',
+        accept: [],
+      },
+    ],
+    goals: [],
+    successMessage: 'Свободный полигон активен.',
+  };
+}
+
+export const CLI_SCENARIO_CATALOG: readonly CliScenarioBundle[] = [
+  // ── 01 · Основы IOS (6 сценариев: от первого enable до SSHv2) ──
+  {
+    scenario: { ...ciscoIosModesScenario, title: `1.1 · ${ciscoIosModesScenario.title}` },
+    category: '01 · Основы IOS',
+    legacyFile: 'src/cli-lab/scenarios/cisco-ios-modes.ts',
+    revision: 1,
+  },
+  {
+    scenario: { ...ciscoShowDiagnosticScenario, title: `1.2 · ${ciscoShowDiagnosticScenario.title}` },
+    category: '01 · Основы IOS',
+    legacyFile: 'src/cli-lab/scenarios/cisco-show-diagnostic.ts',
+    revision: 1,
+  },
+  {
+    scenario: iosBasicsPassportNvramScenario,
+    category: '01 · Основы IOS',
+    legacyFile: 'src/cli-lab/scenarios/cisco-mastery-curriculum.ts',
+    revision: 1,
+  },
+  {
+    scenario: iosBasicsCdpPortRecoveryScenario,
+    category: '01 · Основы IOS',
+    legacyFile: 'src/cli-lab/scenarios/cisco-mastery-curriculum.ts',
+    revision: 1,
+  },
+  {
+    scenario: iosBasicsHardeningMgmtScenario,
+    category: '01 · Основы IOS',
+    legacyFile: 'src/cli-lab/scenarios/cisco-mastery-curriculum.ts',
+    revision: 1,
+  },
+  {
+    scenario: iosBasicsSshVtyScenario,
+    category: '01 · Основы IOS',
+    legacyFile: 'src/cli-lab/scenarios/cisco-mastery-curriculum.ts',
+    revision: 1,
+  },
+
+  // ── 02 · L2 VLAN и Trunk (6 сценариев) ──
+  {
+    scenario: { ...ciscoVlanAccessScenario, title: `2.1 · ${ciscoVlanAccessScenario.title}` },
+    category: '02 · L2 VLAN и Trunk',
+    legacyFile: 'src/cli-lab/scenarios/cisco-vlan-access.ts',
+    revision: 1,
+  },
+  {
+    scenario: { ...ciscoTrunkScenario, title: `2.2 · ${ciscoTrunkScenario.title}` },
+    category: '02 · L2 VLAN и Trunk',
+    legacyFile: 'src/cli-lab/scenarios/cisco-trunk.ts',
+    revision: 1,
+  },
+  {
+    scenario: { ...ciscoTwoSwitchVlanScenario, title: `2.3 · ${ciscoTwoSwitchVlanScenario.title}` },
+    category: '02 · L2 VLAN и Trunk',
+    legacyFile: 'src/cli-lab/scenarios/cisco-two-switch-vlan.ts',
+    revision: 1,
+  },
+  {
+    scenario: { ...ciscoTwoSwitchTrunkDiagnosticScenario, title: `2.4 · ${ciscoTwoSwitchTrunkDiagnosticScenario.title}` },
+    category: '02 · L2 VLAN и Trunk',
+    legacyFile: 'src/cli-lab/scenarios/cisco-two-switch-trunk-diagnostics.ts',
+    revision: 1,
+  },
+  {
+    scenario: { ...ciscoThreeSwitchMissingVlanScenario, title: `2.5 · ${ciscoThreeSwitchMissingVlanScenario.title}` },
+    category: '02 · L2 VLAN и Trunk',
+    legacyFile: 'src/cli-lab/scenarios/cisco-three-switch-missing-vlan.ts',
+    revision: 1,
+  },
+  {
+    scenario: l2PortSecurityNativeVlanScenario,
+    category: '02 · L2 VLAN и Trunk',
+    legacyFile: 'src/cli-lab/scenarios/cisco-mastery-curriculum.ts',
+    revision: 1,
+  },
+
+  // ── 03 · Агрегация и STP (3 сценария) ──
+  {
+    scenario: l2EtherchannelLacpScenario,
+    category: '03 · Агрегация и STP',
+    legacyFile: 'src/cli-lab/scenarios/cisco-mastery-curriculum.ts',
+    revision: 1,
+  },
+  {
+    scenario: stpRootElectionScenario,
+    category: '03 · Агрегация и STP',
+    legacyFile: 'src/cli-lab/scenarios/cisco-mastery-curriculum.ts',
+    revision: 1,
+  },
+  {
+    scenario: { ...ciscoFourSwitchHostRingScenario, title: `3.3 · ${ciscoFourSwitchHostRingScenario.title}` },
+    category: '03 · Агрегация и STP',
+    legacyFile: 'src/cli-lab/scenarios/cisco-four-switch-host-ring.ts',
+    revision: 1,
+  },
+
+  // ── 04 · L3, SVI и Inter-VLAN (5 сценариев) ──
+  {
+    scenario: { ...ciscoAccessSviFollowupScenario, title: `4.1 · ${ciscoAccessSviFollowupScenario.title}` },
+    category: '04 · L3, SVI и Inter-VLAN',
+    legacyFile: 'src/cli-lab/scenarios/cisco-access-svi-followup.ts',
+    revision: 1,
+  },
+  {
+    scenario: { ...ciscoL3GatewayScenario, title: `4.2 · ${ciscoL3GatewayScenario.title}` },
+    category: '04 · L3, SVI и Inter-VLAN',
+    legacyFile: 'src/cli-lab/scenarios/cisco-l3-gateway.ts',
+    revision: 1,
+  },
+  {
+    scenario: { ...ciscoTwoSwitchSviScenario, title: `4.3 · ${ciscoTwoSwitchSviScenario.title}` },
+    category: '04 · L3, SVI и Inter-VLAN',
+    legacyFile: 'src/cli-lab/scenarios/cisco-two-switch-svi.ts',
+    revision: 1,
+  },
+  {
+    scenario: l3RouterOnAStickScenario,
+    category: '04 · L3, SVI и Inter-VLAN',
+    legacyFile: 'src/cli-lab/scenarios/cisco-mastery-curriculum.ts',
+    revision: 1,
+  },
+  {
+    scenario: l3BranchHqStaticRoutingScenario,
+    category: '04 · L3, SVI и Inter-VLAN',
+    legacyFile: 'src/cli-lab/scenarios/cisco-mastery-curriculum.ts',
+    revision: 1,
+  },
+
+  // ── 05 · OSPF, ACL, DHCP и HSRP (3 сценария) ──
+  {
+    scenario: proOspfSingleAreaScenario,
+    category: '05 · OSPF, ACL, DHCP и HSRP',
+    legacyFile: 'src/cli-lab/scenarios/cisco-mastery-curriculum.ts',
+    revision: 1,
+  },
+  {
+    scenario: proDhcpExtendedAclScenario,
+    category: '05 · OSPF, ACL, DHCP и HSRP',
+    legacyFile: 'src/cli-lab/scenarios/cisco-mastery-curriculum.ts',
+    revision: 1,
+  },
+  {
+    scenario: proHsrpActiveStandbyScenario,
+    category: '05 · OSPF, ACL, DHCP и HSRP',
+    legacyFile: 'src/cli-lab/scenarios/cisco-mastery-curriculum.ts',
+    revision: 1,
+  },
+
+  // ── 06 · Senior Enterprise и OT (4 сценария: NAC/AAA/EEM, VRF/BGP/Multicast, QoS, Industrial OT) ──
+  {
+    scenario: seniorAaaNacEemScenario,
+    category: '06 · Senior Enterprise и OT',
+    legacyFile: 'src/cli-lab/scenarios/cisco-senior-curriculum.ts',
+    revision: 1,
+  },
+  {
+    scenario: seniorVrfBgpMulticastScenario,
+    category: '06 · Senior Enterprise и OT',
+    legacyFile: 'src/cli-lab/scenarios/cisco-senior-curriculum.ts',
+    revision: 1,
+  },
+  {
+    scenario: seniorEnterpriseQosScenario,
+    category: '06 · Senior Enterprise и OT',
+    legacyFile: 'src/cli-lab/scenarios/cisco-senior-curriculum.ts',
+    revision: 1,
+  },
+  {
+    scenario: seniorIndustrialOtScenario,
+    category: '06 · Senior Enterprise и OT',
+    legacyFile: 'src/cli-lab/scenarios/cisco-senior-curriculum.ts',
+    revision: 1,
+  },
+
+  // ── 07 · Архитектор сетей (4 флагманских сценария Principal + Финальный экзамен + Полигон) ──
+  {
+    scenario: {
+      ...archDcVxlanEvpnVpcScenario,
+      title: `7.1 · ${archDcVxlanEvpnVpcScenario.title}`,
+    },
+    category: '07 · Архитектор сетей',
+    legacyFile: 'src/cli-lab/scenarios/cisco-architect-curriculum.ts',
+    revision: 1,
+  },
+  {
+    scenario: {
+      ...archSdAccessLispSgtScenario,
+      title: `7.2 · ${archSdAccessLispSgtScenario.title}`,
+    },
+    category: '07 · Архитектор сетей',
+    legacyFile: 'src/cli-lab/scenarios/cisco-architect-curriculum.ts',
+    revision: 1,
+  },
+  {
+    scenario: {
+      ...archSdWanAarMacsecScenario,
+      title: `7.3 · ${archSdWanAarMacsecScenario.title}`,
+    },
+    category: '07 · Архитектор сетей',
+    legacyFile: 'src/cli-lab/scenarios/cisco-architect-curriculum.ts',
+    revision: 1,
+  },
+  {
+    scenario: {
+      ...archNetDevOpsYangTelemetryScenario,
+      title: `7.4 · ${archNetDevOpsYangTelemetryScenario.title}`,
+    },
+    category: '07 · Архитектор сетей',
+    legacyFile: 'src/cli-lab/scenarios/cisco-architect-curriculum.ts',
+    revision: 1,
+  },
+  {
+    scenario: {
+      ...architectEnterpriseCapstoneScenario,
+      title: architectEnterpriseCapstoneScenario.title.replace(/^6\.1/, '7.5'),
+      nextScenarioId: 'ccie-zero-downtime-vrrp-bfd',
+    },
+    category: '07 · Архитектор сетей',
+    legacyFile: 'src/cli-lab/scenarios/cisco-mastery-curriculum.ts',
+    revision: 1,
+  },
+
+  // ── 08 · Service Provider, IPv6 и War-Room (CCIE / Distinguished, 4 сценария) ──
+  {
+    scenario: {
+      ...ccieZeroDowntimeVrrpBfdScenario,
+      title: `8.1 · ${ccieZeroDowntimeVrrpBfdScenario.title}`,
+    },
+    category: '08 · SP, IPv6 и War-Room',
+    legacyFile: 'src/cli-lab/scenarios/cisco-ccie-curriculum.ts',
+    revision: 1,
+  },
+  {
+    scenario: {
+      ...ccieSpMplsL3vpnSrScenario,
+      title: `8.2 · ${ccieSpMplsL3vpnSrScenario.title}`,
+    },
+    category: '08 · SP, IPv6 и War-Room',
+    legacyFile: 'src/cli-lab/scenarios/cisco-ccie-curriculum.ts',
+    revision: 1,
+  },
+  {
+    scenario: {
+      ...ccieIpv6DualStackOspfv3BgpScenario,
+      title: `8.3 · ${ccieIpv6DualStackOspfv3BgpScenario.title}`,
+    },
+    category: '08 · SP, IPv6 и War-Room',
+    legacyFile: 'src/cli-lab/scenarios/cisco-ccie-curriculum.ts',
+    revision: 1,
+  },
+  {
+    scenario: {
+      ...ccieWarRoomIncidentTriageScenario,
+      title: `8.4 · ${ccieWarRoomIncidentTriageScenario.title}`,
+      nextScenarioId: 'sec-nat-pat-ipsec-ikev2',
+    },
+    category: '08 · SP, IPv6 и War-Room',
+    legacyFile: 'src/cli-lab/scenarios/cisco-ccie-curriculum.ts',
+    revision: 1,
+  },
+
+  // ── 09 · Периметр, VPN и Безопасность (CCIE Security / Edge, 4 сценария) ──
+  {
+    scenario: {
+      ...secNatPatIpsecIkev2Scenario,
+      title: `9.1 · ${secNatPatIpsecIkev2Scenario.title}`,
+    },
+    category: '09 · Периметр, VPN и Безопасность',
+    legacyFile: 'src/cli-lab/scenarios/cisco-security-curriculum.ts',
+    revision: 1,
+  },
+  {
+    scenario: {
+      ...secCampusFhsCoppScenario,
+      title: `9.2 · ${secCampusFhsCoppScenario.title}`,
+    },
+    category: '09 · Периметр, VPN и Безопасность',
+    legacyFile: 'src/cli-lab/scenarios/cisco-security-curriculum.ts',
+    revision: 1,
+  },
+  {
+    scenario: {
+      ...secZbfwUrpfPerimeterScenario,
+      title: `9.3 · ${secZbfwUrpfPerimeterScenario.title}`,
+    },
+    category: '09 · Периметр, VPN и Безопасность',
+    legacyFile: 'src/cli-lab/scenarios/cisco-security-curriculum.ts',
+    revision: 1,
+  },
+  {
+    scenario: {
+      ...secSocNetflowSnmpv3AuditScenario,
+      title: `9.4 · ${secSocNetflowSnmpv3AuditScenario.title}`,
+      nextScenarioId: 'live-log-campus-triage',
+    },
+    category: '09 · Периметр, VPN и Безопасность',
+    legacyFile: 'src/cli-lab/scenarios/cisco-security-curriculum.ts',
+    revision: 1,
+  },
+
+  // ── 10 · Диагностика по логам (Live Syslog / NOC Triage, 2 сценария) ──
+  {
+    scenario: {
+      ...liveLogCampusTriageScenario,
+      title: `10.1 · ${liveLogCampusTriageScenario.title}`,
+    },
+    category: '10 · Диагностика по логам (Live)',
+    legacyFile: 'src/cli-lab/scenarios/cisco-live-logs-curriculum.ts',
+    revision: 1,
+  },
+  {
+    scenario: {
+      ...liveLogCoreBgpVpnOutageScenario,
+      title: `10.2 · ${liveLogCoreBgpVpnOutageScenario.title}`,
+      nextScenarioId: 'oobm-mgmt-vrf-isolation',
+    },
+    category: '10 · Диагностика по логам (Live)',
+    legacyFile: 'src/cli-lab/scenarios/cisco-live-logs-curriculum.ts',
+    revision: 1,
+  },
+
+  // ── 11 · OOBM и Глубокий Траблшутинг (Principal SRE / Ops, 4 сценария) ──
+  {
+    scenario: oobmMgmtVrfScenario,
+    category: '11 · OOBM и Глубокий Траблшутинг',
+    legacyFile: 'src/cli-lab/scenarios/cisco-oobm-tshoot-curriculum.ts',
+    revision: 1,
+  },
+  {
+    scenario: oobmTerminalServerPduScenario,
+    category: '11 · OOBM и Глубокий Траблшутинг',
+    legacyFile: 'src/cli-lab/scenarios/cisco-oobm-tshoot-curriculum.ts',
+    revision: 1,
+  },
+  {
+    scenario: tshootL1L2DuplexStormScenario,
+    category: '11 · OOBM и Глубокий Траблшутинг',
+    legacyFile: 'src/cli-lab/scenarios/cisco-oobm-tshoot-curriculum.ts',
+    revision: 1,
+  },
+  {
+    scenario: {
+      ...tshootMtuAsymmetricNetflowScenario,
+      nextScenarioId: 'fw-asa-zones-nat-dmz',
+    },
+    category: '11 · OOBM и Глубокий Траблшутинг',
+    legacyFile: 'src/cli-lab/scenarios/cisco-oobm-tshoot-curriculum.ts',
+    revision: 1,
+  },
+
+  // ── 12 · Периметр и NGFW (ASA / FTD, Junior -> Senior, 4 сценария) ──
+  {
+    scenario: fwAsaZonesNatDmzScenario,
+    category: '12 · Периметр и NGFW (ASA / FTD)',
+    legacyFile: 'src/cli-lab/scenarios/cisco-firewall-ngfw-curriculum.ts',
+    revision: 1,
+  },
+  {
+    scenario: fwAsaFailoverAnyconnect2faScenario,
+    category: '12 · Периметр и NGFW (ASA / FTD)',
+    legacyFile: 'src/cli-lab/scenarios/cisco-firewall-ngfw-curriculum.ts',
+    revision: 1,
+  },
+  {
+    scenario: fwFtdNgfwIpsAvcTlsScenario,
+    category: '12 · Периметр и NGFW (ASA / FTD)',
+    legacyFile: 'src/cli-lab/scenarios/cisco-firewall-ngfw-curriculum.ts',
+    revision: 1,
+  },
+  {
+    scenario: {
+      ...fwPerimeterIncidentTriageScenario,
+      nextScenarioId: 'wifi-ap-poe-wlc-local-mode',
+    },
+    category: '12 · Периметр и NGFW (ASA / FTD)',
+    legacyFile: 'src/cli-lab/scenarios/cisco-firewall-ngfw-curriculum.ts',
+    revision: 1,
+  },
+
+  // ── 13 · Корпоративный Wi-Fi (WLC 9800, Junior -> Senior, 4 сценария) ──
+  {
+    scenario: wifiApPoeWlcLocalModeScenario,
+    category: '13 · Корпоративный Wi-Fi (WLC 9800)',
+    legacyFile: 'src/cli-lab/scenarios/cisco-wireless-wlc-curriculum.ts',
+    revision: 1,
+  },
+  {
+    scenario: wifiFlexconnectRoamingRrmScenario,
+    category: '13 · Корпоративный Wi-Fi (WLC 9800)',
+    legacyFile: 'src/cli-lab/scenarios/cisco-wireless-wlc-curriculum.ts',
+    revision: 1,
+  },
+  {
+    scenario: wifiIseDot1xSgtFabricScenario,
+    category: '13 · Корпоративный Wi-Fi (WLC 9800)',
+    legacyFile: 'src/cli-lab/scenarios/cisco-wireless-wlc-curriculum.ts',
+    revision: 1,
+  },
+  {
+    scenario: {
+      ...wifiIncidentLiveTriageScenario,
+      nextScenarioId: 'capstone-campus-wifi-ngfw-outage',
+    },
+    category: '13 · Корпоративный Wi-Fi (WLC 9800)',
+    legacyFile: 'src/cli-lab/scenarios/cisco-wireless-wlc-curriculum.ts',
+    revision: 1,
+  },
+
+  // ── 14 · Финальный экзамен Capstone (2 сквозных CCIE Boss-Fight сценария на 4 устройства) ──
+  {
+    scenario: capstoneCampusWifiNgfwOutageScenario,
+    category: '14 · Финальный экзамен (Capstone)',
+    legacyFile: 'src/cli-lab/scenarios/cisco-capstone-curriculum.ts',
+    revision: 1,
+  },
+  {
+    scenario: capstoneDcWanSreBlackoutScenario,
+    category: '14 · Финальный экзамен (Capstone)',
+    legacyFile: 'src/cli-lab/scenarios/cisco-capstone-curriculum.ts',
+    revision: 1,
+  },
+  {
+    scenario: buildFreeSandboxScenario(),
+    category: 'Свободная практика',
+    legacyFile: 'sandbox (derived from cisco-four-switch-host-ring)',
+    revision: 1,
+    isSandbox: true,
+  },
+];
+
+/** Returns context-relevant Cisco IOS template commands for the active scenario (used in Learn & Drill rescue L2). */
+export function getScenarioQuickCommands(scenario: Scenario): readonly string[] {
+  const c = new Set(scenario.concepts);
+  if (c.has('Capstone Exam')) {
+    return [
+      'terminal monitor',
+      'show logging',
+      'show interfaces counters errors',
+      'show power inline',
+      'show wireless client summary',
+      'show flow monitor SOC_MON cache',
+      'show firepower policy',
+      'wr',
+    ];
+  }
+  if (c.has('Wireless Incident Triage')) {
+    return ['terminal monitor', 'show logging', 'show power inline', 'show lldp neighbors', 'show wlan summary', 'show wireless client summary', 'wr'];
+  }
+  if (c.has('Fabric-Enabled Wireless') || c.has('Cisco ISE 802.1X')) {
+    return ['show wireless fabric summary', 'show wireless client summary', 'show wlan summary', 'show wireless profile policy summary', 'conf t', 'wr'];
+  }
+  if (c.has('FlexConnect Local Switching') || c.has('802.11r Fast Transition')) {
+    return ['show wlan summary', 'show wireless profile policy summary', 'show ap dot11 5ghz rrm summary', 'show ap summary', 'conf t', 'wr'];
+  }
+  if (c.has('PoE+ 802.3at') || c.has('Cisco WLC 9800')) {
+    return ['show power inline', 'show lldp neighbors', 'show wlan summary', 'show wireless tag policy summary', 'conf t', 'wr'];
+  }
+  if (c.has('Perimeter Incident Triage')) {
+    return ['terminal monitor', 'show logging', 'show nat', 'show failover', 'show firepower policy', 'packet-tracer input outside tcp 198.51.100.77 51234 203.0.113.50 443', 'wr'];
+  }
+  if (c.has('Cisco Firepower FTD') || c.has('Snort IPS Prevention')) {
+    return ['show firepower policy', 'show ips statistics', 'show ssl-decryption', 'conf t', 'ngfw policy CORP-NGFW-ACP', 'wr'];
+  }
+  if (c.has('Active/Standby Failover') || c.has('AnyConnect SSL VPN')) {
+    return ['show failover', 'show vpn-sessiondb anyconnect', 'show running-config', 'conf t', 'webvpn', 'wr'];
+  }
+  if (c.has('ASA Security Zones') || c.has('Static NAT / Port Forwarding')) {
+    return ['show nameif', 'show nat', 'show xlate', 'show access-lists', 'packet-tracer input outside tcp 198.51.100.77 51234 203.0.113.50 443', 'wr'];
+  }
+  if (c.has('pmtud') || c.has('netflow-cache')) {
+    return ['show flow monitor SOC_MON cache', 'show ip ospf interface brief', 'ping 10.200.0.2 size 1400 df-bit', 'conf t', 'int tu0', 'wr'];
+  }
+  if (c.has('duplex-mismatch') || c.has('storm-control')) {
+    return ['show interfaces counters errors', 'show storm-control', 'terminal monitor', 'show logging', 'conf t', 'wr'];
+  }
+  if (c.has('terminal-server') || c.has('smart-pdu')) {
+    return ['show line', 'show pdu status', 'clear line 1', 'pdu power-cycle 1', 'conf t', 'wr'];
+  }
+  if (c.has('oobm') || c.has('mgmt-vrf')) {
+    return ['show vrf', 'show ip route vrf Mgmt-vrf', 'show ip interface brief', 'conf t', 'int mgmt0/0', 'wr'];
+  }
+  if (c.has('Live Syslog') || c.has('Log Triage') || c.has('NOC Triage')) {
+    return ['terminal monitor', 'show logging', 'show logging last 10', 'show debugging', 'undebug all', 'conf t', 'wr'];
+  }
+  if (c.has('Flexible NetFlow') || c.has('SNMPv3 AuthPriv')) {
+    return ['show ntp status', 'show logging', 'show snmp user', 'show flow exporter', 'show flow monitor', 'conf t', 'wr'];
+  }
+  if (c.has('Zone-Based Firewall (ZBFW)') || c.has('Strict uRPF')) {
+    return ['show zone security', 'show zone-pair security', 'show policy-map type inspect zone-pair', 'conf t', 'wr'];
+  }
+  if (c.has('DHCP Snooping') || c.has('Dynamic ARP Inspection (DAI)')) {
+    return ['show ip dhcp snooping', 'show ip arp inspection', 'show ip verify source', 'show policy-map control-plane', 'conf t', 'wr'];
+  }
+  if (c.has('NAT/PAT Overload') || c.has('IPsec IKEv2')) {
+    return ['show ip nat translations', 'show ip nat statistics', 'show crypto ikev2 sa', 'show crypto ipsec sa', 'conf t', 'wr'];
+  }
+  if (c.has('CCIE War-Room') || c.has('Incident Troubleshooting')) {
+    return ['show vrrp brief', 'show bfd neighbors', 'show route-map', 'show ipv6 interface brief', 'conf t', 'wr'];
+  }
+  if (c.has('MPLS LDP') || c.has('Segment Routing (SR-MPLS)')) {
+    return ['show mpls ldp neighbor', 'show segment-routing mpls lb', 'show bgp vpnv4 unicast all summary', 'show vrf', 'conf t', 'wr'];
+  }
+  if (c.has('IPv6 Dual-Stack') || c.has('OSPFv3')) {
+    return ['show ipv6 interface brief', 'show ipv6 ospf neighbor', 'show ip prefix-list', 'show route-map', 'conf t', 'wr'];
+  }
+  if (c.has('VRRP Preempt') || c.has('BFD Sub-Second')) {
+    return ['show vrrp brief', 'show track', 'show bfd neighbors', 'show redundancy', 'conf t', 'wr'];
+  }
+  if (c.has('VXLAN') || c.has('Nexus vPC')) {
+    return ['show vpc', 'show nve vni', 'show bgp l2vpn evpn summary', 'conf t', 'feature vpc', 'int nve1', 'wr'];
+  }
+  if (c.has('Cisco SD-Access') || c.has('TrustSec')) {
+    return ['show lisp site', 'show cts role-based sgt-map all', 'show cts role-based permissions', 'conf t', 'router lisp', 'wr'];
+  }
+  if (c.has('Cisco SD-WAN') || c.has('GETVPN (GDOI)')) {
+    return ['show sdwan control connections', 'show sdwan policy app-route', 'show crypto gdoi', 'show macsec interface', 'conf t', 'wr'];
+  }
+  if (c.has('NETCONF') || c.has('Streaming Telemetry (gRPC)')) {
+    return ['show netconf-yang datastores', 'show telemetry ietf subscription all', 'show archive', 'conf t', 'netconf-yang', 'wr'];
+  }
+  if (c.has('industrial-ot')) {
+    return ['show ptp clock', 'show prp channel-group', 'show running-config', 'conf t', 'ptp mode boundary', 'wr'];
+  }
+  if (c.has('qos')) {
+    return ['show policy-map', 'show running-config', 'conf t', 'class-map match-any VOICE', 'policy-map EDGE-QOS', 'wr'];
+  }
+  if (c.has('vrf-lite')) {
+    return ['show vrf', 'show ip bgp summary', 'show ip pim rp mapping', 'conf t', 'show running-config', 'wr'];
+  }
+  if (c.has('802.1x') || c.has('aaa')) {
+    return ['show authentication sessions', 'show running-config', 'enable', 'conf t', 'aaa new-model', 'wr'];
+  }
+  if (c.has('capstone')) {
+    return ['show running-config', 'show ip ospf neighbor', 'show standby brief', 'show access-lists', 'show port-security', 'conf t', 'wr'];
+  }
+  if (c.has('ospf')) {
+    return ['show ip ospf neighbor', 'show ip protocols', 'show ip interface brief', 'conf t', 'router ospf 1', 'show running-config'];
+  }
+  if (c.has('hsrp')) {
+    return ['show standby brief', 'show ip interface brief', 'conf t', 'int vlan 50', 'show running-config'];
+  }
+  if (c.has('dhcp') || c.has('acl')) {
+    return ['show ip dhcp pool', 'show access-lists', 'show ip interface brief', 'conf t', 'show running-config'];
+  }
+  if (c.has('ssh')) {
+    return ['enable', 'conf t', 'show running-config', 'show version', 'line vty 0 4', 'wr'];
+  }
+  if (c.has('port-security')) {
+    return ['show port-security', 'show interfaces trunk', 'show mac address-table', 'enable', 'conf t', 'show running-config'];
+  }
+  if (c.has('etherchannel')) {
+    return ['show etherchannel summary', 'show interfaces trunk', 'conf t', 'int fa0/23', 'int po1'];
+  }
+  if (c.has('router-on-a-stick')) {
+    return ['show ip interface brief', 'show interfaces trunk', 'conf t', 'int gi0/0', 'int gi0/0.10', 'show running-config'];
+  }
+  if (c.has('static-route')) {
+    return ['show ip route', 'show ip interface brief', 'conf t', 'int lo0', 'wr'];
+  }
+  if (c.has('cdp')) {
+    return ['show ip interface brief', 'show cdp neighbors', 'enable', 'conf t', 'int gi0/1', 'wr'];
+  }
+  if (c.has('ios-basics')) {
+    return ['enable', 'conf t', 'show ip interface brief', 'show version', 'show running-config', 'wr'];
+  }
+  return ['show vlan brief', 'show interfaces trunk', 'show ip interface brief', 'show spanning-tree', 'enable', 'conf t'];
+}
+
+export const CISCO_LAB_ADAPTER_REF: ContractRef = {
+  id: 'legacy-cisco-ios-engine-adapter',
+  revision: 2,
+};
+
+export function createCiscoLabEngine(scenario: Scenario): LabEngine {
+  return new LabEngine(ciscoIosProfile, ciscoIosCommands, structuredClone(scenario.initialState));
+}
+
+export function projectNetworkTopology(scenarioId: string, state: NetworkState): LabTopology {
+  const nodes = Object.values(state.devices).map((dev) => ({
+    id: dev.id,
+    kind: (dev.vendor === 'linux-host' ? 'host' : 'device') as 'device' | 'host',
+    label: dev.hostname,
+    ports: Object.keys(dev.interfaces),
+  }));
+  const links = state.links.map((link, idx) => ({
+    id: `link-${idx}-${link.a}-${link.b}`,
+    a: { nodeId: link.a, port: link.aIf },
+    b: { nodeId: link.b, port: link.bIf },
+    up: link.up,
+  }));
+  return {
+    id: `topology-${scenarioId}`,
+    revision: 1,
+    nodes,
+    links,
+  };
+}
+
+const BASE64_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+
+function encodeUint8ToBase64(bytes: Uint8Array): string {
+  let out = '';
+  for (let i = 0; i < bytes.length; i += 3) {
+    const b0 = bytes[i];
+    const b1 = i + 1 < bytes.length ? bytes[i + 1] : 0;
+    const b2 = i + 2 < bytes.length ? bytes[i + 2] : 0;
+    out += BASE64_ALPHABET[b0 >> 2];
+    out += BASE64_ALPHABET[((b0 & 3) << 4) | (b1 >> 4)];
+    out += i + 1 < bytes.length ? BASE64_ALPHABET[((b1 & 15) << 2) | (b2 >> 6)] : '=';
+    out += i + 2 < bytes.length ? BASE64_ALPHABET[b2 & 63] : '=';
+  }
+  return out;
+}
+
+function encodeVlanRanges(ids: readonly number[]): string {
+  const unique = [...new Set(ids)].filter((n) => Number.isInteger(n)).sort((a, b) => a - b);
+  if (unique.length === 0) return '';
+  const ranges: string[] = [];
+  let start = unique[0];
+  let prev = unique[0];
+  for (let i = 1; i < unique.length; i++) {
+    const cur = unique[i];
+    if (cur === prev + 1) {
+      prev = cur;
+    } else {
+      ranges.push(start === prev ? `${start}` : `${start}-${prev}`);
+      start = cur;
+      prev = cur;
+    }
+  }
+  ranges.push(start === prev ? `${start}` : `${start}-${prev}`);
+  return ranges.join(',');
+}
+
+/**
+ * Lossless VLAN set encoding guaranteed to stay within Lab Core's 1024-char string limit.
+ * Uses human-readable range strings up to 512 chars; falls back to a compact trimmed 4096-bit
+ * base64 bitset (`b64:...`, max 688 chars for all 4094 VLANs) for highly fragmented sparse lists.
+ */
+export function encodeBoundedVlanSet(ids: readonly number[], maxRangeLen = 512): string {
+  const rangeStr = encodeVlanRanges(ids);
+  if (rangeStr.length <= maxRangeLen) return rangeStr;
+  const valid = [...new Set(ids)].filter((n) => Number.isInteger(n) && n >= 0 && n <= 4095);
+  if (valid.length === 0) return '';
+  let maxId = 0;
+  for (const v of valid) {
+    if (v > maxId) maxId = v;
+  }
+  const bytes = new Uint8Array((maxId >> 3) + 1);
+  for (const v of valid) {
+    bytes[v >> 3] |= 1 << (v & 7);
+  }
+  return `b64:${encodeUint8ToBase64(bytes)}`;
+}
+
+/** Compact canonical Lab Core v1 snapshot (strict JSON, no undefined keys, bounded VLAN encoding). */
+export function buildCompactCliSnapshot(
+  scenario: Scenario,
+  state: NetworkState,
+  attemptId: string,
+  resetIndex: number
+): LabSnapshot {
+  const compactDevices: Record<string, unknown> = {};
+  for (const [id, dev] of Object.entries(state.devices)) {
+    const compactInterfaces: Record<string, Record<string, unknown>> = {};
+    for (const [name, iface] of Object.entries(dev.interfaces)) {
+      const entry: Record<string, unknown> = { up: Boolean(iface.adminUp) };
+      if (iface.switchport?.mode !== undefined) entry.mode = iface.switchport.mode;
+      if (iface.switchport?.accessVlan !== undefined) entry.vlan = iface.switchport.accessVlan;
+      if (iface.switchport?.nativeVlan !== undefined) entry.nativeVlan = iface.switchport.nativeVlan;
+      if (iface.switchport?.mode === 'trunk' || iface.switchport?.trunkAllowed !== undefined) {
+        const allowed = iface.switchport.trunkAllowed;
+        if (allowed === undefined) {
+          entry.trunk = 'all';
+        } else if (allowed.length === 0) {
+          entry.trunk = 'none';
+        } else {
+          entry.trunk = encodeBoundedVlanSet(allowed);
+        }
+      }
+      if (iface.ipv4) {
+        entry.ip = `${iface.ipv4.address}/${iface.ipv4.prefix}`;
+      }
+      compactInterfaces[name] = entry;
+    }
+    const vlanIds = Object.keys(dev.vlans).map(Number);
+    compactDevices[id] = {
+      hostname: dev.hostname,
+      vendor: dev.vendor,
+      mode: dev.modeCtx.mode,
+      privilege: dev.privilege,
+      stpPriority: dev.stp?.priority ?? 32768,
+      vlans: encodeBoundedVlanSet(vlanIds),
+      saved: !hasUnsavedChanges(dev),
+      interfaces: compactInterfaces,
+      routes: dev.routes.map((r) => `${r.prefix}/${r.prefixLen}>${r.nextHop}`),
+    };
+  }
+  return {
+    schema: 1,
+    attemptId,
+    resetIndex,
+    scenarioRef: { id: scenario.id, revision: 1 },
+    adapterRef: CISCO_LAB_ADAPTER_REF,
+    topologyRef: { id: `topology-${scenario.id}`, revision: 1 },
+    state: {
+      activeDeviceId: state.activeDeviceId,
+      devices: compactDevices,
+      linksUp: state.links.map((l) => Boolean(l.up)),
+    },
+  };
+}
+
+export function buildCliObservation(
+  scenario: Scenario,
+  state: NetworkState,
+  attemptId: string,
+  resetIndex: number
+): { observation: LabObservation; results: GoalCheckResult[] } {
+  const { allPassed, results } = evaluateGoals(state, scenario.goals);
+  const goalIds = results
+    .map((r, idx) => (r.passed ? `goal-${idx + 1}-${r.predicate.type.replace(/[^a-z0-9]/gi, '-')}` : null))
+    .filter((id): id is string => id !== null);
+
+  return {
+    results,
+    observation: {
+      kind: 'lab-observation',
+      execution: 'simulation',
+      credit: 'none',
+      attemptId,
+      resetIndex,
+      scenarioRef: { id: scenario.id, revision: 1 },
+      adapterRef: CISCO_LAB_ADAPTER_REF,
+      topologyRef: { id: `topology-${scenario.id}`, revision: 1 },
+      practiceRef: { id: `practice-${scenario.id}`, revision: 1 },
+      passed: scenario.goals.length > 0 && allPassed,
+      goalIds,
+    },
+  };
+}
+
+export interface TracedHop {
+  readonly fromId: string;
+  readonly toId: string;
+  readonly linkIndex: number;
+  readonly vlanId?: number;
+  readonly status: 'forwarded' | 'blocked';
+  readonly note: string;
+}
+
+export interface PacketPathTrace {
+  readonly fromId: string;
+  readonly toId: string;
+  readonly reachable: boolean;
+  readonly vlanId?: number;
+  readonly hops: readonly TracedHop[];
+  readonly summary: string;
+}
+
+/**
+ * Computes the exact L2/STP forwarding hop list between two hosts or switches
+ * for live visual animation on the TopologyCanvas.
+ */
+export function traceNetworkPath(
+  state: NetworkState,
+  fromId: string,
+  toId: string
+): PacketPathTrace {
+  const srcDev = state.devices[fromId];
+  const dstDev = state.devices[toId];
+  if (!srcDev || !dstDev) {
+    return { fromId, toId, reachable: false, hops: [], summary: 'Узел не найден в топологии.' };
+  }
+
+  // Host-to-host reachability using real HostIpv4Reachability + BFS over forwarding links
+  if (srcDev.vendor === 'linux-host' && dstDev.vendor === 'linux-host') {
+    const check = checkHostIpv4Reachability(state, fromId, toId);
+    const vlanId = check.vlanId;
+    const tree = deriveSpanningTree(state);
+
+    const findAttachment = (hostId: string) => {
+      const idx = state.links.findIndex((l) => l.a === hostId || l.b === hostId);
+      if (idx === -1) return null;
+      const link = state.links[idx];
+      const swId = link.a === hostId ? link.b : link.a;
+      return { linkIndex: idx, swId, up: link.up };
+    };
+
+    const attA = findAttachment(fromId);
+    const attB = findAttachment(toId);
+    if (!attA || !attB) {
+      return { fromId, toId, reachable: false, vlanId, hops: [], summary: check.detail };
+    }
+
+    if (!vlanId) {
+      return {
+        fromId,
+        toId,
+        reachable: false,
+        hops: [{ fromId, toId: attA.swId, linkIndex: attA.linkIndex, status: 'blocked', note: check.detail }],
+        summary: check.detail,
+      };
+    }
+
+    // BFS across switches on vlanId using real CST forwarding
+    const parent = new Map<string, { prev: string; linkIndex: number }>();
+    const visited = new Set<string>([attA.swId]);
+    const queue = [attA.swId];
+    let found = attA.swId === attB.swId;
+
+    while (queue.length && !found) {
+      const cur = queue.shift()!;
+      for (let i = 0; i < state.links.length; i += 1) {
+        const link = state.links[i];
+        const peer = link.a === cur ? link.b : link.b === cur ? link.a : null;
+        if (!peer || visited.has(peer)) continue;
+        if (state.devices[peer]?.vendor !== 'cisco-ios') continue;
+        if (isStpLinkForwarding(state, tree, link, vlanId)) {
+          visited.add(peer);
+          parent.set(peer, { prev: cur, linkIndex: i });
+          if (peer === attB.swId) {
+            found = true;
+            break;
+          }
+          queue.push(peer);
+        }
+      }
+    }
+
+    const hops: TracedHop[] = [
+      {
+        fromId,
+        toId: attA.swId,
+        linkIndex: attA.linkIndex,
+        vlanId,
+        status: attA.up ? 'forwarded' : 'blocked',
+        note: `Access VLAN ${vlanId} ingress`,
+      },
+    ];
+
+    if (found) {
+      const swPath: TracedHop[] = [];
+      let curr = attB.swId;
+      while (curr !== attA.swId) {
+        const p = parent.get(curr)!;
+        swPath.unshift({
+          fromId: p.prev,
+          toId: curr,
+          linkIndex: p.linkIndex,
+          vlanId,
+          status: 'forwarded',
+          note: `802.1Q Trunk · VLAN ${vlanId} · STP FWD`,
+        });
+        curr = p.prev;
+      }
+      hops.push(...swPath);
+      hops.push({
+        fromId: attB.swId,
+        toId,
+        linkIndex: attB.linkIndex,
+        vlanId,
+        status: check.reachable ? 'forwarded' : 'blocked',
+        note: check.reachable ? `Access VLAN ${vlanId} egress` : check.detail,
+      });
+    } else {
+      // Find a candidate blocked/mismatched link leaving the visited component to explain WHY
+      const blockingIdx = state.links.findIndex(
+        (l) =>
+          (visited.has(l.a) && !visited.has(l.b) && state.devices[l.b]?.vendor === 'cisco-ios') ||
+          (visited.has(l.b) && !visited.has(l.a) && state.devices[l.a]?.vendor === 'cisco-ios')
+      );
+      if (blockingIdx >= 0) {
+        const l = state.links[blockingIdx];
+        const fromSw = visited.has(l.a) ? l.a : l.b;
+        const toSw = visited.has(l.a) ? l.b : l.a;
+        hops.push({
+          fromId: fromSw,
+          toId: toSw,
+          linkIndex: blockingIdx,
+          vlanId,
+          status: 'blocked',
+          note: !l.up
+            ? 'Линк физически down (L1)'
+            : `Сброс на trunk/STP для VLAN ${vlanId}`,
+        });
+      }
+    }
+
+    return {
+      fromId,
+      toId,
+      reachable: check.reachable,
+      vlanId,
+      hops,
+      summary: check.detail,
+    };
+  }
+
+  // Switch-to-switch SVI ping trace
+  const dstSvi = Object.values(dstDev.interfaces).find((i) => /^Vlan\d+$/i.test(i.name) && i.ipv4);
+  if (dstSvi?.ipv4) {
+    const vlanId = Number(dstSvi.name.slice(4));
+    const sviCheck = checkSviIpv4Reachability(state, fromId, dstSvi.ipv4.address);
+    const tree = deriveSpanningTree(state);
+    const hops: TracedHop[] = [];
+    const visited = new Set<string>([fromId]);
+    const parent = new Map<string, { prev: string; linkIndex: number }>();
+    const queue = [fromId];
+    let found = false;
+    while (queue.length && !found) {
+      const cur = queue.shift()!;
+      for (let i = 0; i < state.links.length; i += 1) {
+        const link = state.links[i];
+        const peer = link.a === cur ? link.b : link.b === cur ? link.a : null;
+        if (!peer || visited.has(peer)) continue;
+        if (isStpLinkForwarding(state, tree, link, vlanId)) {
+          visited.add(peer);
+          parent.set(peer, { prev: cur, linkIndex: i });
+          if (peer === toId) {
+            found = true;
+            break;
+          }
+          queue.push(peer);
+        }
+      }
+    }
+    if (found) {
+      let curr = toId;
+      while (curr !== fromId) {
+        const p = parent.get(curr)!;
+        hops.unshift({
+          fromId: p.prev,
+          toId: curr,
+          linkIndex: p.linkIndex,
+          vlanId,
+          status: 'forwarded',
+          note: `SVI Vlan${vlanId} L2/STP forwarding`,
+        });
+        curr = p.prev;
+      }
+    }
+    return {
+      fromId,
+      toId,
+      reachable: sviCheck.reachable,
+      vlanId,
+      hops,
+      summary: sviCheck.detail,
+    };
+  }
+
+  return {
+    fromId,
+    toId,
+    reachable: false,
+    hops: [],
+    summary: 'Выберите два хоста или коммутатора с настроенными SVI IP.',
+  };
+}
+
+export function getDeviceRunningConfig(device: DeviceState): string {
+  return formatRunningConfig(device);
+}
+
+export function getSpanningTreeSnapshot(state: NetworkState): SpanningTreeResult {
+  return deriveSpanningTree(state);
+}
+
+export { deriveVlanForwarding, hasUnsavedChanges };
