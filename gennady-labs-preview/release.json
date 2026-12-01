@@ -1,8 +1,8 @@
 {
-  "version": "2026.12-stage9.1-linux-vlan-pilot",
-  "stage": "Stage 9.1 · Linux Lab VLAN Pilot",
-  "builtAt": "2026-12-01T00:22:36Z",
-  "sourceCommit": "e8d0b063c1e8b0e93cc515fdf5f3e104fb28c9d4",
+  "version": "2026.12-stage9.1-linux-console-controls",
+  "stage": "Stage 9.1 · Linux Lab Console Controls",
+  "builtAt": "2026-12-01T00:39:38Z",
+  "sourceCommit": "205b361d2adadd962b13673db050278bc48f61b4",
   "totalCommands": 442,
   "gradedScenarios": 56,
   "totalScenarios": 57,
@@ -11,6 +11,10 @@
     "scenarioCount": 4,
     "pilotScenario": "linux-cross-topology-vlan",
     "scenarioRevision": 2,
-    "regressionTests": "5/5"
+    "regressionTests": "8/8",
+    "consoleControls": [
+      "dynamic-hints",
+      "live-journal"
+    ]
   }
 }
