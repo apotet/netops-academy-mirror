@@ -1,17 +1,17 @@
 {
-  "version": "2026.12-stage9.1-linux-mobile-console",
-  "stage": "Stage 9.1 · Linux Lab Mobile Console",
-  "builtAt": "2026-12-01T05:09:19Z",
-  "sourceCommit": "cd5912f7c7edc8f865b4f5bcb6ca2c26a2ed2b12",
+  "version": "2026.12-stage9.1-linux-foundations-inventory",
+  "stage": "Stage 9.1 · Linux Lab First Inventory",
+  "builtAt": "2026-12-01T05:20:41Z",
+  "sourceCommit": "81433376d82637ee7f9fd1bacafe618d27b0fb33",
   "totalCommands": 442,
   "gradedScenarios": 56,
   "totalScenarios": 57,
   "tiers": 14,
   "linuxLab": {
-    "scenarioCount": 4,
+    "scenarioCount": 5,
     "pilotScenario": "linux-cross-topology-vlan",
     "scenarioRevision": 2,
-    "regressionTests": "13/13",
+    "regressionTests": "16/16",
     "consoleControls": [
       "progressive-hints",
       "live-journal",
@@ -32,6 +32,7 @@
       "direction",
       "interpretation",
       "expected-result"
-    ]
+    ],
+    "defaultScenario": "linux-foundations-inventory"
   }
 }
