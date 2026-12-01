@@ -1,8 +1,8 @@
 {
-  "version": "2026.12-stage9.1-linux-responsive-coach",
-  "stage": "Stage 9.1 · Linux Lab Responsive Coach",
-  "builtAt": "2026-12-01T01:43:59Z",
-  "sourceCommit": "c0de8d32ceaa39af681e41b3bf3ebb108c744fd5",
+  "version": "2026.12-stage9.1-linux-coach-order",
+  "stage": "Stage 9.1 · Linux Lab Diagnostic Sequence",
+  "builtAt": "2026-12-01T04:01:16Z",
+  "sourceCommit": "2bdfc9845df4dac61c609fe154460791376bc6e4",
   "totalCommands": 442,
   "gradedScenarios": 56,
   "totalScenarios": 57,
@@ -11,13 +11,14 @@
     "scenarioCount": 4,
     "pilotScenario": "linux-cross-topology-vlan",
     "scenarioRevision": 2,
-    "regressionTests": "8/8",
+    "regressionTests": "10/10",
     "consoleControls": [
       "progressive-hints",
       "live-journal",
       "per-device-history",
       "diagnostic-feedback",
-      "mobile-hint-insert"
+      "mobile-hint-insert",
+      "ordered-diagnostic-hints"
     ],
     "hintLevels": [
       "direction",
