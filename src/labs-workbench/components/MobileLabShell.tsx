@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   CheckSquare,
+  ChevronDown,
   Download,
   Menu,
   Moon,
@@ -48,28 +49,78 @@ export function useIsMobileViewport(): boolean {
   return isMobile;
 }
 
+export interface VisualViewportMetrics {
+  readonly viewportHeight: number | null;
+  readonly viewportOffsetTop: number;
+  readonly keyboardOpen: boolean;
+}
+
 /**
- * Tracks window.visualViewport height so the mobile shell never gets squished
- * into a tiny sliver when an iOS/Android soft keyboard opens.
+ * Tracks real window.visualViewport height & offsetTop (--vvh / --vvt) so the
+ * fixed mobile terminal shell tracks the iOS Safari visual viewport seamlessly
+ * without clipping or jumping when the soft keyboard opens.
  */
-export function useVisualViewportHeight(): { viewportHeight: number | null; keyboardOpen: boolean } {
-  const [state, setState] = useState<{ viewportHeight: number | null; keyboardOpen: boolean }>(() => {
-    if (typeof window === 'undefined') return { viewportHeight: null, keyboardOpen: false };
+export function useVisualViewportHeight(): VisualViewportMetrics {
+  const baselineHeightRef = useRef<number>(
+    typeof window !== 'undefined' ? window.innerHeight : 0
+  );
+  const lastWidthRef = useRef<number>(
+    typeof window !== 'undefined' ? window.innerWidth : 0
+  );
+
+  const [state, setState] = useState<VisualViewportMetrics>(() => {
+    if (typeof window === 'undefined') {
+      return { viewportHeight: null, viewportOffsetTop: 0, keyboardOpen: false };
+    }
     const vv = window.visualViewport;
-    return {
-      viewportHeight: vv ? Math.round(vv.height) : window.innerHeight,
-      keyboardOpen: false,
-    };
+    const h = vv ? Math.round(vv.height) : window.innerHeight;
+    const top = vv ? Math.max(0, Math.round(vv.offsetTop)) : 0;
+    const kbOpen = vv ? vv.height < window.innerHeight * 0.78 : false;
+    return { viewportHeight: h, viewportOffsetTop: top, keyboardOpen: kbOpen };
   });
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const vv = window.visualViewport;
+
     const handleResize = () => {
+      const curWidth = vv ? Math.round(vv.width) : window.innerWidth;
+      if (Math.abs(curWidth - lastWidthRef.current) > 40) {
+        // Orientation changed: reset baseline height
+        lastWidthRef.current = curWidth;
+        baselineHeightRef.current = window.innerHeight;
+      }
       const h = vv ? Math.round(vv.height) : window.innerHeight;
-      const kbOpen = vv ? window.innerHeight - vv.height > 120 : false;
-      setState({ viewportHeight: h, keyboardOpen: kbOpen });
+      const top = vv ? Math.max(0, Math.round(vv.offsetTop)) : 0;
+      if (window.innerHeight > baselineHeightRef.current) {
+        baselineHeightRef.current = window.innerHeight;
+      }
+      if (h > baselineHeightRef.current) {
+        baselineHeightRef.current = h;
+      }
+      const refHeight = Math.max(window.innerHeight, baselineHeightRef.current);
+      const kbOpen = vv
+        ? vv.height < window.innerHeight * 0.78 || vv.height < refHeight * 0.78
+        : false;
+
+      document.documentElement.style.setProperty('--vvh', `${h}px`);
+      document.documentElement.style.setProperty('--vvt', `${top}px`);
+
+      setState((prev) =>
+        prev.viewportHeight === h &&
+        prev.viewportOffsetTop === top &&
+        prev.keyboardOpen === kbOpen
+          ? prev
+          : { viewportHeight: h, viewportOffsetTop: top, keyboardOpen: kbOpen }
+      );
+
+      window.dispatchEvent(
+        new CustomEvent('netops:vv-change', {
+          detail: { height: h, offsetTop: top, keyboardOpen: kbOpen },
+        })
+      );
     };
+
     handleResize();
     if (vv) {
       vv.addEventListener('resize', handleResize);
@@ -82,6 +133,8 @@ export function useVisualViewportHeight(): { viewportHeight: number | null; keyb
         vv.removeEventListener('scroll', handleResize);
       }
       window.removeEventListener('resize', handleResize);
+      document.documentElement.style.removeProperty('--vvh');
+      document.documentElement.style.removeProperty('--vvt');
     };
   }, []);
 
@@ -115,71 +168,158 @@ export const MobileLabShell: React.FC<MobileLabShellProps> = ({
   onReset,
   children,
 }) => {
-  const { viewportHeight, keyboardOpen } = useVisualViewportHeight();
+  const { viewportHeight, viewportOffsetTop, keyboardOpen } = useVisualViewportHeight();
   const [drawerOpen, setDrawerOpen] = useState(false);
 
-  const shellStyle: React.CSSProperties = viewportHeight
-    ? { height: `${viewportHeight}px` }
-    : { height: '100dvh' };
+  // Prevent underlying iOS page rubber-band scroll while fixed mobile lab shell is active
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const prevBodyOverflow = document.body.style.overflow;
+    const prevHtmlOverscroll = document.documentElement.style.overscrollBehavior;
+    document.body.style.overflow = 'hidden';
+    document.documentElement.style.overscrollBehavior = 'none';
+    return () => {
+      document.body.style.overflow = prevBodyOverflow;
+      document.documentElement.style.overscrollBehavior = prevHtmlOverscroll;
+    };
+  }, []);
+
+  const shellStyle: React.CSSProperties & { '--vvh'?: string; '--vvt'?: string } = {
+    '--vvh': viewportHeight ? `${viewportHeight}px` : '100dvh',
+    '--vvt': `${viewportOffsetTop}px`,
+    height: 'var(--vvh)',
+    top: 'var(--vvt)',
+  };
+
+  const dismissKeyboard = () => {
+    const activeEl = document.activeElement as HTMLElement | null;
+    if (activeEl && typeof activeEl.blur === 'function') {
+      activeEl.blur();
+    }
+  };
 
   return (
     <div
       style={shellStyle}
-      className="fixed inset-x-0 top-0 z-30 flex flex-col w-full overflow-hidden bg-[#f6f3ea] dark:bg-[#07111f] text-stone-900 dark:text-slate-100"
+      data-keyboard-open={keyboardOpen ? 'true' : 'false'}
+      className="fixed inset-x-0 z-30 flex flex-col w-full overflow-hidden bg-[#f6f3ea] dark:bg-[#07111f] text-stone-900 dark:text-slate-100"
     >
-      {/* Top Chrome: Strictly max 2 compact rows */}
-      <header className="shrink-0 bg-[#fcfaf4] dark:bg-[#0b1322] border-b border-[#dfd8c8] dark:border-slate-800">
-        {/* Row 1: Scenario Title + Hamburger Menu Button */}
-        <div className="flex items-center justify-between gap-2 px-3 h-10">
-          <span className="text-[13px] font-semibold tracking-tight text-stone-900 dark:text-slate-100 truncate">
-            {scenarioTitle}
-          </span>
-          <button
-            type="button"
-            onClick={() => setDrawerOpen(true)}
-            aria-label="Открыть меню лаборатории"
-            className="inline-flex items-center justify-center min-w-[40px] min-h-[36px] -mr-1.5 rounded-md text-stone-700 dark:text-slate-200 hover:bg-[#ede7da] dark:hover:bg-slate-800 shrink-0"
+      {/* Top Chrome:
+          - When iOS/mobile keyboard is open: compresses to 1 single compact dark row (36px) like unkernel.dev
+          - Otherwise: clean 2-row header (Title + Menu, Device Tabs) */}
+      {keyboardOpen ? (
+        <header className="shrink-0 h-9 flex items-center justify-between gap-1.5 px-2 bg-[#0e1729] border-b border-slate-800 text-slate-100">
+          <div
+            role="tablist"
+            aria-label="Устройства стенда"
+            className="flex items-center gap-1 min-w-0 overflow-x-auto no-scrollbar"
           >
-            <Menu className="w-5 h-5" />
-          </button>
-        </div>
+            {deviceTabs.map((tab) => {
+              const isActive = tab.id === activeDeviceId;
+              return (
+                <button
+                  key={tab.id}
+                  role="tab"
+                  type="button"
+                  aria-selected={isActive}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => onSelectDevice(tab.id)}
+                  className={`px-2 py-0.5 text-[11px] font-mono font-semibold rounded whitespace-nowrap shrink-0 transition-colors ${
+                    isActive
+                      ? tab.isHost
+                        ? 'bg-emerald-600 text-white'
+                        : 'bg-sky-600 text-white'
+                      : 'bg-slate-800/90 text-slate-300'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
 
-        {/* Row 2: Device Console Switcher Tabs */}
-        <div
-          role="tablist"
-          aria-label="Устройства стенда"
-          className="flex items-center gap-1.5 px-3 pb-1.5 h-[34px] overflow-x-auto no-scrollbar"
-        >
-          {deviceTabs.map((tab) => {
-            const isActive = tab.id === activeDeviceId;
-            return (
-              <button
-                key={tab.id}
-                role="tab"
-                type="button"
-                aria-selected={isActive}
-                onClick={() => onSelectDevice(tab.id)}
-                className={`px-2.5 py-1 text-[11.5px] font-mono font-medium rounded whitespace-nowrap shrink-0 transition-colors ${
-                  isActive
-                    ? tab.isHost
-                      ? 'bg-emerald-600 text-white'
-                      : 'bg-[#1e3a8a] dark:bg-sky-600 text-white'
-                    : 'bg-[#ede7da] dark:bg-slate-800/90 text-stone-700 dark:text-slate-300'
-                }`}
-              >
-                {tab.label}
-              </button>
-            );
-          })}
-        </div>
-      </header>
+          <div className="flex items-center gap-1 shrink-0">
+            {goalsBadge && (
+              <span className="px-1.5 py-0.5 text-[10px] font-mono tabular-nums font-semibold rounded bg-slate-800 text-sky-300 whitespace-nowrap">
+                {goalsBadge}
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={dismissKeyboard}
+              aria-label="Скрыть клавиатуру"
+              title="Скрыть клавиатуру"
+              className="inline-flex items-center justify-center w-7 h-7 rounded bg-slate-800 text-slate-300 active:bg-slate-700"
+            >
+              <ChevronDown className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                dismissKeyboard();
+                setDrawerOpen(true);
+              }}
+              aria-label="Открыть меню лаборатории"
+              className="inline-flex items-center justify-center w-7 h-7 rounded text-slate-300 active:bg-slate-800"
+            >
+              <Menu className="w-4 h-4" />
+            </button>
+          </div>
+        </header>
+      ) : (
+        <header className="shrink-0 bg-[#fcfaf4] dark:bg-[#0b1322] border-b border-[#dfd8c8] dark:border-slate-800">
+          {/* Row 1: Scenario Title + Hamburger Menu Button */}
+          <div className="flex items-center justify-between gap-2 px-3 h-10">
+            <span className="text-[13px] font-semibold tracking-tight text-stone-900 dark:text-slate-100 truncate">
+              {scenarioTitle}
+            </span>
+            <button
+              type="button"
+              onClick={() => setDrawerOpen(true)}
+              aria-label="Открыть меню лаборатории"
+              className="inline-flex items-center justify-center min-w-[40px] min-h-[36px] -mr-1.5 rounded-md text-stone-700 dark:text-slate-200 hover:bg-[#ede7da] dark:hover:bg-slate-800 shrink-0"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+          </div>
 
-      {/* Active Workspace View (~82%+ of screen height) */}
+          {/* Row 2: Device Console Switcher Tabs */}
+          <div
+            role="tablist"
+            aria-label="Устройства стенда"
+            className="flex items-center gap-1.5 px-3 pb-1.5 h-[34px] overflow-x-auto no-scrollbar"
+          >
+            {deviceTabs.map((tab) => {
+              const isActive = tab.id === activeDeviceId;
+              return (
+                <button
+                  key={tab.id}
+                  role="tab"
+                  type="button"
+                  aria-selected={isActive}
+                  onClick={() => onSelectDevice(tab.id)}
+                  className={`px-2.5 py-1 text-[11.5px] font-mono font-medium rounded whitespace-nowrap shrink-0 transition-colors ${
+                    isActive
+                      ? tab.isHost
+                        ? 'bg-emerald-600 text-white'
+                        : 'bg-[#1e3a8a] dark:bg-sky-600 text-white'
+                      : 'bg-[#ede7da] dark:bg-slate-800/90 text-stone-700 dark:text-slate-300'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+        </header>
+      )}
+
+      {/* Active Workspace View */}
       <main className="flex-1 min-h-0 flex flex-col overflow-hidden">
         {children}
       </main>
 
-      {/* Fixed Bottom 4-Icon Dock (auto-collapses while soft keyboard is open to keep terminal roomy) */}
+      {/* Fixed Bottom 4-Icon Dock (automatically hidden when soft keyboard is open so 8-12+ console lines stay visible) */}
       {!keyboardOpen && (
         <nav
           aria-label="Навигация лаборатории"
@@ -360,12 +500,13 @@ export const MobileTerminalQuickKeys: React.FC<MobileTerminalQuickKeysProps> = (
   stepDisabled = false,
   disabled = false,
 }) => (
-  <div className="shrink-0 flex items-center gap-1.5 px-2.5 py-1.5 bg-[#0e1729] border-t border-slate-800 overflow-x-auto">
+  <div className="shrink-0 flex items-center gap-1.5 px-2 py-1 bg-[#0e1729] border-t border-slate-800 overflow-x-auto no-scrollbar">
     <button
       type="button"
       disabled={disabled}
+      onMouseDown={(e) => e.preventDefault()}
       onClick={onTab}
-      className="px-2.5 py-1.5 min-h-[34px] text-xs font-mono font-medium rounded bg-slate-800 text-slate-200 active:bg-slate-700 whitespace-nowrap disabled:opacity-40"
+      className="px-2.5 py-1 min-h-[28px] text-xs font-mono font-medium rounded bg-slate-800 text-slate-200 active:bg-slate-700 whitespace-nowrap disabled:opacity-40"
     >
       Tab
     </button>
@@ -373,8 +514,9 @@ export const MobileTerminalQuickKeys: React.FC<MobileTerminalQuickKeysProps> = (
       <button
         type="button"
         disabled={disabled}
+        onMouseDown={(e) => e.preventDefault()}
         onClick={onHelp}
-        className="px-2.5 py-1.5 min-h-[34px] text-xs font-mono font-medium rounded bg-slate-800 text-slate-200 active:bg-slate-700 whitespace-nowrap disabled:opacity-40"
+        className="px-2.5 py-1 min-h-[28px] text-xs font-mono font-medium rounded bg-slate-800 text-slate-200 active:bg-slate-700 whitespace-nowrap disabled:opacity-40"
       >
         ?
       </button>
@@ -382,26 +524,29 @@ export const MobileTerminalQuickKeys: React.FC<MobileTerminalQuickKeysProps> = (
     <button
       type="button"
       disabled={disabled}
+      onMouseDown={(e) => e.preventDefault()}
       onClick={onUp}
       aria-label="Предыдущая команда"
-      className="px-2.5 py-1.5 min-h-[34px] text-xs font-mono font-medium rounded bg-slate-800 text-slate-200 active:bg-slate-700 whitespace-nowrap disabled:opacity-40"
+      className="px-2.5 py-1 min-h-[28px] text-xs font-mono font-medium rounded bg-slate-800 text-slate-200 active:bg-slate-700 whitespace-nowrap disabled:opacity-40"
     >
       ↑
     </button>
     <button
       type="button"
       disabled={disabled}
+      onMouseDown={(e) => e.preventDefault()}
       onClick={onDown}
       aria-label="Следующая команда"
-      className="px-2.5 py-1.5 min-h-[34px] text-xs font-mono font-medium rounded bg-slate-800 text-slate-200 active:bg-slate-700 whitespace-nowrap disabled:opacity-40"
+      className="px-2.5 py-1 min-h-[28px] text-xs font-mono font-medium rounded bg-slate-800 text-slate-200 active:bg-slate-700 whitespace-nowrap disabled:opacity-40"
     >
       ↓
     </button>
     <button
       type="button"
       disabled={disabled || stepDisabled}
+      onMouseDown={(e) => e.preventDefault()}
       onClick={onStep}
-      className="ml-auto px-3 py-1.5 min-h-[34px] text-xs font-medium rounded bg-sky-700 text-white active:bg-sky-600 whitespace-nowrap disabled:opacity-40"
+      className="ml-auto px-3 py-1 min-h-[28px] text-xs font-medium rounded bg-sky-700 text-white active:bg-sky-600 whitespace-nowrap disabled:opacity-40"
     >
       Шаг
     </button>

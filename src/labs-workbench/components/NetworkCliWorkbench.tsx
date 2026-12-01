@@ -417,8 +417,18 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
   const [history, setHistory] = useState<string[]>([]);
   const [historyIdx, setHistoryIdx] = useState(-1);
   const [lines, setLines] = useState<TerminalLine[]>(initialBoot.initialLines);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
   const outputEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  const scrollTerminalToBottom = useCallback((instant = false) => {
+    const el = scrollContainerRef.current;
+    if (el) {
+      el.scrollTop = el.scrollHeight;
+    } else {
+      outputEndRef.current?.scrollIntoView({ behavior: instant ? 'auto' : 'smooth', block: 'end' });
+    }
+  }, []);
 
   const appendLines = useCallback((newItems: Omit<TerminalLine, 'id'>[]) => {
     setLines((prev) => [
@@ -454,8 +464,19 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
   }, [activeBundle]);
 
   useEffect(() => {
-    outputEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-  }, [lines, isFullscreen]);
+    scrollTerminalToBottom(isMobile);
+  }, [lines, isFullscreen, isMobile, mobileDockTab, scrollTerminalToBottom]);
+
+  // Immediately scroll terminal to bottom whenever iOS/mobile visualViewport shrinks (keyboard opens)
+  useEffect(() => {
+    if (typeof window === 'undefined' || !isMobile) return;
+    const handleVvChange = () => {
+      window.requestAnimationFrame(() => scrollTerminalToBottom(true));
+      window.setTimeout(() => scrollTerminalToBottom(true), 120);
+    };
+    window.addEventListener('netops:vv-change', handleVvChange);
+    return () => window.removeEventListener('netops:vv-change', handleVvChange);
+  }, [isMobile, scrollTerminalToBottom]);
 
   // Auto-focus terminal input immediately on entering fullscreen cockpit
   useEffect(() => {
@@ -1670,7 +1691,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
                   autoComplete="off"
                   autoCapitalize="none"
                   spellCheck={false}
-                  className="flex-1 min-w-0 px-2.5 py-1 text-[11.5px] font-mono rounded border border-[#cfc6b4] dark:border-slate-700 bg-white dark:bg-slate-950 text-stone-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-emerald-600"
+                  className="flex-1 min-w-0 px-2.5 py-1 text-[16px] md:text-[11.5px] font-mono rounded border border-[#cfc6b4] dark:border-slate-700 bg-white dark:bg-slate-950 text-stone-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-emerald-600"
                 />
                 <button
                   type="submit"
@@ -2149,8 +2170,13 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
 
       {/* Scrollback Terminal Buffer */}
       <div
-        className={`p-3.5 font-mono leading-relaxed overflow-y-auto space-y-1.5 cursor-text flex-1 min-h-0 ${
-          fullHeight ? 'text-[13px]' : mobileMode ? 'text-[12.5px]' : 'text-[12.5px]'
+        ref={scrollContainerRef}
+        className={`font-mono overflow-y-auto cursor-text flex-1 min-h-0 ${
+          mobileMode
+            ? 'p-2.5 text-[12px] leading-[1.38] space-y-1'
+            : fullHeight
+            ? 'p-3.5 text-[13px] leading-relaxed space-y-1.5'
+            : 'p-3.5 text-[12.5px] leading-relaxed space-y-1.5'
         }`}
         onClick={() => inputRef.current?.focus()}
         role="log"
@@ -2341,13 +2367,15 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
         />
       )}
 
-      {/* Real Keyboard Input Line */}
+      {/* Real Keyboard Input Line (16px on mobile <768px prevents iOS Safari auto-zoom!) */}
       <form
         onSubmit={(e) => {
           e.preventDefault();
           runCommandLine(input);
         }}
-        className="shrink-0 flex items-center gap-2 px-3.5 py-2.5 bg-[#080e1a] border-t border-slate-800"
+        className={`shrink-0 flex items-center gap-2 bg-[#080e1a] border-t border-slate-800 ${
+          mobileMode ? 'px-2.5 py-1.5' : 'px-3.5 py-2.5'
+        }`}
       >
         <span className="font-mono text-xs text-sky-400 whitespace-nowrap select-none">
           {currentPrompt}
@@ -2359,18 +2387,28 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
           disabled={training.isExamLocked}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={handleKeyDown}
+          onFocus={() => {
+            if (mobileMode) {
+              window.requestAnimationFrame(() => scrollTerminalToBottom(true));
+              window.setTimeout(() => scrollTerminalToBottom(true), 180);
+            }
+          }}
           placeholder={
             training.isExamLocked
               ? 'Попытка зафиксирована — нажмите «Новая попытка» или «Обучение»'
+              : mobileMode
+              ? 'введите команду...'
               : isLinuxNode
               ? 'ip -br a, ping 10.10.10.12, help'
               : 'show vlan brief, conf t, ? или Tab'
           }
           autoComplete="off"
+          autoCorrect="off"
           autoCapitalize="none"
+          enterKeyHint="send"
           spellCheck={false}
           aria-label="Строка ввода команды терминала"
-          className="flex-1 min-w-0 bg-transparent text-white font-mono text-xs sm:text-[13px] placeholder:text-slate-500 focus:outline-none disabled:opacity-50"
+          className="flex-1 min-w-0 bg-transparent text-white font-mono text-[16px] leading-tight md:text-[13px] placeholder:text-slate-500 focus:outline-none disabled:opacity-50"
         />
         {!mobileMode && !isLinuxNode && !training.isExamLocked && (
           <button
@@ -2392,6 +2430,9 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
         <button
           type="submit"
           disabled={training.isExamLocked}
+          onMouseDown={(e) => {
+            if (mobileMode) e.preventDefault();
+          }}
           className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded bg-sky-600 text-white hover:bg-sky-500 whitespace-nowrap shrink-0 disabled:opacity-40"
         >
           <Play className="w-3 h-3" />

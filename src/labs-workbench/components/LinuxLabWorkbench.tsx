@@ -240,8 +240,18 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
   const [history, setHistory] = useState<string[]>([]);
   const [histIdx, setHistIdx] = useState(-1);
   const [entries, setEntries] = useState<TermEntry[]>(initialBoot.initialEntries);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  const scrollTerminalToBottom = useCallback((instant = false) => {
+    const el = scrollContainerRef.current;
+    if (el) {
+      el.scrollTop = el.scrollHeight;
+    } else {
+      endRef.current?.scrollIntoView({ behavior: instant ? 'auto' : 'smooth', block: 'end' });
+    }
+  }, []);
 
   // Project live L1 carrier state (from cableUp + SW1 Fa0/1 adminUp) onto Linux interfaces
   const primaryCarrierUp = useMemo(() => {
@@ -301,8 +311,19 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
   }, [scenario]);
 
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-  }, [entries, isFullscreen, mobileDockTab]);
+    scrollTerminalToBottom(isMobile);
+  }, [entries, isFullscreen, isMobile, mobileDockTab, scrollTerminalToBottom]);
+
+  // Scroll terminal to bottom whenever iOS/mobile visualViewport shrinks (keyboard opens)
+  useEffect(() => {
+    if (typeof window === 'undefined' || !isMobile) return;
+    const handleVvChange = () => {
+      window.requestAnimationFrame(() => scrollTerminalToBottom(true));
+      window.setTimeout(() => scrollTerminalToBottom(true), 120);
+    };
+    window.addEventListener('netops:vv-change', handleVvChange);
+    return () => window.removeEventListener('netops:vv-change', handleVvChange);
+  }, [isMobile, scrollTerminalToBottom]);
 
   // Auto-focus Linux terminal input on entering fullscreen
   useEffect(() => {
@@ -723,7 +744,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
                 }
               }}
               aria-label="Целевой IP для ping"
-              className="w-[122px] px-2 py-1 text-[11px] font-mono rounded border border-[#cfc6b4] dark:border-slate-700 bg-white dark:bg-slate-950 text-stone-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-emerald-600"
+              className="w-[140px] md:w-[122px] px-2 py-1 text-[16px] md:text-[11px] font-mono rounded border border-[#cfc6b4] dark:border-slate-700 bg-white dark:bg-slate-950 text-stone-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-emerald-600"
             />
           </div>
 
@@ -1101,8 +1122,13 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
 
       {/* Scrollback Terminal Buffer */}
       <div
-        className={`p-3.5 font-mono leading-relaxed overflow-y-auto space-y-1.5 cursor-text flex-1 min-h-0 ${
-          fullHeight ? 'text-[13px]' : 'text-[12.5px]'
+        ref={scrollContainerRef}
+        className={`font-mono overflow-y-auto cursor-text flex-1 min-h-0 ${
+          mobileMode
+            ? 'p-2.5 text-[12px] leading-[1.38] space-y-1'
+            : fullHeight
+            ? 'p-3.5 text-[13px] leading-relaxed space-y-1.5'
+            : 'p-3.5 text-[12.5px] leading-relaxed space-y-1.5'
         }`}
         onClick={() => inputRef.current?.focus()}
         role="log"
@@ -1213,13 +1239,15 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
         />
       )}
 
-      {/* Keyboard Command Input */}
+      {/* Keyboard Command Input (16px on mobile <768px prevents iOS Safari auto-zoom!) */}
       <form
         onSubmit={(e) => {
           e.preventDefault();
           runLine(input);
         }}
-        className="shrink-0 flex items-center gap-2 px-3.5 py-2.5 bg-[#080e1a] border-t border-slate-800"
+        className={`shrink-0 flex items-center gap-2 bg-[#080e1a] border-t border-slate-800 ${
+          mobileMode ? 'px-2.5 py-1.5' : 'px-3.5 py-2.5'
+        }`}
       >
         <span
           className={`font-mono text-xs whitespace-nowrap select-none ${
@@ -1235,22 +1263,35 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
           disabled={training.isExamLocked}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={handleKeyDown}
+          onFocus={() => {
+            if (mobileMode) {
+              window.requestAnimationFrame(() => scrollTerminalToBottom(true));
+              window.setTimeout(() => scrollTerminalToBottom(true), 180);
+            }
+          }}
           placeholder={
             training.isExamLocked
               ? 'Попытка зафиксирована — нажмите «Новая попытка» или «Обучение»'
+              : mobileMode
+              ? 'введите команду...'
               : activeConsole === 'switch'
               ? 'enable, conf t, show vlan brief...'
               : 'ls -la, chmod 0740 reports, ip -br a, help'
           }
           autoComplete="off"
+          autoCorrect="off"
           autoCapitalize="none"
+          enterKeyHint="send"
           spellCheck={false}
           aria-label="Команда Linux терминала"
-          className="flex-1 min-w-0 bg-transparent text-white font-mono text-xs sm:text-[13px] placeholder:text-slate-500 focus:outline-none disabled:opacity-50"
+          className="flex-1 min-w-0 bg-transparent text-white font-mono text-[16px] leading-tight md:text-[13px] placeholder:text-slate-500 focus:outline-none disabled:opacity-50"
         />
         <button
           type="submit"
           disabled={training.isExamLocked}
+          onMouseDown={(e) => {
+            if (mobileMode) e.preventDefault();
+          }}
           className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded bg-emerald-600 text-white hover:bg-emerald-500 whitespace-nowrap shrink-0 disabled:opacity-40"
         >
           <Play className="w-3 h-3" />
