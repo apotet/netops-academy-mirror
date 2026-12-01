@@ -1,8 +1,8 @@
 {
-  "version": "2026.12-stage9.1-linux-device-history",
-  "stage": "Stage 9.1 · Linux Lab Device History",
-  "builtAt": "2026-12-01T01:26:25Z",
-  "sourceCommit": "ea86a4262d243e2e4cc8d6cc5139e3fb998b8046",
+  "version": "2026.12-stage9.1-linux-diagnostic-feedback",
+  "stage": "Stage 9.1 · Linux Lab Diagnostic Feedback",
+  "builtAt": "2026-12-01T01:36:29Z",
+  "sourceCommit": "67ab57db94e7f80a94a7451118d13611d463b66c",
   "totalCommands": 442,
   "gradedScenarios": 56,
   "totalScenarios": 57,
@@ -15,7 +15,8 @@
     "consoleControls": [
       "progressive-hints",
       "live-journal",
-      "per-device-history"
+      "per-device-history",
+      "diagnostic-feedback"
     ],
     "hintLevels": [
       "direction",
