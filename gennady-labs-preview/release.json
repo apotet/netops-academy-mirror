@@ -1,8 +1,8 @@
 {
-  "version": "2026.12-stage9.1-linux-coach-order",
-  "stage": "Stage 9.1 · Linux Lab Diagnostic Sequence",
-  "builtAt": "2026-12-01T04:01:16Z",
-  "sourceCommit": "2bdfc9845df4dac61c609fe154460791376bc6e4",
+  "version": "2026.12-stage9.1-linux-drill-coach",
+  "stage": "Stage 9.1 · Linux Lab Drill Coach",
+  "builtAt": "2026-12-01T04:06:08Z",
+  "sourceCommit": "d3ec317e1cf7ccd8408134d4748437400c298708",
   "totalCommands": 442,
   "gradedScenarios": 56,
   "totalScenarios": 57,
@@ -18,12 +18,18 @@
       "per-device-history",
       "diagnostic-feedback",
       "mobile-hint-insert",
-      "ordered-diagnostic-hints"
+      "ordered-diagnostic-hints",
+      "text-only-drill-hints"
     ],
     "hintLevels": [
       "direction",
       "diagnostic-command",
       "next-command"
+    ],
+    "drillHintLevels": [
+      "direction",
+      "interpretation",
+      "expected-result"
     ]
   }
 }
