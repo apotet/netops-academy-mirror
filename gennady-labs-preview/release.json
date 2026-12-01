@@ -1,8 +1,8 @@
 {
-  "version": "2026.12-stage9.1-linux-console-controls",
-  "stage": "Stage 9.1 · Linux Lab Console Controls",
-  "builtAt": "2026-12-01T00:39:38Z",
-  "sourceCommit": "205b361d2adadd962b13673db050278bc48f61b4",
+  "version": "2026.12-stage9.1-linux-coach-parity",
+  "stage": "Stage 9.1 · Linux Lab Command Coach",
+  "builtAt": "2026-12-01T00:51:33Z",
+  "sourceCommit": "25929f41f498b39dbacb75a6b9cd69c7dde535af",
   "totalCommands": 442,
   "gradedScenarios": 56,
   "totalScenarios": 57,
