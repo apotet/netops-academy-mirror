@@ -1,8 +1,8 @@
 {
-  "version": "2026.12-stage9.1-linux-network-help",
-  "stage": "Stage 9.1 · Linux Lab Network Help",
-  "builtAt": "2026-12-01T04:25:13Z",
-  "sourceCommit": "ef35fc84eb5151dc61a06802254072d8900c9da0",
+  "version": "2026.12-stage9.1-linux-mobile-console",
+  "stage": "Stage 9.1 · Linux Lab Mobile Console",
+  "builtAt": "2026-12-01T05:09:19Z",
+  "sourceCommit": "cd5912f7c7edc8f865b4f5bcb6ca2c26a2ed2b12",
   "totalCommands": 442,
   "gradedScenarios": 56,
   "totalScenarios": 57,
@@ -20,7 +20,8 @@
       "mobile-hint-insert",
       "ordered-diagnostic-hints",
       "text-only-drill-hints",
-      "contextual-network-help"
+      "contextual-network-help",
+      "compact-mobile-console"
     ],
     "hintLevels": [
       "direction",
