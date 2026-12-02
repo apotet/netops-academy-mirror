@@ -2248,7 +2248,26 @@
     #b-04 .editorial-table :is(th, td) { padding-inline: 8px; }
     #b-04 .editorial-table th { white-space: normal; }
 
-    .lesson-section[hidden], #workbench-51[hidden], #quizViews[hidden] { display: none; }
+    .lesson-section[hidden], #workbench-51[hidden], #quizViews[hidden], #mental-anchors[hidden] { display: none; }
+    #compassReplayBtn:disabled { opacity: .63; cursor: default; }
+    .mental-anchors { margin: 36px 0; scroll-margin-top: 85px; }
+    .mental-anchors .anchors-grid, .quiz-manual-grid {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;
+    }
+    .mental-anchors .anchor-note { margin: 0; min-width: 0; padding: 14px; }
+    .mental-anchors h3 { margin: 1.1em 0 .45em; }
+    .mental-anchors .anchor-note h3 { margin-top: 0; }
+    .mental-anchors ul { margin: .45em 0; padding-inline-start: 1.15em; }
+    .mental-anchors .anchor-footnote { color: var(--ink-muted); margin: .9em 0; font-size: .92em; }
+    .mental-anchors form, .quiz-manual { min-width: 0; }
+    .mental-anchors .anchor-drill-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
+    .mental-anchors .anchor-drill-controls .field-group { flex: 1 1 5rem; min-width: 0; }
+    .mental-anchors .anchor-drill-result { min-height: 1.4em; margin: .4em 0 0; }
+    .quiz-manual .text-input, .anchor-drill-controls .text-input { width: 100%; min-width: 0; }
+    .quiz-manual > button { margin-top: 10px; }
+    @media (max-width: 560px) {
+      .mental-anchors .anchors-grid { grid-template-columns: minmax(0, 1fr); }
+    }
 
     /* Tables show each field next to its header on narrow screens. */
     @media (max-width: 700px) {
@@ -2364,8 +2383,8 @@
         <ul class="outline-list" id="outlineList"></ul>
         <div class="rail-practice-box">
         <p class="rail-heading">Связанные пространства</p>
-        <a class="rail-practice-btn" href="https://apotet.github.io/netops-academy-mirror/gennady-labs-preview/" style="justify-content:space-between;">
-          <span>Открыть практику NET-05</span>
+        <a class="rail-practice-btn" id="relatedIpLab" href="https://apotet.github.io/netops-academy-mirror/gennady-labs-preview/?from=net05-5.1#ip-lab" style="justify-content:space-between;">
+          <span>IP Lab · Тренажёр подсетей и масок</span>
           <span aria-hidden="true" style="color:var(--accent);">&rarr;</span>
         </a>
       </div>
@@ -3331,6 +3350,43 @@ show ip arp 192.168.10.140</pre>
       <!-- ============================================================
            COMPREHENSION CHECK (5 PRACTICAL QUESTIONS)
       ============================================================ -->
+      <section class="mental-anchors" id="mental-anchors" aria-labelledby="mental-anchors-title" hidden>
+        <p class="section-index">Приём для расчёта</p>
+        <h2 id="mental-anchors-title">Счёт в уме: два якоря <code>192</code> и <code>240</code></h2>
+        <p>Запомните две пары: <strong>192 → шаг 64</strong> и <strong>240 → шаг 16</strong>. Добавили сетевой бит справа — шаг вдвое меньше. Убрали один — шаг вдвое больше.</p>
+        <div class="anchors-grid">
+          <div class="editorial-note anchor-note">
+            <h3>Якорь <code>192</code> · 2 сетевых бита</h3>
+            <ul>
+              <li>Бит назад: <code>128</code>, <code>/25</code> · шаг <strong>128</strong> · 126 хостов</li>
+              <li><strong>Якорь: <code>192</code>, <code>/26</code> · шаг 64 · 62 хоста</strong></li>
+              <li>Бит вперёд: <code>224</code>, <code>/27</code> · шаг <strong>32</strong> · 30 хостов</li>
+            </ul>
+          </div>
+          <div class="editorial-note anchor-note">
+            <h3>Якорь <code>240</code> · 4 сетевых бита</h3>
+            <ul>
+              <li>Бит назад: <code>224</code>, <code>/27</code> · шаг <strong>32</strong> · 30 хостов</li>
+              <li><strong>Якорь: <code>240</code>, <code>/28</code> · шаг 16 · 14 хостов</strong></li>
+              <li>Вперёд: <code>248</code>, <code>/29</code> · шаг <strong>8</strong> · 6 хостов</li>
+              <li>Ещё бит: <code>252</code>, <code>/30</code> · шаг <strong>4</strong> · 2 хоста</li>
+            </ul>
+          </div>
+        </div>
+        <p class="anchor-footnote"><strong>Последние два бита.</strong> У октета <code>254</code> (<code>/31</code>) остался один бит хоста: обычный расчёт <code>2¹ − 2 = 0</code> не даёт рабочих адресов. На канале «точка — точка» <a href="https://www.rfc-editor.org/rfc/rfc3021" target="_blank" rel="noopener">RFC 3021</a> разрешает оба адреса. Октет <code>255</code> (<code>/32</code>) фиксирует один конкретный адрес: диапазона и broadcast подсети нет. Правило «минус два» к <code>/32</code> не применяют.</p>
+        <h3>Прыжок в третий октет</h3>
+        <p>Шаг тот же, но теперь каждое число третьего октета включает все 256 значений четвёртого. Для обычной подсети: <strong>хосты = шаг × 256 − 2</strong>.</p>
+        <ul class="anchor-transfer">
+          <li><code>252</code> · <code>/22</code> · шаг 4 · <strong>1 022 хоста</strong></li>
+          <li><code>240</code> · <code>/20</code> · шаг 16 · <strong>4 094 хоста</strong></li>
+          <li><code>192</code> · <code>/18</code> · шаг 64 · <strong>16 382 хоста</strong></li>
+        </ul>
+        <p>Например, у <code>172.20.47.254/20</code> третий октет <code>47</code> лежит в блоке <code>32…47</code>. Сеть начинается с <code>172.20.32.0</code>, broadcast — <code>172.20.47.255</code>.</p>
+        <h3>Четыре быстрых прыжка</h3>
+        <p>Впишите число и нажмите «Проверить» или Enter. Это разминка, она не меняет счёт контрольных задач.</p>
+        <div class="anchors-grid anchor-drills" id="anchorDrills"></div>
+      </section>
+
       <section class="quiz-section" id="quiz-51">
         <div class="quiz-head">
           <div>
@@ -3425,6 +3481,16 @@ show ip arp 192.168.10.140</pre>
       var originalCompassParent = compassFigure.parentElement;
       var originalBitParent = bitFigure.parentElement;
       var sharedWorkbench = document.getElementById("workbench-51");
+      var mentalAnchors = document.getElementById("mental-anchors");
+      mentalAnchors.hidden = !second;
+      var ipLabLink = document.getElementById("relatedIpLab");
+      var ipLabUrl = new URL(ipLabLink.href);
+      ipLabUrl.searchParams.set("from", "net05-" + paragraph);
+      ipLabLink.href = ipLabUrl.href;
+
+      function resolveLessonAnchor(fragment) {
+        return second && fragment === "workbench-52" ? sharedWorkbench : document.getElementById(fragment);
+      }
       var visibleIds = new Set(second
         ? ["system-ip-check","b-05","b-06","b-07","d-02","d-03","d-01","d-multicast"]
         : ["b-01","b-02","b-03","b-04","d-bits","d-04"]);
@@ -3725,6 +3791,7 @@ show ip arp 192.168.10.140</pre>
         "d-03": ["routes"],
         "d-04": ["routes", "reverse"],
         "workbench-51": ["mask", "lab"],
+        "mental-anchors": ["block", "ends"],
         [quizId]: ["quiz"]
       };
       var TERMS_BY_SECTION = {
@@ -3940,6 +4007,10 @@ show ip arp 192.168.10.140</pre>
             ]
           ]
         ],
+        "mental-anchors": [[
+          ["Рабочий октет", "Октет маски, в котором считаем шаг между началами подсетей."],
+          ["Размер блока", "Шаг × 256 адресов, если после рабочего октета остаётся ещё один полный октет."]
+        ]],
         "workbench-51": [
           [
             [
@@ -4072,10 +4143,14 @@ show ip arp 192.168.10.140</pre>
           html += '<li><a class="outline-link" href="#explorerCompass"><span class="outline-num">5.1А</span><span>Свой или чужой?</span></a></li>';
           if (mode === "basic") html += '<li><a class="outline-link" href="#explorerSwitches"><span class="outline-num">5.1Б</span><span>8 бит октета</span></a></li>';
         }
+        if (second) html += '<li><a class="outline-link" href="#mental-anchors"><span class="outline-num">192</span><span>Счёт в уме: два якоря</span></a></li>';
         html += '<li><a class="outline-link" href="#' + quizId + '"><span class="outline-num">&check;</span><span>Проверка понимания</span></a></li>';
         outlineList.innerHTML = html;
 
-        if (second) readingSections.push({ el: sharedWorkbench, label: "Тренажёр", markers: [] });
+        if (second) {
+          readingSections.push({ el: sharedWorkbench, label: "Тренажёр", markers: [] });
+          readingSections.push({ el: mentalAnchors, label: "Счёт в уме", markers: [] });
+        }
         readingSections.push({ el: document.getElementById(quizId), label: "Проверка", markers: [] });
         renderReadingNotes();
         queueReadingNotes();
@@ -4228,6 +4303,7 @@ show ip arp 192.168.10.140</pre>
       function runCompassPacketAnimation(pathEl, tone) {
         stopCompassAnim();
         compassAnimState = { pathEl: pathEl, tone: tone, active: Boolean(pathEl) };
+        compassReplayBtn.disabled = !pathEl;
         if (!pathEl) {
           cPacketMarker.setAttribute("visibility", "hidden");
           return;
@@ -4242,18 +4318,15 @@ show ip arp 192.168.10.140</pre>
           return;
         }
         var travelMs = tone === "is-routed" ? 1900 : 1350;
-        var pauseMs = 650;
-        var cycleMs = travelMs + pauseMs;
         var startTs = null;
         function step(ts) {
           if (startTs === null) startTs = ts;
-          var elapsed = (ts - startTs) % cycleMs;
-          var t = Math.min(1, elapsed / travelMs);
+          var t = Math.min(1, (ts - startTs) / travelMs);
           // Smooth ease-in-out cubic
           var eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
           var pt = pathEl.getPointAtLength(totalLen * eased);
           cPacketMarker.setAttribute("transform", "translate(" + pt.x.toFixed(1) + "," + pt.y.toFixed(1) + ")");
-          compassAnimRaf = requestAnimationFrame(step);
+          compassAnimRaf = t < 1 ? requestAnimationFrame(step) : 0;
         }
         compassAnimRaf = requestAnimationFrame(step);
       }
@@ -5566,7 +5639,123 @@ show ip arp 192.168.10.140</pre>
   }
 ];
 
+      function initAnchorDrills() {
+        var drills = [
+          { prompt: "4-й октет: один сетевой бит назад от 192. Какое число маски?", answer: 128, detail: "128 → /25, шаг 128." },
+          { prompt: "4-й октет: один сетевой бит вперёд от 240. Какой шаг?", answer: 8, detail: "248 → /29, шаг 256 − 248 = 8, 6 хостов." },
+          { prompt: "3-й октет: один сетевой бит вперёд от 192. Какой шаг?", answer: 32, detail: "224 → /19, шаг 32 в третьем октете." },
+          { prompt: "3-й октет: два сетевых бита вперёд от 240. Сколько рабочих хостов?", answer: 1022, detail: "252 → /22, шаг 4; 4 × 256 − 2 = 1 022." }
+        ];
+        var host = document.getElementById("anchorDrills");
+        drills.forEach(function (drill, i) {
+          var form = document.createElement("form");
+          form.className = "editorial-note anchor-note";
+          form.noValidate = true;
+          var id = "anchor-answer-" + i;
+          form.innerHTML = '<div class="anchor-drill-controls"><div class="field-group">' +
+            '<label for="' + id + '">' + (i + 1) + '. ' + drill.prompt + '</label>' +
+            '<input class="text-input" id="' + id + '" type="text" inputmode="numeric" autocomplete="off" aria-describedby="' + id + '-result">' +
+            '</div><button class="btn-secondary" type="submit">Проверить</button></div>' +
+            '<p class="anchor-drill-result" id="' + id + '-result" role="status" aria-atomic="true"></p>';
+          var input = form.querySelector("input");
+          var status = form.querySelector("[role=status]");
+          form.addEventListener("submit", function (event) {
+            event.preventDefault();
+            var value = input.value.replace(/\s/g, "");
+            if (!/^\d+$/.test(value)) {
+              input.setAttribute("aria-invalid", "true");
+              status.textContent = "Введите целое число.";
+              input.focus();
+              return;
+            }
+            input.removeAttribute("aria-invalid");
+            status.textContent = (Number(value) === drill.answer ? "Верно. " : "Не совсем. ") + drill.detail;
+          });
+          input.addEventListener("input", function () {
+            input.removeAttribute("aria-invalid");
+            status.textContent = "";
+          });
+          host.appendChild(form);
+        });
+      }
+      if (second) initAnchorDrills();
+
       var quizAnswersByMode = { basic: {}, deep: {} };
+      var manualQuiz = { net: "", broadcast: "", correct: null };
+      var baseQuizOrder = second ? buildBaseQuizOrder() : null;
+
+      function shuffled(list) {
+        var result = list.slice();
+        for (var i = result.length - 1; i > 0; i--) {
+          var j = Math.floor(Math.random() * (i + 1));
+          var temp = result[i];
+          result[i] = result[j];
+          result[j] = temp;
+        }
+        return result;
+      }
+
+      function buildBaseQuizOrder() {
+        // Keep the correct answer identity intact and cap each position at two keys.
+        var positions = shuffled([0, 0, 1, 1, 2]);
+        return BASIC_QUIZ_ITEMS.map(function (item, i) {
+          var order = shuffled(item.options.map(function (_, index) { return index; }).filter(function (index) { return index !== item.correct; }));
+          order.splice(positions[i], 0, item.correct);
+          return order;
+        });
+      }
+
+      function quizTaskCount(isBasic) {
+        return isBasic ? BASIC_QUIZ_ITEMS.length + Number(second) : DEEP_QUIZ_ITEMS.length;
+      }
+
+      function manualQuizCard() {
+        var done = manualQuiz.correct !== null;
+        return '<div class="quiz-card"><div class="quiz-q-num">Задача 06</div>' +
+          '<p class="quiz-q-text">Узел <code>198.51.100.146/28</code>. Найдите адрес сети и широковещательный адрес без вариантов ответа.</p>' +
+          '<form class="quiz-manual" id="quizManual52" novalidate><div class="quiz-manual-grid">' +
+          '<div class="field-group"><label for="quizManualNet">Адрес сети</label><input id="quizManualNet" class="text-input" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Например, 192.0.2.0" aria-describedby="quizManualError"' + (done ? ' readonly' : '') + '></div>' +
+          '<div class="field-group"><label for="quizManualBroadcast">Broadcast</label><input id="quizManualBroadcast" class="text-input" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Например, 192.0.2.255" aria-describedby="quizManualError"' + (done ? ' readonly' : '') + '></div>' +
+          '</div><p id="quizManualError" class="input-error" role="alert"></p>' +
+          (done ? '' : '<button type="submit" class="btn-secondary">Проверить расчёт</button>') +
+          '</form><div class="quiz-explain' + (done ? ' visible' : '') + '" id="quizManualExplain" tabindex="-1">' +
+          (done ? '<strong>' + (manualQuiz.correct ? 'Верно.' : 'Не совсем.') + '</strong> Маска /28 заканчивается на 240, шаг 16. Число 146 лежит в блоке .144–.159: сеть <code>198.51.100.144</code>, broadcast <code>198.51.100.159</code>.' : '') +
+          '</div></div>';
+      }
+
+      function bindManualQuiz() {
+        var form = document.getElementById("quizManual52");
+        if (!form) return;
+        var net = document.getElementById("quizManualNet"), bc = document.getElementById("quizManualBroadcast");
+        var error = document.getElementById("quizManualError");
+        net.value = manualQuiz.net;
+        bc.value = manualQuiz.broadcast;
+        [net, bc].forEach(function (field) {
+          field.addEventListener("input", function () {
+            manualQuiz.net = net.value;
+            manualQuiz.broadcast = bc.value;
+            field.removeAttribute("aria-invalid");
+            error.textContent = "";
+          });
+        });
+        form.addEventListener("submit", function (event) {
+          event.preventDefault();
+          if (manualQuiz.correct !== null) return;
+          var n = parseIpv4(net.value), b = parseIpv4(bc.value);
+          if (!n || !b) {
+            net.setAttribute("aria-invalid", String(!n));
+            bc.setAttribute("aria-invalid", String(!b));
+            error.textContent = "Введите оба IPv4-адреса целиком, через точки.";
+            (!n ? net : bc).focus();
+            return;
+          }
+          manualQuiz.net = net.value;
+          manualQuiz.broadcast = bc.value;
+          manualQuiz.correct = octetsToStr(n) === "198.51.100.144" && octetsToStr(b) === "198.51.100.159";
+          renderQuiz();
+          document.getElementById("quizManualExplain").focus();
+        });
+      }
       var quizContainer = document.getElementById("quizContainer");
       var quizScore = document.getElementById("quizScore");
       var quizModeTitle = document.getElementById("quizModeTitle");
@@ -5576,7 +5765,8 @@ show ip arp 192.168.10.140</pre>
         var isBasic = currentMode === "basic";
         var quizItems = isBasic ? BASIC_QUIZ_ITEMS : DEEP_QUIZ_ITEMS;
         var quizAnswers = quizAnswersByMode[currentMode];
-        quizModeTitle.textContent = (isBasic ? "Базовое объяснение" : "Инженерная глубина") + " · " + quizItems.length + " задач" + (quizItems.length < 5 ? "и" : "");
+        var total = quizTaskCount(isBasic);
+        quizModeTitle.textContent = (isBasic ? "Базовое объяснение" : "Инженерная глубина") + " · " + total + " задач" + (total < 5 ? "и" : "");
         var html = "";
         var answered = 0;
         var correctCount = 0;
@@ -5590,7 +5780,9 @@ show ip arp 192.168.10.140</pre>
           }
 
           var optsHtml = "";
-          for (var j = 0; j < item.options.length; j++) {
+          var order = isBasic && second ? baseQuizOrder[i] : item.options.map(function (_, index) { return index; });
+          for (var position = 0; position < order.length; position++) {
+            var j = order[position];
             var cls = "quiz-opt";
             if (chosen !== null) {
               if (j === item.correct) cls += " correct";
@@ -5613,10 +5805,18 @@ show ip arp 192.168.10.140</pre>
             '</div>';
         }
 
+        if (isBasic && second) {
+          if (manualQuiz.correct !== null) {
+            answered++;
+            if (manualQuiz.correct) correctCount++;
+          }
+          html += manualQuizCard();
+        }
         quizContainer.innerHTML = html;
+        bindManualQuiz();
         quizScore.textContent = answered === 0
-          ? "Отвечено: 0 из " + quizItems.length
-          : "Верно: " + correctCount + " из " + quizItems.length + " (отвечено " + answered + ")";
+          ? "Отвечено: 0 из " + total
+          : "Верно: " + correctCount + " из " + total + " (отвечено " + answered + ")";
 
         var optBtns = quizContainer.querySelectorAll(".quiz-opt");
         for (var k = 0; k < optBtns.length; k++) {
@@ -5632,6 +5832,10 @@ show ip arp 192.168.10.140</pre>
 
       resetQuizBtn.addEventListener("click", function () {
         quizAnswersByMode[currentMode] = {};
+        if (second && currentMode === "basic") {
+          manualQuiz = { net: "", broadcast: "", correct: null };
+          baseQuizOrder = buildBaseQuizOrder();
+        }
         renderQuiz();
       });
 
@@ -5778,7 +5982,7 @@ show ip arp 192.168.10.140</pre>
           pair[0].setAttribute("aria-selected", String(pair[1]));
           pair[0].tabIndex = pair[1] ? 0 : -1;
         });
-        quizControlTab.textContent = "Контрольные задачи (" + (currentMode === "basic" ? BASIC_QUIZ_ITEMS.length : DEEP_QUIZ_ITEMS.length) + ")";
+        quizControlTab.textContent = "Контрольные задачи (" + quizTaskCount(currentMode === "basic") + ")";
         quizContainer.hidden = !control;
         ipv4Trainer.hidden = control;
         resetQuizBtn.hidden = !control;
@@ -5845,7 +6049,10 @@ show ip arp 192.168.10.140</pre>
         var storedMode = localStorage.getItem("netops_51_mode");
         if (storedMode === "basic" || storedMode === "deep") initialMode = storedMode;
       } catch (e) {}
-      var initialTarget = document.getElementById(window.location.hash.slice(1));
+      var initialTarget = resolveLessonAnchor(window.location.hash.slice(1));
+      window.addEventListener("hashchange", function () {
+        if (second && location.hash === "#workbench-52") openOutlineTarget(sharedWorkbench);
+      });
       if (initialTarget && panelBasic.contains(initialTarget)) initialMode = "basic";
       if (initialTarget && panelDeep.contains(initialTarget)) initialMode = "deep";
       if (!second) {
