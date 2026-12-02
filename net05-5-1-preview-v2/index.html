@@ -7,41 +7,41 @@
   <meta name="description" content="Глава NET-05, параграф 5.1 учебника NetOps Academy: объяснение IPv4-адресов, битов, октетов и масок с абсолютного нуля до инженерной практики и диагностики." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,500;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --canvas: #f6f3ea;
-      --header-bg: #f9f7f2;
-      --ribbon-bg: #f1ece0;
-      --surface: #fcfaf4;
-      --surface-subtle: #ede7da;
-      --surface-code: #f1ece0;
-      --border: #dfd8c8;
-      --border-strong: #cfc6b2;
+      --canvas: #faf8f4;
+      --header-bg: #fcfaf6;
+      --ribbon-bg: #f4f0e7;
+      --surface: #fffdf9;
+      --surface-subtle: #f2ede3;
+      --surface-code: #f1ece2;
+      --border: #dfd8ca;
+      --border-strong: #cdc4b2;
 
       --ink: #1c1917;
       --ink-body: #292524;
       --ink-secondary: #57534e;
-      --ink-muted: #78716c;
+      --ink-muted: #726b64;
 
       --accent: #1e3a8a;
       --accent-hover: #172e6e;
-      --accent-tint: #eaeff8;
-      --accent-border: #c5d2eb;
+      --accent-tint: #ecf0fa;
+      --accent-border: #c7d4ec;
 
-      --stone-tint: #ede7da;
+      --stone-tint: #f1ece3;
       --stone-ink: #44403c;
 
       --ok-ink: #1f5135;
-      --ok-tint: #eef4ef;
+      --ok-tint: #eef5f0;
       --ok-border: #c6dacb;
 
       --err-ink: #8a2c2c;
       --err-tint: #f8efef;
       --err-border: #e3c8c8;
 
-      --font-serif: "Playfair Display", Georgia, "Times New Roman", serif;
-      --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-serif: "Source Serif 4", Georgia, "Times New Roman", serif;
+      --font-sans: "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
       --shadow-subtle: 0 1px 2px rgba(28, 25, 23, 0.05);
@@ -101,6 +101,10 @@
       transition: background-color 0.2s ease, color 0.2s ease;
     }
 
+    html[data-theme="dark"] body {
+      letter-spacing: 0.006em;
+    }
+
     a {
       color: var(--accent);
       text-decoration: none;
@@ -126,12 +130,13 @@
     code {
       font-family: var(--font-mono);
       font-size: 0.86em;
+      font-variant-numeric: tabular-nums;
       background: var(--surface-code);
       color: var(--ink);
-      border: 1px solid var(--border);
+      border: none;
       border-radius: 4px;
-      padding: 1px 6px;
-      overflow-wrap: anywhere;
+      padding: 1.5px 5px;
+      overflow-wrap: break-word;
     }
 
     .mono {
@@ -167,9 +172,10 @@
 
     .wordmark {
       font-family: var(--font-serif);
-      font-size: 19px;
-      font-weight: 700;
-      letter-spacing: -0.015em;
+      font-optical-sizing: auto;
+      font-size: 19.5px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
       color: var(--ink);
       white-space: nowrap;
       justify-self: start;
@@ -324,10 +330,11 @@
 
     .chapter-title {
       font-family: var(--font-serif);
-      font-size: 25px;
-      font-weight: 700;
-      line-height: 1.18;
-      letter-spacing: -0.015em;
+      font-optical-sizing: auto;
+      font-size: 23px;
+      font-weight: 600;
+      line-height: 1.22;
+      letter-spacing: -0.01em;
       color: var(--ink);
       margin: 0 0 10px;
     }
@@ -551,18 +558,19 @@
 
     .article-title {
       font-family: var(--font-serif);
-      font-size: clamp(32px, 3.8vw, 44px);
-      font-weight: 700;
-      line-height: 1.13;
-      letter-spacing: -0.02em;
+      font-optical-sizing: auto;
+      font-size: clamp(30px, 3.6vw, 42px);
+      font-weight: 600;
+      line-height: 1.16;
+      letter-spacing: -0.015em;
       color: var(--ink);
       margin: 0 0 16px;
       text-wrap: balance;
     }
 
     .article-lead {
-      font-size: 17.5px;
-      line-height: 1.66;
+      font-size: 17px;
+      line-height: 1.68;
       color: var(--ink-secondary);
       margin: 0 0 26px;
     }
@@ -574,9 +582,11 @@
       border-top: 1px solid var(--border);
       border-bottom: 1px solid var(--border);
       font-family: var(--font-serif);
+      font-optical-sizing: auto;
       font-style: italic;
-      font-size: 21px;
-      line-height: 1.46;
+      font-weight: 400;
+      font-size: clamp(18.5px, 1.6vw, 21px);
+      line-height: 1.52;
       color: var(--ink);
     }
 
@@ -600,39 +610,44 @@
       border-top: none;
     }
 
-    .section-index {
+    .section-index,
+    .lesson-section p.section-index {
       font-family: var(--font-mono);
       font-size: 12px;
       font-weight: 500;
+      line-height: 1.4;
       color: var(--ink-muted);
-      letter-spacing: 0.04em;
-      margin: 0 0 6px;
+      letter-spacing: 0.03em;
+      margin: 0 0 5px;
     }
 
     .lesson-section h2 {
       font-family: var(--font-serif);
-      font-size: 25px;
-      font-weight: 700;
-      line-height: 1.24;
-      letter-spacing: -0.015em;
+      font-optical-sizing: auto;
+      font-size: clamp(21px, 2vw, 24.5px);
+      font-weight: 600;
+      line-height: 1.26;
+      letter-spacing: -0.01em;
       color: var(--ink);
       margin: 0 0 16px;
       text-wrap: balance;
     }
 
     .lesson-section h3 {
-      font-family: var(--font-serif);
-      font-size: 19px;
+      font-family: var(--font-sans);
+      font-size: 17.5px;
       font-weight: 600;
-      line-height: 1.32;
+      line-height: 1.38;
+      letter-spacing: -0.01em;
       color: var(--ink);
       margin: 26px 0 10px;
+      text-wrap: balance;
     }
 
     .lesson-section p {
       margin: 0 0 16px;
-      font-size: 16.5px;
-      line-height: 1.78;
+      font-size: 16px;
+      line-height: 1.76;
       color: var(--ink-body);
     }
 
@@ -654,13 +669,15 @@
       border-radius: 8px;
     }
 
-    .editorial-note-label {
-      font-family: var(--font-mono);
-      font-size: 11.5px;
+    .editorial-note-label,
+    .lesson-section p.editorial-note-label {
+      font-family: var(--font-sans);
+      font-size: 14px;
       font-weight: 600;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-      color: var(--ink-muted);
+      line-height: 1.42;
+      letter-spacing: 0;
+      text-transform: none;
+      color: var(--ink);
       margin: 0 0 8px;
     }
 
@@ -683,19 +700,24 @@
       border-radius: 10px;
     }
 
-    .plate-kicker {
-      font-family: var(--font-mono);
-      font-size: 11.5px;
+    .plate-kicker,
+    .lesson-section p.plate-kicker {
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 500;
+      line-height: 1.48;
       color: var(--ink-muted);
       margin: 0 0 6px;
     }
 
     .plate-title {
-      font-family: var(--font-serif);
-      font-size: 19px;
-      font-weight: 700;
+      font-family: var(--font-sans);
+      font-size: 18px;
+      font-weight: 600;
+      line-height: 1.32;
+      letter-spacing: -0.01em;
       color: var(--ink);
-      margin: 0 0 14px;
+      margin: 0 0 12px;
     }
 
     .anatomy-grid {
@@ -774,18 +796,19 @@
       vertical-align: top;
     }
 
-    #b-04 .editorial-table,
-    #d-02 .editorial-table {
-      table-layout: fixed;
+    .editorial-table td.mono,
+    #d-02 .table-wrap:first-of-type .editorial-table td:first-child,
+    #d-02 .table-wrap:first-of-type .editorial-table td:nth-child(4),
+    #d-02 .table-wrap:first-of-type .editorial-table td:nth-child(5),
+    #d-02 .table-wrap:nth-of-type(2) .editorial-table td:first-child,
+    #d-02 .table-wrap:nth-of-type(2) .editorial-table td:nth-child(2),
+    #b-04 .editorial-table td:first-child,
+    #b-04 .editorial-table td:nth-child(2) {
+      white-space: nowrap;
     }
     #b-04 .editorial-table :is(th, td),
     #d-02 .editorial-table :is(th, td) {
-      white-space: normal;
-      overflow-wrap: anywhere;
-      padding-inline: clamp(6px, 0.8vw, 12px);
-    }
-    #d-02 .table-wrap:first-of-type .editorial-table :is(th, td):nth-child(2) {
-      width: 23%;
+      padding-inline: 11px;
     }
 
     .editorial-table tr:last-child td {
@@ -889,7 +912,8 @@
       margin-bottom: 18px;
     }
 
-    .plate-desc {
+    .plate-desc,
+    .lesson-section p.plate-desc {
       font-size: 14px;
       line-height: 1.58;
       color: var(--ink-secondary);
@@ -902,14 +926,23 @@
       gap: 8px;
       margin-bottom: 18px;
     }
+    #compassPresets {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    #compassPresets .preset-btn {
+      text-align: left;
+      padding: 7px 12px;
+    }
 
     .preset-btn {
-      padding: 6px 11px;
+      padding: 5.5px 10px;
       border-radius: 6px;
       border: 1px solid var(--border);
       background: var(--canvas);
       color: var(--ink-secondary);
-      font-size: 12.5px;
+      font-size: 12px;
       font-weight: 500;
       white-space: nowrap;
       transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
@@ -1413,6 +1446,16 @@
       flex-wrap: wrap;
       margin-bottom: 18px;
     }
+    .quiz-head h2 {
+      font-family: var(--font-serif);
+      font-optical-sizing: auto;
+      font-size: clamp(21px, 2vw, 24.5px);
+      font-weight: 600;
+      line-height: 1.26;
+      letter-spacing: -0.01em;
+      margin: 0;
+      color: var(--ink);
+    }
 
     .quiz-view-tabs, .octet-selector {
       display: flex;
@@ -1525,8 +1568,10 @@
 
     .completion-text strong {
       display: block;
-      font-family: var(--font-serif);
-      font-size: 18px;
+      font-family: var(--font-sans);
+      font-size: 17px;
+      font-weight: 600;
+      line-height: 1.32;
       color: var(--ink);
       margin-bottom: 3px;
     }
@@ -1539,8 +1584,14 @@
     .completion-actions {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
       flex-wrap: wrap;
+    }
+    .btn-secondary.is-done {
+      background: var(--ok-tint);
+      border-color: var(--ok-border);
+      color: var(--ok-ink);
+      font-weight: 600;
     }
 
     .btn-primary {
@@ -1723,7 +1774,16 @@
         display: none;
       }
       .context-ribbon-inner {
-        padding: 8px 16px;
+        padding: 6px 16px;
+        min-height: 34px;
+        gap: 4px 12px;
+        font-size: 12px;
+      }
+      .ribbon-sep {
+        display: none;
+      }
+      .ribbon-right {
+        font-size: 11.5px;
       }
       .monograph-shell {
         grid-template-columns: minmax(0, 1fr);
@@ -1769,7 +1829,8 @@
       .anatomy-grid {
         grid-template-columns: 1fr;
       }
-      .metrics-grid {
+      .metrics-grid,
+      #compassPresets {
         grid-template-columns: 1fr;
       }
       .depth-switcher {
@@ -1866,9 +1927,9 @@
         <ul class="outline-list" id="outlineList"></ul>
         <div class="rail-practice-box">
         <p class="rail-heading">Связанные пространства</p>
-        <a class="rail-practice-btn" href="https://apotet.github.io/netops-academy-mirror/gennady-labs-preview/">
-          <span class="mono" aria-hidden="true">&gt;_</span>
+        <a class="rail-practice-btn" href="https://apotet.github.io/netops-academy-mirror/gennady-labs-preview/" style="justify-content:space-between;">
           <span>Открыть практику NET-05</span>
+          <span aria-hidden="true" style="color:var(--accent);">&rarr;</span>
         </a>
       </div>
       </div>
@@ -2565,7 +2626,7 @@ show ip arp 192.168.10.140</pre>
         <div class="ruler-wrap">
           <div class="ruler-caption">
             <span id="wbRulerTitle">Разбиение последнего октета (0–255) на 4 подсети по 64 адреса</span>
-            <span class="mono" id="wbRulerHint">Выберите блок, чтобы подставить его первый рабочий адрес</span>
+            <span id="wbRulerHint">Выберите блок, чтобы подставить его первый рабочий адрес</span>
           </div>
           <div class="ruler-track" id="wbRulerTrack"></div>
         </div>
@@ -2607,8 +2668,8 @@ show ip arp 192.168.10.140</pre>
       <section class="quiz-section" id="quiz-51">
         <div class="quiz-head">
           <div>
-            <p class="section-index">ПРОВЕРКА ПОНИМАНИЯ</p>
-            <h2 id="quizModeTitle" style="font-family:var(--font-serif); font-size:25px; margin:0; color:var(--ink);">Базовый режим: пять задач</h2>
+            <p class="section-index">Проверка понимания</p>
+            <h2 id="quizModeTitle">Базовый режим: пять задач</h2>
           </div>
           <div class="quiz-score" id="quizScore" role="status">Отвечено: 0 из 5</div>
         </div>
@@ -2620,7 +2681,7 @@ show ip arp 192.168.10.140</pre>
         <div id="quizContainer" role="tabpanel" aria-labelledby="quizControlTab"></div>
         <div id="ipv4Trainer" role="tabpanel" aria-labelledby="quizTrainerTab" hidden>
           <div class="quiz-card">
-            <div class="quiz-q-num">НАБИТЬ РУКУ · ТРЕНАЖЁР IPV4</div>
+            <div class="quiz-q-num">Тренажёр IPv4 · Набить руку</div>
             <p class="quiz-q-text" id="trainerQuestion" tabindex="-1"></p>
             <div class="quiz-options" id="trainerOptions"></div>
             <div class="quiz-explain trainer-breakdown" id="trainerFeedback" hidden tabindex="-1">
@@ -2639,9 +2700,9 @@ show ip arp 192.168.10.140</pre>
             <span id="completionSub">Отметка «Прочитано» хранится отдельно от результата теста.</span>
           </div>
           <div class="completion-actions">
+            <a class="btn-primary" id="practiceAvailability" href="https://apotet.github.io/netops-academy-mirror/?academy-target=v1.practice.demo-course-net05.1.demo-module-net05-core.1.demo-practice-net05.1#practice">Перейти к упражнению по префиксам &rarr;</a>
+            <button type="button" class="btn-secondary" id="completeLessonBtn">Отметить &sect; 5.1 прочитанным</button>
             <button type="button" class="btn-secondary" id="resetQuizBtn">Сбросить задачи</button>
-            <button type="button" class="btn-primary" id="completeLessonBtn">Отметить &sect; 5.1 прочитанным</button>
-            <a class="btn-primary" id="practiceAvailability" href="https://apotet.github.io/netops-academy-mirror/?academy-target=v1.practice.demo-course-net05.1.demo-module-net05-core.1.demo-practice-net05.1#practice">Перейти к упражнению по префиксам</a>
             <a class="btn-secondary" href="https://apotet.github.io/netops-academy-mirror/gennady-labs-preview/">Каталог лабораторий</a>
           </div>
         </div>
@@ -4027,7 +4088,7 @@ show ip arp 192.168.10.140</pre>
 
           html +=
             '<div class="quiz-card">' +
-              '<div class="quiz-q-num">ЗАДАЧА 0' + (i + 1) + '</div>' +
+              '<div class="quiz-q-num">Задача 0' + (i + 1) + '</div>' +
               '<p class="quiz-q-text">' + item.q + '</p>' +
               '<div class="quiz-options">' + optsHtml + '</div>' +
               '<div class="quiz-explain' + (chosen !== null ? " visible" : "") + '" id="quiz-explanation-' + i + '" tabindex="-1">' +
@@ -4240,13 +4301,15 @@ show ip arp 192.168.10.140</pre>
           ribbonStatus.className = "ribbon-status-done";
           completionHeading.textContent = "Параграф § 5.1 отмечен как прочитанный";
           completionSub.textContent = "Отметка о прочтении хранится отдельно от результата теста.";
-          completeLessonBtn.textContent = "Снять отметку";
+          completeLessonBtn.textContent = "Отмечено прочитанным ✓";
+          completeLessonBtn.classList.add("is-done");
         } else {
           ribbonStatus.textContent = "В процессе";
           ribbonStatus.className = "";
           completionHeading.textContent = "Завершить параграф § 5.1";
           completionSub.textContent = "Отметка «Прочитано» хранится отдельно от результата теста.";
           completeLessonBtn.textContent = "Отметить § 5.1 прочитанным";
+          completeLessonBtn.classList.remove("is-done");
         }
       }
 
