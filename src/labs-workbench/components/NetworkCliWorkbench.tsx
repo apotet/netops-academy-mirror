@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   ArrowRight,
   CheckCircle2,
+  ChevronDown,
   Circle,
   CornerDownLeft,
   Eraser,
@@ -69,6 +70,7 @@ import {
   saveCliSession,
   saveTopologyPositions,
 } from '../core/labPersistence';
+import { TaskSteps, WorkbenchInspector, WorkbenchTaskSummary, taskButton } from './WorkbenchTaskSummary';
 import { useDesktopTopologySize } from './useDesktopTopologySize';
 import { TopologyCanvas, type TopologyOverlayMode } from './TopologyCanvas';
 import {
@@ -134,7 +136,7 @@ interface NetworkCliWorkbenchProps {
   readonly mobileStudioProps?: MobileStudioMenuProps;
 }
 
-type InspectorTab = 'goals' | 'ports' | 'stp' | 'config' | 'logs' | 'core';
+type InspectorTab = 'ports' | 'stp' | 'config' | 'logs' | 'core';
 type CockpitDockTabId = 'tasks' | 'topology' | 'inspector';
 
 const CLI_DOCK_TABS: readonly CockpitDockTab[] = [
@@ -308,6 +310,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
     if (savedId && scenarios.some((s) => s.scenario.id === savedId)) return savedId;
     return scenarios[0].scenario.id;
   });
+  const [catalogOpen, setCatalogOpen] = useState(false);
   const [activeTierFilter, setActiveTierFilter] = useState<'all' | CliMasteryCategory>('all');
   const [completedIds, setCompletedIds] = useState<Set<string>>(() => {
     return new Set(listPracticeReceipts().filter((r) => r.outcome === 'passed').map((r) => r.scenario.id));
@@ -370,7 +373,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
   const [overlay, setOverlay] = useState<TopologyOverlayMode>('vlan');
   const [selectedLinkIndex, setSelectedLinkIndex] = useState<number | null>(null);
   const [activeTrace, setActiveTrace] = useState<PacketPathTrace | null>(null);
-  const [inspectorTab, setInspectorTab] = useState<InspectorTab>('goals');
+  const [inspectorTab, setInspectorTab] = useState<InspectorTab>('ports');
   const hydratedScenarioIdRef = useRef<string>(initialBoot.scenarioId);
   const hasPersistedEditsRef = useRef<boolean>(initialBoot.restored);
   const [liveLogsEnabled, setLiveLogsEnabled] = useState<boolean>(initialBoot.defaultLive);
@@ -619,13 +622,6 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
     if (netState !== engineRef.current.getState()) return;
     saveCliSession(activeBundle.scenario.id, netState, selectedNodeId, hostShells);
   }, [activeBundle.scenario.id, training.mode, netState, selectedNodeId, hostShells]);
-
-  // Reveal Verdict Panel in normal view (in fullscreen FullscreenMissionHud auto-expands right above the console)
-  useEffect(() => {
-    if (training.verdict) {
-      setInspectorTab('goals');
-    }
-  }, [training.verdict]);
 
   // Static exam criteria labels derived strictly from the scenario definition (never live state)
   const staticGoalCriteria = useMemo(
@@ -1072,7 +1068,6 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
     const willRevealHint = training.drillRescueLevel === 0;
     training.requestDrillHint();
     if (willRevealHint) {
-      setInspectorTab('goals');
       if (isFullscreen) {
         setDockOpen(true);
         setCockpitDockTab('tasks');
@@ -1308,7 +1303,10 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
     return (
       <select
         value={selectedId}
-        onChange={(e) => setSelectedId(e.target.value)}
+        onChange={(e) => {
+          setSelectedId(e.target.value);
+          if (!compactSelect) setCatalogOpen(false);
+        }}
         aria-label="Выбор сетевого сценария"
         className={`${
           compactSelect
@@ -1331,11 +1329,13 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
   };
 
   // Shared Tasks, Hints & Goals Panel Content
-  const tasksAndGoalsContent = (
+  const renderTasksAndGoals = (summary = false) => (
     <div className="space-y-3 text-xs">
-      <p className="text-stone-600 dark:text-slate-300 leading-relaxed">
-        {activeBundle.scenario.description}
-      </p>
+      {!summary && (
+        <p className="text-stone-600 dark:text-slate-300 leading-relaxed">
+          {activeBundle.scenario.description}
+        </p>
+      )}
 
       {/* Exam Verdict Panel (appears after submission or timeout) */}
       {training.mode === 'exam' && training.verdict && (
@@ -1382,7 +1382,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
           - Learn: toggleable ON/OFF via «Подсказки команд».
           - Drill: hidden at level 0; conceptual nudge at level 1; exact dynamic command at level 2.
           - Exam: completely hidden. */}
-      {training.mode !== 'exam' &&
+      {(!summary || training.mode === 'drill') && training.mode !== 'exam' &&
         dynamicHint.steps.length > 0 &&
         (training.mode === 'learn' || training.drillRescueLevel >= 1) && (
           <div className="space-y-2.5 pt-1">
@@ -1537,7 +1537,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
         )}
 
       {/* Goals List (live pass/fail and dynamic detail text hidden during active exam!) */}
-      {displayedGoals.length > 0 && (
+      {!summary && displayedGoals.length > 0 && (
         <div className="space-y-1.5 pt-1">
           <div className="flex items-center justify-between gap-2">
             <span className="font-semibold text-stone-800 dark:text-slate-200">
@@ -1653,8 +1653,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
             if (isMobile) setMobileDockTab('tasks');
             else if (isFullscreen) setCockpitDockTab('tasks');
             else {
-              setInspectorTab('goals');
-              document.getElementById('network-cli-tasks')?.scrollIntoView({ block: 'nearest' });
+              document.getElementById('network-cli-tasks')?.focus();
             }
           }}
           onEdit={activeBundle.isSandbox && training.mode !== 'exam' ? handleTopologyEdit : undefined}
@@ -2267,7 +2266,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
       {!mobileMode && training.mode === 'exam' && <ExamNoticeLine phase={training.examPhase} />}
 
       {/* Live Context-Aware Dynamic Command Coach Strip (Desktop / Fullscreen; on mobile kept super clean via «Шаг» button & Tasks dock) */}
-      {!mobileMode && showDynamicCommandHint && !dynamicHint.allDone && !training.isExamLocked && (
+      {!mobileMode && (fullHeight || training.mode === 'drill') && showDynamicCommandHint && !dynamicHint.allDone && !training.isExamLocked && (
         <div className="shrink-0 px-3.5 py-2.5 bg-[#0d182b] border-t border-sky-900/60 space-y-1.5">
           <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
             <div className="flex items-center gap-1.5 text-sky-300 min-w-0">
@@ -2488,7 +2487,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
   if (isFullscreen) {
     const dockContent = (
       <>
-        {cockpitDockTab === 'tasks' && tasksAndGoalsContent}
+        {cockpitDockTab === 'tasks' && renderTasksAndGoals()}
         {cockpitDockTab === 'topology' && renderTopologyBlock(true)}
         {cockpitDockTab === 'inspector' && (
           <div className="space-y-3">
@@ -2714,7 +2713,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
                 />
               </div>
             )}
-            {tasksAndGoalsContent}
+            {renderTasksAndGoals()}
           </div>
         )}
 
@@ -2755,63 +2754,14 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
 
   return (
     <div className="space-y-4">
-      {/* Progressive Mastery Track Strip (Zero -> Enterprise Architect) */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div
-          role="group"
-          aria-label="Ступени обучения Cisco IOS"
-          className="flex flex-wrap items-center gap-1 max-w-full pb-0.5"
-        >
-          <button
-            type="button"
-            onClick={() => setActiveTierFilter('all')}
-            className={`px-2.5 py-1 text-xs font-medium rounded-md border whitespace-nowrap transition-colors ${
-              activeTierFilter === 'all'
-                ? 'bg-[#1e3a8a] dark:bg-sky-600 text-white border-[#1e3a8a] dark:border-sky-600'
-                : 'bg-[#fcfaf4] dark:bg-slate-900 text-stone-600 dark:text-slate-300 border-[#dfd8c8] dark:border-slate-800 hover:bg-[#ede7da] dark:hover:bg-slate-800'
-            }`}
-          >
-            Все ({scenarios.length})
-          </button>
-          {CLI_MASTERY_TIERS.map((tier) => {
-            const tierItems = scenarios.filter((s) => s.category === tier.id);
-            if (!tierItems.length) return null;
-            const tierDone = tierItems.filter((s) => completedIds.has(s.scenario.id)).length;
-            const isSelected = activeTierFilter === tier.id;
-            return (
-              <button
-                key={tier.id}
-                type="button"
-                title={`${tier.id} — ${tier.rank}`}
-                onClick={() => {
-                  setActiveTierFilter(tier.id);
-                  if (!tierItems.some((item) => item.scenario.id === selectedId)) {
-                    setSelectedId(tierItems[0].scenario.id);
-                  }
-                }}
-                className={`px-2.5 py-1 text-xs font-medium rounded-md border whitespace-nowrap transition-colors ${
-                  isSelected
-                    ? 'bg-[#1e3a8a] dark:bg-sky-600 text-white border-[#1e3a8a] dark:border-sky-600'
-                    : 'bg-[#fcfaf4] dark:bg-slate-900 text-stone-600 dark:text-slate-300 border-[#dfd8c8] dark:border-slate-800 hover:bg-[#ede7da] dark:hover:bg-slate-800'
-                }`}
-              >
-                {tier.shortLabel}
-                <span className="ml-1 font-mono tabular-nums text-[10.5px] opacity-75">
-                  {tier.id === 'Свободная практика' ? `(${tierItems.length})` : `${tierDone}/${tierItems.length}`}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="text-xs font-mono tabular-nums text-stone-500 dark:text-slate-400 whitespace-nowrap">
-          Путь мастера: <strong className="text-stone-900 dark:text-slate-100">{completedGradedCount}/{totalGradedScenarios}</strong>
-        </div>
-      </div>
-
       {/* Compact Workbench Control Strip */}
       <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#dfd8c8] dark:border-slate-800">
         <div className="flex flex-wrap items-center gap-3 min-w-0">
+          <button type="button" aria-expanded={catalogOpen} aria-controls="cli-track-catalog"
+            onClick={() => setCatalogOpen((open) => !open)} className={taskButton}>
+            Каталог треков ({scenarios.length})
+            <ChevronDown size={13} aria-hidden="true" className={`motion-safe:transition-transform ${catalogOpen ? 'rotate-180' : ''}`} />
+          </button>
           <label className="flex items-center gap-2 text-sm text-stone-600 dark:text-slate-300">
             <span className="font-medium whitespace-nowrap">Сценарий</span>
             {renderScenarioSelect(false)}
@@ -2823,14 +2773,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
             <span className="font-mono">
               {allCiscoDevices.length} SW / {allLinuxHosts.length} Host
             </span>
-            {hasGoals && training.showLiveGoalStatus && (
-              <>
-                <span aria-hidden="true">·</span>
-                <span className="font-mono tabular-nums font-medium text-stone-700 dark:text-slate-200">
-                  Цели {displayedPassedCount}/{displayedGoals.length}
-                </span>
-              </>
-            )}
+
           </div>
         </div>
 
@@ -2861,62 +2804,106 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
         </div>
       </div>
 
-      {/* Unified Desktop Split (>= 1024px): Left Full-Height Terminal, Right-Top Interactive Topology, Right-Bottom Tasks & Inspector */}
+      <div id="cli-track-catalog" aria-hidden={!catalogOpen} inert={!catalogOpen}
+        className={`grid -mt-4 motion-safe:transition-[grid-template-rows,opacity] motion-safe:duration-200 ${catalogOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}>
+        <div className="overflow-hidden">
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-3">
+            <div
+              role="group"
+              aria-label="Ступени обучения Cisco IOS"
+              className="flex flex-wrap items-center gap-1 max-w-full pb-0.5"
+            >
+              <button
+                type="button"
+                onClick={() => setActiveTierFilter('all')}
+                className={`px-2.5 py-1 text-xs font-medium rounded-md border whitespace-nowrap transition-colors ${
+                  activeTierFilter === 'all'
+                    ? 'bg-[#1e3a8a] dark:bg-sky-600 text-white border-[#1e3a8a] dark:border-sky-600'
+                    : 'bg-[#fcfaf4] dark:bg-slate-900 text-stone-600 dark:text-slate-300 border-[#dfd8c8] dark:border-slate-800 hover:bg-[#ede7da] dark:hover:bg-slate-800'
+                }`}
+              >
+                Все ({scenarios.length})
+              </button>
+              {CLI_MASTERY_TIERS.map((tier) => {
+                const tierItems = scenarios.filter((s) => s.category === tier.id);
+                if (!tierItems.length) return null;
+                const tierDone = tierItems.filter((s) => completedIds.has(s.scenario.id)).length;
+                const isSelected = activeTierFilter === tier.id;
+                return (
+                  <button
+                    key={tier.id}
+                    type="button"
+                    title={`${tier.id} — ${tier.rank}`}
+                    onClick={() => {
+                      setActiveTierFilter(tier.id);
+                      if (!tierItems.some((item) => item.scenario.id === selectedId)) {
+                        setSelectedId(tierItems[0].scenario.id);
+                      }
+                    }}
+                    className={`px-2.5 py-1 text-xs font-medium rounded-md border whitespace-nowrap transition-colors ${
+                      isSelected
+                        ? 'bg-[#1e3a8a] dark:bg-sky-600 text-white border-[#1e3a8a] dark:border-sky-600'
+                        : 'bg-[#fcfaf4] dark:bg-slate-900 text-stone-600 dark:text-slate-300 border-[#dfd8c8] dark:border-slate-800 hover:bg-[#ede7da] dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    {tier.shortLabel}
+                    <span className="ml-1 font-mono tabular-nums text-[10.5px] opacity-75">
+                      {tier.id === 'Свободная практика' ? `(${tierItems.length})` : `${tierDone}/${tierItems.length}`}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="text-xs font-mono tabular-nums text-stone-500 dark:text-slate-400 whitespace-nowrap">
+              Путь мастера: <strong className="text-stone-900 dark:text-slate-100">{completedGradedCount}/{totalGradedScenarios}</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Unified Desktop Split (>= 1024px): Left Full-Height Terminal, Right-Top Interactive Topology, Right-Bottom Inspector */}
       <div className={`grid grid-cols-1 gap-4 items-stretch ${
         desktopTopology.size === 'compact'
           ? 'lg:grid-cols-[minmax(0,17fr)_minmax(0,8fr)]'
           : 'lg:grid-cols-2'
       }`}>
         {/* LEFT STAGE: Primary Full-Height CLI / Linux Console */}
-        <div className="flex flex-col min-w-0">
+        <div className="flex flex-col gap-3 min-w-0">
+          <WorkbenchTaskSummary key={selectedId} id="network-cli-tasks" description={activeBundle.scenario.description}
+            goals={displayedGoals} showStatus={training.showLiveGoalStatus} passedCount={displayedPassedCount}>
+            {training.mode === 'learn' && (
+              <TaskSteps
+                steps={dynamicHint.steps}
+                active={dynamicHint.allDone ? undefined : dynamicHint.steps[dynamicHint.activeStepIndex]?.id}
+                detail={showDynamicCommandHint ? dynamicHint.activeStepReason : undefined}
+                note={showDynamicCommandHint ? dynamicHint.lastErrorAdvice : undefined}
+                command={showDynamicCommandHint && !dynamicHint.needsDeviceSwitch ? dynamicHint.nextCommand ?? undefined : undefined}
+                onInsert={() => { if (dynamicHint.nextCommand) insertSuggestedCommand(dynamicHint.nextCommand); }}
+                onRun={() => { if (dynamicHint.nextCommand) runCommandLine(dynamicHint.nextCommand); }}
+                action={showDynamicCommandHint && dynamicHint.needsDeviceSwitch && dynamicHint.targetDeviceId && (
+                  <button type="button" className={taskButton} onClick={() => handleSelectNode(dynamicHint.targetDeviceId!)}>
+                    Перейти на {dynamicHint.targetDeviceHostname}
+                  </button>
+                )}
+              />
+            )}
+            {renderTasksAndGoals(true)}
+          </WorkbenchTaskSummary>
           {renderTerminalPane(false, false)}
         </div>
 
-        {/* RIGHT STAGE: Top Interactive Topology + Bottom Tasks/Hints/Goals & Inspector */}
+        {/* RIGHT STAGE: Top Interactive Topology + Bottom Inspector */}
         <div className="flex flex-col gap-3 min-w-0">
           {renderTopologyBlock(false)}
 
-          {/* Bottom Inspector & Goals Card */}
-          <div id="network-cli-tasks" className="rounded-lg bg-[#fcfaf4] dark:bg-slate-900 border border-[#dfd8c8] dark:border-slate-800 overflow-hidden">
-            <div className="flex items-center gap-1 px-3 pt-2 border-b border-[#dfd8c8] dark:border-slate-800 flex-wrap">
-              {(
-                [
-                  [
-                    'goals',
-                    `Задачи и цели${
-                      displayedGoals.length && training.showLiveGoalStatus
-                        ? ` (${displayedPassedCount}/${displayedGoals.length})`
-                        : ''
-                    }`,
-                  ],
-                  ['ports', `Порты ${selectedDevice?.hostname ?? ''}`],
-                  ['stp', 'CST Spanning Tree'],
-                  ['config', 'Running-Config'],
-                  ['logs', selectedLogCount > 0 ? `Логи (${selectedLogCount})` : 'Логи'],
-                  ['core', 'Lab Core'],
-                ] as const
-              ).map(([tabId, label]) => (
-                <button
-                  key={tabId}
-                  type="button"
-                  onClick={() => setInspectorTab(tabId)}
-                  className={`px-3 py-2 text-xs font-medium border-b-2 whitespace-nowrap transition-colors ${
-                    inspectorTab === tabId
-                      ? 'border-[#1e3a8a] dark:border-sky-400 text-stone-900 dark:text-slate-100'
-                      : 'border-transparent text-stone-500 dark:text-slate-400 hover:text-stone-900 dark:hover:text-slate-200'
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-
-            <div className="p-4 max-h-[340px] overflow-y-auto">
-              {inspectorTab === 'goals'
-                ? tasksAndGoalsContent
-                : renderInspectorDetail(inspectorTab)}
-            </div>
-          </div>
+          <WorkbenchInspector
+            tabs={[['ports', 'Порты'], ['stp', 'STP'], ['config', 'Config'], ['logs', 'Логи'], ['core', 'Lab Core']]}
+            active={inspectorTab}
+            onSelect={setInspectorTab}
+          >
+            {renderInspectorDetail(inspectorTab)}
+          </WorkbenchInspector>
         </div>
       </div>
     </div>

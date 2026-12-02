@@ -37,6 +37,8 @@ import {
   saveActiveLinuxScenarioId,
   saveLinuxSession,
 } from '../core/labPersistence';
+import { buildLinuxTaskSteps } from './linuxTaskSteps';
+import { TaskSteps, WorkbenchInspector, WorkbenchTaskSummary } from './WorkbenchTaskSummary';
 import { useDesktopTopologySize } from './useDesktopTopologySize';
 import { TopologyCanvas, type TopologyOverlayMode } from './TopologyCanvas';
 import {
@@ -67,7 +69,7 @@ interface TermEntry {
 }
 
 type LinuxDockTabId = 'tasks' | 'topology' | 'system';
-type LinuxBottomTabId = 'goals' | 'vfs' | 'net' | 'services' | 'core';
+type LinuxBottomTabId = 'vfs' | 'net' | 'services' | 'core';
 
 const LINUX_DOCK_TABS: readonly CockpitDockTab[] = [
   { id: 'tasks', label: 'Задание' },
@@ -228,7 +230,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
   const [attemptId, setAttemptId] = useState(() => createAttemptId('linux'));
   const [resetIndex, setResetIndex] = useState(0);
   const [receiptMsg, setReceiptMsg] = useState<string | null>(null);
-  const [bottomTab, setBottomTab] = useState<LinuxBottomTabId>('goals');
+  const [bottomTab, setBottomTab] = useState<LinuxBottomTabId>('vfs');
   const [inspectorSubTab, setInspectorSubTab] = useState<'vfs' | 'net' | 'services' | 'core'>('vfs');
 
   // Cross-topology live Cisco SW1 bridge
@@ -717,7 +719,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
           </div>
         </div>
 
-        <div className={`contents ${!compact && desktopTopology.size === 'compact' ? 'lg:block lg:h-[225px]' : ''}`}>
+        <div className={`contents ${!compact && !isFullscreen ? 'lg:block' : ''} ${!compact && !isFullscreen && desktopTopology.size === 'compact' ? 'lg:h-[225px]' : ''}`}>
           <TopologyCanvas
             key={`${scenario.id}:${resetIndex}`}
             desktopSize={!compact && !isFullscreen ? desktopTopology : undefined}
@@ -730,8 +732,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
               if (isMobile) setMobileDockTab('tasks');
               else if (isFullscreen) setDockTab('tasks');
               else {
-                setBottomTab('goals');
-                document.getElementById('linux-lab-tasks')?.scrollIntoView({ block: 'nearest' });
+                document.getElementById('linux-lab-tasks')?.focus();
               }
             }}
             state={topologyState}
@@ -835,11 +836,15 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
   };
 
   // Shared Task Brief, Hints, Rescue Controls & Goals Panel (NO padlocks, NO countdown timer)
-  const taskBriefContent = (
+  const renderTaskBrief = (summary = false) => (
     <div className="space-y-3 text-xs">
-      <div className="font-semibold text-sm text-stone-900 dark:text-slate-100">{scenario.title}</div>
-      <p className="text-stone-600 dark:text-slate-300 leading-relaxed">{scenario.description}</p>
-      {scenario.compatNote && (
+      {!summary && (
+        <>
+          <div className="font-semibold text-sm text-stone-900 dark:text-slate-100">{scenario.title}</div>
+          <p className="text-stone-600 dark:text-slate-300 leading-relaxed">{scenario.description}</p>
+        </>
+      )}
+      {!summary && scenario.compatNote && (
         <p className="text-[11px] text-stone-500 dark:text-slate-400">{scenario.compatNote}</p>
       )}
 
@@ -861,7 +866,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
         />
       )}
 
-      {training.showStepHints && (
+      {training.showStepHints && (!summary || training.mode === 'drill') && (
         <div className="text-[11px] text-stone-500 dark:text-slate-400 pt-2 border-t border-[#ece5d7] dark:border-slate-800">
           Подсказка: <span className="font-mono text-stone-700 dark:text-slate-300">{scenario.hint}</span>
         </div>
@@ -873,46 +878,48 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
         </div>
       )}
 
-      <div className="space-y-1.5 pt-1">
-        <div className="flex items-center justify-between gap-2">
-          <span className="font-semibold text-stone-800 dark:text-slate-200">
-            {training.mode === 'exam' && training.examPhase === 'running'
-              ? 'Критерии проверки (оцениваются после фиксации)'
-              : training.mode === 'exam' && training.verdict
-              ? 'Зафиксированные результаты проверки'
-              : 'Цели задания'}
-          </span>
-          {training.showLiveGoalStatus && (
-            <span className="font-mono tabular-nums text-[11px] text-stone-500 dark:text-slate-400">
-              {displayedLinuxPassed}/{displayedLinuxGoals.length}
+      {!summary && (
+        <div className="space-y-1.5 pt-1">
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-semibold text-stone-800 dark:text-slate-200">
+              {training.mode === 'exam' && training.examPhase === 'running'
+                ? 'Критерии проверки (оцениваются после фиксации)'
+                : training.mode === 'exam' && training.verdict
+                ? 'Зафиксированные результаты проверки'
+                : 'Цели задания'}
             </span>
-          )}
-        </div>
-        <ul className="space-y-1.5">
-          {displayedLinuxGoals.map((g) => (
-            <li key={g.id} className="flex items-start gap-2">
-              {!training.showLiveGoalStatus ? (
-                <Circle className="w-4 h-4 text-stone-300 dark:text-slate-600 shrink-0 mt-0.5" />
-              ) : g.passed ? (
-                <CheckCircle2 className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0 mt-0.5" />
-              ) : (
-                <Circle className="w-4 h-4 text-stone-300 dark:text-slate-600 shrink-0 mt-0.5" />
-              )}
-              <span
-                className={
-                  !training.showLiveGoalStatus
-                    ? 'text-stone-700 dark:text-slate-300'
-                    : g.passed
-                    ? 'text-emerald-800 dark:text-emerald-300 font-medium'
-                    : 'text-stone-600 dark:text-slate-300'
-                }
-              >
-                {g.label}
+            {training.showLiveGoalStatus && (
+              <span className="font-mono tabular-nums text-[11px] text-stone-500 dark:text-slate-400">
+                {displayedLinuxPassed}/{displayedLinuxGoals.length}
               </span>
-            </li>
-          ))}
-        </ul>
-      </div>
+            )}
+          </div>
+          <ul className="space-y-1.5">
+            {displayedLinuxGoals.map((g) => (
+              <li key={g.id} className="flex items-start gap-2">
+                {!training.showLiveGoalStatus ? (
+                  <Circle className="w-4 h-4 text-stone-300 dark:text-slate-600 shrink-0 mt-0.5" />
+                ) : g.passed ? (
+                  <CheckCircle2 className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0 mt-0.5" />
+                ) : (
+                  <Circle className="w-4 h-4 text-stone-300 dark:text-slate-600 shrink-0 mt-0.5" />
+                )}
+                <span
+                  className={
+                    !training.showLiveGoalStatus
+                      ? 'text-stone-700 dark:text-slate-300'
+                      : g.passed
+                      ? 'text-emerald-800 dark:text-emerald-300 font-medium'
+                      : 'text-stone-600 dark:text-slate-300'
+                  }
+                >
+                  {g.label}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </div>
   );
 
@@ -1324,7 +1331,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
   if (isFullscreen) {
     const dockContent = (
       <>
-        {dockTab === 'tasks' && taskBriefContent}
+        {dockTab === 'tasks' && renderTaskBrief()}
         {dockTab === 'topology' && renderTopologyBlock(true)}
         {dockTab === 'system' && (
           <div className="space-y-3">
@@ -1367,7 +1374,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
       <FullscreenMissionHud
         scenarioKey={scenario.id}
         title={scenario.title}
-        description={scenario.description}
+        description={scenario.compatNote ? `${scenario.description} ${scenario.compatNote}` : scenario.description}
         mode={training.mode}
         showLiveGoalStatus={training.showLiveGoalStatus}
         goals={displayedLinuxGoals.map((g) => ({
@@ -1502,7 +1509,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
                 />
               </div>
             )}
-            {taskBriefContent}
+            {renderTaskBrief()}
           </div>
         )}
 
@@ -1540,7 +1547,12 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
     );
   }
 
-  // Unified Desktop Layout (>= 1024px): Left Full-Height Terminal, Right-Top Interactive Topology, Right-Bottom Tasks & System Inspector
+  const taskSteps = training.mode === 'learn'
+    ? buildLinuxTaskSteps(displayedLinuxGoals, scenario.linkedSwitchScenario ? switchState.devices.sw1 : undefined)
+    : [];
+  const activeStep = taskSteps.find((step) => !step.completed);
+  const stepCommand = activeStep?.command;
+  // Unified Desktop Layout (>= 1024px): Left Full-Height Terminal, Right-Top Interactive Topology, Right-Bottom System Inspector
   return (
     <div className="space-y-4">
       {/* Header Controls */}
@@ -1552,14 +1564,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
           </label>
           <div className="flex items-center gap-2 text-xs text-stone-500 dark:text-slate-400">
             <span>{scenario.subtitle}</span>
-            {training.showLiveGoalStatus && (
-              <>
-                <span aria-hidden="true">·</span>
-                <span className="font-mono tabular-nums font-medium text-stone-700 dark:text-slate-200">
-                  Цели {displayedLinuxPassed}/{displayedLinuxGoals.length}
-                </span>
-              </>
-            )}
+
           </div>
         </div>
 
@@ -1598,56 +1603,43 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
           : 'lg:grid-cols-2'
       }`}>
         {/* LEFT STAGE: Primary Full-Height Linux / SW1 Console */}
-        <div className="flex flex-col min-w-0">
+        <div className="flex flex-col gap-3 min-w-0">
+          <WorkbenchTaskSummary key={scenario.id} id="linux-lab-tasks" description={scenario.compatNote ? `${scenario.description} ${scenario.compatNote}` : scenario.description}
+            goals={displayedLinuxGoals} showStatus={training.showLiveGoalStatus} passedCount={displayedLinuxPassed}>
+            {training.mode === 'learn' && (
+              <TaskSteps
+                steps={taskSteps}
+                active={activeStep?.id}
+                command={stepCommand}
+                onInsert={() => {
+                  if (!stepCommand || !activeStep) return;
+                  setActiveConsole(activeStep.console);
+                  setInput(stepCommand);
+                  inputRef.current?.focus();
+                }}
+                onRun={() => {
+                  if (!stepCommand || !activeStep) return;
+                  setActiveConsole(activeStep.console);
+                  runLine(stepCommand, activeStep.console);
+                }}
+              />
+            )}
+            {renderTaskBrief(true)}
+          </WorkbenchTaskSummary>
           {renderTerminalPane(false, false)}
         </div>
 
-        {/* RIGHT STAGE: Top Interactive Visual Topology + Bottom Tasks & System Inspector */}
+        {/* RIGHT STAGE: Top Interactive Visual Topology + Bottom System Inspector */}
         <div className="flex flex-col gap-3 min-w-0">
           {renderTopologyBlock(false)}
 
-          {/* Bottom Tabbed Tasks & Inspector Card */}
-          <div id="linux-lab-tasks" className="rounded-lg bg-[#fcfaf4] dark:bg-slate-900 border border-[#dfd8c8] dark:border-slate-800 overflow-hidden">
-            <div className="flex items-center gap-1 px-3 pt-2 border-b border-[#dfd8c8] dark:border-slate-800 flex-wrap">
-              {(
-                [
-                  [
-                    'goals',
-                    `Задачи и цели${
-                      displayedLinuxGoals.length && training.showLiveGoalStatus
-                        ? ` (${displayedLinuxPassed}/${displayedLinuxGoals.length})`
-                        : ''
-                    }`,
-                    null,
-                  ],
-                  ['vfs', 'Файлы и права', FolderTree],
-                  ['net', 'Сеть и маршруты', Network],
-                  ['services', 'Сервисы', Server],
-                  ['core', 'Lab Core', TerminalIcon],
-                ] as const
-              ).map(([tabId, label, Icon]) => (
-                <button
-                  key={tabId}
-                  type="button"
-                  onClick={() => setBottomTab(tabId)}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-2 text-xs font-medium border-b-2 whitespace-nowrap transition-colors ${
-                    bottomTab === tabId
-                      ? 'border-emerald-700 dark:border-emerald-400 text-stone-900 dark:text-slate-100'
-                      : 'border-transparent text-stone-500 dark:text-slate-400 hover:text-stone-900 dark:hover:text-slate-200'
-                  }`}
-                >
-                  {Icon && <Icon className="w-3.5 h-3.5" />}
-                  {label}
-                </button>
-              ))}
-            </div>
-
-            <div className="p-4 text-xs max-h-[340px] overflow-y-auto">
-              {bottomTab === 'goals'
-                ? taskBriefContent
-                : renderInspectorDetail(bottomTab)}
-            </div>
-          </div>
+          <WorkbenchInspector
+            tabs={[['vfs', 'Файлы'], ['net', 'Сеть'], ['services', 'Сервисы'], ['core', 'Lab Core']]}
+            active={bottomTab}
+            onSelect={setBottomTab}
+          >
+            {renderInspectorDetail(bottomTab)}
+          </WorkbenchInspector>
         </div>
       </div>
     </div>
