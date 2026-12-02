@@ -564,9 +564,14 @@ export interface FirewallFailoverConfig {
   monitoredZones?: string[];
 }
 
+export interface AnyconnectAaaServer {
+  protocol: 'radius' | 'ldap' | 'duo-2fa';
+  hostIp?: string;
+}
+
 export interface FirewallAnyConnectConfig {
   localPools?: Record<string, { startIp: string; endIp: string; mask: string }>;
-  aaaServers?: Record<string, { protocol: 'radius' | 'ldap' | 'duo-2fa'; hostIp?: string }>;
+  aaaServers?: Record<string, AnyconnectAaaServer>;
   webvpnZones?: string[];
   anyconnectEnabled?: boolean;
   groupPolicies?: Record<
@@ -876,12 +881,12 @@ export type GoalPredicate =
   | { type: 'sec.zbfwUrpf'; device: string; zones?: string[]; zonePairName?: string; srcZone?: string; dstZone?: string; inspectPolicy?: string; memberMap?: Record<string, string>; urpfIf?: string; inspectClass?: string; inspectProtocols?: string[] }
   | { type: 'soc.observability'; device: string; ntpServer?: string; syslogHost?: string; syslogTrap?: string; snmpGroup?: string; snmpUser?: string; flowExporter?: string; flowMonitor?: string; flowIf?: string; ntpPrefer?: boolean; syslogSourceIf?: string; flowCollectorIp?: string; flowCollectorPort?: number; flowRecord?: string }
   | { type: 'ops.liveLogs'; device: string; requireTerminalMonitor?: boolean; requireShowLogging?: boolean; requireDebugCleared?: boolean }
-  | { type: 'oobm.mgmt'; device: string; vrfName: string; mgmtIf: string; mgmtIp?: string; defaultNextHop?: string; requireSshSource?: boolean; requireSyslogSource?: boolean; requireTacacsSource?: boolean }
-  | { type: 'oobm.terminalServer'; device: string; minHosts?: number; hostName?: string; asyncRange?: string; requireTransportSsh?: boolean; requireNoExec?: boolean; requireModemInout?: boolean; clearedLine?: string; pduRebootOutlet?: string }
+  | { type: 'oobm.mgmt'; device: string; vrfName: string; mgmtIf: string; mgmtIp?: string; defaultNextHop?: string; requireSshSource?: boolean; requireSyslogSource?: boolean; requireTacacsSource?: boolean; rd?: string; mgmtPrefix?: number }
+  | { type: 'oobm.terminalServer'; device: string; minHosts?: number; hostName?: string; asyncRange?: string; requireTransportSsh?: boolean; requireNoExec?: boolean; requireModemInout?: boolean; clearedLine?: string; pduRebootOutlet?: string; terminalHosts?: OobmConfig['terminalHosts'] }
   | { type: 'tshoot.l1l2'; device: string; duplexIf?: string; requireSpeed?: string; stormIf?: string; maxBroadcastLevel?: number; requireStormAction?: 'shutdown' | 'trap'; requireMacMove?: boolean; requireMacChange?: boolean; requireCountersChecked?: boolean }
   | { type: 'tshoot.mtuNetflow'; device: string; tunnelIf?: string; maxIpMtu?: number; maxTcpMss?: number; requireDfPing?: boolean; dfPingTarget?: string; dfPingMinSize?: number; requireNetflowCacheChecked?: boolean; blockAclId?: number; blockSrcIp?: string; blockIf?: string; ospfCostIf?: string; minOspfCost?: number }
   | { type: 'fw.zonesNat'; device: string; zones?: Array<{ ifName: string; nameif: string; securityLevel: number }>; patObject?: { name: string; subnet: string; mask: string; srcZone: string; dstZone: string }; staticNatObject?: { name: string; hostIp: string; srcZone: string; dstZone: string; mappedIp: string; serviceProto?: 'tcp' | 'udp'; realPort?: string; mappedPort?: string }; outsideAcl?: { aclName: string; dstHost: string; port: string; appliedZone: string }; packetTracerProbe?: FirewallPacketProbe }
-  | { type: 'fw.haAnyconnect'; device: string; requireFailover?: boolean; failoverUnit?: 'primary' | 'secondary'; failoverLanIf?: string; failoverLinkIf?: string; failoverKey?: string; monitoredZones?: string[]; poolName?: string; poolRange?: string; aaaPrimary?: string; aaaSecondary2fa?: string; webvpnZone?: string; groupPolicy?: string; tunnelGroup?: string }
+  | { type: 'fw.haAnyconnect'; device: string; requireFailover?: boolean; failoverUnit?: 'primary' | 'secondary'; failoverLanIf?: string; failoverLinkIf?: string; failoverKey?: string; monitoredZones?: string[]; poolName?: string; poolRange?: string; aaaPrimary?: string; aaaSecondary2fa?: string; webvpnZone?: string; groupPolicy?: string; tunnelGroup?: string; aaaPrimaryServer?: AnyconnectAaaServer; aaaSecondaryServer?: AnyconnectAaaServer }
   | { type: 'fw.ngfwFtd'; device: string; policyName: string; intrusionPolicyName?: string; intrusionMode?: 'prevention' | 'detection'; blockedApps?: string[]; blockedUrlCategories?: string[]; sslTrustpoint?: string; defaultAction?: 'allow' | 'block'; appliedZone?: string; requireThreatAudit?: boolean }
   | { type: 'fw.perimeterTriage'; device: string; staticNatObj?: { name: string; mappedIp: string; hostIp: string; realPort?: string; mappedPort?: string }; outsideAcl?: { aclName: string; dstHost: string; port: string; appliedZone: string }; requireFailoverEnabled?: boolean; monitoredZone?: string; ngfwPolicyName?: string; requireIpsPrevention?: boolean; requiredUrlBlock?: string; packetTracerProbe?: FirewallPacketProbe }
   | { type: 'wifi.apPortPoe'; device: string; apIf: string; minPoeMw?: number; requirePoeAuto?: boolean; requireLldp?: boolean; requireCdp?: boolean; requireAccessVlan?: number }

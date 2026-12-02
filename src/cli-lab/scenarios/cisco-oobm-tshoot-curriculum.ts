@@ -7,7 +7,7 @@ export const oobmMgmtVrfScenario: Scenario = {
   id: 'oobm-mgmt-vrf-isolation',
   title: '11.1 · OOBM: Изолированный Mgmt-vrf на порту Management0/0',
   description:
-    'Если в ядре упадёт BGP/OSPF или сломается продуктивный VLAN управления, инженер потеряет доступ к коммутатору. Постройте физически и логически изолированный Out-of-Band Management: создайте VRF Mgmt-vrf (RD 65000:999), переведите порт Management0/0 в Mgmt-vrf (10.254.0.10/24), задайте изолированный маршрут по умолчанию через 10.254.0.1 и привяжите SSH, Syslog и TACACS+ строго к Management0/0.',
+    'Если в ядре упадёт BGP/OSPF или сломается продуктивный VLAN управления, инженер потеряет доступ к коммутатору. Настройте локальную сторону Out-of-Band Management. В стенде к Management0/0 не подключён OOBM-коммутатор. На CORE-SW1 создайте VRF Mgmt-vrf (RD 65000:999), переведите порт Management0/0 в Mgmt-vrf (10.254.0.10/24), задайте изолированный маршрут по умолчанию через 10.254.0.1 и привяжите SSH, Syslog и TACACS+ строго к Management0/0.',
   vendor: 'cisco-ios',
   concepts: ['oobm', 'mgmt-vrf', 'vrf-lite', 'ssh-source', 'control-plane-isolation'],
   difficulty: 2,
@@ -73,7 +73,7 @@ export const oobmMgmtVrfScenario: Scenario = {
         'На интерфейсе Management0/0 привяжите vrf forwarding Mgmt-vrf, назначьте IP 10.254.0.10 255.255.255.0 и поднимите порт (no shutdown).',
       hint: 'interface Management0/0 -> vrf forwarding Mgmt-vrf -> ip address 10.254.0.10 255.255.255.0 -> no shutdown',
       explanation:
-        'Выделенный порт Management0/0 подключается к отдельному OOBM-коммутатору в стойке.',
+        'На этом шаге проверяется административное включение Management0/0. Для физического линка в рабочей сети требуется отдельный OOBM-коммутатор.',
       accept: [
         {
           type: 'oobm.mgmt',
@@ -81,6 +81,8 @@ export const oobmMgmtVrfScenario: Scenario = {
           vrfName: 'Mgmt-vrf',
           mgmtIf: 'Management0/0',
           mgmtIp: '10.254.0.10',
+          mgmtPrefix: 24,
+          rd: '65000:999',
         },
       ],
     },
@@ -90,7 +92,7 @@ export const oobmMgmtVrfScenario: Scenario = {
         'Добавьте маршрут по умолчанию внутри Mgmt-vrf через 10.254.0.1 и привяжите SSH, Syslog и TACACS+ к источнику Management0/0.',
       hint: 'ip route vrf Mgmt-vrf 0.0.0.0 0.0.0.0 10.254.0.1 + ip ssh/logging/ip tacacs source-interface Management0/0',
       explanation:
-        'Привязка source-interface гарантирует, что административные сессии и аудит всегда идут по выделенному OOBM-каналу.',
+        'Привязка source-interface задаёт локальный интерфейс-источник для SSH, Syslog и TACACS+.',
       accept: [
         {
           type: 'oobm.mgmt',
@@ -98,6 +100,8 @@ export const oobmMgmtVrfScenario: Scenario = {
           vrfName: 'Mgmt-vrf',
           mgmtIf: 'Management0/0',
           mgmtIp: '10.254.0.10',
+          mgmtPrefix: 24,
+          rd: '65000:999',
           defaultNextHop: '10.254.0.1',
           requireSshSource: true,
           requireSyslogSource: true,
@@ -109,7 +113,7 @@ export const oobmMgmtVrfScenario: Scenario = {
       id: 'oobm-save',
       instruction: 'Сохраните конфигурацию OOBM в NVRAM (write memory).',
       hint: 'end -> wr',
-      explanation: 'При аварийной перезагрузке коммутатор обязан подняться с готовым OOBM-доступом.',
+      explanation: 'При перезагрузке коммутатор восстановит сохранённые локальные настройки OOBM.',
       accept: [{ type: 'config.saved', device: 'coresw1' }],
     },
   ],
@@ -120,6 +124,8 @@ export const oobmMgmtVrfScenario: Scenario = {
       vrfName: 'Mgmt-vrf',
       mgmtIf: 'Management0/0',
       mgmtIp: '10.254.0.10',
+      mgmtPrefix: 24,
+      rd: '65000:999',
       defaultNextHop: '10.254.0.1',
       requireSshSource: true,
       requireSyslogSource: true,
@@ -128,17 +134,22 @@ export const oobmMgmtVrfScenario: Scenario = {
     { type: 'config.saved', device: 'coresw1' },
   ],
   successMessage:
-    'Изолированный OOBM (Mgmt-vrf на Management0/0) готов — доступ к CORE-SW1 сохранится даже при полном отказе продуктивной сети!',
+    'На CORE-SW1 сохранена локальная конфигурация Mgmt-vrf и Management0/0.',
 };
 
 /**
  * 11.2 · Emergency OOBM: Cisco ISR Terminal Server (HWIC-16A) & Smart PDU Power-Cycle
  */
+const rackTerminalHosts = [
+  { name: 'CORE-SW1', ip: '10.254.0.1', port: 2001 },
+  { name: 'EDGE-FW1', ip: '10.254.0.1', port: 2002 },
+];
+
 export const oobmTerminalServerPduScenario: Scenario = {
   id: 'oobm-terminal-server-pdu',
   title: '11.2 · Аварийный OOBM: Terminal Server (HWIC-16A) и Smart PDU',
   description:
-    'В стойке завис ключевой коммутатор CORE-SW1 и не отвечает по сети. Настройте консольный сервер OOB-TS1 (Cisco ISR с модулем HWIC-16A): пропишите reverse-console хосты для CORE-SW1 (порт 2001) и EDGE-FW1 (порт 2002) на Loopback0 (10.254.0.1), настройте асинхронные линии line tty 1 16 (no exec, modem InOut, transport input ssh), сбросьте зависшую сессию clear line 1 и выполните удалённую перезагрузку по питанию через Smart PDU (pdu power-cycle 1).',
+    'В стойке завис ключевой коммутатор CORE-SW1 и не отвечает по сети. На консольном сервере OOB-TS1 (Cisco ISR с модулем HWIC-16A) настройте Reverse SSH на Loopback0 (10.254.0.1). CORE-SW1 соответствует TCP 2001, TTY 1 и розетке PDU 1, а EDGE-FW1 — TCP 2002, TTY 2 и розетке PDU 2. Настройте асинхронные линии line tty 1 16 (no exec, modem InOut, transport input ssh), сбросьте зависшую сессию clear line 1 и выполните удалённую перезагрузку по питанию через Smart PDU (pdu power-cycle 1).',
   vendor: 'cisco-ios',
   concepts: ['terminal-server', 'reverse-ssh', 'rs232', 'hwic-16a', 'smart-pdu', 'oobm'],
   difficulty: 3,
@@ -186,7 +197,7 @@ export const oobmTerminalServerPduScenario: Scenario = {
     {
       id: 'ts-hosts',
       instruction:
-        'Пропишите таблицы обратного консольного доступа (Reverse SSH/Telnet) на Loopback0 (10.254.0.1): CORE-SW1 на порт 2001 и EDGE-FW1 на порт 2002.',
+        'Задайте обе записи Reverse SSH с IP Loopback0 10.254.0.1: CORE-SW1 на TCP 2001 (TTY 1, PDU 1) и EDGE-FW1 на TCP 2002 (TTY 2, PDU 2).',
       hint: 'ip host CORE-SW1 2001 10.254.0.1 и ip host EDGE-FW1 2002 10.254.0.1',
       explanation:
         'TCP-порт 2000 + номер TTY-линии позволяет подключаться к физическому RS-232 разъёму устройства в стойке напрямую с консольного сервера.',
@@ -194,8 +205,7 @@ export const oobmTerminalServerPduScenario: Scenario = {
         {
           type: 'oobm.terminalServer',
           device: 'oobts1',
-          minHosts: 2,
-          hostName: 'CORE-SW1',
+          terminalHosts: rackTerminalHosts,
         },
       ],
     },
@@ -210,8 +220,7 @@ export const oobmTerminalServerPduScenario: Scenario = {
         {
           type: 'oobm.terminalServer',
           device: 'oobts1',
-          minHosts: 2,
-          hostName: 'CORE-SW1',
+          terminalHosts: rackTerminalHosts,
           asyncRange: 'tty 1 16',
           requireNoExec: true,
           requireModemInout: true,
@@ -230,8 +239,7 @@ export const oobmTerminalServerPduScenario: Scenario = {
         {
           type: 'oobm.terminalServer',
           device: 'oobts1',
-          minHosts: 2,
-          hostName: 'CORE-SW1',
+          terminalHosts: rackTerminalHosts,
           asyncRange: 'tty 1 16',
           requireNoExec: true,
           requireModemInout: true,
@@ -253,8 +261,7 @@ export const oobmTerminalServerPduScenario: Scenario = {
     {
       type: 'oobm.terminalServer',
       device: 'oobts1',
-      minHosts: 2,
-      hostName: 'CORE-SW1',
+      terminalHosts: rackTerminalHosts,
       asyncRange: 'tty 1 16',
       requireNoExec: true,
       requireModemInout: true,
@@ -265,7 +272,7 @@ export const oobmTerminalServerPduScenario: Scenario = {
     { type: 'config.saved', device: 'oobts1' },
   ],
   successMessage:
-    'Аварийный OOBM-контур готов: RS-232 Terminal Server настроен, зависшая линия очищена, а CORE-SW1 перезагружен через Smart PDU!',
+    'Обе привязки Reverse SSH сохранены. В модели очищена TTY 1 и выполнен цикл питания розетки CORE-SW1.',
 };
 
 /**
@@ -275,7 +282,7 @@ export const tshootL1L2DuplexStormScenario: Scenario = {
   id: 'tshoot-l1l2-duplex-storm-macflap',
   title: '11.3 · Траблшутинг L1/L2: Duplex Mismatch, CRC-ошибки и Broadcast Storm',
   description:
-    'Пользователи на этаже жалуются на дикие тормоза и обрывы VoIP, хотя все линки «зелёные» (up/up). Включён динамический режим живых логов: проверьте физические счётчики ошибок (show interfaces counters errors), найдите и устраните Duplex Mismatch на аплинке GigabitEthernet0/1 (duplex full, speed 1000), включите syslog-мониторинг флаппинга MAC-адресов и защитите проблемный порт FastEthernet0/5 через Storm-Control (broadcast <= 10%, action trap).',
+    'Пользователи на этаже жалуются на дикие тормоза и обрывы VoIP, хотя по сводке интерфейсы активны. Признаки Duplex Mismatch даны в подготовленном снимке счётчиков. Дальний порт в стенде отсутствует. Включён динамический режим живых логов: проверьте физические счётчики ошибок (show interfaces counters errors), найдите признаки Duplex Mismatch и исправьте локальные настройки аплинка GigabitEthernet0/1 (duplex full, speed 1000), включите syslog-мониторинг флаппинга MAC-адресов и защитите проблемный порт FastEthernet0/5 через Storm-Control (broadcast <= 10%, action trap).',
   vendor: 'cisco-ios',
   concepts: ['duplex-mismatch', 'crc-errors', 'storm-control', 'mac-flap', 'l1-l2-troubleshooting'],
   difficulty: 3,
@@ -323,7 +330,7 @@ export const tshootL1L2DuplexStormScenario: Scenario = {
     {
       id: 'l1l2-inspect-counters',
       instruction:
-        'Проверьте таблицу ошибок физического уровня командой show interfaces counters errors, чтобы локализовать порты с CRC / Late Collisions и штормом.',
+        'Прочитайте подготовленный снимок ошибок физического уровня командой show interfaces counters errors, чтобы локализовать порты с CRC / Late Collisions и штормом.',
       hint: 'enable -> show interfaces counters errors',
       explanation:
         'Рост FCS/CRC и Late-Collisions на активном порту — классический признак Duplex Mismatch (half-duplex против full-duplex).',
@@ -332,10 +339,10 @@ export const tshootL1L2DuplexStormScenario: Scenario = {
     {
       id: 'l1l2-fix-duplex',
       instruction:
-        'Устраните Duplex Mismatch на аплинке GigabitEthernet0/1: переведите порт в duplex full и speed 1000.',
+        'Исправьте локальные параметры аплинка GigabitEthernet0/1: переведите порт в duplex full и speed 1000.',
       hint: 'conf t -> interface GigabitEthernet0/1 -> duplex full -> speed 1000',
       explanation:
-        'Синхронизация полного дуплекса и скорости мгновенно обнуляет поздние коллизии и потери TCP на аплинке.',
+        'На рабочем линке согласуйте скорость и дуплекс с дальним портом, затем проверьте, перестали ли расти счётчики ошибок.',
       accept: [
         {
           type: 'tshoot.l1l2',
@@ -392,7 +399,7 @@ export const tshootL1L2DuplexStormScenario: Scenario = {
     { type: 'config.saved', device: 'accsw1' },
   ],
   successMessage:
-    '«Невидимые» L1/L2-сбои побеждены: Duplex Mismatch устранён, CRC/Late-Collisions остановлены, Storm-Control и MAC-Flap мониторинг активны!',
+    'Снимок счётчиков разобран. Локальные настройки скорости и дуплекса, Storm-Control и мониторинга MAC-Flap сохранены.',
 };
 
 /**
@@ -402,7 +409,7 @@ export const tshootMtuAsymmetricNetflowScenario: Scenario = {
   id: 'tshoot-mtu-mss-asymmetric-netflow',
   title: '11.4 · Траблшутинг L3/WAN: MTU/MSS Blackhole, Асимметрия и NetFlow DDoS',
   description:
-    'Критичный кейс уровня Senior/Principal: (1) Через IPsec-туннель Tunnel0 мелкий ping проходит, а HTTPS и SQL-запросы «виснут» (Path MTU Blackhole — подберите ip mtu 1400 и ip tcp adjust-mss 1360 и подтвердите ping 10.200.0.2 size 1400 df-bit); (2) Часть возвратного трафика идёт мимо фаервола через резервный линк GigabitEthernet0/2 с низкой стоимостью OSPF — поднимите ip ospf cost 100; (3) В NetFlow-кэше SOC-MON идёт UDP-флуд — найдите IP атакующего командой show flow monitor SOC-MON cache и заблокируйте его ACL 150 на входе GigabitEthernet0/0.',
+    'Разберите три симптома на WAN-маршрутизаторе. (1) Через IPsec-туннель Tunnel0 мелкий ping проходит, а HTTPS и SQL-запросы «виснут» (Path MTU Blackhole — подберите ip mtu 1400 и ip tcp adjust-mss 1360 и подтвердите ping 10.200.0.2 size 1400 df-bit); (2) Низкая стоимость OSPF на резервном GigabitEthernet0/2 даёт локальное предпочтение обходному пути. Увеличьте cost этого интерфейса до 100; (3) В NetFlow-кэше SOC_MON идёт UDP-флуд — найдите IP атакующего командой show flow monitor SOC_MON cache и заблокируйте его ACL 150 на входе GigabitEthernet0/0.',
   vendor: 'cisco-ios',
   concepts: ['pmtud', 'ip-mtu', 'tcp-mss', 'asymmetric-routing', 'netflow-cache', 'ddos-mitigation'],
   difficulty: 3,
@@ -533,10 +540,10 @@ export const tshootMtuAsymmetricNetflowScenario: Scenario = {
     {
       id: 'tshoot-asymmetric-cost',
       instruction:
-        'Устраните асимметричную маршрутизацию: увеличьте стоимость OSPF на обходном резервном линке GigabitEthernet0/2 до ip ospf cost 100, чтобы трафик симметрично шёл через фаервол (Gi0/1, cost 10).',
+        'Увеличьте стоимость OSPF на резервном GigabitEthernet0/2 до 100, чтобы локально предпочесть путь через фаервол (Gi0/1, cost 10).',
       hint: 'interface GigabitEthernet0/2 -> ip ospf cost 100',
       explanation:
-        'Stateful-фаервол отбрасывает обратные TCP-пакеты, если запрос и ответ идут разными маршрутами. Разделение OSPF cost возвращает симметрию.',
+        'Stateful-фаервол отбрасывает обратные TCP-пакеты, если запрос и ответ идут разными маршрутами. Смена OSPF cost меняет локальный выбор пути. Обратный маршрут определяется настройками удалённой стороны.',
       accept: [
         {
           type: 'tshoot.mtuNetflow',
@@ -601,5 +608,5 @@ export const tshootMtuAsymmetricNetflowScenario: Scenario = {
     { type: 'config.saved', device: 'wanedge1' },
   ],
   successMessage:
-    'Уровень Principal SRE подтверждён: NetFlow DDoS заблокирован, Path MTU/MSS в туннеле откалиброван (DF-bit 100%), а асимметрия OSPF устранена!',
+    'Сохранены настройки входного ACL, MTU/MSS туннеля и локального OSPF cost. Учебная DF-проба прошла.',
 };

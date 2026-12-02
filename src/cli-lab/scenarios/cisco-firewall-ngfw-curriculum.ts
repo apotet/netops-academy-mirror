@@ -278,7 +278,7 @@ export const fwAsaFailoverAnyconnect2faScenario: Scenario = {
   id: 'fw-asa-failover-anyconnect-2fa',
   title: '12.2 · Отказоустойчивый периметр: Active/Standby Failover и AnyConnect VPN с 2FA',
   description:
-    'Устранение единой точки отказа на периметре: построение кластера Active/Standby Stateful Failover (LAN + Stateful линки, шифрованный ключ, мониторинг зон) и запуск удалённого доступа Cisco AnyConnect / Secure Client с двухфакторной аутентификацией (RADIUS AD + Duo 2FA).',
+    'Устранение единой точки отказа на периметре: построение кластера Active/Standby Stateful Failover (LAN + Stateful линки, шифрованный ключ, мониторинг зон) и запуск удалённого доступа Cisco AnyConnect / Secure Client с двухфакторной аутентификацией (RADIUS AD + Duo 2FA). Настраивайте ASA-HA-PRI. На ASA-HA-SEC уже заданы роль secondary, состояние failover и интерфейсы FOLAN и STATEFUL.',
   vendor: 'cisco-ios',
   concepts: ['Active/Standby Failover', 'Stateful HA', 'AnyConnect SSL VPN', '2FA / MFA', 'Split-Tunneling'],
   difficulty: 2,
@@ -397,7 +397,9 @@ export const fwAsaFailoverAnyconnect2faScenario: Scenario = {
           poolName: 'VPN_POOL',
           poolRange: '10.250.0.10-10.250.0.200',
           aaaPrimary: 'AD_RADIUS',
+          aaaPrimaryServer: { hostIp: '10.10.10.50', protocol: 'radius' },
           aaaSecondary2fa: 'DUO_MFA',
+          aaaSecondaryServer: { hostIp: '10.10.10.55', protocol: 'duo-2fa' },
         },
       ],
     },
@@ -437,7 +439,9 @@ export const fwAsaFailoverAnyconnect2faScenario: Scenario = {
           poolName: 'VPN_POOL',
           poolRange: '10.250.0.10-10.250.0.200',
           aaaPrimary: 'AD_RADIUS',
+          aaaPrimaryServer: { hostIp: '10.10.10.50', protocol: 'radius' },
           aaaSecondary2fa: 'DUO_MFA',
+          aaaSecondaryServer: { hostIp: '10.10.10.55', protocol: 'duo-2fa' },
           webvpnZone: 'outside',
           groupPolicy: 'GP_CORP_VPN',
           tunnelGroup: 'CORP-RA-VPN',
@@ -459,7 +463,9 @@ export const fwAsaFailoverAnyconnect2faScenario: Scenario = {
       poolName: 'VPN_POOL',
       poolRange: '10.250.0.10-10.250.0.200',
       aaaPrimary: 'AD_RADIUS',
+      aaaPrimaryServer: { hostIp: '10.10.10.50', protocol: 'radius' },
       aaaSecondary2fa: 'DUO_MFA',
+      aaaSecondaryServer: { hostIp: '10.10.10.55', protocol: 'duo-2fa' },
       webvpnZone: 'outside',
       groupPolicy: 'GP_CORP_VPN',
       tunnelGroup: 'CORP-RA-VPN',
@@ -468,7 +474,7 @@ export const fwAsaFailoverAnyconnect2faScenario: Scenario = {
   ],
   nextScenarioId: 'fw-ftd-ngfw-ips-avc-tls',
   successMessage:
-    'Уровень Middle Perimeter подтверждён: кластер Active/Standby Stateful Failover синхронизирован, а AnyConnect Remote Access VPN работает с двухфакторной аутентификацией (AD + Duo 2FA)!',
+    'На ASA-HA-PRI сохранены настройки Stateful Failover и профиля AnyConnect с AD RADIUS и Duo 2FA.',
 };
 
 // ── 12.3 · Senior: Cisco Firepower NGFW (FTD) — IPS/IDS, AVC, URL Filtering & TLS Decryption ──
@@ -476,7 +482,7 @@ export const fwFtdNgfwIpsAvcTlsScenario: Scenario = {
   id: 'fw-ftd-ngfw-ips-avc-tls',
   title: '12.3 · Cisco Firepower NGFW (FTD): IPS, контроль приложений (AVC), URL и TLS-дешифрование',
   description:
-    'Внедрение глубокой L7-инспекции на межсетевом экране нового поколения Cisco Firepower Threat Defense (FTD): включение inline-предотвращения вторжений (Snort 3 IPS), блокировка рискованных приложений (BitTorrent, Tor) через AVC, фильтрация вредоносных URL-категорий и активация TLS/SSL-дешифрования трафика.',
+    'Внедрение глубокой L7-инспекции на межсетевом экране нового поколения Cisco Firepower Threat Defense (FTD): включение inline-предотвращения вторжений (Snort 3 IPS), блокировка рискованных приложений (BitTorrent, Tor) через AVC, фильтрация вредоносных URL-категорий и настройка TLS/SSL-дешифрования. Для этой лабы используйте учебный синтаксис CLI Studio (ngfw policy).',
   vendor: 'cisco-ios',
   concepts: ['Cisco Firepower FTD', 'Snort IPS Prevention', 'AVC L7 Control', 'URL Filtering', 'SSL/TLS Decryption'],
   difficulty: 3,
@@ -585,10 +591,10 @@ export const fwFtdNgfwIpsAvcTlsScenario: Scenario = {
     {
       id: 'fw3-apply-audit-save',
       instruction:
-        'Задайте default-action allow, примените политику на внешнюю зону (apply interface outside), проверьте работу инспекции (show firepower policy) и сохраните конфигурацию (wr).',
+        'Задайте default-action allow, примените политику на внешнюю зону (apply interface outside), проверьте развёрнутую политику командой show firepower policy и сохраните конфигурацию (wr).',
       hint: 'default-action allow -> apply interface outside -> end -> show firepower policy -> wr',
       explanation:
-        'Команды show firepower policy, show ips statistics и show ssl-decryption позволяют инженеру ИБ убедиться, что все модули NGFW активны в боевом режиме.',
+        'show firepower policy показывает применённую в стенде политику и параметры её модулей.',
       accept: [
         {
           type: 'fw.ngfwFtd',
@@ -625,7 +631,7 @@ export const fwFtdNgfwIpsAvcTlsScenario: Scenario = {
   ],
   nextScenarioId: 'fw-perimeter-incident-triage',
   successMessage:
-    'Уровень Senior NGFW подтверждён: Cisco Firepower FTD защищает периметр в режиме inline Snort IPS, контролирует L7-приложения, фильтрует фишинг/malware URL и расшифровывает TLS 1.3!',
+    'Политика NGFW применена и сохранена. Настройки IPS, AVC, URL-фильтрации и TLS-дешифрования подтверждены.',
 };
 
 // ── 12.4 · Senior Live Incident Triage: Broken DMZ NAT, Failover OFF & Passive IPS ──

@@ -1280,9 +1280,12 @@ export function evaluatePredicate(state: NetworkState, p: GoalPredicate): GoalCh
     case 'oobm.mgmt': {
       const vrf = dev?.vrfs?.[p.vrfName];
       const iface = dev?.interfaces[p.mgmtIf];
-      const vrfOk = Boolean(vrf && vrf.rd && vrf.ipv4Af);
+      const vrfOk = Boolean(vrf?.rd && vrf.ipv4Af && (!p.rd || vrf.rd === p.rd));
       const ifVrfOk = iface?.vrfForwarding === p.vrfName;
-      const ifIpOk = p.mgmtIp ? iface?.ipv4?.address === p.mgmtIp : Boolean(iface?.ipv4?.address);
+      const ifIpOk = Boolean(
+        iface?.ipv4?.address && (!p.mgmtIp || iface.ipv4.address === p.mgmtIp) &&
+        (p.mgmtPrefix === undefined || iface.ipv4.prefix === p.mgmtPrefix)
+      );
       const ifUpOk = iface?.adminUp === true;
       const routeOk = p.defaultNextHop
         ? Boolean(
@@ -1301,9 +1304,9 @@ export function evaluatePredicate(state: NetworkState, p: GoalPredicate): GoalCh
         detail: ok
           ? `${dev?.hostname}: изолированный OOBM (${p.vrfName} на ${p.mgmtIf}) настроен`
           : `${dev?.hostname ?? p.device}: завершите OOBM (${[
-              !vrfOk && `vrf definition ${p.vrfName}`,
+              !vrfOk && `vrf definition ${p.vrfName}${p.rd ? ' (RD ' + p.rd + ')' : ''}`,
               !ifVrfOk && `vrf forwarding ${p.vrfName} на ${p.mgmtIf}`,
-              !ifIpOk && `ip address ${p.mgmtIp ?? ''} на ${p.mgmtIf}`,
+              !ifIpOk && `ip address ${p.mgmtIp ?? ''}${p.mgmtPrefix === undefined ? '' : '/' + p.mgmtPrefix} на ${p.mgmtIf}`,
               !ifUpOk && `no shutdown на ${p.mgmtIf}`,
               !routeOk && `ip route vrf ${p.vrfName} 0.0.0.0 0.0.0.0 ${p.defaultNextHop}`,
               !sshOk && `ip ssh source-interface ${p.mgmtIf}`,
@@ -1316,11 +1319,17 @@ export function evaluatePredicate(state: NetworkState, p: GoalPredicate): GoalCh
       const oobm = dev?.oobm;
       const hostsOk =
         (p.minHosts ? (oobm?.terminalHosts.length ?? 0) >= p.minHosts : true) &&
-        (p.hostName ? Boolean(oobm?.terminalHosts.some((h) => h.name === p.hostName)) : true);
+        (!p.hostName || Boolean(oobm?.terminalHosts.some((h) => h.name === p.hostName))) &&
+        (p.terminalHosts ?? []).every(({ name, ip, port }) =>
+          oobm?.terminalHosts.some((host) => host.name === name && host.ip === ip && host.port === port)
+        );
       const asyncCfg = p.asyncRange ? oobm?.asyncLines[p.asyncRange] : Object.values(oobm?.asyncLines ?? {})[0];
       const lineCfg = p.asyncRange ? dev?.lines?.[p.asyncRange] : undefined;
       const rangeOk = p.asyncRange ? Boolean(asyncCfg) : true;
-      const sshOk = p.requireTransportSsh ? Boolean(lineCfg?.transportInput?.includes('ssh')) : true;
+      const transport = lineCfg?.transportInput;
+      const sshOk = !p.requireTransportSsh || Boolean(
+        transport?.includes('ssh') && (!p.terminalHosts || transport.length === 1)
+      );
       const noExecOk = p.requireNoExec ? asyncCfg?.noExec === true : true;
       const modemOk = p.requireModemInout ? asyncCfg?.modemInout === true : true;
       const clearOk = p.clearedLine ? Boolean(oobm?.clearedLines?.includes(p.clearedLine)) : true;
@@ -1332,7 +1341,9 @@ export function evaluatePredicate(state: NetworkState, p: GoalPredicate): GoalCh
         detail: ok
           ? `${dev?.hostname}: Terminal Server (RS-232) и Smart PDU настроены и проверены`
           : `${dev?.hostname ?? p.device}: завершите OOBM Terminal Server (${[
-              !hostsOk && `ip host ${p.hostName ?? ''} 2001/2002`,
+              !hostsOk && (p.terminalHosts
+                ? p.terminalHosts.map(({ name, port, ip }) => `ip host ${name} ${port} ${ip}`).join(', ')
+                : `ip host ${p.hostName ?? ''} 2001/2002`),
               !rangeOk && `line ${p.asyncRange}`,
               !noExecOk && 'no exec',
               !modemOk && 'modem InOut',
@@ -1554,11 +1565,19 @@ export function evaluatePredicate(state: NetworkState, p: GoalPredicate): GoalCh
         const poolOk = Boolean(pool && (!expectedRange || (pool.startIp === expectedRange[0] && pool.endIp === expectedRange[1])));
         if (!poolOk) missing.push(`ip local pool ${p.poolName}`);
       }
-      if (p.aaaPrimary && (!ac?.aaaServers?.[p.aaaPrimary] || !ac.aaaServers[p.aaaPrimary].hostIp)) {
-        missing.push(`aaa-server ${p.aaaPrimary} (protocol + host)`);
-      }
-      if (p.aaaSecondary2fa && (!ac?.aaaServers?.[p.aaaSecondary2fa] || !ac.aaaServers[p.aaaSecondary2fa].hostIp)) {
-        missing.push(`aaa-server ${p.aaaSecondary2fa} 2FA (protocol + host)`);
+      for (const [name, expected] of [
+        [p.aaaPrimary, p.aaaPrimaryServer],
+        [p.aaaSecondary2fa, p.aaaSecondaryServer],
+      ] as const) {
+        if (!name) continue;
+        const server = ac?.aaaServers?.[name];
+        if (!server?.hostIp || (expected && (
+          server.protocol !== expected.protocol || (expected.hostIp && server.hostIp !== expected.hostIp)
+        ))) {
+          missing.push(expected
+            ? `aaa-server ${name} (${expected.protocol}, ${expected.hostIp ?? 'host'})`
+            : `aaa-server ${name} (protocol + host)`);
+        }
       }
       if (p.webvpnZone && (!ac?.webvpnZones?.includes(p.webvpnZone) || !ac?.anyconnectEnabled)) {
         missing.push(`webvpn enable ${p.webvpnZone} + anyconnect enable`);

@@ -190,6 +190,23 @@ export function loadCliSession(scenario: Scenario, editable = false): PersistedC
     if (!parsed.netState.devices[parsed.netState.activeDeviceId]) {
       return null;
     }
+    if (scenario.id === 'capstone-dc-wan-sre-blackout') {
+      // Keep the existing NetFlow configuration in attempts using the former monitor name.
+      const border = parsed.netState.devices['cap-bgp1'];
+      for (const config of [border, border?.startupConfig]) {
+        const monitors = config?.observability?.flowMonitors;
+        const oldMonitor = monitors?.['SOC-MON'];
+        if (!config || !monitors || !oldMonitor || monitors.SOC_MON) continue;
+        monitors.SOC_MON = { ...oldMonitor, name: 'SOC_MON' };
+        delete monitors['SOC-MON'];
+        for (const iface of Object.values(config.interfaces)) {
+          if (iface.flowMonitorIn === 'SOC-MON') iface.flowMonitorIn = 'SOC_MON';
+        }
+      }
+      if (border?.modeCtx.flowMonitorName === 'SOC-MON' && !border.observability?.flowMonitors['SOC-MON']) {
+        border.modeCtx.flowMonitorName = 'SOC_MON';
+      }
+    }
     if (scenario.id === 'l3-router-on-a-stick') {
       // Older attempts have the same clients, but their default gateways were not modeled.
       for (const id of ['pc1', 'pc2']) {

@@ -167,9 +167,9 @@ export const wifiApPoeWlcLocalModeScenario: Scenario = {
 // ── 13.2 · Middle: Branch FlexConnect Local Switching, 802.11r/k/v Seamless Roaming & 5GHz RRM ──
 export const wifiFlexconnectRoamingRrmScenario: Scenario = {
   id: 'wifi-flexconnect-roaming-rrm',
-  title: '13.2 · Филиальный Wi-Fi: FlexConnect, бесшовный роуминг 802.11r/k/v и RRM',
+  title: '13.2 · Филиальный Wi-Fi: настройка профилей FlexConnect, 802.11r/k/v и RRM',
   description:
-    'Подготовка удалённого филиала к автономной работе без центрального WLC: перевод Policy Profile в FlexConnect Local Switching + Local DHCP, настройка Flex-профиля локальных VLAN, включение быстрого роуминга 802.11r/k/v для VoIP и калибровка 5 GHz RRM (DCA + TPC + 40 MHz).',
+    'На WLC настройте Policy Profile для FlexConnect Local Switching и Local DHCP, отдельный Flex Profile с локальными VLAN, параметры 802.11r/k/v и RRM 5 ГГц (DCA, TPC, 40 МГц). Зачёт оценивает настройки профилей и RRM. Привязка Flex Profile через Site Tag к AP и проверка работы клиентов относятся к развёртыванию вне стенда.',
   vendor: 'cisco-ios',
   concepts: ['FlexConnect Local Switching', '802.11r Fast Transition', '802.11k/v Roaming', '5GHz RRM DCA/TPC'],
   difficulty: 2,
@@ -232,10 +232,10 @@ export const wifiFlexconnectRoamingRrmScenario: Scenario = {
     {
       id: 'wifi2-flex-policy',
       instruction:
-        'Переведите филиальную политику POL-BRANCH-FLEX в автономный режим FlexConnect: отключите централизованную коммутацию (no central switching) и централизованный DHCP (no central dhcp).',
+        'Подготовьте политику POL-BRANCH-FLEX для FlexConnect: отключите централизованную коммутацию (no central switching) и централизованный DHCP (no central dhcp).',
       hint: 'wireless profile policy POL-BRANCH-FLEX -> no central switching -> no central dhcp',
       explanation:
-        'В режиме FlexConnect Local Switching трафик пользователей филиала сбрасывается прямо на локальный коммутатор, поэтому при падении WAN-канала локальный Wi-Fi продолжает работать.',
+        'На развёрнутой точке доступа FlexConnect Local Switching направляет пользовательский трафик на локальный коммутатор филиала.',
       accept: [
         {
           type: 'wifi.flexRoamingRrm',
@@ -253,7 +253,7 @@ export const wifiFlexconnectRoamingRrmScenario: Scenario = {
         'Создайте FlexConnect-профиль wireless profile flex FLEX-SPB: задайте native-vlan-id 20 (management AP) и сопоставление локального VLAN vlan-name BRANCH_USERS vlan-id 40.',
       hint: 'exit -> wireless profile flex FLEX-SPB -> native-vlan-id 20 -> vlan-name BRANCH_USERS vlan-id 40',
       explanation:
-        'Flex Profile сообщает точкам доступа филиала, какой VLAN считать Native для CAPWAP и какой 802.1Q тег ставить клиентскому трафику.',
+        'Эти параметры используются точкой доступа после привязки профиля через Site Tag в рабочей сети.',
       accept: [
         {
           type: 'wifi.flexRoamingRrm',
@@ -271,10 +271,10 @@ export const wifiFlexconnectRoamingRrmScenario: Scenario = {
     {
       id: 'wifi2-roaming-80211rkv',
       instruction:
-        'Включите бесшовный роуминг 802.11r/k/v в профиле wlan WLAN-BRANCH 2 CORP-BRANCH: security ft (11r), radio policy dot11k (11k) и bss-transition (11v).',
+        'Включите функции 802.11r/k/v в профиле wlan WLAN-BRANCH 2 CORP-BRANCH: security ft (11r), radio policy dot11k (11k) и bss-transition (11v).',
       hint: 'exit -> wlan WLAN-BRANCH 2 CORP-BRANCH -> security ft -> radio policy dot11k -> bss-transition',
       explanation:
-        'Связка 802.11r (быстрый обмен ключами), 802.11k (список соседей) и 802.11v (управление переходом) исключает обрыв аудио- и видеозвонков при перемещении по этажу.',
+        '802.11r ускоряет обмен ключами, 802.11k предоставляет список соседей, а 802.11v помогает клиенту выбрать точку доступа.',
       accept: [
         {
           type: 'wifi.flexRoamingRrm',
@@ -338,7 +338,7 @@ export const wifiFlexconnectRoamingRrmScenario: Scenario = {
   ],
   nextScenarioId: 'wifi-ise-dot1x-sgt-fabric',
   successMessage:
-    'Уровень Middle Wireless подтверждён: филиальный Wi-Fi пережил отрыв от WAN благодаря FlexConnect, клиенты бесшовно роумятся по 802.11r/k/v, а 5 ГГц RRM DCA/TPC держит чистый эфир!',
+    'На WLC сохранены настройки профилей FlexConnect, функций 802.11r/k/v и RRM 5 ГГц.',
 };
 
 // ── 13.3 · Senior: Cisco ISE 802.1X, Dynamic VLAN/SGT over Air & Fabric-Enabled Wireless ──
@@ -471,7 +471,7 @@ export const wifiIncidentLiveTriageScenario: Scenario = {
   id: 'wifi-incident-live-triage',
   title: '13.4 · Авария корпоративного Wi-Fi (Live Syslog): PoE+, FlexConnect, 802.11r/k/v и ISE',
   description:
-    'Массовые жалобы из филиала после замены коммутатора и обновления WLC: точка доступа на BR-SW-1 работает в урезанном режиме (мало PoE+, выключен LLDP), при обрыве WAN филиальный Wi-Fi падает (central switching), обрываются звонки при роуминге (нет 802.11r/k/v), а ISE не может назначить динамический VLAN/SGT (нет aaa-override). Разберите live-логи и восстановите сервис.',
+    'Массовые жалобы из филиала после замены коммутатора и обновления WLC: точка доступа на BR-SW-1 работает в урезанном режиме (мало PoE+, выключен LLDP), при обрыве WAN филиальный Wi-Fi падает (central switching), обрываются звонки при роуминге (нет 802.11r/k/v), а ISE не может назначить динамический VLAN/SGT (нет aaa-override). Разберите учебные live-логи и исправьте конфигурацию коммутатора и WLC. Результат конфигурационный: AP, клиент и моделируемый обрыв WAN в стенде отсутствуют.',
   vendor: 'cisco-ios',
   concepts: ['Wireless Incident Triage', 'Live Syslog', 'PoE+ Troubleshooting', 'FlexConnect Recovery', 'ISE AAA-Override'],
   difficulty: 3,
@@ -591,7 +591,7 @@ export const wifiIncidentLiveTriageScenario: Scenario = {
         'Восстановите PoE+ на BR-SW-1: включите lldp run, а на GigabitEthernet0/2 задайте power inline auto max 30000, cdp enable, lldp transmit и lldp receive.',
       hint: 'conf t -> lldp run -> int gi0/2 -> power inline auto max 30000 -> cdp enable -> lldp transmit -> lldp receive',
       explanation:
-        'Снимает искусственный лимит 7 Вт и возвращает точку доступа 9130AX в полноценный режим 4x4 MIMO.',
+        'Исправляет локальный лимит мощности и настройки обнаружения соседей на порту AP.',
       accept: [
         {
           type: 'wifi.apPortPoe',
@@ -611,7 +611,7 @@ export const wifiIncidentLiveTriageScenario: Scenario = {
         'Переключитесь на WLC-9800-PROD: переведите POL-CORP-BR в FlexConnect (no central switching, no central dhcp), включите 802.11r/k/v (security ft, radio policy dot11k, bss-transition) в WLAN-CORP-BR и активируйте 5 GHz RRM (dca + txpower auto).',
       hint: 'wireless profile policy POL-CORP-BR -> no central switching -> no central dhcp -> exit -> wlan WLAN-CORP-BR 5 CORP-SECURE -> security ft -> radio policy dot11k -> bss-transition -> exit -> ap dot11 5ghz rrm channel dca -> ap dot11 5ghz rrm txpower auto',
       explanation:
-        'Устраняет падение филиального Wi-Fi при сбоях WAN и разрывы VoIP-звонков при переходе между AP.',
+        'Настраивает локальную коммутацию и DHCP в Policy Profile, а также функции роуминга и RRM на WLC.',
       accept: [
         {
           type: 'wifi.flexRoamingRrm',
@@ -634,7 +634,7 @@ export const wifiIncidentLiveTriageScenario: Scenario = {
         'Включите динамическую выдачу VLAN/SGT от Cisco ISE в POL-CORP-BR (aaa-override, radius-profiling, sgt-policy dynamic), проверьте show wireless client summary и сохраните конфигурацию (wr) на обоих устройствах.',
       hint: 'wireless profile policy POL-CORP-BR -> aaa-override -> radius-profiling -> sgt-policy dynamic -> end -> show wireless client summary -> wr (и wr на BR-SW-1)',
       explanation:
-        'Восстанавливает микросегментацию сотрудников от Cisco ISE и закрывает инцидент P1 в филиале.',
+        'Включает параметры динамического VLAN и SGT от Cisco ISE в профиле WLC.',
       accept: [
         {
           type: 'wifi.iseFabricWireless',
@@ -692,5 +692,5 @@ export const wifiIncidentLiveTriageScenario: Scenario = {
     { type: 'config.saved', device: 'wlc-prod1' },
   ],
   successMessage:
-    'Полный Full-Stack курс сетевого инженера завершён на 100%: PoE+ точки доступа, FlexConnect, бесшовный роуминг 802.11r/k/v, RRM и Cisco ISE Dynamic VLAN/SGT полностью восстановлены!',
+    'На коммутаторе и WLC сохранены исправленные настройки PoE+, FlexConnect, 802.11r/k/v, RRM и ISE VLAN/SGT.',
 };

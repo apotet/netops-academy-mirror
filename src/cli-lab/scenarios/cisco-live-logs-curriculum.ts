@@ -9,7 +9,7 @@ export const liveLogCampusTriageScenario: Scenario = {
   id: 'live-log-campus-triage',
   title: 'Слепая диагностика кампуса по логам (terminal monitor + show logging)',
   description:
-    'Динамический режим логов активен! Коммутатор DIST-LOG-1 шлёт системные аварии в буфер. Включите terminal monitor, прочитайте show logging, расшифруйте мнемоники (%CDP-4-NATIVE_VLAN_MISMATCH, %SW_VLAN-4-VLAN_MISSING, %LINK-4-ADMIN_DOWN, %DHCP_SNOOPING-4-ROGUE_OFFER) и устраните все сбои.',
+    'Динамический режим логов активен! Коммутатор DIST-LOG-1 шлёт системные аварии в буфер. Включите terminal monitor, прочитайте show logging, расшифруйте мнемоники (%CDP-4-NATIVE_VLAN_MISMATCH, %SW_VLAN-4-VLAN_MISSING, %LINK-4-ADMIN_DOWN, %DHCP_SNOOPING-4-ROGUE_OFFER) и устраните локальные сбои. На дальнем конце Fa0/24 уже задана native VLAN 99, а VLAN 10 и 30 разрешены. Это фиксированная внешняя предпосылка. На локальном аплинке нужны обе настройки доверия: DHCP Snooping trust и DAI trust.',
   vendor: 'cisco-ios',
   concepts: ['Live Syslog', 'terminal monitor', 'show logging', 'Log Triage', 'DHCP Snooping'],
   difficulty: 2,
@@ -77,7 +77,7 @@ export const liveLogCampusTriageScenario: Scenario = {
     {
       id: 'log-campus-access-fhs',
       instruction:
-        'По логам %LINK-4-ADMIN_DOWN и %DHCP_SNOOPING-4-ROGUE_OFFER переведите FastEthernet0/1 в VLAN 30 + no shutdown, включите ip dhcp snooping + vlan 10,30, ip arp inspection vlan 10,30 и откройте trust на аплинке FastEthernet0/24.',
+        'По логам %LINK-4-ADMIN_DOWN и %DHCP_SNOOPING-4-ROGUE_OFFER переведите FastEthernet0/1 в VLAN 30 + no shutdown, включите ip dhcp snooping + vlan 10,30, ip arp inspection vlan 10,30 и включите на FastEthernet0/24 DHCP Snooping trust (ip dhcp snooping trust) и DAI trust (ip arp inspection trust).',
       hint: 'int Fa0/1 (switchport access vlan 30 + no shutdown) -> ip dhcp snooping -> ip dhcp snooping vlan 10,30 -> ip arp inspection vlan 10,30 -> int Fa0/24 (ip dhcp snooping trust + ip arp inspection trust)',
       accept: [
         { type: 'if.accessVlan', device: 'distlog1', ifName: 'FastEthernet0/1', vlanId: 30 },
@@ -130,7 +130,7 @@ export const liveLogCoreBgpVpnOutageScenario: Scenario = {
   id: 'live-log-core-bgp-vpn-outage',
   title: 'Авария магистрали в реальном времени: разбор debug и Syslog (OSPF/BFD + BGP)',
   description:
-    'Живой NOC-инцидент на пограничном маршрутизаторе EDGE-NOC-1. Включите terminal monitor, проанализируйте show logging (и при необходимости debug ip ospf adj / debug ip bgp), восстановите субсекундную сходимость BFD/NSF/SSO и BGP Local-Preference 220, затем обязательно выключите debug (undebug all) и сохраните конфиг.',
+    'Живой NOC-инцидент на пограничном маршрутизаторе EDGE-NOC-1. Включите terminal monitor, проанализируйте show logging (и при необходимости debug ip ospf adj / debug ip bgp), восстановите настройки BFD 50/50/3, NSF/SSO и BGP Local-Preference 220. Если включали debug, выключите его (undebug all). Сохраните конфигурацию.',
   vendor: 'cisco-ios',
   concepts: ['Live Syslog', 'debug / undebug all', 'BFD & OSPF NSF', 'BGP Route-Policy', 'NOC Triage'],
   difficulty: 3,
@@ -200,13 +200,14 @@ export const liveLogCoreBgpVpnOutageScenario: Scenario = {
     {
       id: 'noc-bfd-nsf-sso',
       instruction:
-        'По аварии %BFD-4-NO_SESSION включите BFD 50ms×3 на GigabitEthernet0/0, активируйте bfd all-interfaces + nsf cisco в router ospf 1 и режим redundancy -> mode sso.',
+        'По аварии %BFD-4-NO_SESSION включите BFD с интервалами передачи и приёма 50 мс и множителем 3 на GigabitEthernet0/0, активируйте bfd all-interfaces + nsf cisco в router ospf 1 и режим redundancy -> mode sso.',
       hint: 'int Gi0/0 (bfd interval 50 min_rx 50 multiplier 3) -> router ospf 1 (bfd all-interfaces + nsf cisco) -> redundancy (mode sso)',
       accept: [
         {
           type: 'ha.bfdNsf',
           device: 'edgenoc1',
           bfdIfName: 'GigabitEthernet0/0',
+          bfdTimers: { interval: 50, minRx: 50, multiplier: 3 },
           requireOspfBfd: true,
           requireOspfNsf: true,
           requireSso: true,
@@ -233,8 +234,8 @@ export const liveLogCoreBgpVpnOutageScenario: Scenario = {
     {
       id: 'noc-clean-save',
       instruction:
-        'Убедитесь, что ни один debug не остался активным (undebug all), и сохраните восстановленную конфигурацию в NVRAM (write memory).',
-      hint: 'end -> undebug all -> write memory',
+        'Если включали debug, выключите его (undebug all). Сохраните восстановленную конфигурацию в NVRAM (write memory).',
+      hint: 'end -> undebug all (если включали debug) -> write memory',
       accept: [
         { type: 'ops.liveLogs', device: 'edgenoc1', requireDebugCleared: true },
         { type: 'config.saved', device: 'edgenoc1' },
@@ -253,6 +254,7 @@ export const liveLogCoreBgpVpnOutageScenario: Scenario = {
       type: 'ha.bfdNsf',
       device: 'edgenoc1',
       bfdIfName: 'GigabitEthernet0/0',
+      bfdTimers: { interval: 50, minRx: 50, multiplier: 3 },
       requireOspfBfd: true,
       requireOspfNsf: true,
       requireSso: true,

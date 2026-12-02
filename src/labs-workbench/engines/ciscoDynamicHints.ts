@@ -4156,12 +4156,13 @@ function suggestForPredicate(
       const dev = state.devices[p.device];
       if (!dev) return { reason: 'Устройство не найдено.', explanation: '' };
       const vrf = dev.vrfs?.[p.vrfName];
-      if (!vrf || !vrf.rd) {
-        const nav = navigateToContext(dev, { mode: 'config-vrf', vrfName: p.vrfName }, 'Затем задайте rd 65000:999');
+      if (!vrf?.rd || (p.rd && vrf.rd !== p.rd)) {
+        const cmd = `rd ${p.rd ?? '65000:999'}`;
+        const nav = navigateToContext(dev, { mode: 'config-vrf', vrfName: p.vrfName }, `Затем введите: ${cmd}`);
         if (nav) return nav;
         return {
           targetDeviceId: dev.id,
-          nextCommand: 'rd 65000:999',
+          nextCommand: cmd,
           reason: `Задайте Route Distinguisher для изолированного VRF управления ${p.vrfName}.`,
           explanation: 'Изолирует маршрутизацию OOBM от продуктивных таблиц.',
         };
@@ -4187,13 +4188,14 @@ function suggestForPredicate(
           explanation: 'Обязательно делается ДО назначения IP-адреса.',
         };
       }
-      if ((p.mgmtIp && iface?.ipv4?.address !== p.mgmtIp) || !iface?.ipv4?.address) {
-        const ip = p.mgmtIp ?? '10.254.0.10';
-        const nav = navigateToContext(dev, { mode: 'config-if', ifName: p.mgmtIf }, `Затем введите: ip address ${ip} 255.255.255.0`);
+      if (!iface?.ipv4?.address || (p.mgmtIp && iface.ipv4.address !== p.mgmtIp) ||
+        (p.mgmtPrefix !== undefined && iface.ipv4.prefix !== p.mgmtPrefix)) {
+        const cmd = `ip address ${p.mgmtIp ?? '10.254.0.10'} ${prefixToMask(p.mgmtPrefix ?? 24)}`;
+        const nav = navigateToContext(dev, { mode: 'config-if', ifName: p.mgmtIf }, `Затем введите: ${cmd}`);
         if (nav) return nav;
         return {
           targetDeviceId: dev.id,
-          nextCommand: `ip address ${ip} 255.255.255.0`,
+          nextCommand: cmd,
           reason: `Назначьте OOBM IP-адрес на порт ${p.mgmtIf}.`,
           explanation: 'Задаёт адрес управления в выделенной подсети OOBM.',
         };
@@ -4259,6 +4261,21 @@ function suggestForPredicate(
       const dev = state.devices[p.device];
       if (!dev) return { reason: 'Устройство не найдено.', explanation: '' };
       const hosts = dev.oobm?.terminalHosts ?? [];
+      const missingHost = p.terminalHosts?.find(({ name, port, ip }) =>
+        !hosts.some((host) => host.name === name && host.port === port && host.ip === ip)
+      );
+      if (missingHost) {
+        const { name, port, ip } = missingHost;
+        const cmd = `ip host ${name} ${port} ${ip}`;
+        const nav = navigateToContext(dev, { mode: 'config' }, `Затем введите: ${cmd}`);
+        if (nav) return nav;
+        return {
+          targetDeviceId: dev.id,
+          nextCommand: cmd,
+          reason: `Задайте привязку Reverse SSH для ${name} к ${ip}:${port}.`,
+          explanation: 'По этому адресу и TCP-порту консольный сервер выбирает линию TTY.',
+        };
+      }
       if (p.hostName && !hosts.some((h) => h.name === p.hostName)) {
         const nav = navigateToContext(dev, { mode: 'config' }, `Затем добавьте ip host ${p.hostName} 2001 10.254.0.1`);
         if (nav) return nav;
@@ -4281,12 +4298,14 @@ function suggestForPredicate(
       }
       if (p.asyncRange) {
         const asyncCfg = dev.oobm?.asyncLines[p.asyncRange];
-        const lineCfg = dev.lines?.[p.asyncRange];
+        const transport = dev.lines?.[p.asyncRange]?.transportInput;
+        const needsSsh = p.requireTransportSsh &&
+          (!transport?.includes('ssh') || (p.terminalHosts && transport.length !== 1));
         const needLine =
           !asyncCfg ||
           (p.requireNoExec && !asyncCfg.noExec) ||
           (p.requireModemInout && !asyncCfg.modemInout) ||
-          (p.requireTransportSsh && !lineCfg?.transportInput?.includes('ssh'));
+          needsSsh;
         if (needLine) {
           if (dev.modeCtx.mode !== 'config-line' || dev.modeCtx.lineName !== p.asyncRange) {
             const nav = navigateToContext(dev, { mode: 'config' }, `Затем войдите в line ${p.asyncRange}`);
@@ -4314,7 +4333,7 @@ function suggestForPredicate(
               explanation: 'Разрешает входящие и исходящие reverse-console сессии.',
             };
           }
-          if (p.requireTransportSsh && !lineCfg?.transportInput?.includes('ssh')) {
+          if (needsSsh) {
             return {
               targetDeviceId: dev.id,
               nextCommand: 'transport input ssh',
@@ -4805,53 +4824,27 @@ function suggestForPredicate(
           };
         }
       }
-      if (p.aaaPrimary) {
-        const srv = ac?.aaaServers?.[p.aaaPrimary];
-        if (!srv) {
-          const cmd = `aaa-server ${p.aaaPrimary} protocol radius`;
+      for (const [name, expected, defaultProtocol, defaultIp] of [
+        [p.aaaPrimary, p.aaaPrimaryServer, 'radius', '10.10.10.50'],
+        [p.aaaSecondary2fa, p.aaaSecondaryServer, 'duo-2fa', '10.10.10.55'],
+      ] as const) {
+        if (!name) continue;
+        const server = ac?.aaaServers?.[name];
+        const protocol = expected?.protocol ?? defaultProtocol;
+        const hostIp = expected?.hostIp ?? defaultIp;
+        const needsProtocol = !server || (expected && server.protocol !== protocol);
+        const needsIp = !server?.hostIp || (expected?.hostIp && server.hostIp !== hostIp);
+        if (needsProtocol || needsIp) {
+          const cmd = `aaa-server ${name} ${needsProtocol ? 'protocol ' + protocol : 'host ' + hostIp}`;
           const nav = navigateToContext(dev, { mode: 'config' }, `Затем введите: ${cmd}`);
           if (nav) return nav;
           return {
             targetDeviceId: dev.id,
             nextCommand: cmd,
-            reason: `Создайте первичную AAA-группу «${p.aaaPrimary}» (RADIUS/AD) для проверки логина и пароля.`,
-            explanation: 'Первый фактор аутентификации удалённых сотрудников (Active Directory / ISE).',
-          };
-        }
-        if (!srv.hostIp) {
-          const cmd = `aaa-server ${p.aaaPrimary} host 10.10.10.50`;
-          const nav = navigateToContext(dev, { mode: 'config' }, `Затем введите: ${cmd}`);
-          if (nav) return nav;
-          return {
-            targetDeviceId: dev.id,
-            nextCommand: cmd,
-            reason: `Укажите IP-адрес первичного RADIUS-сервера для группы ${p.aaaPrimary}.`,
-            explanation: 'Определяет адрес сервера аутентификации в корпоративной сети.',
-          };
-        }
-      }
-      if (p.aaaSecondary2fa) {
-        const srv = ac?.aaaServers?.[p.aaaSecondary2fa];
-        if (!srv) {
-          const cmd = `aaa-server ${p.aaaSecondary2fa} protocol duo-2fa`;
-          const nav = navigateToContext(dev, { mode: 'config' }, `Затем введите: ${cmd}`);
-          if (nav) return nav;
-          return {
-            targetDeviceId: dev.id,
-            nextCommand: cmd,
-            reason: `Создайте вторичную MFA-группу «${p.aaaSecondary2fa}» для двухфакторной аутентификации (2FA/Push).`,
-            explanation: 'Второй фактор защищает корпоративный VPN даже при утечке пароля сотрудника.',
-          };
-        }
-        if (!srv.hostIp) {
-          const cmd = `aaa-server ${p.aaaSecondary2fa} host 10.10.10.55`;
-          const nav = navigateToContext(dev, { mode: 'config' }, `Затем введите: ${cmd}`);
-          if (nav) return nav;
-          return {
-            targetDeviceId: dev.id,
-            nextCommand: cmd,
-            reason: `Укажите IP-адрес сервера 2FA Proxy для группы ${p.aaaSecondary2fa}.`,
-            explanation: 'Адрес Cisco Duo / OTP Auth Proxy.',
+            reason: needsProtocol
+              ? `Назначьте протокол ${protocol} группе AAA ${name}.`
+              : `Задайте адрес ${hostIp} для группы AAA ${name}.`,
+            explanation: 'Профиль подключения использует группы AAA для первого и второго факторов.',
           };
         }
       }
