@@ -967,12 +967,19 @@
     }
     #compassPresets {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 8px;
     }
+
+    #compassPresets.is-deep {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
     #compassPresets .preset-btn {
       text-align: left;
-      padding: 7px 12px;
+      padding: 8px 12px;
+      white-space: normal;
+      line-height: 1.35;
     }
 
     .preset-btn {
@@ -986,10 +993,12 @@
       white-space: nowrap;
       transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
     }
+
     .preset-btn:hover {
       border-color: var(--border-strong);
       color: var(--ink);
     }
+
     .preset-btn.active {
       background: var(--accent-tint);
       border-color: var(--accent-border);
@@ -997,7 +1006,7 @@
       font-weight: 600;
     }
 
-    /* Explorer 5.1A: Same Subnet or Gateway */
+    /* Explorer 5.1A: Direct (L2 Switch) vs Gateway (L3 Router) */
     .compass-controls {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1026,56 +1035,318 @@
     }
 
     #compassPresets button[hidden] { display: none; }
-    #compassPresets .preset-btn { white-space: normal; }
 
-    .compass-diagram {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.6fr) auto minmax(0, 1fr);
-      gap: 8px;
-      align-items: center;
-      margin-bottom: 8px;
-    }
-    .compass-diagram[hidden] { display: none; }
-    .compass-device {
-      padding: 8px;
-      border: 1px solid var(--border-strong);
-      border-radius: 6px;
+    .compass-stage-card {
+      margin: 0 0 14px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
       background: var(--canvas);
-      text-align: center;
-      font-size: 13px;
-      line-height: 1.4;
-    }
-    .compass-router {
-      background: var(--accent-tint);
-      border-color: var(--accent-border);
-    }
-    .compass-arrow { color: var(--accent); justify-self: center; }
-    .compass-path-note {
-      margin-bottom: 10px;
-      color: var(--ink-secondary);
-      font-size: 13px;
-    }
-    @media (max-width: 500px) {
-      .compass-diagram {
-        grid-template-columns: minmax(0, 1fr);
-        gap: 3px;
-      }
-      .compass-arrow { transform: rotate(90deg); }
+      overflow: hidden;
     }
 
-    .compass-addresses { margin-bottom: 14px; border-top: 1px solid var(--border); }
+    .compass-stage-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 9px 14px;
+      border-bottom: 1px solid var(--border);
+      background: var(--ribbon-bg);
+    }
+
+    .compass-route-summary {
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: var(--ink-secondary);
+      margin: 0;
+    }
+
+    .compass-route-summary strong {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .compass-replay-btn {
+      flex-shrink: 0;
+      padding: 4px 10px;
+      border-radius: 5px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink-secondary);
+      font-size: 12px;
+      font-weight: 500;
+      white-space: nowrap;
+      transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .compass-replay-btn:hover {
+      border-color: var(--accent-border);
+      color: var(--accent);
+      background: var(--accent-tint);
+    }
+
+    .compass-svg-wrap {
+      padding: 10px 10px 8px;
+      background: var(--canvas);
+    }
+
+    .compass-svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      font-family: var(--font-sans);
+    }
+
+    .compass-svg [hidden] {
+      display: none !important;
+    }
+
+    .csvg-zone-local {
+      fill: var(--surface);
+      fill-opacity: 0.55;
+      stroke: var(--border-strong);
+      stroke-width: 1.1;
+      stroke-dasharray: 5 4;
+    }
+
+    .csvg-zone-remote {
+      fill: var(--ribbon-bg);
+      fill-opacity: 0.72;
+      stroke: var(--border);
+      stroke-width: 1;
+    }
+
+    .csvg-zone-title {
+      font-size: 11px;
+      font-weight: 600;
+      fill: var(--ink-muted);
+    }
+
+    .csvg-router-shell {
+      fill: var(--ribbon-bg);
+      fill-opacity: 0.75;
+      stroke: var(--border-strong);
+      stroke-width: 1.1;
+      stroke-dasharray: 3 3;
+    }
+
+    .csvg-router-title {
+      font-size: 10.5px;
+      font-weight: 600;
+      fill: var(--ink-secondary);
+      text-anchor: middle;
+    }
+
+    .csvg-node {
+      transition: opacity 0.2s ease;
+    }
+
+    .csvg-node-box {
+      fill: var(--surface);
+      stroke: var(--border-strong);
+      stroke-width: 1.25;
+      transition: fill 0.2s ease, stroke 0.2s ease, stroke-width 0.2s ease;
+    }
+
+    .csvg-node.is-dim {
+      opacity: 0.36;
+    }
+
+    .csvg-node.is-ok .csvg-node-box {
+      fill: var(--ok-tint);
+      stroke: var(--ok-ink);
+      stroke-width: 1.5;
+    }
+
+    .csvg-node.is-routed .csvg-node-box {
+      fill: var(--accent-tint);
+      stroke: var(--accent);
+      stroke-width: 1.5;
+    }
+
+    .csvg-node.is-err .csvg-node-box {
+      fill: var(--err-tint);
+      stroke: var(--err-ink);
+      stroke-width: 1.5;
+    }
+
+    .csvg-node-title {
+      font-size: 12px;
+      font-weight: 600;
+      fill: var(--ink);
+      text-anchor: middle;
+    }
+
+    .csvg-node.is-ok .csvg-node-title { fill: var(--ok-ink); }
+    .csvg-node.is-routed .csvg-node-title { fill: var(--accent); }
+    .csvg-node.is-err .csvg-node-title { fill: var(--err-ink); }
+
+    .csvg-node-ip {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 500;
+      fill: var(--ink-secondary);
+      text-anchor: middle;
+    }
+
+    .csvg-node-sub {
+      font-size: 10px;
+      fill: var(--ink-muted);
+      text-anchor: middle;
+    }
+
+    .csvg-node.is-ok .csvg-node-sub { fill: var(--ok-ink); }
+    .csvg-node.is-routed .csvg-node-sub { fill: var(--accent); }
+    .csvg-node.is-err .csvg-node-sub { fill: var(--err-ink); }
+
+    .csvg-edge {
+      fill: none;
+      stroke: var(--border-strong);
+      stroke-width: 1.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-dasharray: 4 4;
+      opacity: 0.42;
+      transition: stroke 0.2s ease, opacity 0.2s ease, stroke-width 0.2s ease;
+    }
+
+    .csvg-edge.is-ok {
+      stroke: var(--ok-ink);
+      stroke-width: 2.3;
+      stroke-dasharray: none;
+      opacity: 1;
+    }
+
+    .csvg-edge.is-routed {
+      stroke: var(--accent);
+      stroke-width: 2.3;
+      stroke-dasharray: none;
+      opacity: 1;
+    }
+
+    .csvg-edge.is-err {
+      stroke: var(--err-ink);
+      stroke-width: 2.3;
+      stroke-dasharray: none;
+      opacity: 1;
+    }
+
+    .csvg-edge.is-return {
+      stroke: var(--err-ink);
+      stroke-width: 1.9;
+      stroke-dasharray: 5 3;
+      opacity: 0.95;
+    }
+
+    .csvg-hint {
+      font-size: 10px;
+      fill: var(--ink-muted);
+      text-anchor: middle;
+    }
+
+    .csvg-packet-rect {
+      fill: var(--accent);
+      stroke: var(--surface);
+      stroke-width: 1.5;
+    }
+
+    .csvg-packet-rect.is-ok { fill: var(--ok-ink); }
+    .csvg-packet-rect.is-routed { fill: var(--accent); }
+    .csvg-packet-rect.is-err { fill: var(--err-ink); }
+
+    .csvg-packet-fold {
+      fill: none;
+      stroke: var(--surface);
+      stroke-width: 1.15;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .csvg-barrier-line {
+      stroke: var(--err-ink);
+      stroke-width: 2;
+      stroke-linecap: round;
+    }
+
+    .csvg-stop-bg {
+      fill: var(--err-tint);
+      stroke: var(--err-ink);
+      stroke-width: 1.5;
+    }
+
+    .csvg-stop-x {
+      stroke: var(--err-ink);
+      stroke-width: 1.8;
+      stroke-linecap: round;
+    }
+
+    .compass-frame-strip {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin: 0 0 14px;
+    }
+
+    .compass-frame-strip[hidden] { display: none; }
+
+    .compass-frame-cell {
+      padding: 10px 12px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface-code);
+    }
+
+    .compass-frame-kicker {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      margin-bottom: 4px;
+    }
+
+    .compass-frame-val {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink);
+      line-height: 1.45;
+    }
+
+    .compass-frame-val.is-ok { color: var(--ok-ink); }
+    .compass-frame-val.is-routed { color: var(--accent); }
+    .compass-frame-val.is-err { color: var(--err-ink); }
+
+    .compass-frame-note {
+      font-size: 12px;
+      line-height: 1.45;
+      color: var(--ink-secondary);
+      margin-top: 3px;
+    }
+
+    .compass-addresses {
+      margin-bottom: 14px;
+      border-top: 1px solid var(--border);
+    }
+
     .compass-address-row {
       display: grid;
-      grid-template-columns: minmax(0, 100px) minmax(0, 1fr);
+      grid-template-columns: minmax(0, 108px) minmax(0, 1fr) auto;
       gap: 8px;
       align-items: baseline;
-      padding: 5px 0;
+      padding: 6px 0;
       border-bottom: 1px solid var(--border);
       color: var(--ink-secondary);
       font-size: 13px;
     }
 
     .compass-address-row code { justify-self: start; white-space: nowrap; }
+    .compass-address-tag {
+      font-size: 12px;
+      color: var(--ink-muted);
+      text-align: right;
+    }
+    .compass-address-tag.is-ok { color: var(--ok-ink); font-weight: 600; }
+    .compass-address-tag.is-routed { color: var(--accent); font-weight: 600; }
+
     .compass-network-octet { color: var(--accent); font-weight: 600; }
     .compass-net-line { margin-bottom: 6px; color: var(--ink-secondary); font-size: 13px; overflow-wrap: anywhere; }
     .compass-net-line:empty, #compassGatewayNote:empty { display: none; }
@@ -1113,18 +1384,49 @@
       line-height: 1.58;
       color: var(--ink);
     }
+
     .compass-verdict.direct {
       background: var(--ok-tint);
       border-color: var(--ok-border);
       color: var(--ok-ink);
     }
+
     .compass-verdict.routed {
       background: var(--accent-tint);
       border-color: var(--accent-border);
       color: var(--accent);
     }
+
+    .compass-verdict.error {
+      background: var(--err-tint);
+      border-color: var(--err-border);
+      color: var(--err-ink);
+    }
+
     .compass-verdict strong {
       color: inherit;
+    }
+
+    @media (max-width: 580px) {
+      #compassPresets,
+      #compassPresets.is-deep {
+        grid-template-columns: 1fr;
+      }
+      .compass-stage-bar {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 6px;
+      }
+      .compass-frame-strip {
+        grid-template-columns: 1fr;
+      }
+      .compass-address-row {
+        grid-template-columns: minmax(0, 92px) minmax(0, 1fr);
+      }
+      .compass-address-tag {
+        grid-column: 1 / -1;
+        text-align: left;
+      }
     }
 
     /* Explorer 5.1B: 8 Tactile Binary Switches */
@@ -2145,34 +2447,151 @@
           <div class="interactive-plate" id="explorerCompass">
             <div class="plate-header">
               <p class="plate-kicker">Интерактивная схема 5.1А &middot; Свой или чужой?</p>
-              <h3 class="plate-title" id="compassTitle">Сравните «улицы» двух адресов</h3>
-              <p class="plate-desc" id="compassDescription">Выберите ситуацию. Сравните числа IP на местах, где в маске стоит 255.</p>
+              <h3 class="plate-title" id="compassTitle">Напрямую или через шлюз?</h3>
+              <p class="plate-desc" id="compassDescription">Выберите ситуацию. Пакет почти всегда проходит через ваш роутер или коммутатор — но до шлюза доходит только тогда, когда получатель в другой сети.</p>
             </div>
 
             <div class="preset-row" id="compassPresets">
-              <button type="button" class="preset-btn active" data-src="192.168.10.14" data-dst="192.168.10.40" data-prefix="24" data-basic-only aria-pressed="true">Соседи в офисе</button>
-              <button type="button" class="preset-btn" data-src="192.168.10.14" data-dst="192.168.20.40" data-prefix="24" data-gateway="192.168.10.1" data-basic-only aria-pressed="false">Другой отдел</button>
-              <button type="button" class="preset-btn" data-src="10.20.1.5" data-dst="10.20.99.5" data-prefix="16" data-basic-only aria-pressed="false">Широкая маска</button>
-              <button type="button" class="preset-btn" data-src="192.168.10.50" data-dst="192.168.10.70" data-prefix="26" data-deep-only aria-pressed="false" hidden>Коварный случай: .50 и .70 (/26)</button>
+              <button type="button" class="preset-btn active" data-src="192.168.10.14" data-dst="192.168.10.40" data-prefix="24" data-gateway="192.168.10.1" data-basic-only aria-pressed="true">Соседи в одной сети</button>
+              <button type="button" class="preset-btn" data-src="192.168.10.14" data-dst="192.168.20.40" data-prefix="24" data-gateway="192.168.10.1" data-basic-only aria-pressed="false">Другой отдел (через шлюз)</button>
+              <button type="button" class="preset-btn" data-src="10.20.1.5" data-dst="10.20.99.5" data-prefix="16" data-gateway="10.20.0.1" data-basic-only aria-pressed="false">Широкая маска /16</button>
+              <button type="button" class="preset-btn" data-src="192.168.10.14" data-dst="192.168.10.40" data-prefix="24" data-gateway="192.168.10.1" data-deep-only aria-pressed="false" hidden>Локальный L2: .14 &rarr; .40 (/24)</button>
+              <button type="button" class="preset-btn" data-src="192.168.10.50" data-dst="192.168.10.70" data-prefix="26" data-gateway="192.168.10.1" data-deep-only aria-pressed="false" hidden>Коварный случай: .50 &rarr; .70 (/26)</button>
               <button type="button" class="preset-btn" data-src="10.20.30.140" data-dst="198.51.100.20" data-prefix="25" data-gateway="10.20.30.1" data-deep-only aria-pressed="false" hidden>Шлюз в другой половине (/25)</button>
               <button type="button" class="preset-btn" data-src="192.168.10.140" data-dst="192.168.10.1" data-prefix="24" data-dst-prefix="25" data-deep-only aria-pressed="false" hidden>Асимметрия /24 и /25</button>
             </div>
 
             <div id="compassCompare">
-              <div id="compassTopology" hidden>
-                <div class="compass-diagram">
-                  <div class="compass-device">Ваш ПК</div>
-                  <span class="compass-arrow" aria-hidden="true">&rarr;</span>
-                  <div class="compass-device compass-router"><strong>Домашний роутер</strong><br /><span id="compassRouterRole"></span></div>
-                  <span class="compass-arrow" aria-hidden="true">&rarr;</span>
-                  <div class="compass-device" id="compassRecipient">Получатель</div>
+              <div class="compass-stage-card" id="compassStageCard">
+                <div class="compass-stage-bar">
+                  <p class="compass-route-summary" id="compassRouteSummary"></p>
+                  <button type="button" class="compass-replay-btn" id="compassReplayBtn">Повторить пакет &orarr;</button>
                 </div>
-                <p class="compass-path-note" id="compassPathNote"></p>
+                <div class="compass-svg-wrap">
+                  <svg class="compass-svg" id="compassSvg" viewBox="0 0 622 252" role="img" aria-labelledby="compassSvgTitle compassSvgDesc">
+                    <title id="compassSvgTitle">Схема прохождения пакета через коммутатор и шлюз</title>
+                    <desc id="compassSvgDesc">Показывает, когда пакет идёт через коммутатор напрямую к соседу, а когда поднимается в шлюз для выхода в другую сеть.</desc>
+                    <defs>
+                      <marker id="cArrMuted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                        <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="var(--border-strong)"></path>
+                      </marker>
+                      <marker id="cArrOk" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                        <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="var(--ok-ink)"></path>
+                      </marker>
+                      <marker id="cArrRouted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                        <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="var(--accent)"></path>
+                      </marker>
+                      <marker id="cArrErr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                        <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="var(--err-ink)"></path>
+                      </marker>
+                    </defs>
+
+                    <!-- Zones -->
+                    <rect class="csvg-zone-local" x="8" y="8" width="444" height="236" rx="10"></rect>
+                    <text class="csvg-zone-title" id="csvgLocalZoneTitle" x="20" y="27">Ваша локальная сеть (одна «улица»)</text>
+
+                    <rect class="csvg-zone-remote" x="466" y="8" width="148" height="236" rx="10"></rect>
+                    <text class="csvg-zone-title" id="csvgRemoteZoneTitle" x="478" y="27">Другая сеть</text>
+
+                    <!-- Router housing (contains both Switch L2 and Gateway L3) -->
+                    <rect class="csvg-router-shell" x="166" y="40" width="152" height="192" rx="10"></rect>
+                    <text class="csvg-router-title" id="csvgRouterTitle" x="242" y="56">Ваш роутер (2 роли)</text>
+
+                    <!-- Edges -->
+                    <path class="csvg-edge" id="cEdgePcToSw" d="M 138 190 L 178 190"></path>
+                    <path class="csvg-edge" id="cEdgeSwToLocal" d="M 304 190 L 332 190"></path>
+                    <path class="csvg-edge" id="cEdgeSwToGw" d="M 242 158 L 242 128"></path>
+                    <path class="csvg-edge" id="cEdgeGwToRemote" d="M 304 97 L 476 97"></path>
+                    <path class="csvg-edge" id="cEdgeSelfLoop" d="M 55 158 C 55 124, 103 124, 103 158" style="display:none"></path>
+                    <path class="csvg-edge" id="cEdgeAsymReturn" d="M 387 158 L 387 142 L 260 142 L 260 128" style="display:none"></path>
+
+                    <!-- Invisible master trajectories for packet animation -->
+                    <path id="cPathDirect" d="M 138 190 L 242 190 L 334 190" fill="none" stroke="none"></path>
+                    <path id="cPathRouted" d="M 138 190 L 242 190 L 242 97 L 478 97" fill="none" stroke="none"></path>
+                    <path id="cPathBlocked" d="M 138 190 L 242 190 L 242 146" fill="none" stroke="none"></path>
+                    <path id="cPathLoop" d="M 55 158 C 55 124, 103 124, 103 158" fill="none" stroke="none"></path>
+
+                    <!-- Animated packet envelope -->
+                    <g id="cPacketMarker" transform="translate(138, 190)" aria-hidden="true">
+                      <rect class="csvg-packet-rect" id="cPacketRect" x="-9" y="-6.5" width="18" height="13" rx="3"></rect>
+                      <path class="csvg-packet-fold" d="M -6.5 -4 L 0 1 L 6.5 -4"></path>
+                    </g>
+
+                    <!-- Barrier / Stop indicators -->
+                    <g id="cBarrierBroadcast" style="display:none">
+                      <line class="csvg-barrier-line" x1="228" y1="142" x2="256" y2="142"></line>
+                      <text class="csvg-hint" x="242" y="152" fill="var(--err-ink)">дальше не идёт</text>
+                    </g>
+                    <g id="cStopBadGw" style="display:none">
+                      <circle class="csvg-stop-bg" cx="242" cy="142" r="9"></circle>
+                      <line class="csvg-stop-x" x1="238" y1="138" x2="246" y2="146"></line>
+                      <line class="csvg-stop-x" x1="246" y1="138" x2="238" y2="146"></line>
+                    </g>
+
+                    <!-- Node: Source PC -->
+                    <g class="csvg-node" id="cNodePc">
+                      <rect class="csvg-node-box" x="20" y="158" width="118" height="64" rx="8"></rect>
+                      <text class="csvg-node-title" x="79" y="178">Ваш ПК</text>
+                      <text class="csvg-node-ip" id="cNodePcIp" x="79" y="195">192.168.10.14</text>
+                      <text class="csvg-node-sub" id="cNodePcSub" x="79" y="211">отправитель</text>
+                    </g>
+
+                    <!-- Node: Gateway (upper floor of router) -->
+                    <g class="csvg-node" id="cNodeGw">
+                      <rect class="csvg-node-box" x="180" y="66" width="124" height="60" rx="7"></rect>
+                      <text class="csvg-node-title" id="cNodeGwTitle" x="242" y="85">Шлюз</text>
+                      <text class="csvg-node-ip" id="cNodeGwMid" x="242" y="101">выход наружу</text>
+                      <text class="csvg-node-sub" id="cNodeGwSub" x="242" y="116">не участвует</text>
+                    </g>
+
+                    <!-- Node: Switch / Wi-Fi (lower floor of router) -->
+                    <g class="csvg-node" id="cNodeSw">
+                      <rect class="csvg-node-box" x="180" y="158" width="124" height="64" rx="7"></rect>
+                      <text class="csvg-node-title" id="cNodeSwTitle" x="242" y="177">Коммутатор / Wi-Fi</text>
+                      <text class="csvg-node-sub" id="cNodeSwMid" x="242" y="194">внутренняя доставка</text>
+                      <text class="csvg-node-sub" id="cNodeSwSub" x="242" y="210">всегда на пути</text>
+                    </g>
+
+                    <!-- Node: Local Neighbor -->
+                    <g class="csvg-node" id="cNodeLocal">
+                      <rect class="csvg-node-box" x="334" y="158" width="106" height="64" rx="8"></rect>
+                      <text class="csvg-node-title" id="cNodeLocalTitle" x="387" y="178">Сосед в сети</text>
+                      <text class="csvg-node-ip" id="cNodeLocalIp" x="387" y="195">192.168.10.40</text>
+                      <text class="csvg-node-sub" id="cNodeLocalSub" x="387" y="211">напрямую</text>
+                    </g>
+
+                    <!-- Node: Remote Destination -->
+                    <g class="csvg-node" id="cNodeRemote">
+                      <rect class="csvg-node-box" x="478" y="66" width="124" height="64" rx="8"></rect>
+                      <text class="csvg-node-title" id="cNodeRemoteTitle" x="540" y="86">Получатель</text>
+                      <text class="csvg-node-ip" id="cNodeRemoteIp" x="540" y="103">192.168.20.40</text>
+                      <text class="csvg-node-sub" id="cNodeRemoteSub" x="540" y="119">через шлюз</text>
+                    </g>
+
+                    <!-- Boundary explanation in remote zone -->
+                    <text class="csvg-hint" id="csvgBoundaryHint1" x="540" y="182">Выход за границу сети</text>
+                    <text class="csvg-hint" id="csvgBoundaryHint2" x="540" y="197">открыт только через шлюз</text>
+                  </svg>
+                </div>
               </div>
+
+              <div class="compass-frame-strip" id="compassFrameStrip" hidden>
+                <div class="compass-frame-cell">
+                  <div class="compass-frame-kicker">Кадр Ethernet (L2 &middot; до ближайшего узла)</div>
+                  <div class="compass-frame-val" id="compassL2Val"></div>
+                  <div class="compass-frame-note" id="compassL2Note"></div>
+                </div>
+                <div class="compass-frame-cell">
+                  <div class="compass-frame-kicker">Пакет IPv4 (L3 &middot; до конечной цели)</div>
+                  <div class="compass-frame-val" id="compassL3Val"></div>
+                  <div class="compass-frame-note" id="compassL3Note"></div>
+                </div>
+              </div>
+
               <div class="compass-addresses">
-                <div class="compass-address-row"><span>Маска</span><code id="compassMaskOut"></code></div>
-                <div class="compass-address-row"><span>Ваш ПК</span><code id="compassSrcOut"></code></div>
-                <div class="compass-address-row"><span>Получатель</span><code id="compassDstOut"></code></div>
+                <div class="compass-address-row"><span>Маска</span><code id="compassMaskOut"></code><span class="compass-address-tag" id="compassMaskTag"></span></div>
+                <div class="compass-address-row"><span>Ваш ПК</span><code id="compassSrcOut"></code><span class="compass-address-tag" id="compassSrcTag"></span></div>
+                <div class="compass-address-row"><span>Получатель</span><code id="compassDstOut"></code><span class="compass-address-tag" id="compassDstTag"></span></div>
               </div>
               <div class="compass-net-line" id="compassSrcNet"></div>
               <div class="compass-net-line" id="compassDstNet"></div>
@@ -2197,15 +2616,15 @@
                   <select id="compassPrefix" class="select-input">
                     <option value="16">255.255.0.0</option>
                     <option value="24" selected>255.255.255.0</option>
-                    <option value="25" hidden disabled>/25 · 255.255.255.128</option>
-                    <option value="26" hidden disabled>/26 · 255.255.255.192</option>
-                    <option value="27" hidden disabled>/27 · 255.255.255.224</option>
-                    <option value="28" hidden disabled>/28 · 255.255.255.240</option>
+                    <option value="25" hidden disabled>/25 &middot; 255.255.255.128</option>
+                    <option value="26" hidden disabled>/26 &middot; 255.255.255.192</option>
+                    <option value="27" hidden disabled>/27 &middot; 255.255.255.224</option>
+                    <option value="28" hidden disabled>/28 &middot; 255.255.255.240</option>
                   </select>
                 </div>
                 <div class="field-group">
                   <label for="compassGateway">IP шлюза (необязательно)</label>
-                  <input id="compassGateway" class="text-input" type="text" autocomplete="off" />
+                  <input id="compassGateway" class="text-input" type="text" value="192.168.10.1" autocomplete="off" />
                 </div>
               </div>
             </details>
@@ -3712,21 +4131,124 @@ show ip arp 192.168.10.140</pre>
       var compassPrefix = document.getElementById("compassPrefix");
       var compassSrcOut = document.getElementById("compassSrcOut");
       var compassDstOut = document.getElementById("compassDstOut");
+      var compassMaskOut = document.getElementById("compassMaskOut");
+      var compassMaskTag = document.getElementById("compassMaskTag");
+      var compassSrcTag = document.getElementById("compassSrcTag");
+      var compassDstTag = document.getElementById("compassDstTag");
       var compassSrcNet = document.getElementById("compassSrcNet");
       var compassDstNet = document.getElementById("compassDstNet");
       var compassVerdict = document.getElementById("compassVerdict");
+      var compassPresetsWrap = document.getElementById("compassPresets");
       var compassPresets = document.querySelectorAll("#compassPresets .preset-btn");
-
       var compassGateway = document.getElementById("compassGateway");
       var compassGatewayNote = document.getElementById("compassGatewayNote");
       var compassCompare = document.getElementById("compassCompare");
       var compassDescription = document.getElementById("compassDescription");
-      var compassTopology = document.getElementById("compassTopology");
-      var compassRouterRole = document.getElementById("compassRouterRole");
-      var compassPathNote = document.getElementById("compassPathNote");
-      var compassRecipient = document.getElementById("compassRecipient");
-      var compassMaskOut = document.getElementById("compassMaskOut");
+      var compassStageCard = document.getElementById("compassStageCard");
+      var compassRouteSummary = document.getElementById("compassRouteSummary");
+      var compassReplayBtn = document.getElementById("compassReplayBtn");
+      var compassFrameStrip = document.getElementById("compassFrameStrip");
+      var compassL2Val = document.getElementById("compassL2Val");
+      var compassL2Note = document.getElementById("compassL2Note");
+      var compassL3Val = document.getElementById("compassL3Val");
+      var compassL3Note = document.getElementById("compassL3Note");
       var compassAdvancedMasks = compassPrefix.querySelectorAll("option[disabled]");
+
+      // SVG diagram nodes & paths
+      var csvgLocalZoneTitle = document.getElementById("csvgLocalZoneTitle");
+      var csvgRemoteZoneTitle = document.getElementById("csvgRemoteZoneTitle");
+      var csvgRouterTitle = document.getElementById("csvgRouterTitle");
+      var cEdgePcToSw = document.getElementById("cEdgePcToSw");
+      var cEdgeSwToLocal = document.getElementById("cEdgeSwToLocal");
+      var cEdgeSwToGw = document.getElementById("cEdgeSwToGw");
+      var cEdgeGwToRemote = document.getElementById("cEdgeGwToRemote");
+      var cEdgeSelfLoop = document.getElementById("cEdgeSelfLoop");
+      var cEdgeAsymReturn = document.getElementById("cEdgeAsymReturn");
+      var cPathDirect = document.getElementById("cPathDirect");
+      var cPathRouted = document.getElementById("cPathRouted");
+      var cPathBlocked = document.getElementById("cPathBlocked");
+      var cPathLoop = document.getElementById("cPathLoop");
+      var cBarrierBroadcast = document.getElementById("cBarrierBroadcast");
+      var cStopBadGw = document.getElementById("cStopBadGw");
+      var cNodePc = document.getElementById("cNodePc");
+      var cNodePcIp = document.getElementById("cNodePcIp");
+      var cNodePcSub = document.getElementById("cNodePcSub");
+      var cNodeGw = document.getElementById("cNodeGw");
+      var cNodeGwTitle = document.getElementById("cNodeGwTitle");
+      var cNodeGwMid = document.getElementById("cNodeGwMid");
+      var cNodeGwSub = document.getElementById("cNodeGwSub");
+      var cNodeSw = document.getElementById("cNodeSw");
+      var cNodeSwTitle = document.getElementById("cNodeSwTitle");
+      var cNodeSwMid = document.getElementById("cNodeSwMid");
+      var cNodeSwSub = document.getElementById("cNodeSwSub");
+      var cNodeLocal = document.getElementById("cNodeLocal");
+      var cNodeLocalTitle = document.getElementById("cNodeLocalTitle");
+      var cNodeLocalIp = document.getElementById("cNodeLocalIp");
+      var cNodeLocalSub = document.getElementById("cNodeLocalSub");
+      var cNodeRemote = document.getElementById("cNodeRemote");
+      var cNodeRemoteTitle = document.getElementById("cNodeRemoteTitle");
+      var cNodeRemoteIp = document.getElementById("cNodeRemoteIp");
+      var cNodeRemoteSub = document.getElementById("cNodeRemoteSub");
+      var csvgBoundaryHint1 = document.getElementById("csvgBoundaryHint1");
+      var csvgBoundaryHint2 = document.getElementById("csvgBoundaryHint2");
+      var cPacketMarker = document.getElementById("cPacketMarker");
+      var cPacketRect = document.getElementById("cPacketRect");
+
+      var compassAnimRaf = 0;
+      var compassAnimState = { pathEl: cPathDirect, tone: "is-ok", active: true };
+
+      function stopCompassAnim() {
+        if (compassAnimRaf) {
+          cancelAnimationFrame(compassAnimRaf);
+          compassAnimRaf = 0;
+        }
+      }
+
+      function runCompassPacketAnimation(pathEl, tone) {
+        stopCompassAnim();
+        compassAnimState = { pathEl: pathEl, tone: tone, active: Boolean(pathEl) };
+        if (!pathEl) {
+          cPacketMarker.setAttribute("visibility", "hidden");
+          return;
+        }
+        cPacketMarker.setAttribute("visibility", "visible");
+        cPacketRect.setAttribute("class", "csvg-packet-rect " + tone);
+        var totalLen = pathEl.getTotalLength();
+        var reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (reducedMotion || !totalLen) {
+          var midPt = pathEl.getPointAtLength(totalLen * 0.55);
+          cPacketMarker.setAttribute("transform", "translate(" + midPt.x.toFixed(1) + "," + midPt.y.toFixed(1) + ")");
+          return;
+        }
+        var travelMs = tone === "is-routed" ? 1900 : 1350;
+        var pauseMs = 650;
+        var cycleMs = travelMs + pauseMs;
+        var startTs = null;
+        function step(ts) {
+          if (startTs === null) startTs = ts;
+          var elapsed = (ts - startTs) % cycleMs;
+          var t = Math.min(1, elapsed / travelMs);
+          // Smooth ease-in-out cubic
+          var eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+          var pt = pathEl.getPointAtLength(totalLen * eased);
+          cPacketMarker.setAttribute("transform", "translate(" + pt.x.toFixed(1) + "," + pt.y.toFixed(1) + ")");
+          compassAnimRaf = requestAnimationFrame(step);
+        }
+        compassAnimRaf = requestAnimationFrame(step);
+      }
+
+      function setEdgeStyle(el, state, markerUrl) {
+        el.setAttribute("class", "csvg-edge" + (state ? " " + state : ""));
+        if (markerUrl) {
+          el.setAttribute("marker-end", "url(#" + markerUrl + ")");
+        } else {
+          el.removeAttribute("marker-end");
+        }
+      }
+
+      function setNodeClass(el, cls) {
+        el.setAttribute("class", "csvg-node" + (cls ? " " + cls : ""));
+      }
 
       function ordinarySubnetBoundary(ip, subnet) {
         if (subnet.prefix >= 31) return "";
@@ -3737,33 +4259,33 @@ show ip arp 192.168.10.140</pre>
 
       function classifyDestination(src, dst, dstIp) {
         if (dst.ipInt === 0xffffffff) {
-          return ["Limited broadcast.", "Адрес 255.255.255.255 используется для рассылки на локальном канале. Маршрутизаторы его не пересылают.", "direct"];
+          return ["Limited broadcast.", "Адрес 255.255.255.255 рассылает кадр всем узлам локальной сети через коммутатор. Шлюз такую рассылку наружу не пропускает.", "direct", false, "broadcast"];
         }
         if (dstIp[0] === 127) {
-          return ["Loopback.", "Получатель в диапазоне 127.0.0.0/8. Пакет остаётся внутри устройства.", "direct"];
+          return ["Loopback.", "Получатель в диапазоне 127.0.0.0/8. Пакет остаётся внутри вашего ПК и даже не попадает в коммутатор.", "direct", false, "loopback"];
         }
         if (dstIp[0] >= 224 && dstIp[0] <= 239) {
           var localGroup = dstIp[0] === 224 && dstIp[1] === 0 && dstIp[2] === 0;
           return ["Multicast.", localGroup
-            ? (dst.ipInt === 0xe0000001 ? "224.0.0.1 — группа всех IPv4-узлов на локальном канале. " : "") + "Диапазон 224.0.0.0/24 ограничен локальным каналом."
-            : "Это адрес группы. Доставка зависит от области действия адреса и настроек multicast.", "direct"];
+            ? (dst.ipInt === 0xe0000001 ? "224.0.0.1 — группа всех IPv4-узлов на локальном канале. " : "") + "Диапазон 224.0.0.0/24 остаётся в локальной сети; шлюз его наружу не пересылает."
+            : "Это групповой адрес. Доставка зависит от области действия адреса и настроек multicast.", "direct", false, "broadcast"];
         }
         if (dstIp[0] === 0 || dstIp[0] >= 240) {
-          return ["Специальный диапазон.", "Этот адрес не используется как обычный адрес назначения IPv4.", ""];
+          return ["Специальный диапазон.", "Этот адрес не используется как обычный адрес назначения IPv4.", "", false, "special"];
         }
         if (dst.ipInt === src.ipInt) {
-          return ["Собственный IP.", "Пакет доставляется внутри устройства.", "direct"];
+          return ["Собственный IP.", "Пакет возвращается внутри вашего компьютера и даже не выходит в сеть.", "direct", false, "loopback"];
         }
         if (dst.ipInt === src.netInt) {
-          return ["Адрес локальной сети.", "Это начало блока и служебный адрес подсети, без отдельного узла-получателя.", ""];
+          return ["Адрес локальной сети.", "Это начало блока и служебный адрес подсети, без отдельного узла-получателя.", "", false, "special"];
         }
         if (dst.ipInt === src.bcastInt) {
-          return ["Broadcast локальной подсети.", "Это последний адрес блока отправителя. Он используется для широковещательной доставки по локальному каналу.", "direct"];
+          return ["Broadcast локальной подсети.", "Последний адрес блока. Коммутатор доставляет его всем соседям в вашей сети, а шлюз дальше не пропускает.", "direct", false, "broadcast"];
         }
         if (src.netInt === dst.netInt) {
-          return ["Получатель в локальной подсети.", "Если выбран подключённый маршрут, доставка идёт внутри сети, без маршрутизации через шлюз.", "direct", true];
+          return ["Получатель в локальной подсети (L2).", "Подсети совпали: кадр идёт через коммутатор напрямую на MAC получателя, шлюз L3 не задействован.", "direct", true, "direct"];
         }
-        return ["Получатель вне подсети. Нужен поиск маршрута.", "Шлюз по умолчанию используется только при выборе маршрута 0.0.0.0/0. Схема не знает таблицу маршрутов.", "routed", true];
+        return ["Получатель в другой подсети — нужен шлюз (L3).", "Подсети различаются: кадр всё равно проходит через коммутатор L2, но адресуется на MAC шлюза, чтобы тот вывел пакет за границу подсети.", "routed", true, "routed"];
       }
 
       function showCompassOctets(element, octets, mask) {
@@ -3775,6 +4297,274 @@ show ip arp 192.168.10.140</pre>
           octet.textContent = value;
           element.append(octet);
         });
+      }
+
+      function renderCompassScene(opts) {
+        var basic = opts.basic;
+        var kind = opts.kind; // "direct" | "routed" | "bad-gateway" | "asymmetric" | "broadcast" | "loopback" | "special"
+        var srcIp = opts.srcIp;
+        var dstIp = opts.dstIp;
+        var gwLabel = opts.gwIp || (basic ? "выход наружу" : "шлюз L3");
+        var srcSubnetStr = opts.srcSubnetStr;
+        var dstSubnetStr = opts.dstSubnetStr;
+
+        // Zone & housing titles
+        csvgLocalZoneTitle.textContent = basic
+          ? "Ваша локальная сеть (одна «улица»)"
+          : "Локальная подсеть " + srcSubnetStr + " · L2";
+        csvgRemoteZoneTitle.textContent = basic
+          ? "Другая сеть"
+          : "Внешняя сеть · L3";
+        csvgRouterTitle.textContent = basic
+          ? "Ваш роутер (2 роли)"
+          : "Коммутатор и шлюз";
+
+        // Base node labels
+        cNodePcIp.textContent = srcIp;
+        cNodePcSub.textContent = basic ? "отправитель" : "MAC AA:10";
+
+        cNodeSwTitle.textContent = basic ? "Коммутатор / Wi-Fi" : "Коммутатор · L2";
+        cNodeSwMid.textContent = basic ? "внутренняя доставка" : "пересылает по MAC";
+        cNodeSwSub.textContent = kind === "loopback"
+          ? (basic ? "не задействован" : "кадр не выходит")
+          : (basic ? "всегда на пути" : "на пути всегда");
+
+        cNodeGwTitle.textContent = basic ? "Шлюз" : "Шлюз · L3";
+        cNodeGwMid.textContent = basic
+          ? (opts.gwIp ? opts.gwIp : "выход наружу")
+          : gwLabel;
+        cNodeGwMid.setAttribute("class", opts.gwIp ? "csvg-node-ip" : "csvg-node-sub");
+
+        [cEdgeSelfLoop, cEdgeAsymReturn, cBarrierBroadcast, cStopBadGw].forEach(function (el) {
+          el.style.display = "none";
+        });
+
+        // Reset edges to muted
+        setEdgeStyle(cEdgePcToSw, "", "cArrMuted");
+        setEdgeStyle(cEdgeSwToLocal, "", "cArrMuted");
+        setEdgeStyle(cEdgeSwToGw, "", "cArrMuted");
+        setEdgeStyle(cEdgeGwToRemote, "", "cArrMuted");
+
+        // Boundary hint default
+        csvgBoundaryHint1.textContent = basic ? "Выход за границу сети" : "Граница подсети / L2";
+        csvgBoundaryHint2.textContent = basic ? "открыт только через шлюз" : "выход наружу только через L3";
+
+        var summaryHtml = "";
+        var animPath = null;
+        var animTone = "is-ok";
+
+        if (kind === "direct") {
+          setNodeClass(cNodePc, "is-ok");
+          setNodeClass(cNodeSw, "is-ok");
+          setNodeClass(cNodeLocal, "is-ok");
+          setNodeClass(cNodeGw, "is-dim");
+          setNodeClass(cNodeRemote, "is-dim");
+
+          cNodeGwSub.textContent = basic ? "не участвует" : "L3 не нужен";
+          cNodeLocalTitle.textContent = basic ? "Сосед в сети" : "Получатель (L2)";
+          cNodeLocalIp.setAttribute("class", "csvg-node-ip");
+          cNodeLocalIp.textContent = dstIp;
+          cNodeLocalSub.textContent = basic ? "напрямую" : "MAC BB:40";
+          cNodeRemoteTitle.textContent = basic ? "Другой отдел" : "Внешний узел";
+          cNodeRemoteIp.setAttribute("class", "csvg-node-sub");
+          cNodeRemoteIp.textContent = "—";
+          cNodeRemoteSub.textContent = "не используется";
+
+          setEdgeStyle(cEdgePcToSw, "is-ok", "cArrOk");
+          setEdgeStyle(cEdgeSwToLocal, "is-ok", "cArrOk");
+
+          summaryHtml = basic
+            ? "<strong>Ваш ПК &rarr; Коммутатор / Wi-Fi &rarr; Сосед</strong> &middot; Шлюз не участвует"
+            : "<strong>ПК &rarr; Коммутатор (L2) &rarr; " + dstIp + "</strong> &middot; Шлюз L3 не задействован";
+          animPath = cPathDirect;
+          animTone = "is-ok";
+        } else if (kind === "routed") {
+          setNodeClass(cNodePc, "is-routed");
+          setNodeClass(cNodeSw, "is-routed");
+          setNodeClass(cNodeGw, "is-routed");
+          setNodeClass(cNodeRemote, "is-routed");
+          setNodeClass(cNodeLocal, "is-dim");
+
+          cNodeGwSub.textContent = basic ? "выводит наружу" : "MAC R1:01 · L3";
+          cNodeLocalTitle.textContent = basic ? "Сосед в сети" : "Сосед в L2";
+          cNodeLocalIp.setAttribute("class", "csvg-node-sub");
+          cNodeLocalIp.textContent = "в стороне";
+          cNodeLocalSub.textContent = "не получает";
+          cNodeRemoteTitle.textContent = basic ? "Получатель" : "Удалённый узел";
+          cNodeRemoteIp.setAttribute("class", "csvg-node-ip");
+          cNodeRemoteIp.textContent = dstIp;
+          cNodeRemoteSub.textContent = basic ? "в другой сети" : dstSubnetStr;
+
+          setEdgeStyle(cEdgePcToSw, "is-routed", "cArrRouted");
+          setEdgeStyle(cEdgeSwToGw, "is-routed", "cArrRouted");
+          setEdgeStyle(cEdgeGwToRemote, "is-routed", "cArrRouted");
+
+          summaryHtml = basic
+            ? "<strong>Ваш ПК &rarr; Коммутатор / Wi-Fi &rarr; Шлюз &rarr; Другая сеть</strong>"
+            : "<strong>ПК &rarr; Коммутатор (L2) &rarr; Шлюз (L3) &rarr; " + dstIp + "</strong>";
+          animPath = cPathRouted;
+          animTone = "is-routed";
+        } else if (kind === "bad-gateway") {
+          setNodeClass(cNodePc, "is-err");
+          setNodeClass(cNodeSw, "is-err");
+          setNodeClass(cNodeGw, "is-err");
+          setNodeClass(cNodeLocal, "is-dim");
+          setNodeClass(cNodeRemote, "is-dim");
+
+          cNodeGwSub.textContent = basic ? "в чужой сети!" : "вне подсети — нет ARP";
+          cNodeLocalTitle.textContent = basic ? "Сосед в сети" : "Сосед в L2";
+          cNodeLocalIp.setAttribute("class", "csvg-node-sub");
+          cNodeLocalIp.textContent = "—";
+          cNodeLocalSub.textContent = "не цель";
+          cNodeRemoteTitle.textContent = basic ? "Получатель" : "Удалённый узел";
+          cNodeRemoteIp.setAttribute("class", "csvg-node-ip");
+          cNodeRemoteIp.textContent = dstIp;
+          cNodeRemoteSub.textContent = "недостижим";
+
+          setEdgeStyle(cEdgePcToSw, "is-err", "cArrErr");
+          setEdgeStyle(cEdgeSwToGw, "is-err", "");
+          cStopBadGw.style.display = "";
+
+          summaryHtml = basic
+            ? "<strong>Остановка на шлюзе:</strong> сам шлюз оказался в другой сети — ПК не может до него достучаться"
+            : "<strong>Обрыв до шлюза:</strong> " + opts.gwIp + " вне " + srcSubnetStr + " &mdash; ARP-запрос не разрешит MAC шлюза";
+          animPath = cPathBlocked;
+          animTone = "is-err";
+        } else if (kind === "asymmetric") {
+          setNodeClass(cNodePc, "is-ok");
+          setNodeClass(cNodeSw, "is-ok");
+          setNodeClass(cNodeLocal, "is-ok");
+          setNodeClass(cNodeGw, "is-err");
+          setNodeClass(cNodeRemote, "is-dim");
+
+          cNodeGwSub.textContent = "ответ идёт в L3!";
+          cNodeLocalTitle.textContent = "Узел (/" + opts.dstPrefix + ")";
+          cNodeLocalIp.setAttribute("class", "csvg-node-ip");
+          cNodeLocalIp.textContent = dstIp;
+          cNodeLocalSub.textContent = "считает ПК чужим";
+          cNodeRemoteTitle.textContent = "Другая сеть";
+          cNodeRemoteIp.setAttribute("class", "csvg-node-sub");
+          cNodeRemoteIp.textContent = "—";
+          cNodeRemoteSub.textContent = "асимметрия";
+
+          setEdgeStyle(cEdgePcToSw, "is-ok", "cArrOk");
+          setEdgeStyle(cEdgeSwToLocal, "is-ok", "cArrOk");
+          cEdgeAsymReturn.style.display = "";
+          setEdgeStyle(cEdgeAsymReturn, "is-return", "cArrErr");
+
+          summaryHtml = "<strong>Туда (L2):</strong> ПК &rarr; Коммутатор &rarr; " + dstIp + " &middot; <strong>Обратно (L3):</strong> узел шлёт ответ через шлюз";
+          animPath = cPathDirect;
+          animTone = "is-ok";
+        } else if (kind === "broadcast") {
+          setNodeClass(cNodePc, "is-ok");
+          setNodeClass(cNodeSw, "is-ok");
+          setNodeClass(cNodeLocal, "is-ok");
+          setNodeClass(cNodeGw, "is-dim");
+          setNodeClass(cNodeRemote, "is-dim");
+
+          cNodeGwSub.textContent = "не пускает наружу";
+          cNodeLocalTitle.textContent = basic ? "Все соседи" : "Все узлы L2";
+          cNodeLocalIp.setAttribute("class", "csvg-node-ip");
+          cNodeLocalIp.textContent = dstIp;
+          cNodeLocalSub.textContent = "широковещание";
+          cNodeRemoteTitle.textContent = "Другая сеть";
+          cNodeRemoteIp.setAttribute("class", "csvg-node-sub");
+          cNodeRemoteIp.textContent = "—";
+          cNodeRemoteSub.textContent = "изолирована";
+
+          setEdgeStyle(cEdgePcToSw, "is-ok", "cArrOk");
+          setEdgeStyle(cEdgeSwToLocal, "is-ok", "cArrOk");
+          cBarrierBroadcast.style.display = "";
+
+          summaryHtml = "<strong>Ваш ПК &rarr; Коммутатор / Wi-Fi &rarr; Всем в сети</strong> &middot; Шлюз блокирует выход наружу";
+          animPath = cPathDirect;
+          animTone = "is-ok";
+        } else if (kind === "loopback") {
+          setNodeClass(cNodePc, "is-ok");
+          setNodeClass(cNodeSw, "is-dim");
+          setNodeClass(cNodeGw, "is-dim");
+          setNodeClass(cNodeLocal, "is-dim");
+          setNodeClass(cNodeRemote, "is-dim");
+
+          cNodeGwSub.textContent = "не участвует";
+          cNodeLocalTitle.textContent = "Сосед в сети";
+          cNodeLocalIp.textContent = "—";
+          cNodeLocalSub.textContent = "не участвует";
+          cNodeRemoteTitle.textContent = "Другая сеть";
+          cNodeRemoteIp.textContent = "—";
+          cNodeRemoteSub.textContent = "не участвует";
+
+          cEdgeSelfLoop.style.display = "";
+          setEdgeStyle(cEdgeSelfLoop, "is-ok", "cArrOk");
+
+          summaryHtml = "<strong>Внутри вашего ПК</strong> &middot; Пакет не выходит даже в коммутатор";
+          animPath = cPathLoop;
+          animTone = "is-ok";
+        } else {
+          setNodeClass(cNodePc, "");
+          setNodeClass(cNodeSw, "is-dim");
+          setNodeClass(cNodeGw, "is-dim");
+          setNodeClass(cNodeLocal, "is-dim");
+          setNodeClass(cNodeRemote, "is-dim");
+          cNodeGwSub.textContent = "—";
+          cNodeLocalIp.textContent = "—";
+          cNodeRemoteIp.textContent = dstIp;
+          summaryHtml = "<strong>Служебный адрес</strong> &mdash; не назначается обычному узлу-получателю";
+          animPath = null;
+        }
+
+        compassRouteSummary.innerHTML = summaryHtml;
+        runCompassPacketAnimation(animPath, animTone);
+      }
+
+      function renderCompassFrameStrip(opts) {
+        if (opts.basic || opts.kind === "special") {
+          compassFrameStrip.hidden = true;
+          return;
+        }
+        compassFrameStrip.hidden = false;
+        compassL2Val.className = "compass-frame-val";
+        compassL3Val.className = "compass-frame-val";
+
+        if (opts.kind === "direct") {
+          compassL2Val.classList.add("is-ok");
+          compassL2Val.textContent = "Dst MAC: BB:40 (получатель)";
+          compassL2Note.textContent = "ARP ищет MAC самого " + opts.dstIp + ". Коммутатор L2 доставляет кадр напрямую в его порт.";
+          compassL3Val.textContent = "Dst IP: " + opts.dstIp;
+          compassL3Note.textContent = "IP-пакет едет внутри кадра без участия таблицы маршрутизации шлюза.";
+        } else if (opts.kind === "routed") {
+          compassL2Val.classList.add("is-routed");
+          compassL2Val.textContent = "Dst MAC: R1:01 (шлюз " + (opts.gwIp || "L3") + ")";
+          compassL2Note.textContent = "Ключевой трюк: коммутатор всё равно передаёт кадр по L2, но получателем кадра стоит MAC шлюза.";
+          compassL3Val.classList.add("is-routed");
+          compassL3Val.textContent = "Dst IP: " + opts.dstIp;
+          compassL3Note.textContent = "Конечный IP не меняется! Шлюз снимает L2-оболочку, читает Dst IP и пересылает пакет дальше.";
+        } else if (opts.kind === "bad-gateway") {
+          compassL2Val.classList.add("is-err");
+          compassL2Val.textContent = "Dst MAC: неразрешим (нет ARP)";
+          compassL2Note.textContent = "Шлюз " + opts.gwIp + " лежит вне " + opts.srcSubnetStr + " — ПК не может запросить его MAC в своём L2-домене.";
+          compassL3Val.textContent = "Dst IP: " + opts.dstIp;
+          compassL3Note.textContent = "Пакет готов к отправке, но сформировать корректный L2-кадр до шлюза невозможно.";
+        } else if (opts.kind === "asymmetric") {
+          compassL2Val.classList.add("is-ok");
+          compassL2Val.textContent = "Туда: Dst MAC узла " + opts.dstIp;
+          compassL2Note.textContent = "Отправитель с /" + opts.prefix + " шлёт кадр по L2 напрямую. Но ответ пойдёт на MAC шлюза!";
+          compassL3Val.classList.add("is-err");
+          compassL3Val.textContent = "Асимметрия: /" + opts.prefix + " vs /" + opts.dstPrefix;
+          compassL3Note.textContent = "Получатель с /" + opts.dstPrefix + " видит " + opts.srcIp + " в чужой подсети и пытается ответить через шлюз.";
+        } else if (opts.kind === "broadcast") {
+          compassL2Val.classList.add("is-ok");
+          compassL2Val.textContent = "Dst MAC: FF:FF:FF:FF:FF:FF";
+          compassL2Note.textContent = "Коммутатор рассылает кадр во все порты домена L2; маршрутизатор границу L3 не пересекает.";
+          compassL3Val.textContent = "Dst IP: " + opts.dstIp;
+          compassL3Note.textContent = "Широковещательный или локальный групповой адрес ограничен текущей подсетью.";
+        } else if (opts.kind === "loopback") {
+          compassL2Val.classList.add("is-ok");
+          compassL2Val.textContent = "Кадр L2 не формируется";
+          compassL2Note.textContent = "Стек ОС заворачивает пакет внутри loopback-интерфейса, не передавая его на сетевую карту.";
+          compassL3Val.textContent = "Dst IP: " + opts.dstIp;
+          compassL3Note.textContent = "Обработка полностью локальна внутри ядра операционной системы.";
+        }
       }
 
       function renderCompass() {
@@ -3789,6 +4579,7 @@ show ip arp 192.168.10.140</pre>
           : ordinarySubnetBoundary(src.ipInt, src) || (srcOct[0] === 0 || srcOct[0] === 127 || srcOct[0] >= 224 ? "Специальный адрес" : "");
         var dstIssue = !dstOct ? "Введите корректный IPv4-адрес получателя." : "";
         var gatewayIssue = gatewayText && !gateway ? "Введите корректный IPv4-адрес шлюза или оставьте поле пустым." : "";
+
         compassSrc.setAttribute("aria-invalid", String(Boolean(srcIssue)));
         compassDst.setAttribute("aria-invalid", String(Boolean(dstIssue)));
         compassGateway.setAttribute("aria-invalid", String(Boolean(gatewayIssue)));
@@ -3798,59 +4589,68 @@ show ip arp 192.168.10.140</pre>
           dstIssue,
           gatewayIssue
         ].filter(Boolean);
+
         compassCompare.hidden = errors.length > 0;
-        compassTopology.hidden = true;
         compassGatewayNote.textContent = "";
-        [compassMaskOut, compassSrcOut, compassDstOut, compassSrcNet, compassDstNet].forEach(function (element) {
+        [compassMaskOut, compassSrcOut, compassDstOut, compassMaskTag, compassSrcTag, compassDstTag, compassSrcNet, compassDstNet].forEach(function (element) {
           element.textContent = "";
         });
         compassVerdict.className = "compass-verdict";
         compassVerdict.textContent = errors.join(" ");
-        if (errors.length) return;
+        if (errors.length) {
+          stopCompassAnim();
+          return;
+        }
 
         var dst = calcSubnet(dstOct, prefix);
         var result = classifyDestination(src, dst, dstOct);
         var path = result[3] ? result[2] : "";
         var routed = path === "routed";
+        var sceneKind = result[4] || "special";
+        var srcIp = octetsToStr(srcOct);
+        var dstIp = octetsToStr(dstOct);
+        var srcSubnetStr = octetsToStr(src.netOct) + "/" + prefix;
+        var dstSubnetStr = octetsToStr(dst.netOct) + "/" + prefix;
+
         showCompassOctets(compassMaskOut, src.maskOct, src.maskOct);
         showCompassOctets(compassSrcOut, srcOct, src.maskOct);
         showCompassOctets(compassDstOut, dstOct, src.maskOct);
+
+        compassMaskTag.className = "compass-address-tag";
+        compassSrcTag.className = "compass-address-tag";
+        compassDstTag.className = "compass-address-tag";
+        compassMaskTag.textContent = basic ? "255 — сравниваем эти числа" : "префикс /" + prefix;
+        if (sceneKind === "direct") {
+          compassSrcTag.textContent = basic ? "ваша «улица»" : srcSubnetStr;
+          compassDstTag.textContent = basic ? "совпадает — свой" : "совпадает (L2)";
+          compassDstTag.classList.add("is-ok");
+        } else if (sceneKind === "routed") {
+          compassSrcTag.textContent = basic ? "ваша «улица»" : srcSubnetStr;
+          compassDstTag.textContent = basic ? "другая — чужой" : "другая (" + dstSubnetStr + ")";
+          compassDstTag.classList.add("is-routed");
+        } else {
+          compassSrcTag.textContent = srcSubnetStr;
+          compassDstTag.textContent = "особый адрес";
+        }
+
         if (!basic) {
-          compassSrcNet.textContent = "Локальная подсеть: " + octetsToStr(src.netOct) + "/" + prefix;
+          compassSrcNet.textContent = "Подсеть отправителя (IP & маска): " + srcSubnetStr;
           if (dstOct[0] !== 0 && dstOct[0] !== 127 && dstOct[0] < 224) {
-            compassDstNet.textContent = "Результат применения маски отправителя: " + octetsToStr(dst.netOct) + "/" + prefix;
+            compassDstNet.textContent = "Подсеть получателя под маской отправителя: " + dstSubnetStr;
           }
         }
-        if (result[2]) compassVerdict.classList.add(result[2]);
-        var heading = document.createElement("strong");
-        heading.textContent = result[0];
-        var explanation = result[1];
-        if (basic && path) {
-          heading.textContent = routed ? "Другая улица — нужен маршрут." : "На одной улице — без маршрутизации.";
-          explanation = routed
-            ? "Выделенные числа различаются. Если ПК использует маршрут по умолчанию, он передаёт пакет своему роутеру."
-            : "Выделенные числа совпадают. ПК передаёт пакет получателю внутри локальной сети.";
-        }
-        compassVerdict.replaceChildren(heading, " " + explanation);
 
         var asymmetricPreset = !basic && Array.from(compassPresets).find(function (button) {
           return button.classList.contains("active") && button.dataset.dstPrefix;
         });
-        if (asymmetricPreset) {
-          var dstPrefix = Number(asymmetricPreset.dataset.dstPrefix);
-          var reverseSrc = calcSubnet(srcOct, dstPrefix);
-          var reverseDst = calcSubnet(dstOct, dstPrefix);
-          compassGatewayNote.textContent = "С маской /" + dstPrefix + " у получателя своя подсеть " +
-            octetsToStr(reverseDst.netOct) + "/" + dstPrefix + ". Под его маской отправитель относится к " +
-            octetsToStr(reverseSrc.netOct) + "/" + dstPrefix +
-            ". Для ответа получателю нужен подходящий маршрут: по одним маскам связность не определить.";
-        }
+        var dstPrefix = asymmetricPreset ? Number(asymmetricPreset.dataset.dstPrefix) : 0;
 
         var gatewayFits = true;
         var gatewayIsDestination = false;
+        var gatewayIp = "";
         if (gateway) {
           var gatewayInfo = calcSubnet(gateway, prefix);
-          var gatewayIp = octetsToStr(gateway);
+          gatewayIp = octetsToStr(gateway);
           gatewayIsDestination = gatewayInfo.ipInt === dst.ipInt;
           if (gateway[0] === 0 || gateway[0] === 127 || gateway[0] >= 224 || gatewayInfo.ipInt === src.ipInt) {
             gatewayFits = false;
@@ -3858,29 +4658,77 @@ show ip arp 192.168.10.140</pre>
           } else if (gatewayInfo.netInt !== src.netInt) {
             gatewayFits = false;
             compassGatewayNote.textContent = basic
-              ? "Шлюз " + gatewayIp + " тоже на другой «улице». Проверьте его IP и маску вашего ПК."
-              : "Настроенный шлюз " + gatewayIp + " тоже вне подсети отправителя. Его доступность требует отдельной проверки маршрута и настроек интерфейса.";
+              ? "Шлюз " + gatewayIp + " сам оказался в другой сети — проверьте его IP и маску вашего ПК."
+              : "Настроенный шлюз " + gatewayIp + " находится вне подсети " + srcSubnetStr + ". Без локальной достижимости шлюза маршрут по умолчанию не сработает.";
           } else if (ordinarySubnetBoundary(gatewayInfo.ipInt, src)) {
             gatewayFits = false;
             compassGatewayNote.textContent = "Настроенный шлюз " + gatewayIp + " — служебный адрес подсети.";
-          } else {
-            compassGatewayNote.textContent = "Настроенный шлюз " + gatewayIp + " входит в локальную подсеть. Схема не проверяет его доступность.";
+          } else if (!basic && routed) {
+            compassGatewayNote.textContent = "Шлюз " + gatewayIp + " входит в локальную подсеть " + srcSubnetStr + ", поэтому ПК может узнать его MAC по ARP.";
           }
         }
-        if (path && !asymmetricPreset && !gatewayIsDestination && (!routed || gatewayFits)) {
-          compassRouterRole.textContent = routed
-            ? (basic ? "Шлюз в другую сеть" : "Шлюз · маршрутизация L3")
-            : (basic ? "Коммутатор / Wi-Fi" : "Коммутатор / мост Wi-Fi · L2");
-          compassRecipient.textContent = routed ? "Дальше по маршруту" : "Получатель";
-          var note = "Пример пути через домашний роутер.";
-          if (routed) note += " Показан случай, когда выбран маршрут через доступный шлюз.";
-          if (!basic) {
-            note += " На выходе из ПК MAC назначения — MAC " + (routed ? "шлюза" : "получателя") +
-              ". IP назначения — " + octetsToStr(dstOct) + ".";
-          }
-          compassPathNote.textContent = note;
-          compassTopology.hidden = false;
+
+        if (asymmetricPreset) {
+          sceneKind = "asymmetric";
+          var reverseSrc = calcSubnet(srcOct, dstPrefix);
+          var reverseDst = calcSubnet(dstOct, dstPrefix);
+          compassGatewayNote.textContent = "С маской /" + dstPrefix + " у получателя своя подсеть " +
+            octetsToStr(reverseDst.netOct) + "/" + dstPrefix + ". Под его маской отправитель попадает в " +
+            octetsToStr(reverseSrc.netOct) + "/" + dstPrefix +
+            " — поэтому туда кадр уходит по L2, а ответ пытается пойти через шлюз (L3).";
+        } else if (routed && !gatewayFits) {
+          sceneKind = "bad-gateway";
         }
+
+        if (sceneKind === "bad-gateway") {
+          compassVerdict.classList.add("error");
+        } else if (result[2]) {
+          compassVerdict.classList.add(result[2]);
+        }
+
+        var heading = document.createElement("strong");
+        heading.textContent = result[0];
+        var explanation = result[1];
+        if (sceneKind === "bad-gateway") {
+          heading.textContent = basic ? "Шлюз недостижим — пакет не уйдёт." : "Шлюз вне локальной подсети — отправка невозможна.";
+          explanation = basic
+            ? "Получатель в другой сети, но и указанный шлюз оказался за пределами вашей «улицы». Компьютер может передать пакет только тому шлюзу, который сидит в его же локальной сети."
+            : "Получатель в другой подсети, но шлюз " + gatewayIp + " тоже не входит в " + srcSubnetStr + ". Пакет упирается на уровне L2: ARP не сможет найти MAC шлюза.";
+        } else if (asymmetricPreset) {
+          heading.textContent = "Асимметрия масок: туда напрямую (L2), обратно через шлюз (L3).";
+          explanation = "Ваш ПК с маской /" + prefix + " считает " + dstIp + " соседом и отдаёт кадр через коммутатор напрямую. Но сам " + dstIp + " с маской /" + dstPrefix + " считает вас чужим и ищет маршрут для ответа.";
+        } else if (basic && path) {
+          heading.textContent = routed
+            ? "Чужая сеть — пакет пойдёт через шлюз."
+            : "Своя сеть — напрямую, шлюз не нужен.";
+          explanation = routed
+            ? "Выделенные числа различаются. Пакет сначала попадает в коммутатор (или Wi-Fi) вашего роутера, затем поднимается в шлюз и только через него выходит в другую сеть."
+            : "Выделенные числа совпадают. Пакет проходит через коммутатор (или Wi-Fi) вашего роутера и сразу поворачивает к соседу — до функции шлюза он даже не доходит.";
+        }
+        compassVerdict.replaceChildren(heading, " " + explanation);
+
+        renderCompassScene({
+          basic: basic,
+          kind: sceneKind,
+          srcIp: srcIp,
+          dstIp: dstIp,
+          gwIp: gatewayIp,
+          srcSubnetStr: srcSubnetStr,
+          dstSubnetStr: dstSubnetStr,
+          prefix: prefix,
+          dstPrefix: dstPrefix
+        });
+
+        renderCompassFrameStrip({
+          basic: basic,
+          kind: sceneKind,
+          srcIp: srcIp,
+          dstIp: dstIp,
+          gwIp: gatewayIp,
+          srcSubnetStr: srcSubnetStr,
+          prefix: prefix,
+          dstPrefix: dstPrefix
+        });
       }
 
       function selectCompassPreset(preset) {
@@ -3898,6 +4746,7 @@ show ip arp 192.168.10.140</pre>
       }
 
       function syncCompassMode(basic) {
+        compassPresetsWrap.classList.toggle("is-deep", !basic);
         compassPresets.forEach(function (preset) {
           preset.hidden = basic ? preset.hasAttribute("data-deep-only") : preset.hasAttribute("data-basic-only");
         });
@@ -3906,23 +4755,28 @@ show ip arp 192.168.10.140</pre>
           option.disabled = basic;
         });
         document.getElementById("compassTitle").textContent = basic
-          ? "Сравните «улицы» двух адресов"
-          : "Локальная подсеть и выбор следующего узла";
+          ? "Напрямую или через шлюз?"
+          : "Локальный кадр (L2) или маршрутизация через шлюз (L3)";
         document.getElementById("compassManual").open = !basic;
         compassDescription.textContent = basic
-          ? "Выберите ситуацию. Сравните числа IP на местах, где в маске стоит 255."
-          : "Сравните подсети по маске отправителя. Подсветка показывает целые сетевые октеты, а расчёт ниже учитывает и неполный октет. Таблица маршрутов в схеме не моделируется.";
+          ? "Выберите ситуацию. Пакет почти всегда проходит через ваш роутер или коммутатор — но до шлюза доходит только тогда, когда получатель в другой сети."
+          : "Отправитель применяет свою маску к обоим IP. Коммутатор L2 на пути всегда, а шлюз L3 получает кадр только при разных подсетях.";
         var selected = Array.from(compassPresets).find(function (preset) { return preset.classList.contains("active"); });
         var firstVisible = Array.from(compassPresets).find(function (preset) { return !preset.hidden; });
-        if ((selected && selected.hidden) || (basic && Number(compassPrefix.value) > 24)) {
+        if (!selected || selected.hidden || (basic && Number(compassPrefix.value) > 24)) {
           selectCompassPreset(firstVisible);
         } else {
-          selectCompassPreset(selected || null);
+          selectCompassPreset(selected);
         }
       }
 
       compassPresets.forEach(function (preset) {
         preset.addEventListener("click", function () { selectCompassPreset(preset); });
+      });
+      compassReplayBtn.addEventListener("click", function () {
+        if (compassAnimState.active && compassAnimState.pathEl) {
+          runCompassPacketAnimation(compassAnimState.pathEl, compassAnimState.tone);
+        }
       });
       [compassSrc, compassDst, compassGateway, compassPrefix].forEach(function (field) {
         field.addEventListener(field === compassPrefix ? "change" : "input", function () {
