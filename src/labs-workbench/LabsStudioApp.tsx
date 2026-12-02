@@ -12,12 +12,14 @@ import {
   PacketLabWorkbench,
 } from './components/ExtendedLabsWorkbenches';
 import { ArchitectureBlueprintView } from './components/ArchitectureBlueprintView';
+import { IpLabWorkbench } from './components/IpLabWorkbench';
 import { LabNavigation } from './components/LabNavigation';
 import type { MobileStudioMenuProps } from './components/MobileLabShell';
 
 type StudioTab =
   | 'network-cli'
   | 'linux-lab'
+  | 'ip-lab'
   | 'packet-lab'
   | 'network-builder'
   | 'code-lab'
@@ -27,6 +29,7 @@ type StudioTab =
 const LAB_ITEMS: readonly { id: StudioTab; label: string; shortMeta: string }[] = [
   { id: 'network-cli', label: 'Network CLI', shortMeta: '56 сценариев (Full-Stack + Capstone CCIE Boss-Fight) + полигон · 442 команды Cisco' },
   { id: 'linux-lab', label: 'Linux Lab', shortMeta: '5 сценариев · POSIX VFS + ip/route/ss/systemd' },
+  { id: 'ip-lab', label: 'IP Lab', shortMeta: 'Тренажёр и разбор IPv4 / IPv6 · 14 режимов, калькулятор 32 бит, 8 бит октета и RFC 5952' },
   { id: 'packet-lab', label: 'Packet Lab', shortMeta: 'Многохоповый захват · фильтр + декодер L2/802.1Q/L3' },
   { id: 'network-builder', label: 'Network Builder', shortMeta: 'Редактор схемы · live STP · экспорт в CLI' },
   { id: 'code-lab', label: 'Code Lab', shortMeta: 'Декларативный аудит JSON · генератор IOS (zero-eval)' },
@@ -37,6 +40,13 @@ const LAB_ITEMS: readonly { id: StudioTab; label: string; shortMeta: string }[] 
 export const LabsStudioApp: React.FC = () => {
   const [activeTab, setActiveTab] = useState<StudioTab>(() => {
     try {
+      const params = new URLSearchParams(window.location.search);
+      const queryTab = params.get('tab');
+      const fromQuery = LAB_ITEMS.find(({ id }) => id === queryTab)?.id;
+      if (fromQuery) return fromQuery;
+      const hashTab = window.location.hash.replace(/^#/, '');
+      const fromHash = LAB_ITEMS.find(({ id }) => id === hashTab)?.id;
+      if (fromHash) return fromHash;
       const saved = window.localStorage.getItem('netops_labs_active_tab');
       return LAB_ITEMS.find(({ id }) => id === saved)?.id ?? 'network-cli';
     } catch {
@@ -68,6 +78,19 @@ export const LabsStudioApp: React.FC = () => {
       // Ignore unavailable storage.
     }
   }, [activeTab]);
+
+  useEffect(() => {
+    function onHashChange() {
+      const hashTab = window.location.hash.replace(/^#/, '');
+      const matched = LAB_ITEMS.find(({ id }) => id === hashTab)?.id;
+      if (matched) {
+        setActiveTab(matched);
+        setConsoleFullscreen(false);
+      }
+    }
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
 
   function handleSwitchTab(nextTab: StudioTab) {
     setActiveTab(nextTab);
@@ -126,7 +149,7 @@ export const LabsStudioApp: React.FC = () => {
             <div className="flex flex-wrap items-center gap-2 text-xs text-stone-500 dark:text-slate-400">
               <span>Инженерная среда лабораторий</span>
               <span aria-hidden="true">·</span>
-              <span>6 тренажёров на общей топологической шине</span>
+              <span>7 тренажёров на общей топологической шине</span>
               <span aria-hidden="true">·</span>
               <span className="font-mono tabular-nums">Локальных квитанций: {receiptCount}</span>
             </div>
@@ -177,6 +200,9 @@ export const LabsStudioApp: React.FC = () => {
               onToggleConsoleFullscreen={setConsoleFullscreen}
               mobileStudioProps={mobileStudioProps}
             />
+          )}
+          {activeTab === 'ip-lab' && (
+            <IpLabWorkbench onReceiptSaved={() => setReceiptCount(listPracticeReceipts().length)} />
           )}
           {activeTab === 'packet-lab' && <PacketLabWorkbench />}
           {activeTab === 'network-builder' && <NetworkBuilderWorkbench onOpenInCli={handleOpenBuilderInCli} />}
