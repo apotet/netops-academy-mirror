@@ -1097,6 +1097,27 @@
       font-family: var(--font-sans);
     }
 
+    .compass-svg.is-compact .csvg-router-shell,
+    .compass-svg.is-compact .csvg-router-title,
+    .compass-svg.is-compact .csvg-hint,
+    .compass-svg.is-compact .csvg-node-sub {
+      display: none;
+    }
+
+    .compass-svg.is-compact .csvg-node-title,
+    .compass-svg.is-compact .csvg-node-ip,
+    .compass-svg.is-compact .csvg-zone-title {
+      font-size: 12px;
+    }
+
+    .compass-svg.is-compact .csvg-node.is-dim {
+      opacity: 1;
+    }
+
+    .compass-svg.is-compact .csvg-node.is-dim .csvg-node-box {
+      opacity: 0.55;
+    }
+
     .compass-svg [hidden] {
       display: none !important;
     }
@@ -4299,9 +4320,55 @@ show ip arp 192.168.10.140</pre>
         });
       }
 
+      var compassSvg = document.getElementById("compassSvg");
+      var compassCompact = window.matchMedia("(max-width: 560px)");
+      var compassDesktopGeometry = [];
+      function setCompassGeometry() {
+        var compact = compassCompact.matches;
+        compassSvg.classList.toggle("is-compact", compact);
+        function place(el, attrs) {
+          Object.keys(attrs).forEach(function (key) {
+            var field = compassDesktopGeometry.find(function (item) { return item.el === el && item.key === key; });
+            if (!field) {
+              field = { el: el, key: key, value: el.getAttribute(key) };
+              compassDesktopGeometry.push(field);
+            }
+            if (compact) el.setAttribute(key, attrs[key]);
+            else if (field.value === null) el.removeAttribute(key);
+            else el.setAttribute(key, field.value);
+          });
+        }
+        place(compassSvg, { viewBox: "0 0 268 398" });
+        place(compassSvg.querySelector(".csvg-zone-local"), { x: 2, y: 2, width: 264, height: 296 });
+        place(compassSvg.querySelector(".csvg-zone-remote"), { x: 2, y: 308, width: 264, height: 88 });
+        place(csvgLocalZoneTitle, { x: 10, y: 22 });
+        place(csvgRemoteZoneTitle, { x: 10, y: 325 });
+        place(cNodePc, { transform: "translate(-9 -115)" });
+        place(cNodeSw, { transform: "translate(-172 -27)" });
+        place(cNodeLocal, { transform: "translate(-188 -27)" });
+        place(cNodeGw, { transform: "translate(-172 164)" });
+        place(cNodeRemote, { transform: "translate(-341 264)" });
+        place(cEdgePcToSw, { d: "M 70 107 V 129" });
+        place(cEdgeSwToLocal, { d: "M 132 163 H 144" });
+        place(cEdgeSwToGw, { d: "M 70 195 V 228" });
+        place(cEdgeGwToRemote, { d: "M 70 290 V 362 H 135" });
+        place(cEdgeSelfLoop, { d: "M 47 43 C 47 25, 93 25, 93 43" });
+        place(cPathDirect, { d: "M 70 107 V 163 H 146" });
+        place(cPathRouted, { d: "M 70 107 V 362 H 137" });
+        place(cPathBlocked, { d: "M 70 107 V 214" });
+        place(cPathLoop, { d: "M 47 43 C 47 25, 93 25, 93 43" });
+        place(cBarrierBroadcast, { transform: "translate(-172 72)" });
+        place(cStopBadGw, { transform: "translate(-172 72)" });
+      }
+      compassCompact.addEventListener("change", function () {
+        setCompassGeometry();
+        if (!second) renderCompass();
+      });
+      setCompassGeometry();
+
       function renderCompassScene(opts) {
         var basic = opts.basic;
-        var kind = opts.kind; // "direct" | "routed" | "bad-gateway" | "asymmetric" | "broadcast" | "multicast" | "loopback" | "special"
+        var kind = opts.kind; // "direct" | "routed" | "bad-gateway" | "route-lookup" | "asymmetric" | "broadcast" | "multicast" | "loopback" | "special"
         var srcIp = opts.srcIp;
         var dstIp = opts.dstIp;
         var gwLabel = opts.gwIp || (basic ? "выход наружу" : "шлюз L3");
@@ -4404,6 +4471,24 @@ show ip arp 192.168.10.140</pre>
             : "<strong>ПК &rarr; Коммутатор (L2) &rarr; Шлюз (L3) &rarr; " + dstIp + "</strong>";
           animPath = cPathRouted;
           animTone = "is-routed";
+        } else if (kind === "route-lookup") {
+          setNodeClass(cNodePc, "is-ok");
+          setNodeClass(cNodeSw, "is-dim");
+          setNodeClass(cNodeLocal, "is-dim");
+          setNodeClass(cNodeGw, "is-dim");
+          setNodeClass(cNodeRemote, "is-dim");
+          cNodeGwSub.textContent = "не указан";
+          setEdgeStyle(cEdgeSwToGw, "", "");
+          setEdgeStyle(cEdgeGwToRemote, "", "");
+          cNodeLocalTitle.textContent = "Сосед в сети";
+          cNodeLocalIp.setAttribute("class", "csvg-node-sub");
+          cNodeLocalIp.textContent = "—";
+          cNodeLocalSub.textContent = "не цель";
+          cNodeRemoteTitle.textContent = "Получатель";
+          cNodeRemoteIp.setAttribute("class", "csvg-node-ip");
+          cNodeRemoteIp.textContent = dstIp;
+          cNodeRemoteSub.textContent = "маршрут не выбран";
+          summaryHtml = "<strong>Получатель вне подсети. Нужен поиск маршрута.</strong> &middot; Следующий узел не определён.";
         } else if (kind === "bad-gateway") {
           setNodeClass(cNodePc, "is-err");
           setNodeClass(cNodeSw, "is-err");
@@ -4434,10 +4519,10 @@ show ip arp 192.168.10.140</pre>
           setNodeClass(cNodePc, "is-ok");
           setNodeClass(cNodeSw, "is-ok");
           setNodeClass(cNodeLocal, "is-ok");
-          setNodeClass(cNodeGw, "is-err");
+          setNodeClass(cNodeGw, "is-dim");
           setNodeClass(cNodeRemote, "is-dim");
 
-          cNodeGwSub.textContent = "ответ идёт в L3!";
+          cNodeGwSub.textContent = "ответ: поиск маршрута";
           cNodeLocalTitle.textContent = "Узел (/" + opts.dstPrefix + ")";
           cNodeLocalIp.setAttribute("class", "csvg-node-ip");
           cNodeLocalIp.textContent = dstIp;
@@ -4449,10 +4534,7 @@ show ip arp 192.168.10.140</pre>
 
           setEdgeStyle(cEdgePcToSw, "is-ok", "cArrOk");
           setEdgeStyle(cEdgeSwToLocal, "is-ok", "cArrOk");
-          cEdgeAsymReturn.style.display = "";
-          setEdgeStyle(cEdgeAsymReturn, "is-return", "cArrErr");
-
-          summaryHtml = "<strong>Туда (L2):</strong> ПК &rarr; Коммутатор &rarr; " + dstIp + " &middot; <strong>Обратно (L3):</strong> узел шлёт ответ через шлюз";
+          summaryHtml = "<strong>Туда напрямую в показанной конфигурации.</strong> Для ответа нужен поиск маршрута";
           animPath = cPathDirect;
           animTone = "is-ok";
         } else if (kind === "multicast") {
@@ -4539,7 +4621,7 @@ show ip arp 192.168.10.140</pre>
       }
 
       function renderCompassFrameStrip(opts) {
-        if (opts.basic || opts.kind === "special") {
+        if (opts.basic || opts.kind === "special" || opts.kind === "route-lookup") {
           compassFrameStrip.hidden = true;
           return;
         }
@@ -4569,10 +4651,10 @@ show ip arp 192.168.10.140</pre>
         } else if (opts.kind === "asymmetric") {
           compassL2Val.classList.add("is-ok");
           compassL2Val.textContent = "Туда: Dst MAC узла " + opts.dstIp;
-          compassL2Note.textContent = "Отправитель с /" + opts.prefix + " шлёт кадр по L2 напрямую. Но ответ пойдёт на MAC шлюза!";
+          compassL2Note.textContent = "Отправитель с /" + opts.prefix + " шлёт кадр по L2 напрямую. Следующий узел для ответа пока не определён.";
           compassL3Val.classList.add("is-err");
           compassL3Val.textContent = "Асимметрия: /" + opts.prefix + " vs /" + opts.dstPrefix;
-          compassL3Note.textContent = "Получатель с /" + opts.dstPrefix + " видит " + opts.srcIp + " в чужой подсети и пытается ответить через шлюз.";
+          compassL3Note.textContent = "Получатель с /" + opts.dstPrefix + " видит " + opts.srcIp + " в другой подсети, поэтому для ответа нужен поиск маршрута.";
         } else if (opts.kind === "multicast") {
           var group = opts.dstOct;
           var mac = [0x01, 0x00, 0x5e, group[1] & 0x7f, group[2], group[3]]
@@ -4708,9 +4790,15 @@ show ip arp 192.168.10.140</pre>
           compassGatewayNote.textContent = "С маской /" + dstPrefix + " у получателя своя подсеть " +
             octetsToStr(reverseDst.netOct) + "/" + dstPrefix + ". Под его маской отправитель попадает в " +
             octetsToStr(reverseSrc.netOct) + "/" + dstPrefix +
-            " — поэтому туда кадр уходит по L2, а ответ пытается пойти через шлюз (L3).";
+            " — туда напрямую в показанной конфигурации. Для ответа нужен поиск маршрута.";
+        } else if (routed && !gateway) {
+          sceneKind = "route-lookup";
         } else if (routed && !gatewayFits) {
           sceneKind = "bad-gateway";
+        }
+        if (routed && gateway) {
+          compassGatewayNote.textContent = "Показан случай выбора маршрута через указанный шлюз " +
+            gatewayIp + ". " + compassGatewayNote.textContent;
         }
 
         if (sceneKind === "bad-gateway") {
@@ -4728,8 +4816,11 @@ show ip arp 192.168.10.140</pre>
             ? "Получатель в другой сети, но и указанный шлюз оказался за пределами вашей «улицы». Компьютер может передать пакет только тому шлюзу, который сидит в его же локальной сети."
             : "Получатель в другой подсети, но шлюз " + gatewayIp + " тоже не входит в " + srcSubnetStr + ". Пакет упирается на уровне L2: ARP не сможет найти MAC шлюза.";
         } else if (asymmetricPreset) {
-          heading.textContent = "Асимметрия масок: туда напрямую (L2), обратно через шлюз (L3).";
+          heading.textContent = "Туда напрямую в показанной конфигурации. Для ответа нужен поиск маршрута.";
           explanation = "Ваш ПК с маской /" + prefix + " считает " + dstIp + " соседом и отдаёт кадр через коммутатор напрямую. Но сам " + dstIp + " с маской /" + dstPrefix + " считает вас чужим и ищет маршрут для ответа.";
+        } else if (sceneKind === "route-lookup") {
+          heading.textContent = "Получатель вне подсети. Нужен поиск маршрута";
+          explanation = "Поле шлюза пустое. Без таблицы маршрутов нельзя определить следующий узел или утверждать, что подходящего маршрута нет.";
         } else if (basic && path) {
           heading.textContent = routed
             ? "Чужая сеть — пакет пойдёт через шлюз."
@@ -4790,6 +4881,12 @@ show ip arp 192.168.10.140</pre>
         compassAdvancedMasks.forEach(function (option) {
           option.hidden = basic;
           option.disabled = basic;
+        });
+        Array.from(compassPrefix.options).forEach(function (option) {
+          var prefix = Number(option.value);
+          option.textContent = basic
+            ? octetsToStr(uint32ToOctets(prefixToMaskUint32(prefix)))
+            : "/" + prefix;
         });
         document.getElementById("compassTitle").textContent = basic
           ? "Напрямую или через шлюз?"
@@ -5033,9 +5130,12 @@ show ip arp 192.168.10.140</pre>
           : "";
         if (wbResults.hidden) return;
 
+        var ipValue = octetsToUint32(ip);
+        var limitedBroadcast = ipValue === 0xffffffff;
+        var unspecified = ipValue === 0;
+        var specialRole = limitedBroadcast ? "Limited broadcast" : unspecified ? "Неопределённый адрес" : "";
         var info = calcSubnet(ip, wbState.prefix);
-        var limitedBroadcast = info.prefix === 32 && info.ipInt === 0xffffffff;
-        var addressRole = limitedBroadcast ? "Limited broadcast" : ordinarySubnetBoundary(info.ipInt, info);
+        var addressRole = specialRole || ordinarySubnetBoundary(info.ipInt, info);
         var octet = wbState.octet;
         var bounds = workbenchBounds();
         var octetName = octet === 2 ? "третьего" : "четвёртого";
@@ -5043,6 +5143,7 @@ show ip arp 192.168.10.140</pre>
         wbAddressRole.hidden = !addressRole;
         wbAddressRole.textContent = limitedBroadcast
           ? "255.255.255.255 — limited broadcast: рассылка только в пределах локального канала."
+          : unspecified ? "0.0.0.0 — Неопределённый адрес (RFC 1122 § 3.2.1.3). Это не адрес назначения узла."
           : addressRole ? octetsToStr(info.ipOct) + " — " + addressRole.toLowerCase() + ". Служебный адрес блока." : "";
 
         // 32-bit overview: keep IP digits separate from the aligned mask.
@@ -5105,7 +5206,8 @@ show ip arp 192.168.10.140</pre>
           var cols = count === 1 ? 1 : (count === 2 ? 2 : 4);
           wbRulerTrack.style.gridTemplateColumns = "repeat(" + cols + ", minmax(0, 1fr))";
           wbRulerTitle.textContent = "Разбиение " + octetName + " октета (0–255): " + count + " " + pluralRu(count, "блок", "блока", "блоков") + " по " + step + " " + pluralRu(step, "значению", "значения", "значений");
-          wbRulerHint.textContent = "Выберите блок, чтобы подставить его первый рабочий адрес";
+          wbRulerHint.textContent = specialRole ? "Линейка показывает границы блоков, а не назначение специального адреса." :
+            "Выберите блок, чтобы подставить его первый рабочий адрес";
 
           for (var blk = 0; blk < count; blk++) {
             var start = blk * step;
@@ -5115,7 +5217,7 @@ show ip arp 192.168.10.140</pre>
             rulerHtml +=
               '<button type="button" class="ruler-block' + (isActive ? " active-block" : "") + '" data-jump-start="' + start + '">' +
                 '<span class="ruler-block-range">.' + start + ' &mdash; .' + end + '</span>' +
-                '<span class="ruler-block-meta">' + (isActive ? activeAddressLabel : hostCount + " " + pluralRu(hostCount, "хост", "хоста", "хостов")) + '</span>' +
+                '<span class="ruler-block-meta">' + (isActive ? activeAddressLabel : specialRole ? "Блок" : hostCount + " " + pluralRu(hostCount, "хост", "хоста", "хостов")) + '</span>' +
               '</button>';
           }
         } else {
@@ -5135,7 +5237,7 @@ show ip arp 192.168.10.140</pre>
             var labelRange = step === 1 ? "." + s : "." + s + " &mdash; ." + e;
             var metaTxt = act
               ? activeAddressLabel
-              : (info.prefix === 31 ? "2 хоста (RFC 3021)" : (info.prefix === 32 ? "1 адрес узла" : info.usableHosts + " " + pluralRu(info.usableHosts, "хост", "хоста", "хостов")));
+              : (specialRole ? "Блок" : info.prefix === 31 ? "2 хоста (RFC 3021)" : (info.prefix === 32 ? "1 адрес узла" : info.usableHosts + " " + pluralRu(info.usableHosts, "хост", "хоста", "хостов")));
             rulerHtml +=
               '<button type="button" class="ruler-block' + (act ? " active-block" : "") + '" data-jump-start="' + s + '">' +
                 '<span class="ruler-block-range">' + labelRange + '</span>' +
@@ -5165,21 +5267,28 @@ show ip arp 192.168.10.140</pre>
 
         // Metrics
         mNetwork.textContent = octetsToStr(info.netOct);
-        mRange.textContent = limitedBroadcast ? "1 адрес (limited broadcast)" : info.rangeLabel;
-        mBroadcast.textContent = info.bcastLabel;
+        mRange.textContent = specialRole
+          ? info.blockSize + " " + pluralRu(info.blockSize, "адрес", "адреса", "адресов") + " в блоке"
+          : info.rangeLabel;
+        mBroadcast.textContent = limitedBroadcast ? "limited broadcast" : info.bcastLabel;
         mBroadcast.classList.toggle("no-broadcast", info.prefix >= 31);
-        mHosts.textContent = String(limitedBroadcast ? 0 : info.usableHosts);
+        mHosts.textContent = String(specialRole ? 0 : info.usableHosts);
 
         // Mental Math Explanation
         var extraBits = info.prefix - octet * 8;
         var lastMask = info.maskOct[octet];
-        if (info.prefix === 31) {
+        if (specialRole) {
+          wbMentalMath.textContent = "Битовый расчёт размера блока /" + info.prefix + ": " + info.blockSize + " " +
+            pluralRu(info.blockSize, "адрес", "адреса", "адресов") + ". " +
+            (limitedBroadcast ? "255.255.255.255 — limited broadcast при любой маске."
+              : "0.0.0.0 — неопределённый адрес. Не путайте его с маршрутом по умолчанию 0.0.0.0/0.") +
+            " Для этого специального адреса рабочих узлов: 0.";
+        } else if (info.prefix === 31) {
           wbMentalMath.innerHTML =
             "<strong>Особый случай RFC 3021 (/31):</strong> маска <code>255.255.255.254</code>, шаг <code>256 &minus; 254 = 2</code> адреса (<code>." +
             info.netOct[3] + "</code> и <code>." + info.bcastOct[3] +
             "</code>). На канале «точка — точка» (point-to-point) оба адреса рабочие. Широковещательного адреса подсети в таком блоке нет.";
-        } else if (limitedBroadcast) {
-          wbMentalMath.textContent = "Размер блока /32 — 1 адрес. Здесь это limited broadcast, а не адрес узла: рабочих узлов 0.";
+
         } else if (info.prefix === 32) {
           wbMentalMath.innerHTML =
             "<strong>Особый случай /32 (host route):</strong> все 32 бита зафиксированы (<code>255.255.255.255</code>). Блок состоит ровно из одного адреса <code>" +
