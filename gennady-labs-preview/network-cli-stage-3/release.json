@@ -1,0 +1,15 @@
+{
+  "stage": "network-cli-stage-3",
+  "version": "2026.12.network-cli-stage-3",
+  "builtAt": "2026-12-02T10:34:11.168Z",
+  "sourceBranch": "gennady-labs-src",
+  "sourceCommit": "3fff00f1bea26356d8d2ec4793b26f13da992385",
+  "sourceTree": "79f18b7982b86011bb0b02f9491603477bbab9f0",
+  "cliScenarios": 56,
+  "checks": {
+    "typecheck": "pass",
+    "build": "pass",
+    "cliScenarioAutoSolve": "56/56",
+    "networkCliStage3": "8 positive and all targeted negative cases verified; previous stages retested"
+  }
+}
