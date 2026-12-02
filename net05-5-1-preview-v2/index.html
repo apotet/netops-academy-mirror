@@ -1602,6 +1602,16 @@
     /* ================================================================
        RESPONSIVE BREAKPOINTS
     ================================================================ */
+    @media (width > 1200px) {
+      .rail-right {
+        position: sticky;
+        top: 72px;
+        max-height: calc(100vh - 88px);
+        overflow-y: auto;
+        padding-inline-end: 4px;
+      }
+    }
+
     @media (max-width: 1200px) {
       .monograph-shell {
         grid-template-columns: 220px minmax(0, 1fr);
