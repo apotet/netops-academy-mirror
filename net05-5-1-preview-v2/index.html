@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>§ 5.1 Граница сети — IP-адрес, маска и расчёт подсетей · NetOps Academy</title>
+  <title>§ 5.1 IP-адрес, маска и 8 бит · NetOps Academy</title>
   <meta name="description" content="Глава NET-05, параграф 5.1 учебника NetOps Academy: объяснение IPv4-адресов, битов, октетов и масок с абсолютного нуля до инженерной практики и диагностики." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -1848,6 +1848,36 @@
         font-size: 13px;
       }
     }
+
+    #b-04 .editorial-table :is(th, td) { padding-inline: 8px; }
+    #b-04 .editorial-table th { white-space: normal; }
+
+    .lesson-section[hidden], #workbench-51[hidden], #quizViews[hidden] { display: none; }
+
+    /* Tables show each field next to its header on narrow screens. */
+    @media (max-width: 700px) {
+      .table-wrap:has(.editorial-table) { overflow-x: visible; }
+      .editorial-table, .editorial-table tbody { display: block; min-width: 0; }
+      .editorial-table thead {
+        position: absolute; width: 1px; height: 1px; overflow: hidden;
+        clip-path: inset(50%); white-space: normal;
+      }
+      .editorial-table tbody tr { display: grid; padding: 6px 10px; }
+      .editorial-table tbody tr + tr { border-top: 1px solid var(--border); }
+      .editorial-table tbody tr td,
+      #b-04 .editorial-table tbody tr td,
+      #d-02 .table-wrap .editorial-table tbody tr td {
+        display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+        gap: 8px; border: 0; padding: 3px 0;
+      }
+      .editorial-table td > .table-value { min-width: 0; white-space: normal; }
+      #d-02 .editorial-table td.mono > .table-value,
+      #b-04 .editorial-table td:nth-child(2) > .table-value { white-space: nowrap; }
+      .editorial-table td::before {
+        content: attr(data-column); white-space: normal; font-family: var(--font-sans);
+        color: var(--ink-secondary); font-size: 12.5px; font-weight: 600;
+      }
+    }
   </style>
 </head>
 <body>
@@ -1877,10 +1907,10 @@
       <div class="ribbon-left">
         <a class="ribbon-back" href="https://apotet.github.io/netops-academy-mirror/gennady-labs-preview/">&larr; Вернуться на карту компетенций</a>
         <span class="ribbon-sep">&middot;</span>
-        <span class="ribbon-crumb">Глава NET-05 &middot; IP-адресация &middot; &sect; 5.1</span>
+        <span class="ribbon-crumb" id="ribbonCrumb">Глава NET-05 &middot; IP-адресация &middot; &sect; 5.1</span>
       </div>
       <div class="ribbon-right">
-        Редакционное издание &middot; Статус: <span id="ribbonStatus">В процессе</span>
+        Редакционное издание &middot; <span id="ribbonStatus">Прогресс: не прочитано</span>
       </div>
     </div>
   </div>
@@ -1909,21 +1939,25 @@
       </figure>
 
       <nav class="chapter-toc" aria-label="Параграфы главы">
-        <a class="chapter-toc-item active" href="#top" aria-current="page">
-          <span>&sect; 5.1 &nbsp;Граница сети</span>
-          <span class="toc-time">14 мин</span>
-        </a>
-        <a class="chapter-toc-item" href="#preview-other" data-chapter-preview="&sect; 5.2 CIDR и разбиение на подсети">
-          <span>&sect; 5.2 &nbsp;CIDR и подсети</span>
-          <span class="toc-time">9 мин</span>
-        </a>
-        <a class="chapter-toc-item" href="#preview-other" data-chapter-preview="&sect; 5.3 Специальные и частные диапазоны">
-          <span>&sect; 5.3 &nbsp;Спецдиапазоны</span>
+        <a class="chapter-toc-item active" data-paragraph-link="5.1" href="./" aria-current="page">
+          <span>§ 5.1 &nbsp;IP-адрес, маска и 8 бит</span>
           <span class="toc-time">6 мин</span>
         </a>
-        <a class="chapter-toc-item" href="#preview-other" data-chapter-preview="&sect; 5.4 IPv6 и автонастройка SLAAC">
-          <span>&sect; 5.4 &nbsp;IPv6 и SLAAC</span>
+        <a class="chapter-toc-item" data-paragraph-link="5.2" href="./?section=5.2">
+          <span>§ 5.2 &nbsp;Расчёт подсети: шаг, хосты и broadcast</span>
           <span class="toc-time">7 мин</span>
+        </a>
+        <a class="chapter-toc-item" href="#preview-other" data-chapter-preview="§ 5.3 Нарезка под задачу (VLSM) и суммаризация">
+          <span>§ 5.3 &nbsp;Нарезка под задачу (VLSM) и суммаризация</span>
+          <span class="toc-time">8 мин · далее</span>
+        </a>
+        <a class="chapter-toc-item" href="#preview-other" data-chapter-preview="§ 5.4 Частные и специальные адреса IPv4">
+          <span>§ 5.4 &nbsp;Частные и специальные адреса IPv4</span>
+          <span class="toc-time">6 мин · далее</span>
+        </a>
+        <a class="chapter-toc-item" href="#preview-other" data-chapter-preview="§ 5.5 IPv6, EUI-64 и SLAAC">
+          <span>§ 5.5 &nbsp;IPv6, EUI-64 и SLAAC</span>
+          <span class="toc-time">8 мин · далее</span>
         </a>
       </nav>
       <p class="preview-notice" id="chapterPreviewNotice"></p>
@@ -1944,7 +1978,7 @@
 
     <!-- CENTER EDITORIAL COLUMN -->
     <main class="article-main">
-      <p class="article-meta" id="articleMeta">&sect; 5.1 &middot; 14 мин &middot; От абсолютного нуля к расчёту в уме</p>
+      <p class="article-meta" id="articleMeta">&sect; 5.1 &middot; 6 мин</p>
 
       <!-- Depth Switcher -->
       <div class="depth-switcher" role="group" aria-label="Уровень глубины изложения">
@@ -1952,9 +1986,9 @@
         <button type="button" class="depth-btn" id="btnModeDeep" aria-pressed="false">Инженерная глубина</button>
       </div>
 
-      <h1 class="article-title" id="articleTitle">IP-адрес, маска и граница сети — с самого нуля</h1>
+      <h1 class="article-title" id="articleTitle">IP-адрес, маска и 8 бит</h1>
       <p class="article-lead" id="articleLead">
-        Последовательный разбор того, как компьютер отличает соседей в своей сети от чужих устройств, почему числа в адресе не бывают больше 255 и как за четыре шага вычислить границы любой подсети без таблицы.
+        Как восемь битов превращаются в число, где маска проводит границу сети и когда пакету нужен шлюз.
       </p>
 
       <blockquote class="pull-quote" id="articleQuote">
@@ -2139,6 +2173,7 @@
               <div class="binary-formula" id="switchFormula">64 + 8 + 4 + 1</div>
               <div class="binary-total" id="switchTotal">= 77 <span style="font-size:13px; font-weight:500; color:var(--ink-muted);">(01001101)</span></div>
             </div>
+            <p class="plate-desc">Попробуй сам: набери битами <code>192</code>. <strong id="bitsMiniResult" role="status"></strong></p>
           </div>
         </section>
 
@@ -2349,6 +2384,7 @@
               Узел <code>.140</code> попал во <strong>вторую подсеть</strong> (<code>10.20.30.128/25</code>), а шлюз <code>.1</code> сидит в <strong>первой</strong> (<code>10.20.30.0/25</code>). Обычная настройка предполагает, что следующий узел доступен напрямую. Здесь <code>10.20.30.1</code> вне локальной подсети отправителя. Проверьте фактический адрес шлюза и маршрут. Например, <code>10.20.30.129</code> подходит по маске, если этот адрес действительно назначен шлюзу.
             </p>
           </div>
+          <p>Тот же приём для меньших блоков: <code>192.168.10.45/27</code> (шаг 32) даёт сеть <code>.32</code>, узлы <code>.33–.62</code> и broadcast <code>.63</code>. Для <code>192.168.10.70/28</code> (шаг 16) получаем сеть <code>.64</code>, узлы <code>.65–.78</code> и broadcast <code>.79</code>.</p>
         </section>
 
         <!-- 07 -->
@@ -2379,7 +2415,7 @@
               <div class="step-content">
                 <strong>Указать разные маски для узлов одной подсети</strong>
                 <p>
-                  Если на сервере прописали <code>/24</code>, а на шлюзе — <code>/25</code>, возникает «разрыв взглядов на мир»: сервер считает часть адресов локальными, а шлюз считает их чужими. Переключитесь на «Инженерную глубину» вверху страницы, чтобы разобрать эту аварию на уровне отдельных пакетов.
+                  Если на сервере прописали <code>/24</code>, а на шлюзе — <code>/25</code>, возникает «разрыв взглядов на мир»: сервер считает часть адресов локальными, а шлюз считает их чужими. Откройте <a href="./?section=5.1#d-04">разбор асимметрии в § 5.1</a>, чтобы разобрать эту аварию на уровне отдельных пакетов.
                 </p>
               </div>
             </li>
@@ -2392,14 +2428,11 @@
       ============================================================ -->
       <div class="depth-panel" id="panelDeep">
         <!-- 01 -->
-        <section class="lesson-section" id="d-01" data-outline="Побитовое И (AND), RFC 4632 и Wildcard">
+        <section class="lesson-section" id="d-bits" data-outline="Побитовое И и непрерывность префикса">
           <p class="section-index">01</p>
-          <h2>Побитовая конъюнкция, RFC 4632 и отличие от Wildcard</h2>
-          <p>
-            На уровне сетевого стека ОС и ASIC маршрутизаторов никаких «десятичных октетов» не существует. IPv4-адрес и маску можно представить в виде двух 32-битных чисел. Для обычной подсети адрес сети равен <code>IP &amp; M</code>, а broadcast равен <code>Network | ~M</code> при 32-битной инверсии маски:
-          </p>
-
-          <div class="code-plate" data-term-phase="1">
+          <h2>Побитовое И и непрерывность префикса</h2>
+          <p>IPv4-адрес и маску можно представить как два 32-битных числа. Адрес сети получают операцией <code>IP &amp; M</code>: бит результата равен единице, только если оба исходных бита равны единице.</p>
+          <div class="code-plate">
             <div class="code-plate-head">Побитовая матрица &middot; 192.168.10.77/26 (255.255.255.192)</div>
             <pre>IP   (192.168.10.77)   = <span class="bit-hl-net">11000000.10101000.00001010.01</span>001101
 Mask (255.255.255.192) = <span class="bit-hl-net">11111111.11111111.11111111.11</span>000000
@@ -2407,19 +2440,21 @@ Mask (255.255.255.192) = <span class="bit-hl-net">11111111.11111111.11111111.11<
 AND  (Network ID)      = <span class="bit-hl-net">11000000.10101000.00001010.01</span>000000  &rarr; 192.168.10.64
 OR ~M (Broadcast)      = <span class="bit-hl-net">11000000.10101000.00001010.01</span>111111  &rarr; 192.168.10.127</pre>
           </div>
-
-          <p data-term-phase="2">
-            Стандарт <strong>RFC 4632 (CIDR)</strong> требует, чтобы в маске подсети единицы образовывали строго непрерывный префикс слева направо. Длина непрерывного префикса задаёт специфичность CIDR-маршрута при поиске по наиболее длинному совпадению (<strong>Longest Prefix Match, LPM</strong>). IP-подсеть описывает диапазон адресов уровня L3. Домен широковещания Ethernet задаётся топологией и границами VLAN на L2. В одном L2-домене может быть несколько IP-подсетей.
-          </p>
+          <p>В маске CIDR по RFC 4632 единицы идут подряд слева, а после первого нуля могут идти только нули. Например, <code>11100000</code> допустимо, а <code>11010000</code> нет. Длина префикса равна числу начальных единиц.</p>
+        </section>
+        <section class="lesson-section" id="d-01" data-outline="Wildcard и маска подсети">
+          <p class="section-index">03</p>
+          <h2>Wildcard и маска подсети</h2>
           <p data-term-phase="3">
             Критично не путать маску подсети с <strong>wildcard-маской</strong> в Cisco ACL и OSPF. В wildcard инвертирована семантика (<code>0</code> — бит обязан совпасть, <code>1</code> — бит игнорируется), и главное — <strong>wildcard не обязан быть непрерывным</strong>. Например, пара <code>10.0.0.0 0.0.1.255</code> в ACL совпадает сразу с <code>10.0.0.0/24</code> и <code>10.0.1.0/24</code>, а <code>10.0.0.0 0.0.254.255</code> выберет все чётные третьи октеты — в маршрутизации подсетей такая маска недопустима.
           </p>
+          <p>Например, в ACL <code>10.20.30.0 0.0.0.9</code> игнорируются веса 8 и 1 последнего октета. Совпадут только <code>.0</code>, <code>.1</code>, <code>.8</code> и <code>.9</code>. Остальные биты должны совпадать с образцом.</p>
         </section>
 
         <!-- 02 -->
         <section class="lesson-section" id="d-02" data-outline="Обобщённый расчёт и RFC 3021">
-          <p class="section-index">02</p>
-          <h2>Обобщённое «магическое число» для любого октета и граничные префиксы</h2>
+          <p class="section-index">01</p>
+          <h2>Шаг во втором и третьем октетах: /8–/23 и граничные префиксы</h2>
           <p>
             Приём <code>step = 256 &minus; octetMask</code> работает не только для <code>/24…/30</code>, но и для префиксов короче <code>/24</code>. При <code>0 ≤ N &lt; 32</code> рабочий октет — первый октет, содержащий хотя бы один бит хоста:
           </p>
@@ -2440,6 +2475,9 @@ OR ~M (Broadcast)      = <span class="bit-hl-net">11000000.10101000.00001010.01<
                 </tr>
               </thead>
               <tbody>
+                <tr>
+                  <td class="mono">10.45.12.3/12</td><td>2-й (маска .240)</td><td>16</td><td class="mono">10.32.0.0</td><td class="mono">10.47.255.255</td><td>1&nbsp;048&nbsp;574</td>
+                </tr>
                 <tr>
                   <td class="mono"><strong>10.44.19.7/20</strong></td>
                   <td>3-й (<code>r = 4</code>, маска <code>.240</code>)</td>
@@ -2501,7 +2539,7 @@ OR ~M (Broadcast)      = <span class="bit-hl-net">11000000.10101000.00001010.01<
 
         <!-- 03 -->
         <section class="lesson-section" id="d-03" data-outline="Решение в ядре: FIB, LPM и ARP">
-          <p class="section-index">03</p>
+          <p class="section-index">02</p>
           <h2>Принятие решения в ядре ОС: FIB, LPM и переход L3 &rarr; L2</h2>
           <p>
             В реальном сетевом стеке проверка «свой или чужой» выражается не отдельным <code>if</code>, а единым просмотром таблицы маршрутизации (<strong>FIB</strong>) по правилу <strong>Longest Prefix Match</strong>. Например, при обычной настройке Linux для адреса <code>192.168.10.77/26</code> создаётся connected-маршрут <code>192.168.10.64/26 dev eth0 proto kernel scope link</code>.
@@ -2530,7 +2568,7 @@ OR ~M (Broadcast)      = <span class="bit-hl-net">11000000.10101000.00001010.01<
 
         <!-- 04 -->
         <section class="lesson-section" id="d-04" data-outline="Анатомия аварии: асимметрия /24 vs /25">
-          <p class="section-index">04</p>
+          <p class="section-index">02</p>
           <h2>Анатомия продакшен-аварии: асимметрия масок <code>/24</code> vs <code>/25</code></h2>
           <p>
             Пример из практики: сегмент перевели с <code>/24</code> на <code>/25</code>, перенастроили шлюз на <code>192.168.10.1/25</code> (блок <code>.0–.127</code>), но на одном из серверов <code>192.168.10.140</code> осталась старая маска <code>/24</code> и шлюз <code>192.168.10.1</code>.
@@ -2586,7 +2624,7 @@ show ip arp 192.168.10.140</pre>
       ============================================================ -->
       <section class="interactive-plate" id="workbench-51" aria-labelledby="wbTitle">
         <div class="plate-header">
-          <p class="plate-kicker">Интерактивная схема 5.1В &middot; 32 бита и развёртка адресного блока</p>
+          <p class="plate-kicker">Интерактивная схема 5.2А &middot; 32 бита и развёртка адресного блока</p>
           <h2 class="plate-title" id="wbTitle">Граница сети и разбиение 256 адресов вживую</h2>
           <p class="plate-desc" id="wbDescription">
             Двигайте ползунок префикса или нажимайте на биты маски 4-го октета. Линейка и границы подсети обновляются сразу.
@@ -2728,6 +2766,75 @@ show ip arp 192.168.10.140</pre>
   <script>
     (function () {
       "use strict";
+
+      var params = new URLSearchParams(location.search);
+      var hash = location.hash.slice(1);
+      var legacySecond = /^(b-0[5-7]|d-0[1-3]|workbench-51|workbench-52)$/.test(hash);
+      var second = params.get("section") === "5.2" || (!params.has("section") && legacySecond);
+      var paragraph = second ? "5.2" : "5.1";
+      var completionKey = second ? "netops_52_completed" : "netops_51_completed";
+      if (!params.has("section") && second) {
+        params.set("section", paragraph);
+        history.replaceState(null, "", "?" + params.toString() + location.hash);
+      }
+      var titles = ["IP-адрес, маска и 8 бит", "Расчёт подсети: шаг, хосты и broadcast"];
+      document.title = "§ " + paragraph + " " + titles[Number(second)] + " · NetOps Academy";
+      document.getElementById("ribbonCrumb").textContent = "Глава NET-05 · IP-адресация · § " + paragraph;
+      document.querySelectorAll("[data-paragraph-link]").forEach(function (link) {
+        var active = link.dataset.paragraphLink === paragraph;
+        link.classList.toggle("active", active);
+        if (active) link.setAttribute("aria-current", "page");
+        else link.removeAttribute("aria-current");
+      });
+      var compassFigure = document.getElementById("explorerCompass");
+      var bitFigure = document.getElementById("explorerSwitches");
+      var originalCompassParent = compassFigure.parentElement;
+      var originalBitParent = bitFigure.parentElement;
+      var sharedWorkbench = document.getElementById("workbench-51");
+      var visibleIds = new Set(second
+        ? ["b-05","b-06","b-07","d-02","d-03","d-01"]
+        : ["b-01","b-02","b-03","b-04","d-bits","d-04"]);
+      if (second) {
+        document.getElementById("panelDeep").append(document.getElementById("d-01"));
+        var back = document.createElement("a");
+        back.className = "btn-secondary";
+        back.href = "./";
+        back.textContent = "← К § 5.1: IP-адрес, маска и 8 бит";
+        document.getElementById("practiceAvailability").after(back);
+      } else {
+        document.getElementById("quizContainer").removeAttribute("role");
+        document.getElementById("quizContainer").removeAttribute("aria-labelledby");
+        var next = document.getElementById("practiceAvailability");
+        next.href = "./?section=5.2";
+        next.textContent = "Перейти к § 5.2: Расчёт подсети →";
+      }
+      document.querySelectorAll(".lesson-section").forEach(function (node) {
+        node.hidden = !visibleIds.has(node.id);
+      });
+      document.querySelectorAll(".editorial-table").forEach(function (table) {
+        table.setAttribute("role", "table");
+        var heads = Array.from(table.querySelectorAll("thead th"));
+        table.querySelector("thead").setAttribute("role", "rowgroup");
+        table.querySelector("tbody").setAttribute("role", "rowgroup");
+        table.querySelectorAll("tr").forEach(function (row) { row.setAttribute("role", "row"); });
+        heads.forEach(function (th, i) {
+          th.setAttribute("role", "columnheader"); th.scope = "col";
+          th.id = table.closest("section").id + "-table-" + Array.from(table.closest("section").querySelectorAll("table")).indexOf(table) + "-col-" + i;
+        });
+        table.querySelectorAll("tbody tr").forEach(function (row) {
+          Array.from(row.cells).forEach(function (cell, i) {
+            if (!heads[i]) return;
+            cell.dataset.column = heads[i].textContent.trim();
+            cell.setAttribute("role", "cell");
+            cell.setAttribute("headers", heads[i].id);
+            var value = document.createElement("span");
+            value.className = "table-value";
+            value.append.apply(value, Array.from(cell.childNodes));
+            cell.append(value);
+          });
+        });
+      });
+
 
       /* ================================================================
          UTILITIES: IPv4 PARSING & MATH
@@ -2877,7 +2984,7 @@ show ip arp 192.168.10.140</pre>
         tocLinks[t].addEventListener("click", function (ev) {
           ev.preventDefault();
           var label = ev.currentTarget.getAttribute("data-chapter-preview");
-          chapterNotice.textContent = "На этой странице опубликован полный разбор § 5.1. Параграф «" + label + "» доступен в основной версии учебника.";
+          chapterNotice.textContent = label + " · Далее по главе. В этом превью доступны § 5.1 и § 5.2.";
           chapterNotice.classList.add("visible");
         });
       }
@@ -3233,6 +3340,9 @@ show ip arp 192.168.10.140</pre>
           []
         ]
       };
+      NOTES_BY_SECTION["d-bits"] = ["and"];
+      NOTES_BY_SECTION["d-01"] = ["wildcard"];
+      TERMS_BY_SECTION["d-bits"] = [[["AND", "Побитовое И: единица остаётся только при двух единицах."], ["CIDR", "Длина начальной непрерывной части маски в битах."]]];
       var sideNotesDesktop = window.matchMedia("(width > 1200px) and (height > 420px)");
       var readingSections = [];
       var displayedNotes = "";
@@ -3257,6 +3367,17 @@ show ip arp 192.168.10.140</pre>
         return phase;
       }
 
+      MARGIN_DATA.basic.notes = second ? [
+        {title:"Сначала найдите шаг", body:"В рабочем октете вычтите число маски из 256 и найдите границы блока."}
+      ] : [
+        {title:"Точки не задают границу", body:"В /25 и /26 граница проходит внутри последнего числа."},
+        {title:"Проверьте себя", body:"Соберите 192 из восьми битов в схеме 5.1Б."}
+      ];
+      MARGIN_DATA.deep.notes = second ? [
+        {title:"Сначала префикс, затем сосед", body:"Сначала выбранный маршрут, потом ARP для следующего узла на Ethernet."}
+      ] : [
+        {title:"Сравните маски", body:"Разные взгляды на подсеть не доказывают, каким будет обратный путь."}
+      ];
       function renderReadingNotes() {
         var useReadingSection = sideNotesDesktop.matches && readingSections.length;
         var line = Math.min(200, Math.max(100, window.innerHeight * 0.26));
@@ -3312,24 +3433,27 @@ show ip arp 192.168.10.140</pre>
 
       function renderSidebarForMode(mode) {
         var panel = mode === "basic" ? panelBasic : panelDeep;
-        var sections = panel.querySelectorAll(".lesson-section");
+        var sections = panel.querySelectorAll(".lesson-section:not([hidden])");
         readingSections = [];
         var html = "";
         for (var i = 0; i < sections.length; i++) {
           var sec = sections[i];
-          var idx = (i + 1 < 10 ? "0" : "") + (i + 1);
+          var idx = sec.querySelector(".section-index").textContent.trim();
           var label = sec.getAttribute("data-outline") || "";
           readingSections.push({ el: sec, label: idx, markers: sec.querySelectorAll("[data-term-phase]") });
           html += '<li><a class="outline-link" href="#' + sec.id + '"><span class="outline-num">' + idx + '</span><span>' + label + '</span></a></li>';
         }
-        html += '<li><a class="outline-link" href="#workbench-51"><span class="outline-num">5.1В</span><span>Интерактивный разбор</span></a></li>';
+        if (second) {
+          html += '<li><a class="outline-link" href="#workbench-51"><span class="outline-num">5.2А</span><span>Интерактивный расчёт</span></a></li>';
+        } else {
+          html += '<li><a class="outline-link" href="#explorerCompass"><span class="outline-num">5.1А</span><span>Свой или чужой?</span></a></li>';
+          html += '<li><a class="outline-link" href="#explorerSwitches"><span class="outline-num">5.1Б</span><span>8 бит октета</span></a></li>';
+        }
         html += '<li><a class="outline-link" href="#quiz-51"><span class="outline-num">&check;</span><span>Проверка понимания</span></a></li>';
         outlineList.innerHTML = html;
 
-        readingSections.push(
-          { el: document.getElementById("workbench-51"), label: "Тренажёр", markers: [] },
-          { el: document.getElementById("quiz-51"), label: "Проверка", markers: [] }
-        );
+        if (second) readingSections.push({ el: sharedWorkbench, label: "Тренажёр", markers: [] });
+        readingSections.push({ el: document.getElementById("quiz-51"), label: "Проверка", markers: [] });
         renderReadingNotes();
         queueReadingNotes();
 
@@ -3363,11 +3487,20 @@ show ip arp 192.168.10.140</pre>
         panelBasic.classList.toggle("active", isBasic);
         panelDeep.classList.toggle("active", !isBasic);
 
-        var data = MARGIN_DATA[mode];
-        articleMeta.textContent = data.meta;
-        articleTitle.textContent = data.title;
-        articleLead.textContent = data.lead;
-        articleQuote.textContent = data.quote;
+        if (!second) {
+          if (isBasic) {
+            originalCompassParent.append(compassFigure);
+            originalBitParent.append(bitFigure);
+          } else {
+            panelDeep.append(compassFigure, bitFigure);
+          }
+        }
+        articleMeta.textContent = "§ " + paragraph + " · " + (second ? "7 мин" : "6 мин") + " · " + (isBasic ? "Базовое объяснение" : "Инженерная глубина");
+        articleTitle.textContent = titles[Number(second)];
+        articleLead.textContent = second
+          ? (isBasic ? "Найдём адрес сети, диапазон рабочих адресов и broadcast через размер блока." : "Рассчитаем подсети за пределами последнего октета и проследим выбор маршрута и следующего узла.")
+          : (isBasic ? "Как восемь битов превращаются в число, где маска проводит границу сети и когда пакету нужен шлюз." : "Посмотрим, как побитовое И даёт адрес сети и почему две маски на одном канале могут дать разные решения.");
+        articleQuote.textContent = second ? "Ещё один бит маски делит адресный блок пополам." : "Точки разделяют числа для чтения. Границу сети задаёт маска, бит за битом.";
 
         renderSidebarForMode(mode);
         syncWorkbenchScope();
@@ -3550,6 +3683,8 @@ show ip arp 192.168.10.140</pre>
         switchFormula.textContent = parts.length > 0 ? parts.join(" + ") : "ни один бит не включён";
         switchTotal.innerHTML = "= " + switchValue + ' <span style="font-size:13px; font-weight:500; color:var(--ink-muted);">(' + binStr + ')</span>';
 
+        var mini = document.getElementById("bitsMiniResult");
+        if (mini) mini.textContent = switchValue === 192 ? "✓ 192 получилось" : "";
         var btns = switchesGrid.querySelectorAll(".bit-switch");
         for (var b = 0; b < btns.length; b++) {
           btns[b].addEventListener("click", function (ev) {
@@ -3931,131 +4066,203 @@ show ip arp 192.168.10.140</pre>
       /* ================================================================
          COMPREHENSION CHECK (5 PRACTICAL QUESTIONS)
       ================================================================ */
-      var BASIC_QUIZ_ITEMS = [
-        {
-          "q": "1. Какой префикс соответствует маске 255.255.255.192?",
-          "options": [
-            "/24",
-            "/26",
-            "/28"
-          ],
-          "correct": 1,
-          "explain": "В первых трёх октетах 24 единицы. В числе 192 ещё две: 128 + 64. Всего 26, значит /26."
-        },
-        {
-          "q": "2. У обоих устройств маска /26. В одной ли подсети адреса 192.168.10.62 и 192.168.10.66?",
-          "options": [
-            "Да, первые три октета совпадают",
-            "Да, оба числа меньше 128",
-            "Нет, они по разные стороны границы .64"
-          ],
-          "correct": 2,
-          "explain": ".62 попадает в блок .0–.63, а .66 в блок .64–.127."
-        },
-        {
-          "q": "3. У компьютера адрес 172.20.4.202/26 и настроен шлюз по умолчанию. Как он отправит пакеты к 172.20.4.210 и 172.20.4.130?",
-          "options": [
-            ".210 напрямую, .130 через шлюз по умолчанию",
-            "Оба напрямую, потому что совпадают первые три октета",
-            "Оба через шлюз по умолчанию"
-          ],
-          "correct": 0,
-          "explain": ".210 в той же подсети (.192–.255), поэтому пакет идёт напрямую. .130 в другой подсети, поэтому в этом примере нужен шлюз."
-        },
-        {
-          "q": "4. Узел 192.168.50.190/27. Каковы адрес сети, диапазон узлов и broadcast?",
-          "options": [
-            "Сеть .128, узлы .129–.158, broadcast .159",
-            "Сеть .160, узлы .161–.190, broadcast .191",
-            "Сеть .160, узлы .161–.191, broadcast .192"
-          ],
-          "correct": 1,
-          "explain": "Шаг /27 равен 32. Адрес .190 попадает в блок .160–.191. Крайние адреса служебные, для узлов остаются .161–.190."
-        },
-        {
-          "q": "5. Сколько рабочих адресов узлов в подсети 192.168.10.208/28 и какой у неё broadcast?",
-          "options": [
-            "14 рабочих, broadcast 192.168.10.223",
-            "16 рабочих, broadcast 192.168.10.223",
-            "14 рабочих, broadcast 192.168.10.224"
-          ],
-          "correct": 0,
-          "explain": "В блоке .208–.223 16 адресов. Два крайних служебные: .208 — адрес сети, .223 — broadcast. Остаётся 14 рабочих адресов."
-        }
-      ];
+      var BASIC_QUIZ_ITEMS = second ? [
+  {
+    "q": "1. Каков размер блока в последнем октете при маске /27 (255.255.255.224)?",
+    "options": [
+      "16",
+      "32",
+      "64"
+    ],
+    "correct": 1,
+    "explain": "Шаг равен 256 − 224 = 32 адреса."
+  },
+  {
+    "q": "2. Узел 192.168.10.130/26. Каковы сеть и broadcast?",
+    "options": [
+      ".64 и .127",
+      ".128 и .191",
+      ".130 и .192"
+    ],
+    "correct": 1,
+    "explain": "130 лежит в блоке от .128 до .191 при шаге 64."
+  },
+  {
+    "q": "3. Узел 192.168.50.190/27. Каковы адрес сети, диапазон узлов и broadcast?",
+    "options": [
+      "Сеть .128, узлы .129–.158, broadcast .159",
+      "Сеть .160, узлы .161–.190, broadcast .191",
+      "Сеть .160, узлы .161–.191, broadcast .192"
+    ],
+    "correct": 1,
+    "explain": "Шаг /27 равен 32. Адрес .190 попадает в блок .160–.191. Крайние адреса служебные, для узлов остаются .161–.190."
+  },
+  {
+    "q": "4. Сколько рабочих адресов узлов в подсети 192.168.10.208/28 и какой у неё broadcast?",
+    "options": [
+      "14 рабочих, broadcast 192.168.10.223",
+      "16 рабочих, broadcast 192.168.10.223",
+      "14 рабочих, broadcast 192.168.10.224"
+    ],
+    "correct": 0,
+    "explain": "В блоке .208–.223 16 адресов. Два крайних служебные: .208 — адрес сети, .223 — broadcast. Остаётся 14 рабочих адресов."
+  },
+  {
+    "q": "5. Какой адрес можно назначить узлу в подсети 192.168.20.64/26?",
+    "options": [
+      "192.168.20.64",
+      "192.168.20.126",
+      "192.168.20.127"
+    ],
+    "correct": 1,
+    "explain": "Сеть — .64, broadcast — .127; рабочие адреса .65–.126."
+  }
+] : [
+  {
+    "q": "1. Какой префикс соответствует маске 255.255.255.192?",
+    "options": [
+      "/24",
+      "/26",
+      "/28"
+    ],
+    "correct": 1,
+    "explain": "В первых трёх октетах 24 единицы. В числе 192 ещё две: 128 + 64. Всего 26, значит /26."
+  },
+  {
+    "q": "2. У обоих устройств маска /24. Соседи ли 192.168.10.14 и 192.168.10.99 по IP-подсети?",
+    "options": [
+      "Да, оба входят в 192.168.10.0/24",
+      "Нет, последние числа разные",
+      "Нет, оба должны иметь одинаковый IP"
+    ],
+    "correct": 0,
+    "explain": "Префикс /24 относит первые три октета к сети; адреса различаются только в части узла."
+  },
+  {
+    "q": "3. У обоих устройств маска /26. В одной ли подсети адреса 192.168.10.62 и 192.168.10.66?",
+    "options": [
+      "Да, первые три октета совпадают",
+      "Да, оба числа меньше 128",
+      "Нет, они по разные стороны границы .64"
+    ],
+    "correct": 2,
+    "explain": ".62 попадает в блок .0–.63, а .66 в блок .64–.127."
+  },
+  {
+    "q": "4. У ПК 172.20.4.202/26. Есть только маршрут к своей подсети и маршрут через шлюз по умолчанию. Как отправятся пакеты к 172.20.4.210 и 172.20.4.130?",
+    "options": [
+      ".210 напрямую, .130 через шлюз по умолчанию",
+      "Оба напрямую, потому что совпадают первые три октета",
+      "Оба через шлюз по умолчанию"
+    ],
+    "correct": 0,
+    "explain": ".210 в той же подсети (.192–.255), поэтому пакет идёт напрямую. .130 в другой подсети, поэтому в этом примере нужен шлюз."
+  }
+];
 
-      var DEEP_QUIZ_ITEMS = [
-        {
-          "q": "1. У интерфейса 172.16.195.10/18. Каковы сеть и широковещательный адрес?",
-          "options": [
-            "172.16.195.0 и 172.16.195.255",
-            "172.16.192.0 и 172.16.255.255",
-            "172.16.128.0 и 172.16.191.255"
-          ],
-          "correct": 1,
-          "explain": "В третьем октете маска 192, шаг 64. Число 195 лежит в блоке 192–255. В четвёртом октете у сети 0, у broadcast 255."
-        },
-        {
-          "q": "2. В FIB есть 10.44.0.0/16 через 192.0.2.1, 10.44.32.0/20 через 192.0.2.2 и маршрут по умолчанию через 192.0.2.3. Все три шлюза доступны через один Ethernet-интерфейс, таблица соседей пуста. Как отправится пакет к 10.44.37.200?",
-          "options": [
-            "Выберется /16, ARP будет для 192.0.2.1",
-            "Выберется /20, ARP будет для 10.44.37.200",
-            "Выберется /20, ARP будет для 192.0.2.2, IP назначения пакета останется 10.44.37.200"
-          ],
-          "correct": 2,
-          "explain": "Назначение попадает в /16 и /20. По LPM выигрывает /20. На Ethernet нужен MAC следующего узла 192.0.2.2, а не MAC конечного получателя."
-        },
-        {
-          "q": "3. Сервер 192.168.10.140/24 отправляет пакет шлюзу 192.168.10.1/25. Пакет принят, но ответа на сервере нет. Достаточно ли двух масок, чтобы определить обратный путь?",
-          "options": [
-            "Нет. Надо проверить выбранный маршрут к .140 в таблице шлюза и возможную фильтрацию",
-            "Да. Шлюз обязательно отправит ответ через маршрут по умолчанию",
-            "Да. Шлюз обязательно отправит ответ обратно через тот же интерфейс"
-          ],
-          "correct": 0,
-          "explain": "Подключённый /25 шлюза не включает .140. Но может существовать более конкретный маршрут, маршрут по умолчанию или ни одного подходящего маршрута. По двум маскам этого не определить."
-        },
-        {
-          "q": "4. Для стыка двух маршрутизаторов выделен 198.51.100.10/31, а отдельно нужен маршрут ровно к 203.0.113.9. Какой вариант верен?",
-          "options": [
-            "На стыке доступен только .11; точный маршрут — /32",
-            "На стыке .10 и .11; точный маршрут — 203.0.113.9/32",
-            "На стыке .10 и .11; точного маршрута без broadcast не бывает"
-          ],
-          "correct": 1,
-          "explain": "RFC 3021 разрешает оба адреса /31 на канале «точка — точка». Префикс /32 совпадает ровно с одним IPv4-адресом."
-        },
-        {
-          "q": "5. В Cisco ACL задан образец 10.20.30.0 с wildcard 0.0.0.5. Какой из перечисленных адресов совпадает с образцом?",
-          "options": [
-            "10.20.30.2",
-            "10.20.31.5",
-            "10.20.30.5"
-          ],
-          "correct": 2,
-          "explain": "Wildcard .5 — это 00000101: биты с весами 4 и 1 можно не сравнивать. Остальные биты должны совпадать. Допустимые окончания: .0, .1, .4, .5."
-        },
-        {
-          "q": "6. Для 203.0.113.9 в выбранной таблице есть только 10.57.8.0/24 и 198.51.100.0/24. Других таблиц и маршрута по умолчанию нет. Что произойдёт?",
-          "options": [
-            "Будет выбран маршрут 198.51.100.0/24 как ближайший по числовому значению",
-            "Пакет не будет отправлен: подходящего маршрута нет",
-            "Отправитель выполнит ARP для 203.0.113.9 в сети 10.57.8.0/24"
-          ],
-          "correct": 1,
-          "explain": "Ни один префикс не совпадает с назначением, а /0 отсутствует. Выбирать следующий узел не из чего."
-        },
-        {
-          "q": "7. Что обозначает 224.0.0.5 в IPv4?",
-          "options": [
-            "Loopback, который остаётся внутри отправителя",
-            "Broadcast обычной IP-подсети",
-            "Multicast-группу с областью действия локального канала"
-          ],
-          "correct": 2,
-          "explain": "224.0.0.5 входит в диапазон multicast 224.0.0.0/24. Этот диапазон предназначен для групповых сообщений на локальном канале."
-        }
-      ];
+      var DEEP_QUIZ_ITEMS = second ? [
+  {
+    "q": "1. У интерфейса 172.16.195.10/18. Каковы сеть и широковещательный адрес?",
+    "options": [
+      "172.16.195.0 и 172.16.195.255",
+      "172.16.192.0 и 172.16.255.255",
+      "172.16.128.0 и 172.16.191.255"
+    ],
+    "correct": 1,
+    "explain": "В третьем октете маска 192, шаг 64. Число 195 лежит в блоке 192–255. В четвёртом октете у сети 0, у broadcast 255."
+  },
+  {
+    "q": "2. Дан адрес 10.71.9.4/11. Каковы адрес сети и broadcast?",
+    "options": [
+      "10.64.0.0 и 10.95.255.255",
+      "10.71.0.0 и 10.71.255.255",
+      "10.32.0.0 и 10.63.255.255"
+    ],
+    "correct": 0,
+    "explain": "Во втором октете маска 224, шаг 32. Число 71 попадает в диапазон 64–95, оставшиеся октеты заполняются нулями или 255."
+  },
+  {
+    "q": "3. В FIB есть 10.44.0.0/16 через 192.0.2.1, 10.44.32.0/20 через 192.0.2.2 и маршрут по умолчанию через 192.0.2.3. Все три шлюза доступны через один Ethernet-интерфейс, таблица соседей пуста. Как отправится пакет к 10.44.37.200?",
+    "options": [
+      "Выберется /16, ARP будет для 192.0.2.1",
+      "Выберется /20, ARP будет для 10.44.37.200",
+      "Выберется /20, ARP будет для 192.0.2.2, IP назначения пакета останется 10.44.37.200"
+    ],
+    "correct": 2,
+    "explain": "Назначение попадает в /16 и /20. По LPM выигрывает /20. На Ethernet нужен MAC следующего узла 192.0.2.2, а не MAC конечного получателя."
+  },
+  {
+    "q": "4. Для стыка двух маршрутизаторов выделен 198.51.100.10/31, а отдельно нужен маршрут ровно к 203.0.113.9. Какой вариант верен?",
+    "options": [
+      "На стыке доступен только .11; точный маршрут — /32",
+      "На стыке .10 и .11; точный маршрут — 203.0.113.9/32",
+      "На стыке .10 и .11; точного маршрута без broadcast не бывает"
+    ],
+    "correct": 1,
+    "explain": "RFC 3021 разрешает оба адреса /31 на канале «точка — точка». Префикс /32 совпадает ровно с одним IPv4-адресом."
+  },
+  {
+    "q": "5. В Cisco ACL задан образец 10.20.30.0 с wildcard 0.0.0.5. Какой из перечисленных адресов совпадает с образцом?",
+    "options": [
+      "10.20.30.2",
+      "10.20.31.5",
+      "10.20.30.5"
+    ],
+    "correct": 2,
+    "explain": "Wildcard .5 — это 00000101: биты с весами 4 и 1 можно не сравнивать. Остальные биты должны совпадать. Допустимые окончания: .0, .1, .4, .5."
+  },
+  {
+    "q": "6. Для 203.0.113.9 в выбранной таблице есть только 10.57.8.0/24 и 198.51.100.0/24. Других таблиц и маршрута по умолчанию нет. Что произойдёт?",
+    "options": [
+      "Будет выбран маршрут 198.51.100.0/24 как ближайший по числовому значению",
+      "Пакет не будет отправлен: подходящего маршрута нет",
+      "Отправитель выполнит ARP для 203.0.113.9 в сети 10.57.8.0/24"
+    ],
+    "correct": 1,
+    "explain": "Ни один префикс не совпадает с назначением, а /0 отсутствует. Выбирать следующий узел не из чего."
+  },
+  {
+    "q": "7. Что обозначает 224.0.0.5 в IPv4?",
+    "options": [
+      "Loopback, который остаётся внутри отправителя",
+      "Broadcast обычной IP-подсети",
+      "Multicast-группу с областью действия локального канала"
+    ],
+    "correct": 2,
+    "explain": "224.0.0.5 входит в диапазон multicast 224.0.0.0/24. Этот диапазон предназначен для групповых сообщений на локальном канале."
+  }
+] : [
+  {
+    "q": "1. Последний октет IP равен 75 (01001011), маски — 192 (11000000). Каков результат AND?",
+    "options": [
+      "64 (01000000)",
+      "75 (01001011)",
+      "203 (11001011)"
+    ],
+    "correct": 0,
+    "explain": "Только бит веса 64 равен 1 одновременно в IP и в маске."
+  },
+  {
+    "q": "2. Какой битовый шаблон допустим в рабочем октете маски CIDR?",
+    "options": [
+      "11010000",
+      "11100000",
+      "10110000"
+    ],
+    "correct": 1,
+    "explain": "Префикс непрерывен: после первого нуля единиц больше нет."
+  },
+  {
+    "q": "3. Сервер 192.168.10.140/24 отправляет пакет шлюзу 192.168.10.1/25. Пакет принят, но ответа на сервере нет. Достаточно ли двух масок, чтобы определить обратный путь?",
+    "options": [
+      "Нет. Надо проверить выбранный маршрут к .140 в таблице шлюза и возможную фильтрацию",
+      "Да. Шлюз обязательно отправит ответ через маршрут по умолчанию",
+      "Да. Шлюз обязательно отправит ответ обратно через тот же интерфейс"
+    ],
+    "correct": 0,
+    "explain": "Подключённый /25 шлюза не включает .140. Но может существовать более конкретный маршрут, маршрут по умолчанию или ни одного подходящего маршрута. По двум маскам этого не определить."
+  }
+];
 
       var quizAnswersByMode = { basic: {}, deep: {} };
       var quizContainer = document.getElementById("quizContainer");
@@ -4067,7 +4274,7 @@ show ip arp 192.168.10.140</pre>
         var isBasic = currentMode === "basic";
         var quizItems = isBasic ? BASIC_QUIZ_ITEMS : DEEP_QUIZ_ITEMS;
         var quizAnswers = quizAnswersByMode[currentMode];
-        quizModeTitle.textContent = isBasic ? "Базовый режим: пять задач" : "Инженерная глубина: семь задач";
+        quizModeTitle.textContent = (isBasic ? "Базовое объяснение" : "Инженерная глубина") + " · " + quizItems.length + " задач" + (quizItems.length < 5 ? "и" : "");
         var html = "";
         var answered = 0;
         var correctCount = 0;
@@ -4298,23 +4505,23 @@ show ip arp 192.168.10.140</pre>
 
       var isCompleted = false;
       try {
-        isCompleted = localStorage.getItem("netops_51_completed") === "1";
+        isCompleted = localStorage.getItem(completionKey) === "1";
       } catch (e) {}
 
       function renderCompletion() {
         if (isCompleted) {
-          ribbonStatus.textContent = "Прочитано";
+          ribbonStatus.textContent = "Прочитано ✓";
           ribbonStatus.className = "ribbon-status-done";
-          completionHeading.textContent = "Параграф § 5.1 отмечен как прочитанный";
+          completionHeading.textContent = "Параграф § " + paragraph + " отмечен как прочитанный";
           completionSub.textContent = "Отметка о прочтении хранится отдельно от результата теста.";
           completeLessonBtn.textContent = "Отмечено прочитанным ✓";
           completeLessonBtn.classList.add("is-done");
         } else {
-          ribbonStatus.textContent = "В процессе";
+          ribbonStatus.textContent = "Прогресс: не прочитано";
           ribbonStatus.className = "";
-          completionHeading.textContent = "Завершить параграф § 5.1";
+          completionHeading.textContent = "Завершить параграф § " + paragraph + "";
           completionSub.textContent = "Отметка «Прочитано» хранится отдельно от результата теста.";
-          completeLessonBtn.textContent = "Отметить § 5.1 прочитанным";
+          completeLessonBtn.textContent = "Отметить § " + paragraph + " прочитанным";
           completeLessonBtn.classList.remove("is-done");
         }
       }
@@ -4322,7 +4529,7 @@ show ip arp 192.168.10.140</pre>
       completeLessonBtn.addEventListener("click", function () {
         isCompleted = !isCompleted;
         try {
-          localStorage.setItem("netops_51_completed", isCompleted ? "1" : "0");
+          localStorage.setItem(completionKey, isCompleted ? "1" : "0");
         } catch (e) {}
         renderCompletion();
       });
@@ -4338,6 +4545,10 @@ show ip arp 192.168.10.140</pre>
       var initialTarget = document.getElementById(window.location.hash.slice(1));
       if (initialTarget && panelBasic.contains(initialTarget)) initialMode = "basic";
       if (initialTarget && panelDeep.contains(initialTarget)) initialMode = "deep";
+      if (!second) {
+        sharedWorkbench.hidden = true;
+        document.getElementById("quizViews").hidden = true;
+      }
       setMode(initialMode);
       if (initialTarget && initialTarget.id !== "top" && initialTarget.getClientRects().length) {
         window.requestAnimationFrame(function () { openOutlineTarget(initialTarget); });
