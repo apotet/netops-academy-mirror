@@ -1622,6 +1622,30 @@
       }
     }
 
+    @media (width > 900px) {
+      .rail-left {
+        align-self: stretch;
+      }
+      .section-outline {
+        position: sticky;
+        top: 72px;
+        z-index: 1;
+        display: flex;
+        flex-direction: column;
+        max-height: calc(100vh - 88px);
+        background: var(--canvas);
+      }
+      .section-outline .rail-heading {
+        flex: none;
+      }
+      .section-outline .outline-list {
+        min-height: 0;
+        overflow-y: auto;
+        padding: 2px 3px;
+        margin: -2px -3px;
+      }
+    }
+
     @media (max-width: 900px) {
       .topbar-inner {
         padding: 0 16px;
