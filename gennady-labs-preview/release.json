@@ -1,20 +1,21 @@
 {
-  "stage": "network-cli-stage-1",
-  "version": "2026.12.network-cli-stage-1",
-  "builtAt": "2026-12-02T10:07:03.283Z",
+  "stage": "network-cli-stage-2",
+  "version": "2026.12.network-cli-stage-2",
+  "builtAt": "2026-12-02T10:17:13.645Z",
   "sourceBranch": "gennady-labs-src",
-  "sourceCommit": "bff3b20f9fb98ed8448ac42230a2fa4613b00088",
-  "sourceTree": "9a29bf468aea4bec5b920fb5388eef001ca3103e",
+  "sourceCommit": "af30b1d94ba6a050a3b34f740e67481a80eb6d29",
+  "sourceTree": "22f7ec17ea6a3815bb7e31869a9a47a8e04d20de",
   "cliScenarios": 56,
   "linuxScenarios": 5,
   "highlights": [
-    "Network CLI 2.2 starts with VLAN 10 and teaches additive trunk VLAN changes.",
-    "HSRP standby priority, live HTTPS ACL order, WLC steps, and OSPF adjacency grading updated."
+    "Network CLI foundations labs 1.1–1.6 and 2.3–2.6 clarified.",
+    "SSH grading checks admin privilege, RSA and the full VTY idle timeout. Lab 2.3 requires only VLAN 10 on both trunks."
   ],
   "checks": {
     "typecheck": "pass",
     "build": "pass",
     "networkCliStage1": "7 PASS and 7 expected FAIL cases",
-    "cliScenarioAutoSolve": "56/56"
+    "cliScenarioAutoSolve": "56/56",
+    "networkCliStage2": "10 scenarios verified, including requested negative cases"
   }
 }
