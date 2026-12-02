@@ -260,6 +260,7 @@ export interface LineConfig {
   loginLocal?: boolean;
   transportInput?: string[];
   execTimeout?: number;
+  execTimeoutSeconds?: number;
 }
 
 export interface OspfNetworkEntry {
@@ -699,6 +700,8 @@ export interface SavedDeviceConfig {
   servicePasswordEncryption?: boolean;
   domainName?: string;
   sshVersion?: number;
+  /** Modulus size of the simulated RSA key pair. */
+  sshRsaKeyBits?: number;
   defaultGateway?: string;
   ipRouting?: boolean;
   users?: Record<string, LocalUserConfig>;
@@ -750,6 +753,8 @@ export interface DeviceState {
   servicePasswordEncryption?: boolean;
   domainName?: string;
   sshVersion?: number;
+  /** Modulus size of the simulated RSA key pair. */
+  sshRsaKeyBits?: number;
   defaultGateway?: string;
   ipRouting?: boolean;
   users?: Record<string, LocalUserConfig>;
@@ -832,7 +837,7 @@ export type GoalPredicate =
   | { type: 'device.passwordEncryption'; device: string }
   | { type: 'device.defaultGateway'; device: string; gateway: string }
   | { type: 'device.ipRouting'; device: string }
-  | { type: 'device.sshReady'; device: string; domainName?: string; username?: string }
+  | { type: 'device.sshReady'; device: string; domainName?: string; username?: string; userPrivilege?: number; requireRsa?: boolean; execTimeoutMinutes?: number }
   | { type: 'if.nativeVlan'; device: string; ifName: string; vlanId: number }
   | { type: 'if.portSecurity'; device: string; ifName: string; max?: number; violation?: 'protect' | 'restrict' | 'shutdown'; sticky?: boolean }
   | { type: 'if.stpEdge'; device: string; ifName: string; portfast?: boolean; bpduguard?: boolean }

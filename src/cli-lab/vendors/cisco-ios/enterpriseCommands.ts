@@ -227,7 +227,7 @@ export const ciscoEnterpriseCommands: CommandSpec[] = [
         return { output: '% Please define a domain-name first (ip domain-name <domain>).', error: true };
       }
       device.sshVersion = Number(tokens[3]);
-      return { output: `SSH version ${device.sshVersion} enabled (RSA 2048-bit key active).`, state: commitDevice(state, device) };
+      return { output: `SSH version ${device.sshVersion} configured.`, state: commitDevice(state, device) };
     },
   },
   {
@@ -240,7 +240,8 @@ export const ciscoEnterpriseCommands: CommandSpec[] = [
       if (!device.domainName) {
         return { output: '% Please define a domain-name first.', error: true };
       }
-      const bits = tokens[5] ?? '2048';
+      const bits = Number(tokens[5] ?? 2048);
+      device.sshRsaKeyBits = bits;
       return {
         output: `The name for the keys will be: ${device.hostname}.${device.domainName}\n% Generating ${bits} bit RSA keys ... [OK]`,
         state: commitDevice(state, device),
@@ -345,7 +346,11 @@ export const ciscoEnterpriseCommands: CommandSpec[] = [
       const lineName = device.modeCtx.lineName ?? 'vty 0 4';
       device.lines = {
         ...(device.lines ?? {}),
-        [lineName]: { ...(device.lines?.[lineName] ?? {}), execTimeout: Number(tokens[1]) },
+        [lineName]: {
+          ...(device.lines?.[lineName] ?? {}),
+          execTimeout: Number(tokens[1]),
+          execTimeoutSeconds: Number(tokens[2] ?? 0) || undefined,
+        },
       };
       return { output: '', state: commitDevice(state, device) };
     },

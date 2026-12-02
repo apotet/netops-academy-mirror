@@ -671,7 +671,7 @@ export function formatDeviceConfig(config: SavedDeviceConfig): string {
       const asyncCfg = config.oobm?.asyncLines?.[lineName];
       if (asyncCfg?.noExec) lines.push(' no exec');
       if (asyncCfg?.modemInout) lines.push(' modem InOut');
-      if (lcfg.execTimeout !== undefined) lines.push(` exec-timeout ${lcfg.execTimeout} 0`);
+      if (lcfg.execTimeout !== undefined) lines.push(` exec-timeout ${lcfg.execTimeout} ${lcfg.execTimeoutSeconds ?? 0}`);
       if (lcfg.loginLocal) lines.push(' login local');
       if (lcfg.transportInput?.length) lines.push(` transport input ${lcfg.transportInput.join(' ')}`);
       lines.push('!');

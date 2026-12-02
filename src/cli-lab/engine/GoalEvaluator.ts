@@ -360,19 +360,27 @@ export function evaluatePredicate(state: NetworkState, p: GoalPredicate): GoalCh
       const domainOk = p.domainName
         ? dev?.domainName?.toLowerCase() === p.domainName.toLowerCase()
         : Boolean(dev?.domainName);
-      const userOk = p.username
-        ? Boolean(dev?.users?.[p.username])
-        : Boolean(dev?.users && Object.keys(dev.users).length > 0);
-      const sshOk = dev?.sshVersion === 2;
+      const userOk = Object.entries(dev?.users ?? {}).some(([username, user]) =>
+        (p.username === undefined || username === p.username) &&
+        (p.userPrivilege === undefined || user.privilege === p.userPrivilege)
+      );
+      const sshOk = dev?.sshVersion === 2 && (!p.requireRsa || Boolean(dev.sshRsaKeyBits));
       const vty = dev?.lines?.['vty 0 4'];
+      const timeoutOk = p.execTimeoutMinutes === undefined ||
+        (vty?.execTimeout === p.execTimeoutMinutes && (vty.execTimeoutSeconds ?? 0) === 0);
       const vtyOk = Boolean(vty?.loginLocal && vty.transportInput?.includes('ssh') && !vty.transportInput?.includes('telnet'));
-      const ok = domainOk && userOk && sshOk && vtyOk;
+      const ok = domainOk && userOk && sshOk && vtyOk && timeoutOk;
+      const extraRequirements = [
+        p.userPrivilege === undefined ? undefined : `username ${p.username ?? '<имя>'} privilege ${p.userPrivilege}`,
+        p.requireRsa ? 'crypto key generate rsa' : undefined,
+        p.execTimeoutMinutes === undefined ? undefined : `exec-timeout ${p.execTimeoutMinutes} 0`,
+      ].filter(Boolean).map((command) => `, ${command}`).join('');
       return {
         predicate: p,
         passed: ok,
         detail: ok
           ? `${dev?.hostname}: SSHv2 + VTY (login local, transport input ssh) готов`
-          : `${dev?.hostname ?? p.device}: завершите настройку SSHv2 (domain-name, username, ip ssh version 2, line vty 0 4 -> login local + transport input ssh)`,
+          : `${dev?.hostname ?? p.device}: завершите настройку SSHv2 (domain-name, username, ip ssh version 2, line vty 0 4 -> login local + transport input ssh${extraRequirements})`,
       };
     }
     case 'if.nativeVlan': {

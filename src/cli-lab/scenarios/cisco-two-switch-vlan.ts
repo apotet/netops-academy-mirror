@@ -16,15 +16,22 @@ const initialState: NetworkState = {
   links: [{ a: 'sw1', aIf: 'FastEthernet0/24', b: 'sw2', bIf: 'FastEthernet0/24', up: true }],
 };
 
-const goal: Scenario['goals'][number] = {
+const vlan10Path: Scenario['goals'][number] = {
   type: 'l2.vlanReachable', vlanId: 10, fromDevice: 'sw1', fromIf: 'FastEthernet0/1',
   toDevice: 'sw2', toIf: 'FastEthernet0/1',
+};
+
+const sw1Trunk: Scenario['goals'][number] = {
+  type: 'if.trunkAllowed', device: 'sw1', ifName: 'FastEthernet0/24', vlans: [10],
+};
+const sw2Trunk: Scenario['goals'][number] = {
+  type: 'if.trunkAllowed', device: 'sw2', ifName: 'FastEthernet0/24', vlans: [10],
 };
 
 export const ciscoTwoSwitchVlanScenario: Scenario = {
   id: 'cisco-two-switch-vlan10',
   title: 'Два коммутатора · VLAN 10',
-  description: 'SW1 Fa0/24 ↔ SW2 Fa0/24. На обоих коммутаторах создайте VLAN 10, настройте Fa0/1 как access VLAN 10, Fa0/24 как trunk с VLAN 10 и включите оба порта. Переключайте консоль через SW1 / SW2.',
+  description: 'SW1 Fa0/24 ↔ SW2 Fa0/24. На обоих коммутаторах создайте VLAN 10, настройте Fa0/1 как access VLAN 10, Fa0/24 как trunk с разрешённой только VLAN 10 и включите оба порта. Проверьте L2-путь и сохраните конфигурацию на обоих коммутаторах. Переключайте консоль через SW1 / SW2.',
   vendor: 'cisco-ios',
   concepts: ['vlan', 'trunk', 'access-port', 'multi-device', 'l2-path'],
   difficulty: 1,
@@ -42,17 +49,17 @@ export const ciscoTwoSwitchVlanScenario: Scenario = {
       ],
     },
     {
-      id: 'sw1-trunk', instruction: 'На SW1 переведите Fa0/24 в trunk, разрешите VLAN 10 и включите порт. Полная запись списка — только для нового выделенного транка. На рабочем транке добавляйте VLAN через add.',
+      id: 'sw1-trunk', instruction: 'На SW1 переведите Fa0/24 в trunk, разрешите только VLAN 10 и включите порт. Полная запись списка — только для нового выделенного транка. На рабочем транке добавляйте VLAN через add.',
       hint: 'exit → interface fa0/24 → switchport mode trunk → switchport trunk allowed vlan 10 → no shutdown',
       explanation: 'На SW1 готова локальная сторона межкоммутаторного trunk.',
       accept: [
-        { type: 'if.trunkAllowed', device: 'sw1', ifName: 'FastEthernet0/24', vlans: [10] },
+        sw1Trunk,
         { type: 'if.admin', device: 'sw1', ifName: 'FastEthernet0/24', up: true },
       ],
     },
     {
       id: 'sw2-access', instruction: 'Переключите консоль на SW2. Создайте VLAN 10, настройте Fa0/1 как access VLAN 10 и включите порт.',
-      hint: 'Кнопка SW2 над терминалом → enable → conf t → vlan 10 → exit → interface fa0/1 → switchport access vlan 10 → no shutdown',
+      hint: 'Кнопка SW2 над терминалом → enable → conf t → vlan 10 → exit → interface fa0/1 → switchport mode access → switchport access vlan 10 → no shutdown',
       explanation: 'У второго коммутатора VLAN и access-порт настроены независимо от SW1.',
       accept: [
         { type: 'vlan.exists', device: 'sw2', vlanId: 10 },
@@ -61,10 +68,10 @@ export const ciscoTwoSwitchVlanScenario: Scenario = {
       ],
     },
     {
-      id: 'sw2-trunk', instruction: 'На SW2 настройте Fa0/24 как trunk VLAN 10 и включите его. После этого проверьте сквозной путь. Полная запись списка — только для нового выделенного транка. На рабочем транке добавляйте VLAN через add.',
-      hint: 'interface fa0/24 → switchport mode trunk → switchport trunk allowed vlan 10 → no shutdown',
+      id: 'sw2-trunk', instruction: 'На SW2 настройте Fa0/24 как trunk с разрешённой только VLAN 10 и включите его. После этого проверьте сквозной путь. Полная запись списка — только для нового выделенного транка. На рабочем транке добавляйте VLAN через add.',
+      hint: 'exit → interface fa0/24 → switchport mode trunk → switchport trunk allowed vlan 10 → no shutdown',
       explanation: 'Оба конца trunk готовы, VLAN 10 проходит между access-портами по конфигурационной модели.',
-      accept: [goal],
+      accept: [sw2Trunk, vlan10Path],
     },
     {
       id: 'save-sw1',
@@ -81,6 +88,6 @@ export const ciscoTwoSwitchVlanScenario: Scenario = {
       accept: [{ type: 'config.saved', device: 'sw2' }],
     },
   ],
-  goals: [goal, { type: 'config.saved', device: 'sw1' }, { type: 'config.saved', device: 'sw2' }],
+  goals: [sw1Trunk, sw2Trunk, vlan10Path, { type: 'config.saved', device: 'sw1' }, { type: 'config.saved', device: 'sw2' }],
   successMessage: 'Путь VLAN 10 подтверждён по конфигурации и настройки обоих коммутаторов сохранены в startup-config. Ping не эмулируется.',
 };

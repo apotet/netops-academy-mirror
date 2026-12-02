@@ -29,7 +29,7 @@ function initialState(): NetworkState {
 export const ciscoIosModesScenario: Scenario = {
   id: 'cisco-ios-modes-basic',
   title: 'Режимы Cisco IOS и сохранение',
-  description: 'Пройдите путь от Switch> до конфигурации интерфейса, вернитесь назад, измените hostname и сохраните running-config. Не нужно поднимать порт или имитировать сеть.',
+  description: 'В режиме «Обучение» потренируйтесь входить в config-if и возвращаться командой exit на один уровень в глобальную конфигурацию. Для итогового зачёта задайте hostname NETOPS и сохраните running-config в startup-config.',
   vendor: 'cisco-ios',
   concepts: ['cisco-ios-modes', 'navigation', 'config-persistence'],
   difficulty: 1,
@@ -88,8 +88,7 @@ export const ciscoIosModesScenario: Scenario = {
   ],
   goals: [
     { type: 'hostname', device: 'sw1', hostname: 'NETOPS' },
-    { type: 'mode', device: 'sw1', modes: ['privileged'] },
     { type: 'config.saved', device: 'sw1' },
   ],
-  successMessage: 'Готово: режимы пройдены, NETOPS задан и конфигурация сохранена. Изменение hostname — конфигурация, а не проверка физической связности.',
+  successMessage: 'Имя NETOPS задано, конфигурация сохранена в startup-config.',
 };

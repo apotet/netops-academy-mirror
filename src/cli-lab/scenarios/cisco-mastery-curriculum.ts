@@ -31,7 +31,7 @@ export const iosBasicsPassportNvramScenario: Scenario = {
         interfaces: {
           'FastEthernet0/1': { name: 'FastEthernet0/1', adminUp: true, switchport: { mode: 'access', accessVlan: 1 } },
           'FastEthernet0/2': { name: 'FastEthernet0/2', adminUp: false, switchport: { mode: 'access', accessVlan: 1 } },
-          'GigabitEthernet0/1': { name: 'GigabitEthernet0/1', adminUp: true, switchport: { mode: 'trunk', trunkAllowed: [1, 10] } },
+          'GigabitEthernet0/1': { name: 'GigabitEthernet0/1', adminUp: true, switchport: { mode: 'unset' } },
         },
         vlans: { 1: { id: 1, name: 'default', active: true } },
         routes: [],
@@ -94,7 +94,7 @@ export const iosBasicsCdpPortRecoveryScenario: Scenario = {
   id: 'ios-basics-cdp-port-recovery',
   title: '1.4 · Аварийное восстановление портов и диагностика соседей CDP',
   description:
-    'После перекоммутации в серверной пропала связь между SW-ACCESS и SW-CORE. Используйте show ip interface brief и show cdp neighbors, чтобы найти административно выключенный магистральный порт, поднимите его (no shutdown), подпишите соседа в description и сохраните конфиг.',
+    'На время перекоммутации в серверной аплинк SW-ACCESS к SW-CORE административно отключили. Найдите выключенный порт через show ip interface brief, включите его (no shutdown), подпишите соседа в description и сохраните конфигурацию. После включения вручную проверьте появление SW-CORE командой show cdp neighbors.',
   vendor: 'cisco-ios',
   concepts: ['ios-basics', 'cdp', 'show', 'interface-admin', 'description'],
   difficulty: 1,
@@ -139,7 +139,7 @@ export const iosBasicsCdpPortRecoveryScenario: Scenario = {
     },
     {
       id: 'cdp-up',
-      instruction: 'Включите аплинк GigabitEthernet0/1 командой no shutdown и проверьте появление SW-CORE в show cdp neighbors.',
+      instruction: 'Включите аплинк GigabitEthernet0/1 командой no shutdown и вручную проверьте появление SW-CORE в show cdp neighbors.',
       hint: 'enable → conf t → int gi0/1 → no shutdown → do show cdp neighbors',
       accept: [{ type: 'if.admin', device: 'sw1', ifName: 'GigabitEthernet0/1', up: true }],
     },
@@ -158,14 +158,14 @@ export const iosBasicsCdpPortRecoveryScenario: Scenario = {
     { type: 'if.description', device: 'sw1', ifName: 'GigabitEthernet0/1', contains: 'SW-CORE' },
     { type: 'config.saved', device: 'sw1' },
   ],
-  successMessage: 'Аплинк восстановлен! Сосед SW-CORE виден по CDP, порт подписан и сохранён.',
+  successMessage: 'Аплинк административно включён, описание SW-CORE задано, конфигурация сохранена.',
 };
 
 export const iosBasicsHardeningMgmtScenario: Scenario = {
   id: 'ios-basics-hardening-mgmt',
-  title: '1.5 · Базовая защита доступа: Enable Secret, шифрование и Default Gateway',
+  title: '1.5 · Базовая защита доступа: Enable Secret, обфускация паролей и Default Gateway',
   description:
-    'Подготовьте L2-коммутатор SW-MGMT к работе в корпоративной сети управления: защитите вход в privileged mode (enable secret), включите шифрование паролей (service password-encryption), назначьте IP на SVI Vlan1 (10.99.0.10/24) и укажите шлюз управления ip default-gateway 10.99.0.1.',
+    'Подготовьте L2-коммутатор SW-MGMT к работе в корпоративной сети управления: защитите вход в privileged mode (enable secret), включите обфускацию поддерживаемых паролей (service password-encryption), назначьте IP на SVI Vlan1 (10.99.0.10/24), укажите шлюз управления ip default-gateway 10.99.0.1 и сохраните конфигурацию командой wr.',
   vendor: 'cisco-ios',
   concepts: ['ios-basics', 'security', 'enable-secret', 'management', 'default-gateway'],
   difficulty: 1,
@@ -192,7 +192,7 @@ export const iosBasicsHardeningMgmtScenario: Scenario = {
   steps: [
     {
       id: 'hardening-secret',
-      instruction: 'Перейдите в conf t, задайте enable secret (минимум 4 символа) и включите service password-encryption.',
+      instruction: 'Перейдите в conf t, задайте enable secret (минимум 4 символа) и включите обфускацию поддерживаемых паролей через service password-encryption.',
       hint: 'enable → conf t → enable secret NetOps2026 → service password-encryption',
       accept: [
         { type: 'device.enableSecret', device: 'sw1' },
@@ -226,14 +226,14 @@ export const iosBasicsHardeningMgmtScenario: Scenario = {
     { type: 'device.defaultGateway', device: 'sw1', gateway: '10.99.0.1' },
     { type: 'config.saved', device: 'sw1' },
   ],
-  successMessage: 'Уровень базового hardening пройден! Устройство защищено и доступно по сети управления.',
+  successMessage: 'Enable secret, обфускация паролей, адрес SVI и шлюз управления настроены и сохранены.',
 };
 
 export const iosBasicsSshVtyScenario: Scenario = {
   id: 'ios-basics-ssh-vty',
   title: '1.6 · Безопасное управление по SSHv2: VTY, локальный админ и запрет Telnet',
   description:
-    'Передавать пароли открытым текстом по Telnet недопустимо. Настройте полноценный SSHv2 на R-EDGE: задайте домен corp.local, создайте учётную запись admin с правами 15, включите ip ssh version 2, а на линиях line vty 0 4 активируйте login local, transport input ssh и exec-timeout 5.',
+    'Передавать пароли открытым текстом по Telnet недопустимо. Настройте полноценный SSHv2 на R-EDGE: задайте домен corp.local, создайте учётную запись admin с privilege 15, сгенерируйте ключи RSA и включите ip ssh version 2. На линиях line vty 0 4 задайте login local, transport input ssh и exec-timeout 5 0. Сохраните конфигурацию командой wr.',
   vendor: 'cisco-ios',
   concepts: ['ios-basics', 'ssh', 'vty', 'security'],
   difficulty: 1,
@@ -275,16 +275,16 @@ export const iosBasicsSshVtyScenario: Scenario = {
     },
     {
       id: 'ssh-vty',
-      instruction: 'Настройте line vty 0 4: включите login local, разрешите только SSH (transport input ssh) и задайте exec-timeout 5.',
-      hint: 'line vty 0 4 → login local → transport input ssh → exec-timeout 5 → end → wr',
+      instruction: 'Настройте line vty 0 4: включите login local, разрешите только SSH (transport input ssh) и задайте exec-timeout 5 0 (5 минут). Затем сохраните конфигурацию командой wr.',
+      hint: 'line vty 0 4 → login local → transport input ssh → exec-timeout 5 0 → end → wr',
       accept: [
-        { type: 'device.sshReady', device: 'r1', domainName: 'corp.local', username: 'admin' },
+        { type: 'device.sshReady', device: 'r1', domainName: 'corp.local', username: 'admin', userPrivilege: 15, requireRsa: true, execTimeoutMinutes: 5 },
         { type: 'config.saved', device: 'r1' },
       ],
     },
   ],
   goals: [
-    { type: 'device.sshReady', device: 'r1', domainName: 'corp.local', username: 'admin' },
+    { type: 'device.sshReady', device: 'r1', domainName: 'corp.local', username: 'admin', userPrivilege: 15, requireRsa: true, execTimeoutMinutes: 5 },
     { type: 'config.saved', device: 'r1' },
   ],
   successMessage: 'SSHv2 настроен по стандарту безопасности, небезопасный Telnet полностью отключён!',
@@ -296,7 +296,7 @@ export const l2PortSecurityNativeVlanScenario: Scenario = {
   id: 'l2-port-security-native-vlan',
   title: '2.6 · Защита уровня доступа: Port-Security, Sticky MAC, BPDU Guard и Native VLAN',
   description:
-    'Защитите коммутатор доступа SW-SEC от подмены MAC-адресов (CAM flooding), несанкционированных коммутаторов и атак VLAN Hopping: на клиентском порту Fa0/1 включите access VLAN 20, Port-Security (maximum 2, violation restrict, sticky MAC), PortFast и BPDU Guard; на транке Gi0/1 смените Native VLAN с дефолтного 1 на VLAN 99.',
+    'На коммутаторе доступа SW-SEC переведите Fa0/1 в access VLAN 20 и настройте Port-Security (maximum 2, violation restrict, sticky MAC), PortFast и BPDU Guard. На транке Gi0/1 смените native VLAN с 1 на 99. На дальнем конце магистрали уже задана native VLAN 99. Стенд проверяет только локальную настройку SW-SEC.',
   vendor: 'cisco-ios',
   concepts: ['vlan', 'trunk', 'port-security', 'bpduguard', 'native-vlan', 'security'],
   difficulty: 2,
@@ -370,7 +370,7 @@ export const l2PortSecurityNativeVlanScenario: Scenario = {
     { type: 'if.stpEdge', device: 'sw1', ifName: 'FastEthernet0/1', portfast: true, bpduguard: true },
     { type: 'if.nativeVlan', device: 'sw1', ifName: 'GigabitEthernet0/1', vlanId: 99 },
   ],
-  successMessage: 'Уровень L2-доступа защищён по best practices: Port-Security, BPDU Guard и изолированный Native VLAN 99.',
+  successMessage: 'На SW-SEC настроены access VLAN 20, Port-Security, PortFast и BPDU Guard. Локальная native VLAN на Gi0/1 — 99.',
 };
 
 // ── TIER 3: АГРЕГАЦИЯ И STP ───────────────────────────────────────────────────

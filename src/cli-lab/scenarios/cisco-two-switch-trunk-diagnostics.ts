@@ -54,7 +54,7 @@ const vlan20Path: Scenario['goals'][number] = {
 export const ciscoTwoSwitchTrunkDiagnosticScenario: Scenario = {
   id: 'cisco-two-switch-vlan-selective-diagnostics',
   title: 'Два коммутатора · частичная потеря связи',
-  description: 'SW1 Fa0/24 ↔ SW2 Fa0/24. На обоих коммутаторах Fa0/1 — клиенты VLAN 10, Fa0/2 — клиенты VLAN 20. После изменений VLAN 10 работает, VLAN 20 потеряла сквозную L2-связность. Линки физически подняты. Определите причину, исправьте её, не нарушив VLAN 10, и сохраните результат. Проверяется модель L2-конфигурации, а не ICMP.',
+  description: 'SW1 Fa0/24 ↔ SW2 Fa0/24. На обоих коммутаторах Fa0/1 — клиенты VLAN 10, Fa0/2 — клиенты VLAN 20. После изменений VLAN 10 работает, VLAN 20 потеряла сквозную L2-связность. Линки физически подняты. Определите причину отказа и исправьте её. После исправления проверьте сквозные L2-пути VLAN 10 и VLAN 20 и сохраните конфигурацию на устройстве с изменениями. Проверяется модель L2-конфигурации, а не ICMP.',
   diagnostic: true,
   publicGoalLabels: [
     'Восстановить сквозной L2-путь VLAN 20',
@@ -69,7 +69,7 @@ export const ciscoTwoSwitchTrunkDiagnosticScenario: Scenario = {
   steps: [
     {
       id: 'investigate',
-      instruction: 'На обоих коммутаторах выясните, почему одна VLAN проходит, а другая — нет. Исправьте подтверждённую настройку, сохранив связь в обеих VLAN.',
+      instruction: 'На обоих коммутаторах выясните, почему одна VLAN проходит, а другая — нет. Исправьте подтверждённую настройку и проверьте, что сквозные L2-пути работают в обеих VLAN.',
       hint: 'Алгоритм: 1) Сравните show interfaces status. 2) Проверьте show vlan brief на каждом узле. 3) Сопоставьте show interfaces trunk на обоих концах. 4) Добавьте только недостающую VLAN через switchport trunk allowed vlan add <id>, затем проверьте обе VLAN.',
       explanation: 'На исправном trunk проверяются не только состояние порта и наличие VLAN, но и разрешённые VLAN на обоих концах.',
       accept: [vlan20Path, vlan10Path],
@@ -83,5 +83,5 @@ export const ciscoTwoSwitchTrunkDiagnosticScenario: Scenario = {
     },
   ],
   goals: [vlan20Path, vlan10Path, { type: 'config.saved', device: 'sw2' }],
-  successMessage: 'По модели L2-конфигурации обе VLAN проходят между SW1 и SW2, другие VLAN не потеряны, изменения сохранены. ICMP и реальный трафик не эмулируются.',
+  successMessage: 'По модели L2-конфигурации VLAN 10 и VLAN 20 проходят между SW1 и SW2, изменения сохранены. ICMP и реальный трафик не эмулируются.',
 };

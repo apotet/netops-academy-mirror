@@ -1884,8 +1884,8 @@ function suggestForPredicate(
       return {
         targetDeviceId: dev.id,
         nextCommand: cmd,
-        reason: `Включите шифрование открытых паролей в running-config на ${dev.hostname}.`,
-        explanation: 'Скрывает пароли в выводе show running-config от чтения «через плечо».',
+        reason: `Включите обфускацию поддерживаемых паролей в running-config на ${dev.hostname}.`,
+        explanation: 'Заменяет открытое представление поддерживаемых паролей обратимой обфускацией.',
       };
     }
 
@@ -1930,15 +1930,29 @@ function suggestForPredicate(
           explanation: `Назначает домен ${domainName}, необходимый для работы криптографии SSH.`,
         };
       }
-      if (!dev.users?.[username] && (!dev.users || Object.keys(dev.users).length === 0 || p.username)) {
-        const cmd = `username ${username} privilege 15 secret NetOps2026`;
+      const user = dev.users?.[username];
+      const missingUser = !user && (!dev.users || Object.keys(dev.users).length === 0 || p.username);
+      if (missingUser || (p.userPrivilege !== undefined && user?.privilege !== p.userPrivilege)) {
+        const privilege = p.userPrivilege ?? 15;
+        const cmd = `username ${username} privilege ${privilege} secret NetOps2026`;
         const nav = navigateToContext(dev, { mode: 'config' }, `Затем введите: ${cmd}`);
         if (nav) return nav;
         return {
           targetDeviceId: dev.id,
           nextCommand: cmd,
           reason: `Создайте локальную учётную запись «${username}» для входа по SSH.`,
-          explanation: `Добавляет администратора «${username}» с уровнем привилегий 15 и шифрованным паролем.`,
+          explanation: `Добавляет администратора «${username}» с уровнем привилегий ${privilege} и заданным секретом.`,
+        };
+      }
+      if (p.requireRsa && !dev.sshRsaKeyBits) {
+        const cmd = 'crypto key generate rsa modulus 2048';
+        const nav = navigateToContext(dev, { mode: 'config' }, `Затем введите: ${cmd}`);
+        if (nav) return nav;
+        return {
+          targetDeviceId: dev.id,
+          nextCommand: cmd,
+          reason: 'Сгенерируйте ключи RSA для SSH.',
+          explanation: 'В модели сохраняется информация о созданной паре ключей.',
         };
       }
       if (dev.sshVersion !== 2) {
@@ -1949,7 +1963,7 @@ function suggestForPredicate(
           targetDeviceId: dev.id,
           nextCommand: cmd,
           reason: `Включите защищённую версию протокола SSHv2 на ${dev.hostname}.`,
-          explanation: 'Активирует SSH версии 2 (с ключами RSA 2048 бит) и отключает устаревший SSHv1.',
+          explanation: 'Настраивает SSH версии 2 и отключает устаревший SSHv1.',
         };
       }
       const vty = dev.lines?.['vty 0 4'];
@@ -1961,6 +1975,19 @@ function suggestForPredicate(
           nextCommand: 'login local',
           reason: 'На линиях VTY 0 4 включите аутентификацию по локальной базе пользователей.',
           explanation: 'Заставляет SSH проверять созданный username/secret при подключении.',
+        };
+      }
+      if (vty.transportInput?.length === 1 && vty.transportInput[0] === 'ssh' &&
+        p.execTimeoutMinutes !== undefined &&
+        (vty.execTimeout !== p.execTimeoutMinutes || (vty.execTimeoutSeconds ?? 0) !== 0)) {
+        const cmd = `exec-timeout ${p.execTimeoutMinutes} 0`;
+        const nav = navigateToContext(dev, { mode: 'config-line', lineName: 'vty 0 4' }, `Затем введите: ${cmd}`);
+        if (nav) return nav;
+        return {
+          targetDeviceId: dev.id,
+          nextCommand: cmd,
+          reason: `Установите тайм-аут неактивности на ${p.execTimeoutMinutes} мин. на линиях VTY 0 4.`,
+          explanation: 'Неактивный сеанс закрывается по истечении заданного времени.',
         };
       }
       const nav = navigateToContext(dev, { mode: 'config-line', lineName: 'vty 0 4' }, 'Затем введите: transport input ssh');

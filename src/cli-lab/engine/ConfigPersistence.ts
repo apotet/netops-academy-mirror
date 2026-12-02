@@ -18,6 +18,7 @@ export function snapshotConfig(
     | 'servicePasswordEncryption'
     | 'domainName'
     | 'sshVersion'
+    | 'sshRsaKeyBits'
     | 'defaultGateway'
     | 'ipRouting'
     | 'users'
@@ -64,6 +65,7 @@ export function snapshotConfig(
       : {}),
     ...(device.domainName !== undefined ? { domainName: device.domainName } : {}),
     ...(device.sshVersion !== undefined ? { sshVersion: device.sshVersion } : {}),
+    ...(device.sshRsaKeyBits !== undefined ? { sshRsaKeyBits: device.sshRsaKeyBits } : {}),
     ...(device.defaultGateway !== undefined ? { defaultGateway: device.defaultGateway } : {}),
     ...(device.ipRouting !== undefined ? { ipRouting: device.ipRouting } : {}),
     ...(device.users !== undefined ? { users: device.users } : {}),
@@ -134,6 +136,7 @@ export function reloadFromStartup(device: DeviceState): void {
     'servicePasswordEncryption',
     'domainName',
     'sshVersion',
+    'sshRsaKeyBits',
     'defaultGateway',
     'ipRouting',
     'users',
