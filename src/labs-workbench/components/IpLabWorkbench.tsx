@@ -95,6 +95,7 @@ export const IpLabWorkbench: React.FC<IpLabWorkbenchProps> = ({ onReceiptSaved }
   const [v6Checked, setV6Checked] = useState<boolean>(false);
   const [v6Ok, setV6Ok] = useState<boolean>(false);
   const [v6Done, setV6Done] = useState<boolean>(false);
+  const [v6ReceiptSaved, setV6ReceiptSaved] = useState<boolean | null>(null);
 
   // IPv6 inspector state
   const [v6InspectInput, setV6InspectInput] = useState<string>(
@@ -123,6 +124,7 @@ export const IpLabWorkbench: React.FC<IpLabWorkbenchProps> = ({ onReceiptSaved }
       goalIds: [goalId],
     });
     if (res.ok) onReceiptSaved?.();
+    return res.ok;
   }
 
   /* ---- IPv4 handlers ---- */
@@ -172,6 +174,7 @@ export const IpLabWorkbench: React.FC<IpLabWorkbenchProps> = ({ onReceiptSaved }
     setV6Index(0);
     setV6CorrectCount(0);
     setV6Done(false);
+    setV6ReceiptSaved(null);
     setV6Checked(false);
     setV6Input('');
     setV6Picked('');
@@ -195,7 +198,7 @@ export const IpLabWorkbench: React.FC<IpLabWorkbenchProps> = ({ onReceiptSaved }
     if (v6Index + 1 >= IPV6_SERIES_TOTAL) {
       setV6Done(true);
       if (v6CorrectCount >= 7) {
-        recordIpReceipt(`ipv6-${v6Mode}`, `ipv6-series-${v6Mode}`);
+        setV6ReceiptSaved(recordIpReceipt(`ipv6-${v6Mode}`, `ipv6-series-${v6Mode}`));
       }
       return;
     }
@@ -979,11 +982,16 @@ export const IpLabWorkbench: React.FC<IpLabWorkbenchProps> = ({ onReceiptSaved }
                     </h2>
                     <p className="text-sm text-[#57534e] dark:text-[#a5b1c4] max-w-xl">
                       {v6CorrectCount >= 8
-                        ? 'Отличный результат: основные конструкции IPv6 читаются уверенно. Локальная квитанция сохранена.'
+                        ? 'Отличный результат: основные конструкции IPv6 читаются уверенно.'
                         : v6CorrectCount >= 7
                         ? 'Хороший темп. Загляните в шпаргалку по RFC 5952 и закрепите граничные случаи.'
                         : 'Откройте вкладку «Разбор адреса IPv6» — проверьте сжатие :: и структуру /64, затем повторите серию.'}
                     </p>
+                    {v6ReceiptSaved !== null && (
+                      <p role="status" className="text-sm text-[#57534e] dark:text-[#a5b1c4]">
+                        {v6ReceiptSaved ? 'Локальная квитанция сохранена.' : 'Не удалось сохранить локальную квитанцию.'}
+                      </p>
+                    )}
                     <button
                       type="button"
                       onClick={() => startV6Mode(v6Mode)}
