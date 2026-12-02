@@ -896,21 +896,19 @@
 
     #d-bits .code-plate pre {
       container-type: inline-size;
-      white-space: pre-wrap;
-      overflow-wrap: anywhere;
+      white-space: pre;
     }
 
-    #d-bits .matrix-broadcast {
+    #d-bits .matrix-row {
       white-space: nowrap;
-      overflow-wrap: normal;
     }
 
     @container (max-width: 600px) {
-      #d-bits .matrix-broadcast {
+      #d-bits .matrix-row {
         font-size: min(1em, 2.62cqi);
       }
 
-      #d-bits .matrix-broadcast-label {
+      #d-bits .matrix-detail-label {
         display: none;
       }
     }
@@ -2506,11 +2504,11 @@
           <p>IPv4-адрес и маску можно представить как два 32-битных числа. Адрес сети получают операцией <code>IP &amp; M</code>: бит результата равен единице, только если оба исходных бита равны единице.</p>
           <div class="code-plate">
             <div class="code-plate-head">Побитовая матрица &middot; 192.168.10.77/26 (255.255.255.192)</div>
-            <pre>IP   (192.168.10.77)   = <span class="bit-hl-net">11000000.10101000.00001010.01</span>001101
-Mask (255.255.255.192) = <span class="bit-hl-net">11111111.11111111.11111111.11</span>000000
---------------------------------------------------------------
-AND  (Network ID)      = <span class="bit-hl-net">11000000.10101000.00001010.01</span>000000  &rarr; 192.168.10.64
-<span class="matrix-broadcast" aria-label="OR ~M (Broadcast) = 11000000.10101000.00001010.01111111 → 192.168.10.127">OR ~M<span class="matrix-broadcast-label"> (Broadcast)</span> = <span class="bit-hl-net">11000000.10101000.00001010.01</span>111111 &rarr; 192.168.10.127</span></pre>
+            <pre><span class="matrix-row">IP (192.168.10.77) = <span class="bit-hl-net">11000000.10101000.00001010.01</span>001101</span>
+<span class="matrix-row">Mask (255.255.255.192) = <span class="bit-hl-net">11111111.11111111.11111111.11</span>000000</span>
+<span class="matrix-row" aria-hidden="true">--------------------------------------------------------------</span>
+<span class="matrix-row">AND<span class="matrix-detail-label"> (Network ID)</span> = <span class="bit-hl-net">11000000.10101000.00001010.01</span>000000 &rarr; 192.168.10.64</span>
+<span class="matrix-row" aria-label="OR ~M (Broadcast) = 11000000.10101000.00001010.01111111 → 192.168.10.127">OR ~M<span class="matrix-detail-label"> (Broadcast)</span> = <span class="bit-hl-net">11000000.10101000.00001010.01</span>111111 &rarr; 192.168.10.127</span></pre>
           </div>
           <p>В маске CIDR по RFC 4632 единицы идут подряд слева, а после первого нуля могут идти только нули. Например, <code>11100000</code> допустимо, а <code>11010000</code> нет. Длина префикса равна числу начальных единиц.</p>
         </section>
