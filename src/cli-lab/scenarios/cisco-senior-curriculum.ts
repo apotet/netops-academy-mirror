@@ -12,7 +12,7 @@ export const seniorAaaNacEemScenario: Scenario = {
   id: 'senior-aaa-nac-8021x-eem',
   title: '6.1 · NAC (802.1X + MAB Multi-Domain), TACACS+ AAA и EEM-автоматизация',
   description:
-    'Корпоративный коммутатор доступа SW-ACCESS-NAC переводится на централизованный контроль доступа через Cisco ISE. Включите AAA с сервером TACACS+ (10.255.1.10) и полным аудитом команд (accounting commands 15), переведите клиентский порт FastEthernet0/1 (ПК + IP-телефон) в строгий режим 802.1X Multi-Domain + MAB (Closed Mode), создайте EEM-скрипт автоматической реакции на syslog и сохраните конфигурацию.',
+    'Корпоративный коммутатор доступа SW-ACCESS-NAC переводится на централизованный контроль доступа через Cisco ISE. Включите AAA с сервером TACACS+ (10.255.1.10) и полным аудитом команд (accounting commands 15), переведите клиентский порт FastEthernet0/1 (ПК + IP-телефон) в строгий режим 802.1X Multi-Domain + MAB (Closed Mode), создайте EEM-скрипт автоматической реакции на syslog и сохраните конфигурацию. RADIUS для клиентского 802.1X/MAB и заранее выделенная voice VLAN — внешние предпосылки. Для Fa0/1 проверяется локальный профиль порта.',
   vendor: 'cisco-ios',
   concepts: ['aaa', 'tacacs+', '802.1x', 'mab', 'nac', 'eem', 'enterprise-security'],
   difficulty: 3,
@@ -101,7 +101,7 @@ export const seniorAaaNacEemScenario: Scenario = {
     },
     {
       id: 'nac-save',
-      instruction: 'Проверьте show authentication sessions и сохраните конфигурацию в NVRAM.',
+      instruction: 'При желании просмотрите локальное состояние через show authentication sessions. Сохраните конфигурацию в NVRAM.',
       hint: 'end → wr',
       accept: [{ type: 'config.saved', device: 'sw1' }],
     },
@@ -120,7 +120,7 @@ export const seniorAaaNacEemScenario: Scenario = {
     { type: 'config.saved', device: 'sw1' },
   ],
   successMessage:
-    'Senior NAC готов: TACACS+ аудит команд, строгий 802.1X Multi-Domain + MAB (Closed Mode) и EEM-реакция развёрнуты!',
+    'Конфигурация TACACS+ и EEM, а также локальный профиль 802.1X Multi-Domain с MAB на Fa0/1 настроены и сохранены.',
 };
 
 // ── 6.2: VRF-Lite Isolation, BGP Route Leaking & Corporate Multicast (PIM-SM) ──
@@ -129,7 +129,7 @@ export const seniorVrfBgpMulticastScenario: Scenario = {
   id: 'senior-vrf-bgp-multicast',
   title: '6.2 · VRF-Lite изоляция сегментов, BGP Route Leaking и корпоративный Multicast (PIM-SM)',
   description:
-    'На одном ядре CORE-VRF-1 нужно жёстко изолировать таблицы маршрутизации корпоративной сети (VRF CORP, RD 65001:10) и СКУД/видеонаблюдения (VRF CCTV, RD 65001:20), поднять BGP-пиринг с провайдером WAN-PE-1 (AS 65001 ↔ AS 65100) с перераспределением маршрутов VRF CORP, а также развернуть корпоративный мультикаст: ip multicast-routing, IGMP Snooping и PIM Sparse-Mode с Rendezvous Point 10.255.0.1.',
+    'На одном ядре CORE-VRF-1 нужно жёстко изолировать таблицы маршрутизации корпоративной сети (VRF CORP, RD 65001:10) и СКУД/видеонаблюдения (VRF CCTV, RD 65001:20), поднять BGP-пиринг с провайдером WAN-PE-1 (AS 65001 ↔ AS 65100) с перераспределением маршрутов VRF CORP, а также настроить multicast для видеонаблюдения в VRF CCTV: PIM Sparse-Mode на Vlan20 с RP 10.255.0.1 и IGMP Snooping. В Studio включение multicast и адрес RP задаются глобально. При смене VRF на реальном IOS нужно заново назначить IPv4-адрес SVI, а в Studio адрес сохраняется.',
   vendor: 'cisco-ios',
   concepts: ['vrf-lite', 'bgp', 'route-leaking', 'multicast', 'pim-sm', 'igmp-snooping'],
   difficulty: 3,
@@ -227,7 +227,7 @@ export const seniorVrfBgpMulticastScenario: Scenario = {
     {
       id: 'vrf-multicast',
       instruction:
-        'Включите корпоративный мультикаст: ip multicast-routing, ip igmp snooping, Rendezvous Point 10.255.0.1 и ip pim sparse-mode на Vlan20.',
+        'Настройте multicast для CCTV на Vlan20: ip multicast-routing, ip igmp snooping, Rendezvous Point 10.255.0.1 и ip pim sparse-mode на Vlan20.',
       hint: 'ip multicast-routing → ip igmp snooping → ip pim rp-address 10.255.0.1 → int vlan20 → ip pim sparse-mode',
       accept: [{ type: 'multicast.pim', device: 'core1', rpAddress: '10.255.0.1', pimIfName: 'Vlan20', requireIgmpSnooping: true }],
     },
@@ -246,16 +246,16 @@ export const seniorVrfBgpMulticastScenario: Scenario = {
     { type: 'config.saved', device: 'core1' },
   ],
   successMessage:
-    'Блестяще! Сегменты CORP и CCTV изолированы через VRF-Lite, BGP-пиринг с VRF-экспортом и PIM Sparse-Mode активны.',
+    'Блестяще! Сегменты CORP и CCTV изолированы через VRF-Lite, BGP-пиринг с VRF-экспортом и PIM Sparse-Mode на Vlan20 (CCTV) настроены.',
 };
 
 // ── 6.3: Enterprise QoS (DSCP, LLQ Priority Queue, WRED & Microburst Buffers) ─
 
 export const seniorEnterpriseQosScenario: Scenario = {
   id: 'senior-enterprise-qos-microburst',
-  title: '6.3 · Enterprise QoS: DSCP, LLQ Priority Queue, WRED и защита от микроберстов (10G→1G)',
+  title: '6.3 · Enterprise QoS: DSCP, LLQ Priority Queue, WRED и защита от микроберстов (1G→100M)',
   description:
-    'На узле распределения SW-DIST-QOS при переходе скоростей 10G (аплинк Gi0/1) → 1G/100M (порт Fa0/1) возникают микроберсты и хвостовые сбросы IP-телефонии и ВКС. Создайте классы VOICE (DSCP EF) и VIDEO (DSCP AF41), постройте политику EDGE-QOS со строгой очередью LLQ (priority percent 20), гарантированной полосой (bandwidth percent 30), предотвращением перегрузок WRED (random-detect dscp-based) и расширенным буфером queue-limit 512, затем примените её на выходе Fa0/1.',
+    'На узле распределения SW-DIST-QOS при переходе скоростей 1 Гбит/с (аплинк Gi0/1) → 100 Мбит/с (выход Fa0/1) возникают микроберсты и хвостовые сбросы IP-телефонии и ВКС. Создайте классы VOICE (DSCP EF) и VIDEO (DSCP AF41), постройте политику EDGE-QOS со строгой очередью LLQ (priority percent 20), гарантированной полосой (bandwidth percent 30), предотвращением перегрузок WRED (random-detect dscp-based) и лимитом очереди не менее 512 пакетов, затем примените её на выходе Fa0/1.',
   vendor: 'cisco-ios',
   concepts: ['qos', 'dscp', 'llq', 'wred', 'microburst', 'queue-limit'],
   difficulty: 3,
@@ -273,13 +273,15 @@ export const seniorEnterpriseQosScenario: Scenario = {
           'GigabitEthernet0/1': {
             name: 'GigabitEthernet0/1',
             adminUp: true,
-            description: '10G-Core-Uplink',
+            description: '1G-Core-Uplink',
+            speed: '1000',
             switchport: { mode: 'trunk', trunkAllowed: [10, 20] },
           },
           'FastEthernet0/1': {
             name: 'FastEthernet0/1',
             adminUp: true,
-            description: '1G-Edge-Downlink-Microburst-Zone',
+            description: '100M-Edge-Downlink',
+            speed: '100',
             switchport: { mode: 'trunk', trunkAllowed: [10, 20] },
           },
         },
@@ -315,7 +317,7 @@ export const seniorEnterpriseQosScenario: Scenario = {
     {
       id: 'qos-pmap-video',
       instruction:
-        'В той же policy-map EDGE-QOS для класса VIDEO задайте bandwidth percent 30, включите WRED (random-detect dscp-based) и увеличьте буфер от микроберстов (queue-limit 512).',
+        'В той же policy-map EDGE-QOS для класса VIDEO задайте bandwidth percent 30, включите WRED (random-detect dscp-based) и задайте лимит очереди не менее 512 пакетов (например, queue-limit 512).',
       hint: 'class VIDEO → bandwidth percent 30 → random-detect dscp-based → queue-limit 512',
       accept: [
         {
@@ -356,16 +358,16 @@ export const seniorEnterpriseQosScenario: Scenario = {
     { type: 'config.saved', device: 'sw1' },
   ],
   successMessage:
-    'Сквозной Enterprise QoS готов! Голос защищён LLQ, видео сглажено WRED, а буфер 512 пакетов гасит микроберсты 10G→1G.',
+    'Выходная политика QoS на Fa0/1 настроена: LLQ для голоса, WRED для видео и лимит очереди не менее 512 пакетов.',
 };
 
 // ── 6.4: Industrial OT Networks — PTP 1588v2, PRP (0ms), MACsec & Purdue ─────
 
 export const seniorIndustrialOtScenario: Scenario = {
   id: 'senior-ot-ptp-prp-purdue',
-  title: '6.4 · Критические промышленные сети (OT): PTP IEEE 1588v2, PRP (0 мс), MACsec и Cyber Vision',
+  title: '6.4 · Критические промышленные сети (OT): PTP IEEE 1588v2, PRP, MACsec и Cyber Vision',
   description:
-    'Промышленный коммутатор цифровой подстанции IE-SUBSTATION-1 (стандарт IEC 61850, уровень 2 модели Пердью) обслуживает релейную защиту и сервоприводы. Настройте наносекундную синхронизацию времени PTP IEEE 1588v2 (Boundary Clock, профиль power, priority1 64), объедините порты Gi0/1 (LAN-A) и Gi0/2 (LAN-B) в пару PRP с нулевым временем восстановления (0 мс), защитите аплинк в IT/OT DMZ (Gi0/24) аппаратным шифрованием MACsec (802.1AE) и активируйте сенсор DPI Cisco Cyber Vision.',
+    'Промышленный коммутатор цифровой подстанции IE-SUBSTATION-1 (стандарт IEC 61850, уровень 2 модели Пердью) обслуживает релейную защиту и сервоприводы. Настройте синхронизацию времени PTP IEEE 1588v2 (Boundary Clock, профиль power, priority1 64), объедините порты Gi0/1 (LAN-A) и Gi0/2 (LAN-B) в PRP-группу 1, защитите аплинк в IT/OT DMZ (Gi0/24) аппаратным шифрованием MACsec (802.1AE) и активируйте сенсор DPI Cisco Cyber Vision.',
   vendor: 'cisco-ios',
   concepts: ['industrial-ot', 'ptp-1588v2', 'prp-0ms', 'macsec', 'purdue-model', 'cyber-vision'],
   difficulty: 3,
@@ -413,18 +415,18 @@ export const seniorIndustrialOtScenario: Scenario = {
     {
       id: 'ot-ptp',
       instruction:
-        'Настройте наносекундную синхронизацию PTP IEEE 1588v2: ptp mode boundary, ptp profile power и ptp priority1 64.',
+        'Настройте PTP IEEE 1588v2: ptp mode boundary, ptp profile power и ptp priority1 64.',
       hint: 'ptp mode boundary → ptp profile power → ptp priority1 64',
       accept: [
-        { type: 'ot.industrial', device: 'ie1', ptpMode: 'boundary', ptpProfile: 'power', maxPtpPriority1: 64 },
+        { type: 'ot.industrial', device: 'ie1', ptpMode: 'boundary', ptpProfile: 'power', ptpPriority1: 64 },
       ],
     },
     {
       id: 'ot-prp',
       instruction:
-        'Активируйте дублирование кадров PRP с нулевым временем восстановления (0 мс): назначьте prp-channel-group 1 на GigabitEthernet0/1 и GigabitEthernet0/2.',
+        'Настройте дублирование кадров PRP: назначьте prp-channel-group 1 на GigabitEthernet0/1 и GigabitEthernet0/2.',
       hint: 'int gi0/1 → prp-channel-group 1 → int gi0/2 → prp-channel-group 1',
-      accept: [{ type: 'ot.industrial', device: 'ie1', prpIfNames: ['GigabitEthernet0/1', 'GigabitEthernet0/2'] }],
+      accept: [{ type: 'ot.industrial', device: 'ie1', prpGroupId: 1, prpIfNames: ['GigabitEthernet0/1', 'GigabitEthernet0/2'] }],
     },
     {
       id: 'ot-macsec-cv',
@@ -443,12 +445,12 @@ export const seniorIndustrialOtScenario: Scenario = {
     },
   ],
   goals: [
-    { type: 'ot.industrial', device: 'ie1', ptpMode: 'boundary', ptpProfile: 'power', maxPtpPriority1: 64 },
-    { type: 'ot.industrial', device: 'ie1', prpIfNames: ['GigabitEthernet0/1', 'GigabitEthernet0/2'] },
+    { type: 'ot.industrial', device: 'ie1', ptpMode: 'boundary', ptpProfile: 'power', ptpPriority1: 64 },
+    { type: 'ot.industrial', device: 'ie1', prpGroupId: 1, prpIfNames: ['GigabitEthernet0/1', 'GigabitEthernet0/2'] },
     { type: 'ot.industrial', device: 'ie1', macsecIfName: 'GigabitEthernet0/24', requireCyberVision: true },
     { type: 'config.saved', device: 'ie1' },
   ],
   successMessage:
-    'Промышленный узел готов к эксплуатации! PTP 1588v2 залочен, PRP 0 мс активен на LAN-A/B, DMZ зашифрован MACsec, Cyber Vision ведёт аудит OT.',
+    'На коммутаторе настроены PTP 1588v2, PRP-группа 1 на LAN-A/B, MACsec на аплинке и сенсор Cyber Vision.',
   nextScenarioId: 'arch-dc-vxlan-evpn-vpc',
 };

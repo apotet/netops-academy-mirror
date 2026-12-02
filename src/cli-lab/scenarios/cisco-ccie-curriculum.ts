@@ -11,11 +11,11 @@ import { Scenario } from '../engine/types';
 
 export const ccieZeroDowntimeVrrpBfdScenario: Scenario = {
   id: 'ccie-zero-downtime-vrrp-bfd',
-  title: 'Бесшовное переключение ядра: VRRP Preempt, BFD и NSF/SSO',
+  title: 'Локальная настройка отказоустойчивости ядра: VRRP Preempt, BFD и NSF/SSO',
   description:
-    'Подготовьте узел ядра CORE-HA-1 к переключению без прерывания сервиса (0 потерь трафика): настройте Object Tracking аплинка Gi0/0, VRRP v3 на Vlan100 с priority 150, preempt и track-decrement, субсекундный BFD (50ms x 3) на Gi0/0, OSPF bfd all-interfaces + nsf cisco и redundancy mode sso.',
+    'Подготовьте узел ядра CORE-HA-1 к отказу аплинка. Стенд оценивает локальную конфигурацию CORE-HA-1: настройте Object Tracking аплинка Gi0/0, VRRP v3 на Vlan100 с priority 150, preempt и track-decrement, BFD с интервалами передачи и приёма 50 мс и множителем 3 на Gi0/0, OSPF bfd all-interfaces + nsf cisco и redundancy mode sso.',
   vendor: 'cisco-ios',
-  concepts: ['VRRP Preempt', 'Object Tracking', 'BFD Sub-Second', 'OSPF NSF', 'SSO Redundancy', 'Zero-Downtime HA'],
+  concepts: ['VRRP Preempt', 'Object Tracking', 'BFD Sub-Second', 'OSPF NSF', 'SSO Redundancy', 'Core High Availability'],
   difficulty: 3,
   modesAllowed: ['learn', 'drill', 'task'],
   initialState: {
@@ -114,6 +114,7 @@ export const ccieZeroDowntimeVrrpBfdScenario: Scenario = {
           type: 'ha.bfdNsf',
           device: 'core1',
           bfdIfName: 'GigabitEthernet0/0',
+          bfdTimers: { interval: 50, minRx: 50, multiplier: 3 },
           requireOspfBfd: true,
           requireOspfNsf: true,
           requireSso: true,
@@ -142,6 +143,7 @@ export const ccieZeroDowntimeVrrpBfdScenario: Scenario = {
       type: 'ha.bfdNsf',
       device: 'core1',
       bfdIfName: 'GigabitEthernet0/0',
+      bfdTimers: { interval: 50, minRx: 50, multiplier: 3 },
       requireOspfBfd: true,
       requireOspfNsf: true,
       requireSso: true,
@@ -149,7 +151,7 @@ export const ccieZeroDowntimeVrrpBfdScenario: Scenario = {
     { type: 'config.saved', device: 'core1' },
   ],
   successMessage:
-    'Узел ядра защищён от простоев: VRRP Preempt с трекингом аплинка, субсекундный BFD (~150 мс), OSPF NSF и Stateful Switchover (SSO) активны.',
+    'На CORE-HA-1 настроены VRRP с отслеживанием аплинка, BFD 50/50/3, OSPF NSF и SSO.',
   nextScenarioId: 'ccie-sp-mpls-l3vpn-sr',
 };
 
@@ -157,7 +159,7 @@ export const ccieSpMplsL3vpnSrScenario: Scenario = {
   id: 'ccie-sp-mpls-l3vpn-sr',
   title: 'Провайдерское ядро: MPLS L3VPN и Segment Routing (SR-MPLS)',
   description:
-    'Соберите маршрутизатор уровня PE-1 (Service Provider): включите MPLS LDP (router-id Loopback0 force, mpls ip на аплинке Gi0/0), разверните Segment Routing (SRGB 16000–23999, Prefix-SID index 1 для 10.255.0.1/32), настройте VRF CUST-A с Route-Targets 65000:101 и поднимите MP-BGP VPNv4 с удалённым PE-2 (10.255.0.2).',
+    'Настройте локальную сторону PE-1: включите MPLS LDP (router-id Loopback0 force, mpls ip на аплинке Gi0/0), разверните Segment Routing (SRGB 16000–23999, Prefix-SID index 1 для 10.255.0.1/32), настройте VRF CUST-A с Route-Targets 65000:101 и задайте соседа MP-BGP VPNv4 PE-2 (10.255.0.2). Достижимость Loopback0 удалённого PE через underlay — внешняя предпосылка.',
   vendor: 'cisco-ios',
   concepts: ['MPLS LDP', 'Segment Routing (SR-MPLS)', 'MPLS L3VPN', 'MP-BGP VPNv4', 'Route-Target'],
   difficulty: 3,
@@ -240,7 +242,7 @@ export const ccieSpMplsL3vpnSrScenario: Scenario = {
     {
       id: 'sp-mpls-sr-vpnv4',
       instruction:
-        'Запустите MPLS и Segment Routing: mpls ip, mpls ldp router-id Loopback0 force, mpls ip на GigabitEthernet0/0, segment-routing mpls (global-block 16000 23999, prefix-sid 10.255.0.1/32 index 1) и MP-BGP VPNv4 в router bgp 65000 с соседом 10.255.0.2 (address-family vpnv4 → neighbor 10.255.0.2 activate + send-community extended).',
+        'Настройте MPLS, Segment Routing и VPNv4 на PE-1: mpls ip, mpls ldp router-id Loopback0 force, mpls ip на GigabitEthernet0/0, segment-routing mpls (global-block 16000 23999, prefix-sid 10.255.0.1/32 index 1) и MP-BGP VPNv4 в router bgp 65000 с соседом 10.255.0.2 (address-family vpnv4 → neighbor 10.255.0.2 activate + send-community extended).',
       hint: 'mpls ip → mpls ldp router-id Loopback0 force → int Gi0/0 → mpls ip → segment-routing mpls → global-block 16000 23999 → prefix-sid 10.255.0.1/32 index 1 → router bgp 65000 → neighbor 10.255.0.2 remote-as 65000 → address-family vpnv4 → neighbor 10.255.0.2 activate → send-community extended.',
       accept: [
         {
@@ -256,9 +258,12 @@ export const ccieSpMplsL3vpnSrScenario: Scenario = {
           mplsIfName: 'GigabitEthernet0/0',
           ldpRouterIdIf: 'Loopback0',
           requireSrgb: true,
+          srgb: { min: 16000, max: 23999 },
           requirePrefixSid: true,
+          prefixSid: { prefix: '10.255.0.1/32', index: 1 },
           requireVpnv4Af: true,
           vrfRtName: 'CUST-A',
+          vrfRouteTarget: '65000:101',
         },
       ],
     },
@@ -291,14 +296,17 @@ export const ccieSpMplsL3vpnSrScenario: Scenario = {
       mplsIfName: 'GigabitEthernet0/0',
       ldpRouterIdIf: 'Loopback0',
       requireSrgb: true,
+      srgb: { min: 16000, max: 23999 },
       requirePrefixSid: true,
+      prefixSid: { prefix: '10.255.0.1/32', index: 1 },
       requireVpnv4Af: true,
       vrfRtName: 'CUST-A',
+      vrfRouteTarget: '65000:101',
     },
     { type: 'config.saved', device: 'pe1' },
   ],
   successMessage:
-    'Провайдерский узел PE-1 готов: MPLS LDP, Segment Routing (SRGB + Prefix-SID), VRF CUST-A с Route-Targets и MP-BGP VPNv4 подтверждены.',
+    'На PE-1 сохранены параметры MPLS LDP, SR-MPLS, VRF CUST-A и MP-BGP VPNv4.',
   nextScenarioId: 'ccie-ipv6-dualstack-ospfv3-bgp',
 };
 
@@ -306,7 +314,7 @@ export const ccieIpv6DualStackOspfv3BgpScenario: Scenario = {
   id: 'ccie-ipv6-dualstack-ospfv3-bgp',
   title: 'IPv6 Dual-Stack, OSPFv3 и BGP Traffic Engineering (Prefix-List / Route-Map)',
   description:
-    'Внедрите корпоративный IPv6 Dual-Stack с OSPFv3 (router-id 1.1.1.1, area 0 на Loopback0 и Gi0/0) и настройте управление исходящим BGP-трафиком через Prefix-List EDGE-OUT и Route-Map ISP-PRIMARY (local-preference 200) на границе AS 65010 ↔ ISP AS 64500.',
+    'На EDGE-DUAL-1 настройте IPv6 и OSPFv3 area 0: Loopback0 объявляется в OSPFv3, Gi0/0 смотрит в сторону CORE-V6. Gi0/1 связывает узел с ISP AS 64500. На входе от ISP разрешите только маршрут 10.10.0.0/16 с local-preference 200. Остальные префиксы должны отклоняться неявным запретом route-map.',
   vendor: 'cisco-ios',
   concepts: ['IPv6 Dual-Stack', 'OSPFv3', 'Prefix-List', 'Route-Map', 'BGP Local-Preference', 'Traffic Engineering'],
   difficulty: 3,
@@ -333,7 +341,7 @@ export const ccieIpv6DualStackOspfv3BgpScenario: Scenario = {
             name: 'GigabitEthernet0/0',
             adminUp: true,
             description: 'Core-OSPFv3-Link',
-            ipv4: { address: '10.10.0.1', prefix: 30, mask: '255.255.255.252' },
+            ipv4: { address: '10.20.0.1', prefix: 30, mask: '255.255.255.252' },
           },
           'GigabitEthernet0/1': {
             name: 'GigabitEthernet0/1',
@@ -341,6 +349,31 @@ export const ccieIpv6DualStackOspfv3BgpScenario: Scenario = {
             description: 'eBGP-ISP-Primary',
             ipv4: { address: '198.51.100.1', prefix: 30, mask: '255.255.255.252' },
           },
+        },
+        routes: [],
+      },
+      corev6: {
+        id: 'corev6',
+        hostname: 'CORE-V6',
+        vendor: 'cisco-ios',
+        privilege: 0,
+        modeCtx: { mode: 'exec' },
+        ipRouting: true,
+        vlans: { 1: { id: 1, name: 'default', active: true } },
+        interfaces: {
+          'GigabitEthernet0/0': {
+            name: 'GigabitEthernet0/0',
+            adminUp: true,
+            ipv4: { address: '10.20.0.2', prefix: 30, mask: '255.255.255.252' },
+            ipv6Address: '2001:db8:10::2/64',
+            ipv6OspfArea: { processId: 1, area: 0 },
+          },
+        },
+        ipv6Policy: {
+          unicastRouting: true,
+          ospfv3: { processId: 1, routerId: '2.2.2.2' },
+          prefixLists: {},
+          routeMaps: {},
         },
         routes: [],
       },
@@ -362,7 +395,10 @@ export const ccieIpv6DualStackOspfv3BgpScenario: Scenario = {
         routes: [],
       },
     },
-    links: [{ a: 'edge1', aIf: 'GigabitEthernet0/1', b: 'isp1', bIf: 'GigabitEthernet0/1', up: true }],
+    links: [
+      { a: 'edge1', aIf: 'GigabitEthernet0/0', b: 'corev6', bIf: 'GigabitEthernet0/0', up: true },
+      { a: 'edge1', aIf: 'GigabitEthernet0/1', b: 'isp1', bIf: 'GigabitEthernet0/1', up: true },
+    ],
   },
   steps: [
     {
@@ -394,7 +430,7 @@ export const ccieIpv6DualStackOspfv3BgpScenario: Scenario = {
     {
       id: 'bgp-policy',
       instruction:
-        'Настройте BGP Traffic Engineering: создайте ip prefix-list EDGE-OUT seq 10 permit 10.10.0.0/16, route-map ISP-PRIMARY permit 10 (match ip address prefix-list EDGE-OUT, set local-preference 200), затем в router bgp 65010 поднимите соседа 198.51.100.2 (AS 64500) и примените neighbor 198.51.100.2 route-map ISP-PRIMARY in.',
+        'На входе от ISP разрешите только 10.10.0.0/16. Создайте ip prefix-list EDGE-OUT seq 10 permit 10.10.0.0/16, route-map ISP-PRIMARY permit 10 (match ip address prefix-list EDGE-OUT, set local-preference 200), затем в router bgp 65010 поднимите соседа 198.51.100.2 (AS 64500) и примените neighbor 198.51.100.2 route-map ISP-PRIMARY in.',
       hint: 'ip prefix-list EDGE-OUT seq 10 permit 10.10.0.0/16 → route-map ISP-PRIMARY permit 10 → match ip address prefix-list EDGE-OUT → set local-preference 200 → router bgp 65010 → neighbor 198.51.100.2 remote-as 64500 → neighbor 198.51.100.2 route-map ISP-PRIMARY in.',
       accept: [
         {
@@ -408,6 +444,7 @@ export const ccieIpv6DualStackOspfv3BgpScenario: Scenario = {
           type: 'bgp.routePolicy',
           device: 'edge1',
           prefixListName: 'EDGE-OUT',
+          permittedPrefix: '10.10.0.0/16',
           routeMapName: 'ISP-PRIMARY',
           minLocalPref: 200,
           neighborIp: '198.51.100.2',
@@ -452,6 +489,7 @@ export const ccieIpv6DualStackOspfv3BgpScenario: Scenario = {
       type: 'bgp.routePolicy',
       device: 'edge1',
       prefixListName: 'EDGE-OUT',
+      permittedPrefix: '10.10.0.0/16',
       routeMapName: 'ISP-PRIMARY',
       minLocalPref: 200,
       neighborIp: '198.51.100.2',
@@ -460,7 +498,7 @@ export const ccieIpv6DualStackOspfv3BgpScenario: Scenario = {
     { type: 'config.saved', device: 'edge1' },
   ],
   successMessage:
-    'IPv6 Dual-Stack с OSPFv3 и политика BGP Traffic Engineering (Prefix-List + Route-Map Local-Preference 200) полностью готовы.',
+    'Настройки IPv6/OSPFv3 и входящая BGP-политика для 10.10.0.0/16 с local-preference 200 сохранены.',
   nextScenarioId: 'ccie-warroom-incident-triage',
 };
 
@@ -468,7 +506,7 @@ export const ccieWarRoomIncidentTriageScenario: Scenario = {
   id: 'ccie-warroom-incident-triage',
   title: 'Аварийный War-Room (CCIE): Устранение 4 сбоев в продакшене',
   description:
-    'Критическая авария на узле CORE-PROD-1! После ночного обновления сломались 4 подсистемы: (1) шлюз VRRP #20 потерял приоритет и preempt без трекинга аплинка, (2) на ядре OSPF отключены BFD и NSF, (3) не применена BGP Route-Policy TO-ISP с высоким Local-Preference 250, (4) остановлена маршрутизация IPv6 на Vlan200. Проведите диагностику и восстановите продакшен.',
+    'Восстановите локальную конфигурацию CORE-PROD-1 после ночного обновления. Диагностируйте четыре сбоя: (1) шлюз VRRP #20 потерял приоритет и preempt без трекинга аплинка, (2) на ядре OSPF отключены BFD и NSF, (3) не применена BGP Route-Policy TO-ISP с высоким Local-Preference 250, (4) остановлена маршрутизация IPv6 на Vlan200. Сохраните исправления на CORE-PROD-1.',
   vendor: 'cisco-ios',
   concepts: ['CCIE War-Room', 'Incident Troubleshooting', 'VRRP Failover', 'BFD/NSF', 'BGP Policy', 'IPv6 Recovery'],
   difficulty: 3,
@@ -553,6 +591,7 @@ export const ccieWarRoomIncidentTriageScenario: Scenario = {
           minPriority: 150,
           preempt: true,
           trackObject: 10,
+          trackDecrement: 40,
         },
       ],
     },
@@ -566,6 +605,7 @@ export const ccieWarRoomIncidentTriageScenario: Scenario = {
           type: 'ha.bfdNsf',
           device: 'prod1',
           bfdIfName: 'GigabitEthernet0/0',
+          bfdTimers: { interval: 50, minRx: 50, multiplier: 3 },
           requireOspfBfd: true,
           requireOspfNsf: true,
           requireSso: true,
@@ -616,11 +656,13 @@ export const ccieWarRoomIncidentTriageScenario: Scenario = {
       minPriority: 150,
       preempt: true,
       trackObject: 10,
+      trackDecrement: 40,
     },
     {
       type: 'ha.bfdNsf',
       device: 'prod1',
       bfdIfName: 'GigabitEthernet0/0',
+      bfdTimers: { interval: 50, minRx: 50, multiplier: 3 },
       requireOspfBfd: true,
       requireOspfNsf: true,
       requireSso: true,
@@ -644,5 +686,5 @@ export const ccieWarRoomIncidentTriageScenario: Scenario = {
     { type: 'config.saved', device: 'prod1' },
   ],
   successMessage:
-    'Авария P1 полностью ликвидирована! Все 4 подсистемы (VRRP Preempt + Track, BFD/NSF/SSO, BGP Route-Policy и IPv6 Billing) восстановлены и закреплены в NVRAM.',
+    'Настройки VRRP, BFD/NSF/SSO, BGP Route-Policy и IPv6 восстановлены на CORE-PROD-1 и сохранены в NVRAM.',
 };

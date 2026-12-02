@@ -150,6 +150,39 @@ export function loadCliSession(scenario: Scenario, editable = false): PersistedC
     ) {
       return null;
     }
+    if (scenario.id === 'arch-sdaccess-lisp-sgt') {
+      const edge = parsed.netState.devices.edge1;
+      const sgacls = scenario.initialState.devices.edge1?.sdAccess?.sgacls;
+      if (edge && sgacls) {
+        edge.sdAccess ??= { sgtMaps: [], sgtPolicies: [] };
+        edge.sdAccess.sgacls ??= structuredClone(sgacls);
+        if (edge.startupConfig) {
+          edge.startupConfig.sdAccess ??= { sgtMaps: [], sgtPolicies: [] };
+          edge.startupConfig.sdAccess.sgacls ??= structuredClone(sgacls);
+        }
+      }
+    }
+    if (scenario.id === 'ccie-ipv6-dualstack-ospfv3-bgp' && !parsed.netState.devices.corev6) {
+      // Preserve the learner's configuration while adding the preconfigured OSPFv3 neighbor.
+      const core = scenario.initialState.devices.corev6;
+      const link = scenario.initialState.links.find(({ a, b }) => a === 'corev6' || b === 'corev6');
+      if (core && link) {
+        parsed.netState.devices.corev6 = structuredClone(core);
+        parsed.netState.links.push({ ...link });
+        const edge = parsed.netState.devices.edge1;
+        for (const config of [edge, edge?.startupConfig]) {
+          const address = config?.interfaces['GigabitEthernet0/0']?.ipv4;
+          if (address?.address === '10.10.0.1' && address.prefix === 30) address.address = '10.20.0.1';
+        }
+      }
+    }
+    if (scenario.id === 'sec-nat-pat-ipsec-ikev2') {
+      const hq = parsed.netState.devices.hqgw;
+      for (const config of [hq, hq?.startupConfig]) {
+        const address = config?.interfaces['GigabitEthernet0/0']?.ipv4;
+        if (address?.address === '198.51.100.2' && address.prefix === 30) address.address = '203.0.113.2';
+      }
+    }
     // Validate that all baseline scenario devices still exist in persisted state
     if (!editable && Object.keys(scenario.initialState.devices).some((id) => !parsed.netState.devices[id])) {
       return null;

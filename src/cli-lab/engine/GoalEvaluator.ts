@@ -761,9 +761,14 @@ export function evaluatePredicate(state: NetworkState, p: GoalPredicate): GoalCh
       const ot = dev?.ot;
       const ptpModeOk = p.ptpMode ? ot?.ptpMode === p.ptpMode : true;
       const ptpProfOk = p.ptpProfile ? ot?.ptpProfile === p.ptpProfile : true;
-      const ptpPrioOk = p.maxPtpPriority1 !== undefined ? (ot?.ptpPriority1 ?? 255) <= p.maxPtpPriority1 : true;
+      const ptpPrioOk = p.ptpPriority1 !== undefined
+        ? ot?.ptpPriority1 === p.ptpPriority1
+        : p.maxPtpPriority1 === undefined || (ot?.ptpPriority1 ?? 255) <= p.maxPtpPriority1;
       const prpOk = p.prpIfNames
-        ? p.prpIfNames.every((name) => dev?.interfaces[name]?.prpGroup !== undefined)
+        ? p.prpIfNames.every((name) => {
+            const group = dev?.interfaces[name]?.prpGroup;
+            return p.prpGroupId === undefined ? group !== undefined : group === p.prpGroupId;
+          })
         : true;
       const macsecOk = p.macsecIfName ? dev?.interfaces[p.macsecIfName]?.macsec === true : true;
       const cvOk = p.requireCyberVision ? ot?.cyberVisionSensor === true : true;
@@ -776,8 +781,9 @@ export function evaluatePredicate(state: NetworkState, p: GoalPredicate): GoalCh
           : `${dev?.hostname ?? p.device}: завершите настройку Industrial OT (${[
               p.ptpMode && `ptp mode ${p.ptpMode}`,
               p.ptpProfile && `ptp profile ${p.ptpProfile}`,
+              p.ptpPriority1 !== undefined && `ptp priority1 ${p.ptpPriority1}`,
               p.maxPtpPriority1 !== undefined && `ptp priority1 <= ${p.maxPtpPriority1}`,
-              p.prpIfNames && `prp-channel-group на ${p.prpIfNames.join(', ')}`,
+              p.prpIfNames && `prp-channel-group ${p.prpGroupId ?? ''} на ${p.prpIfNames.join(', ')}`,
               p.macsecIfName && `macsec на ${p.macsecIfName}`,
               p.requireCyberVision && 'cybervision sensor enable',
             ].filter(Boolean).join(', ')})`,
@@ -855,10 +861,16 @@ export function evaluatePredicate(state: NetworkState, p: GoalPredicate): GoalCh
     case 'sda.trustsec': {
       const sda = dev?.sdAccess;
       const enfOk = p.requireEnforcement ? sda?.ctsEnforcement === true : true;
-      const mapsOk = p.minSgtMaps !== undefined ? (sda?.sgtMaps.length ?? 0) >= p.minSgtMaps : true;
+      const mapsOk = p.sgtMappings
+        ? p.sgtMappings.every(({ prefix, sgt }) => sda?.sgtMaps.some((m) => m.prefix === prefix && m.sgt === sgt))
+        : p.minSgtMaps === undefined || (sda?.sgtMaps.length ?? 0) >= p.minSgtMaps;
       const polOk =
         p.policyFromSgt !== undefined && p.policyToSgt !== undefined
-          ? Boolean(sda?.sgtPolicies.some((pol) => pol.srcSgt === p.policyFromSgt && pol.dstSgt === p.policyToSgt))
+          ? Boolean(sda?.sgtPolicies.some((pol) =>
+              pol.srcSgt === p.policyFromSgt &&
+              pol.dstSgt === p.policyToSgt &&
+              (!p.policyAction || sda.sgacls?.[pol.sgacl] === p.policyAction)
+            ))
           : true;
       const staticOk = p.staticSgtIf
         ? p.staticSgtId !== undefined
@@ -879,9 +891,15 @@ export function evaluatePredicate(state: NetworkState, p: GoalPredicate): GoalCh
       const ipOk = p.systemIp ? sw?.systemIp === p.systemIp : Boolean(sw?.systemIp);
       const siteOk = p.siteId !== undefined ? sw?.siteId === p.siteId : Boolean(sw?.siteId);
       const vbOk = p.vbond ? sw?.vbond === p.vbond : Boolean(sw?.vbond);
-      const slaOk = p.slaClassName ? Boolean(sw?.slaClasses[p.slaClassName]) : true;
+      const sla = p.slaClassName ? sw?.slaClasses[p.slaClassName] : undefined;
+      const thresholds = p.slaThresholds;
+      const slaOk = thresholds
+        ? sla?.latency === thresholds.latency && sla.jitter === thresholds.jitter && sla.loss === thresholds.loss
+        : !p.slaClassName || Boolean(sla);
       const aarOk = p.appRouteColor
-        ? Boolean(sw?.appRoutePolicies.some((a) => a.preferredColor === p.appRouteColor))
+        ? Boolean(sw?.appRoutePolicies.some((a) =>
+            a.preferredColor === p.appRouteColor && (!thresholds || a.slaClass === p.slaClassName)
+          ))
         : true;
       const tunOk = p.tunnelIfName ? Boolean(dev?.interfaces[p.tunnelIfName]?.sdwanColor) : true;
       const ok = Boolean(sw && ipOk && siteOk && vbOk && slaOk && aarOk && tunOk);
@@ -925,10 +943,14 @@ export function evaluatePredicate(state: NetworkState, p: GoalPredicate): GoalCh
                 sub.filterXpath &&
                 sub.stream &&
                 sub.periodCsec &&
-                (!p.receiverIp || sub.receiverIp === p.receiverIp)
+                (!p.receiverIp || sub.receiverIp === p.receiverIp) &&
+                (p.receiverPort === undefined || sub.receiverPort === p.receiverPort) &&
+                (p.periodCsec === undefined || sub.periodCsec === p.periodCsec)
             )
           : true;
-      const archOk = p.requireArchive ? Boolean(nd?.archivePath && nd?.archiveMax) : true;
+      const archOk = !p.requireArchive || Boolean(
+        nd?.archivePath && (p.archiveMax === undefined ? nd.archiveMax : nd.archiveMax === p.archiveMax)
+      );
       const ok = Boolean(nd && ncOk && rcOk && httpsOk && subOk && archOk);
       return {
         predicate: p,
@@ -944,7 +966,8 @@ export function evaluatePredicate(state: NetworkState, p: GoalPredicate): GoalCh
       const prioOk = p.minPriority !== undefined ? (v?.priority ?? 100) >= p.minPriority : true;
       const preOk = p.preempt ? v?.preempt === true : true;
       const trkOk = p.trackObject !== undefined ? v?.trackObject === p.trackObject && Boolean(dev?.haCore?.tracks[p.trackObject]) : true;
-      const ok = Boolean(vipOk && prioOk && preOk && trkOk);
+      const decrementOk = p.trackDecrement === undefined || v?.trackDecrement === p.trackDecrement;
+      const ok = Boolean(vipOk && prioOk && preOk && trkOk && decrementOk);
       return {
         predicate: p,
         passed: ok,
@@ -954,7 +977,11 @@ export function evaluatePredicate(state: NetworkState, p: GoalPredicate): GoalCh
       };
     }
     case 'ha.bfdNsf': {
-      const bfdIfOk = p.bfdIfName ? Boolean(dev?.interfaces[p.bfdIfName]?.bfd) : true;
+      const bfd = p.bfdIfName ? dev?.interfaces[p.bfdIfName]?.bfd : undefined;
+      const timers = p.bfdTimers;
+      const bfdIfOk = timers
+        ? bfd?.interval === timers.interval && bfd.minRx === timers.minRx && bfd.multiplier === timers.multiplier
+        : !p.bfdIfName || Boolean(bfd);
       const ospfBfdOk = p.requireOspfBfd ? dev?.ospf?.bfdAllInterfaces === true : true;
       const ospfNsfOk = p.requireOspfNsf ? dev?.ospf?.nsfCisco === true : true;
       const ssoOk = p.requireSso ? dev?.haCore?.redundancySso === true : true;
@@ -963,7 +990,9 @@ export function evaluatePredicate(state: NetworkState, p: GoalPredicate): GoalCh
         predicate: p,
         passed: ok,
         detail: ok
-          ? `${dev?.hostname}: Бесшовное переключение ядра (BFD + OSPF NSF${p.requireSso ? ' + SSO' : ''}) активно`
+          ? timers
+            ? `${dev?.hostname}: BFD ${timers.interval}/${timers.minRx}/${timers.multiplier} и OSPF NSF${p.requireSso ? ' + SSO' : ''} настроены`
+            : `${dev?.hostname}: Бесшовное переключение ядра (BFD + OSPF NSF${p.requireSso ? ' + SSO' : ''}) активно`
           : `${dev?.hostname ?? p.device}: настройте ${[
               p.bfdIfName && `bfd interval на ${p.bfdIfName}`,
               p.requireOspfBfd && 'bfd all-interfaces в OSPF',
@@ -977,17 +1006,23 @@ export function evaluatePredicate(state: NetworkState, p: GoalPredicate): GoalCh
       const mplsGlobalOk = Boolean(sp?.mplsIp);
       const mplsIfOk = p.mplsIfName ? dev?.interfaces[p.mplsIfName]?.mplsIp === true : true;
       const ldpOk = p.ldpRouterIdIf ? sp?.ldpRouterIdIf?.toLowerCase() === p.ldpRouterIdIf.toLowerCase() : true;
-      const srgbOk = p.requireSrgb ? Boolean(sp?.srMpls?.srgbMin && sp?.srMpls?.srgbMax) : true;
-      const sidOk = p.requirePrefixSid ? Boolean(sp?.srMpls && sp.srMpls.prefixSids.length > 0) : true;
+      const sr = sp?.srMpls;
+      const srgbOk = p.srgb
+        ? sr?.srgbMin === p.srgb.min && sr.srgbMax === p.srgb.max
+        : !p.requireSrgb || Boolean(sr?.srgbMin && sr?.srgbMax);
+      const sidOk = p.prefixSid
+        ? Boolean(sr?.prefixSids.some(({ prefix, index }) => prefix === p.prefixSid?.prefix && index === p.prefixSid.index))
+        : !p.requirePrefixSid || Boolean(sr?.prefixSids.length);
       const vpnv4Ok = p.requireVpnv4Af
         ? Boolean(dev?.bgp?.vpnv4Af?.sendCommunityExtended && (dev.bgp.vpnv4Af.activatedNeighbors.length > 0))
         : true;
-      const vrfRtOk = p.vrfRtName
-        ? Boolean(
-            (dev?.vrfs?.[p.vrfRtName]?.routeTargetExport?.length ?? 0) > 0 &&
-              (dev?.vrfs?.[p.vrfRtName]?.routeTargetImport?.length ?? 0) > 0
-          )
-        : true;
+      const vrf = p.vrfRtName ? dev?.vrfs?.[p.vrfRtName] : undefined;
+      const importTargets = vrf?.routeTargetImport ?? [];
+      const exportTargets = vrf?.routeTargetExport ?? [];
+      const vrfRtOk = !p.vrfRtName || (p.vrfRouteTarget
+        ? importTargets.length === 1 && importTargets[0] === p.vrfRouteTarget &&
+          exportTargets.length === 1 && exportTargets[0] === p.vrfRouteTarget
+        : importTargets.length > 0 && exportTargets.length > 0);
       const ok = Boolean(mplsGlobalOk && mplsIfOk && ldpOk && srgbOk && sidOk && vpnv4Ok && vrfRtOk);
       return {
         predicate: p,
@@ -1027,15 +1062,23 @@ export function evaluatePredicate(state: NetworkState, p: GoalPredicate): GoalCh
     }
     case 'bgp.routePolicy': {
       const v6 = dev?.ipv6Policy;
-      const plOk = p.prefixListName ? Boolean(v6?.prefixLists[p.prefixListName]?.length) : true;
+      const entries = p.prefixListName ? v6?.prefixLists[p.prefixListName] ?? [] : [];
+      const plOk = p.permittedPrefix
+        ? entries.find((entry) => entry.prefix === p.permittedPrefix)?.action === 'permit' &&
+          entries.every((entry) => entry.action !== 'permit' || entry.prefix === p.permittedPrefix)
+        : !p.prefixListName || entries.length > 0;
       const rmClauses = p.routeMapName ? v6?.routeMaps[p.routeMapName] ?? [] : [];
-      const rmOk = p.routeMapName
-        ? rmClauses.some(
+      const rmOk = p.permittedPrefix
+        ? rmClauses.some((clause) => clause.action === 'permit') &&
+          rmClauses.every((clause) =>
+            clause.action === 'permit' && clause.matchPrefixList === p.prefixListName &&
+            (p.minLocalPref === undefined || (clause.setLocalPref ?? 0) >= p.minLocalPref)
+          )
+        : !p.routeMapName || rmClauses.some(
             (c) =>
               (!p.prefixListName || c.matchPrefixList === p.prefixListName) &&
               (p.minLocalPref === undefined || (c.setLocalPref ?? 0) >= p.minLocalPref)
-          )
-        : true;
+          );
       const nbr = p.neighborIp ? dev?.bgp?.neighbors.find((n) => n.ip === p.neighborIp) : undefined;
       const nbrOk =
         p.neighborIp && p.routeMapName
@@ -1138,9 +1181,11 @@ export function evaluatePredicate(state: NetworkState, p: GoalPredicate): GoalCh
       const zonesOk = p.zones?.length ? p.zones.every((z) => se?.zones.includes(z)) : true;
       const zp = p.zonePairName ? se?.zonePairs[p.zonePairName] : undefined;
       const pm = p.inspectPolicy ? se?.inspectPolicyMaps[p.inspectPolicy] : undefined;
-      const pmInspectOk = p.inspectPolicy
-        ? Boolean(pm && Object.values(pm.classes).some((c) => c.action === 'inspect'))
-        : true;
+      const inspectProtocols = p.inspectClass ? se?.inspectClassMaps[p.inspectClass]?.protocols : undefined;
+      const pmInspectOk = p.inspectClass
+        ? pm?.classes[p.inspectClass]?.action === 'inspect' &&
+          (p.inspectProtocols ?? []).every((protocol) => inspectProtocols?.includes(protocol))
+        : !p.inspectPolicy || Boolean(pm && Object.values(pm.classes).some((c) => c.action === 'inspect'));
       const zpOk = p.zonePairName
         ? Boolean(
             zp &&
@@ -1170,25 +1215,32 @@ export function evaluatePredicate(state: NetworkState, p: GoalPredicate): GoalCh
     }
     case 'soc.observability': {
       const obs = dev?.observability;
-      const ntpOk = p.ntpServer ? Boolean(obs?.ntpServers.some((s) => s.ip === p.ntpServer)) : true;
+      const ntpOk = !p.ntpServer || Boolean(obs?.ntpServers.some((s) =>
+        s.ip === p.ntpServer && (p.ntpPrefer === undefined || Boolean(s.prefer) === p.ntpPrefer)
+      ));
+      const sourceOk = !p.syslogSourceIf || obs?.syslogSourceIf?.toLowerCase() === p.syslogSourceIf.toLowerCase();
       const syslogOk = p.syslogHost ? Boolean(obs?.syslogHosts.includes(p.syslogHost)) : true;
       const trapOk = p.syslogTrap ? obs?.syslogTrap === p.syslogTrap : true;
       const grpOk = p.snmpGroup ? Boolean(obs?.snmpGroups[p.snmpGroup]?.level === 'priv') : true;
       const usrOk = p.snmpUser
         ? Boolean(obs?.snmpUsers[p.snmpUser] && (!p.snmpGroup || obs.snmpUsers[p.snmpUser].group === p.snmpGroup))
         : true;
-      const expOk = p.flowExporter
-        ? Boolean(obs?.flowExporters[p.flowExporter]?.destination && obs.flowExporters[p.flowExporter]?.udpPort)
-        : true;
+      const exporter = p.flowExporter ? obs?.flowExporters[p.flowExporter] : undefined;
+      const expOk = !p.flowExporter || Boolean(
+        exporter?.destination && exporter.udpPort &&
+        (!p.flowCollectorIp || exporter.destination === p.flowCollectorIp) &&
+        (p.flowCollectorPort === undefined || exporter.udpPort === p.flowCollectorPort)
+      );
       const monOk = p.flowMonitor
         ? Boolean(
             obs?.flowMonitors[p.flowMonitor]?.exporter &&
               obs.flowMonitors[p.flowMonitor]?.record &&
+              (!p.flowRecord || obs.flowMonitors[p.flowMonitor].record === p.flowRecord) &&
               (!p.flowExporter || obs.flowMonitors[p.flowMonitor].exporter === p.flowExporter)
           )
         : true;
       const flowIfOk = p.flowIf && p.flowMonitor ? dev?.interfaces[p.flowIf]?.flowMonitorIn === p.flowMonitor : true;
-      const ok = Boolean(ntpOk && syslogOk && trapOk && grpOk && usrOk && expOk && monOk && flowIfOk);
+      const ok = Boolean(ntpOk && syslogOk && sourceOk && trapOk && grpOk && usrOk && expOk && monOk && flowIfOk);
       return {
         predicate: p,
         passed: ok,
@@ -1197,6 +1249,7 @@ export function evaluatePredicate(state: NetworkState, p: GoalPredicate): GoalCh
           : `${dev?.hostname ?? p.device}: завершите Observability (${[
               !ntpOk && `ntp server ${p.ntpServer}`,
               !syslogOk && `logging host ${p.syslogHost}`,
+              !sourceOk && `logging source-interface ${p.syslogSourceIf}`,
               !trapOk && `logging trap ${p.syslogTrap}`,
               !grpOk && `snmp-server group ${p.snmpGroup} v3 priv`,
               !usrOk && `snmp-server user ${p.snmpUser}`,

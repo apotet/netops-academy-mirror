@@ -386,6 +386,7 @@ export interface SdAccessConfig {
   ctsEnforcement?: boolean;
   sgtMaps: Array<{ prefix: string; sgt: number }>;
   sgtPolicies: Array<{ srcSgt: number; dstSgt: number; sgacl: string }>;
+  sgacls?: Record<string, 'permit' | 'deny'>;
 }
 
 export interface SdWanConfig {
@@ -857,23 +858,23 @@ export type GoalPredicate =
   | { type: 'qos.classMap'; device: string; name: string; dscp: string }
   | { type: 'qos.policyMap'; device: string; name: string; className: string; priorityPercent?: number; bandwidthPercent?: number; requireWred?: boolean; minQueueLimit?: number; setDscp?: string }
   | { type: 'if.servicePolicy'; device: string; ifName: string; direction: 'input' | 'output'; policyName: string }
-  | { type: 'ot.industrial'; device: string; ptpMode?: 'boundary' | 'end-to-end-transparent'; ptpProfile?: 'power' | 'default'; maxPtpPriority1?: number; prpIfNames?: string[]; macsecIfName?: string; requireCyberVision?: boolean }
+  | { type: 'ot.industrial'; device: string; ptpMode?: 'boundary' | 'end-to-end-transparent'; ptpProfile?: 'power' | 'default'; maxPtpPriority1?: number; prpIfNames?: string[]; macsecIfName?: string; requireCyberVision?: boolean; ptpPriority1?: number; prpGroupId?: number }
   | { type: 'dc.vpc'; device: string; domainId: number; peerKeepaliveDst?: string; requirePeerGateway?: boolean; requireFabricPeering?: boolean; peerLinkIf?: string }
   | { type: 'dc.vxlanEvpn'; device: string; vlanId: number; vni: number; anycastMac?: string; sviIfName?: string; requireSuppressArp?: boolean; requireEvpnAf?: boolean; requireMultisite?: boolean }
   | { type: 'sda.lisp'; device: string; instanceId?: number; mapServerIp?: string; databasePrefix?: string; requireItrEtr?: boolean }
-  | { type: 'sda.trustsec'; device: string; requireEnforcement?: boolean; minSgtMaps?: number; policyFromSgt?: number; policyToSgt?: number; staticSgtIf?: string; staticSgtId?: number }
-  | { type: 'sdwan.control'; device: string; systemIp?: string; siteId?: number; vbond?: string; slaClassName?: string; appRouteColor?: string; tunnelIfName?: string }
+  | { type: 'sda.trustsec'; device: string; requireEnforcement?: boolean; minSgtMaps?: number; policyFromSgt?: number; policyToSgt?: number; staticSgtIf?: string; staticSgtId?: number; sgtMappings?: SdAccessConfig['sgtMaps']; policyAction?: 'permit' | 'deny' }
+  | { type: 'sdwan.control'; device: string; systemIp?: string; siteId?: number; vbond?: string; slaClassName?: string; appRouteColor?: string; tunnelIfName?: string; slaThresholds?: { latency: number; jitter: number; loss: number } }
   | { type: 'wan.crypto'; device: string; gdoiGroup?: string; gdoiServerIp?: string; cryptoMapIf?: string; macsecWanIf?: string }
-  | { type: 'netdevops.programmability'; device: string; requireNetconf?: boolean; requireRestconf?: boolean; requireHttps?: boolean; subscriptionId?: number; receiverIp?: string; requireArchive?: boolean }
-  | { type: 'vrrp.group'; device: string; ifName: string; group: number; vip: string; minPriority?: number; preempt?: boolean; trackObject?: number }
-  | { type: 'ha.bfdNsf'; device: string; bfdIfName?: string; requireOspfBfd?: boolean; requireOspfNsf?: boolean; requireSso?: boolean }
-  | { type: 'sp.mplsSr'; device: string; mplsIfName?: string; ldpRouterIdIf?: string; requireSrgb?: boolean; requirePrefixSid?: boolean; requireVpnv4Af?: boolean; vrfRtName?: string }
+  | { type: 'netdevops.programmability'; device: string; requireNetconf?: boolean; requireRestconf?: boolean; requireHttps?: boolean; subscriptionId?: number; receiverIp?: string; requireArchive?: boolean; receiverPort?: number; periodCsec?: number; archiveMax?: number }
+  | { type: 'vrrp.group'; device: string; ifName: string; group: number; vip: string; minPriority?: number; preempt?: boolean; trackObject?: number; trackDecrement?: number }
+  | { type: 'ha.bfdNsf'; device: string; bfdIfName?: string; requireOspfBfd?: boolean; requireOspfNsf?: boolean; requireSso?: boolean; bfdTimers?: { interval: number; minRx: number; multiplier: number } }
+  | { type: 'sp.mplsSr'; device: string; mplsIfName?: string; ldpRouterIdIf?: string; requireSrgb?: boolean; requirePrefixSid?: boolean; requireVpnv4Af?: boolean; vrfRtName?: string; srgb?: { min: number; max: number }; prefixSid?: { prefix: string; index: number }; vrfRouteTarget?: string }
   | { type: 'ipv6.ospfv3'; device: string; requireUnicastRouting?: boolean; processId?: number; routerId?: string; ifName?: string; ipv6Address?: string; area?: number }
-  | { type: 'bgp.routePolicy'; device: string; prefixListName?: string; routeMapName?: string; minLocalPref?: number; neighborIp?: string; direction?: 'in' | 'out' }
+  | { type: 'bgp.routePolicy'; device: string; prefixListName?: string; routeMapName?: string; minLocalPref?: number; neighborIp?: string; direction?: 'in' | 'out'; permittedPrefix?: string }
   | { type: 'nat.ipsec'; device: string; natAclId?: number; natInsideIf?: string; natOutsideIf?: string; ikev2Proposal?: string; ikev2Policy?: string; transformSet?: string; ipsecProfile?: string; tunnelIf?: string; tunnelDst?: string }
   | { type: 'sec.fhsCopp'; device: string; requireDhcpSnooping?: boolean; snoopingVlans?: number[]; daiVlans?: number[]; trustIf?: string; accessIf?: string; requireIpsg?: boolean; maxRateLimit?: number; coppPolicy?: string }
-  | { type: 'sec.zbfwUrpf'; device: string; zones?: string[]; zonePairName?: string; srcZone?: string; dstZone?: string; inspectPolicy?: string; memberMap?: Record<string, string>; urpfIf?: string }
-  | { type: 'soc.observability'; device: string; ntpServer?: string; syslogHost?: string; syslogTrap?: string; snmpGroup?: string; snmpUser?: string; flowExporter?: string; flowMonitor?: string; flowIf?: string }
+  | { type: 'sec.zbfwUrpf'; device: string; zones?: string[]; zonePairName?: string; srcZone?: string; dstZone?: string; inspectPolicy?: string; memberMap?: Record<string, string>; urpfIf?: string; inspectClass?: string; inspectProtocols?: string[] }
+  | { type: 'soc.observability'; device: string; ntpServer?: string; syslogHost?: string; syslogTrap?: string; snmpGroup?: string; snmpUser?: string; flowExporter?: string; flowMonitor?: string; flowIf?: string; ntpPrefer?: boolean; syslogSourceIf?: string; flowCollectorIp?: string; flowCollectorPort?: number; flowRecord?: string }
   | { type: 'ops.liveLogs'; device: string; requireTerminalMonitor?: boolean; requireShowLogging?: boolean; requireDebugCleared?: boolean }
   | { type: 'oobm.mgmt'; device: string; vrfName: string; mgmtIf: string; mgmtIp?: string; defaultNextHop?: string; requireSshSource?: boolean; requireSyslogSource?: boolean; requireTacacsSource?: boolean }
   | { type: 'oobm.terminalServer'; device: string; minHosts?: number; hostName?: string; asyncRange?: string; requireTransportSsh?: boolean; requireNoExec?: boolean; requireModemInout?: boolean; clearedLine?: string; pduRebootOutlet?: string }

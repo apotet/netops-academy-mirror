@@ -13,7 +13,7 @@ export const secNatPatIpsecIkev2Scenario: Scenario = {
   id: 'sec-nat-pat-ipsec-ikev2',
   title: 'NAT/PAT Overload и Site-to-Site IPsec VPN (IKEv2 + Tunnel0)',
   description:
-    'Поднимите классический периметр филиала на EDGE-GW-1: настройте динамический PAT (NAT Overload) для выхода корпоративной подсети 10.10.0.0/24 в Интернет и защищённый криптотуннель VTI Tunnel0 до штаб-квартиры (198.51.100.2) на базе IKEv2 AES-256 / SHA256 / DH14.',
+    'На EDGE-GW-1 настройте PAT для сети 10.10.0.0/24 и локальную сторону IKEv2/IPsec VTI Tunnel0 (AES-256 / SHA256 / DH14). WAN-адрес EDGE — 203.0.113.1/30, адрес HQ — 203.0.113.2/30. Этот же адрес задан как next hop маршрута по умолчанию. Зачёт оценивает конфигурацию EDGE; параметры IPsec на HQ находятся за пределами задания.',
   vendor: 'cisco-ios',
   concepts: ['NAT/PAT Overload', 'IPsec IKEv2', 'VTI Tunnel0', 'Perimeter VPN'],
   difficulty: 3,
@@ -59,7 +59,7 @@ export const secNatPatIpsecIkev2Scenario: Scenario = {
             name: 'GigabitEthernet0/0',
             adminUp: true,
             description: 'HQ-WAN-PEER',
-            ipv4: { address: '198.51.100.2', prefix: 30, mask: '255.255.255.252' },
+            ipv4: { address: '203.0.113.2', prefix: 30, mask: '255.255.255.252' },
           },
         },
       },
@@ -99,8 +99,8 @@ export const secNatPatIpsecIkev2Scenario: Scenario = {
     {
       id: 'ipsec-profile-tunnel0',
       instruction:
-        'Настройте Phase 2 и VTI: crypto ipsec transform-set CORP-TS esp-aes 256 esp-sha256-hmac, crypto ipsec profile CORP-PROF (set transform-set CORP-TS) и поднимите interface Tunnel0 (172.16.255.1/30, source Gi0/0, destination 198.51.100.2, tunnel protection ipsec profile CORP-PROF, no shutdown).',
-      hint: 'interface Tunnel0 -> ip address 172.16.255.1 255.255.255.252 -> tunnel source GigabitEthernet0/0 -> tunnel destination 198.51.100.2 -> tunnel protection ipsec profile CORP-PROF -> no shutdown',
+        'Настройте Phase 2 и VTI: crypto ipsec transform-set CORP-TS esp-aes 256 esp-sha256-hmac, crypto ipsec profile CORP-PROF (set transform-set CORP-TS) и настройте локальный interface Tunnel0 (172.16.255.1/30, source Gi0/0, destination 203.0.113.2, tunnel protection ipsec profile CORP-PROF, no shutdown).',
+      hint: 'interface Tunnel0 -> ip address 172.16.255.1 255.255.255.252 -> tunnel source GigabitEthernet0/0 -> tunnel destination 203.0.113.2 -> tunnel protection ipsec profile CORP-PROF -> no shutdown',
       accept: [
         {
           type: 'nat.ipsec',
@@ -108,7 +108,7 @@ export const secNatPatIpsecIkev2Scenario: Scenario = {
           transformSet: 'CORP-TS',
           ipsecProfile: 'CORP-PROF',
           tunnelIf: 'Tunnel0',
-          tunnelDst: '198.51.100.2',
+          tunnelDst: '203.0.113.2',
         },
       ],
     },
@@ -131,12 +131,12 @@ export const secNatPatIpsecIkev2Scenario: Scenario = {
       transformSet: 'CORP-TS',
       ipsecProfile: 'CORP-PROF',
       tunnelIf: 'Tunnel0',
-      tunnelDst: '198.51.100.2',
+      tunnelDst: '203.0.113.2',
     },
     { type: 'config.saved', device: 'edgegw1' },
   ],
   successMessage:
-    'Отлично! Периметровый шлюз EDGE-GW-1 выполняет PAT Overload и держит зашифрованный IPsec IKEv2 VTI-туннель Tunnel0 (AES-256/SHA256/DH14) до HQ.',
+    'На EDGE-GW-1 сохранены настройки PAT и локального интерфейса Tunnel0 с IKEv2/IPsec.',
   nextScenarioId: 'sec-campus-fhs-copp',
 };
 
@@ -144,7 +144,7 @@ export const secCampusFhsCoppScenario: Scenario = {
   id: 'sec-campus-fhs-copp',
   title: 'First-Hop Security (DHCP Snooping, DAI, IPSG) и CoPP',
   description:
-    'Защитите кампусный коммутатор доступа ACCESS-SEC-1 от атак подмены DHCP-сервера, ARP-спуфинга, подделки IP-адресов и DoS-атак на CPU коммутатора (Control Plane Policing).',
+    'Защитите кампусный коммутатор доступа ACCESS-SEC-1 от атак подмены DHCP-сервера, ARP-спуфинга, подделки IP-адресов и DoS-атак на CPU коммутатора (Control Plane Policing). На Fa0/1 настройте ограничение DHCP Snooping не более 15 пакетов/с и сохраните конфигурацию (wr).',
   vendor: 'cisco-ios',
   concepts: ['DHCP Snooping', 'Dynamic ARP Inspection (DAI)', 'IP Source Guard', 'CoPP'],
   difficulty: 3,
@@ -225,7 +225,7 @@ export const secCampusFhsCoppScenario: Scenario = {
     {
       id: 'fhs-untrusted-access',
       instruction:
-        'На пользовательском порту FastEthernet0/1 ограничьте DHCP-флуд (ip dhcp snooping limit rate 15) и активируйте IP Source Guard (ip verify source).',
+        'На пользовательском порту FastEthernet0/1 ограничьте DHCP-трафик значением не более 15 пакетов/с (ip dhcp snooping limit rate 15) и активируйте IP Source Guard (ip verify source).',
       hint: 'interface FastEthernet0/1 -> ip dhcp snooping limit rate 15 -> ip verify source',
       accept: [
         {
@@ -324,12 +324,14 @@ export const secZbfwUrpfPerimeterScenario: Scenario = {
       id: 'zbfw-inspect-policy',
       instruction:
         'Создайте class-map type inspect match-any IN-TO-OUT-CMAP (match protocol tcp, match protocol udp, match protocol icmp), затем policy-map type inspect IN-TO-OUT-PMAP -> class type inspect IN-TO-OUT-CMAP -> inspect.',
-      hint: 'class-map type inspect match-any IN-TO-OUT-CMAP -> match protocol tcp -> exit -> policy-map type inspect IN-TO-OUT-PMAP -> class type inspect IN-TO-OUT-CMAP -> inspect',
+      hint: 'class-map type inspect match-any IN-TO-OUT-CMAP -> match protocol tcp -> match protocol udp -> match protocol icmp -> exit -> policy-map type inspect IN-TO-OUT-PMAP -> class type inspect IN-TO-OUT-CMAP -> inspect',
       accept: [
         {
           type: 'sec.zbfwUrpf',
           device: 'fwedge1',
           inspectPolicy: 'IN-TO-OUT-PMAP',
+          inspectClass: 'IN-TO-OUT-CMAP',
+          inspectProtocols: ['tcp', 'udp', 'icmp'],
         },
       ],
     },
@@ -346,6 +348,8 @@ export const secZbfwUrpfPerimeterScenario: Scenario = {
           srcZone: 'INSIDE',
           dstZone: 'OUTSIDE',
           inspectPolicy: 'IN-TO-OUT-PMAP',
+          inspectClass: 'IN-TO-OUT-CMAP',
+          inspectProtocols: ['tcp', 'udp', 'icmp'],
         },
       ],
     },
@@ -378,6 +382,8 @@ export const secZbfwUrpfPerimeterScenario: Scenario = {
       srcZone: 'INSIDE',
       dstZone: 'OUTSIDE',
       inspectPolicy: 'IN-TO-OUT-PMAP',
+      inspectClass: 'IN-TO-OUT-CMAP',
+      inspectProtocols: ['tcp', 'udp', 'icmp'],
       memberMap: {
         'GigabitEthernet0/1': 'INSIDE',
         'GigabitEthernet0/2': 'DMZ',
@@ -442,7 +448,9 @@ export const secSocNetflowSnmpv3AuditScenario: Scenario = {
           type: 'soc.observability',
           device: 'coresoc1',
           ntpServer: '10.10.0.10',
+          ntpPrefer: true,
           syslogHost: '10.10.0.20',
+          syslogSourceIf: 'Loopback0',
           syslogTrap: 'informational',
         },
       ],
@@ -471,7 +479,10 @@ export const secSocNetflowSnmpv3AuditScenario: Scenario = {
           type: 'soc.observability',
           device: 'coresoc1',
           flowExporter: 'SOC-EXP',
+          flowCollectorIp: '10.10.0.30',
+          flowCollectorPort: 2055,
           flowMonitor: 'SOC-MON',
+          flowRecord: 'netflow ipv4 original-input',
           flowIf: 'GigabitEthernet0/0',
         },
       ],
@@ -488,12 +499,17 @@ export const secSocNetflowSnmpv3AuditScenario: Scenario = {
       type: 'soc.observability',
       device: 'coresoc1',
       ntpServer: '10.10.0.10',
+      ntpPrefer: true,
       syslogHost: '10.10.0.20',
+      syslogSourceIf: 'Loopback0',
       syslogTrap: 'informational',
       snmpGroup: 'NOC-RO',
       snmpUser: 'netops',
       flowExporter: 'SOC-EXP',
+      flowCollectorIp: '10.10.0.30',
+      flowCollectorPort: 2055,
       flowMonitor: 'SOC-MON',
+      flowRecord: 'netflow ipv4 original-input',
       flowIf: 'GigabitEthernet0/0',
     },
     { type: 'config.saved', device: 'coresoc1' },

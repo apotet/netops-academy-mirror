@@ -2536,7 +2536,7 @@ function suggestForPredicate(
         return {
           targetDeviceId: dev.id,
           nextCommand: cmd,
-          reason: `Включите режим IEEE 1588v2 PTP (${p.ptpMode}) для наносекундной синхронизации OT.`,
+          reason: `Включите режим IEEE 1588v2 PTP (${p.ptpMode}) для синхронизации времени в OT-сети.`,
           explanation: 'Настраивает аппаратные часы коммутатора для точной синхронизации релейной защиты и приводов.',
         };
       }
@@ -2551,27 +2551,33 @@ function suggestForPredicate(
           explanation: 'Применяет таймеры и допуски профиля Power Utility (IEEE C37.238).',
         };
       }
-      if (p.maxPtpPriority1 !== undefined && (ot?.ptpPriority1 ?? 255) > p.maxPtpPriority1) {
-        const cmd = `ptp priority1 ${p.maxPtpPriority1}`;
+      const ptpPriority = p.ptpPriority1 ?? p.maxPtpPriority1;
+      if (ptpPriority !== undefined && (p.ptpPriority1 !== undefined
+        ? ot?.ptpPriority1 !== ptpPriority
+        : (ot?.ptpPriority1 ?? 255) > ptpPriority)) {
+        const cmd = `ptp priority1 ${ptpPriority}`;
         const nav = navigateToContext(dev, { mode: 'config' }, `Затем введите: ${cmd}`);
         if (nav) return nav;
         return {
           targetDeviceId: dev.id,
           nextCommand: cmd,
-          reason: `Задайте высокий приоритет часов BMCA (ptp priority1 ${p.maxPtpPriority1}).`,
+          reason: `Задайте высокий приоритет часов BMCA (ptp priority1 ${ptpPriority}).`,
           explanation: 'Управляет выбором Grandmaster Clock в промышленном домене PTP.',
         };
       }
       if (p.prpIfNames) {
-        const missingPrpIf = p.prpIfNames.find((name) => dev.interfaces[name]?.prpGroup === undefined);
+        const missingPrpIf = p.prpIfNames.find((name) => {
+          const group = dev.interfaces[name]?.prpGroup;
+          return p.prpGroupId === undefined ? group === undefined : group !== p.prpGroupId;
+        });
         if (missingPrpIf) {
-          const cmd = 'prp-channel-group 1';
+          const cmd = `prp-channel-group ${p.prpGroupId ?? 1}`;
           const nav = navigateToContext(dev, { mode: 'config-if', ifName: missingPrpIf }, `Затем введите: ${cmd}`);
           if (nav) return nav;
           return {
             targetDeviceId: dev.id,
             nextCommand: cmd,
-            reason: `Добавьте порт ${missingPrpIf} в дублируемую пару PRP (время переключения 0 мс).`,
+            reason: `Добавьте порт ${missingPrpIf} в указанную группу PRP.`,
             explanation: 'Дублирует промышленные кадры одновременно по независимым сетям LAN-A и LAN-B.',
           };
         }
@@ -2906,33 +2912,32 @@ function suggestForPredicate(
           explanation: 'Переводит фильтрацию с громоздких IP ACL на матрицу ролевых тегов SGT.',
         };
       }
-      const maps = sda?.sgtMaps ?? [];
-      if (!maps.some((m) => m.sgt === 10)) {
-        const cmd = 'cts role-based sgt-map 10.40.0.0/24 sgt 10';
+      const mappings = p.sgtMappings ?? [
+        { prefix: '10.40.0.0/24', sgt: 10 },
+        ...((p.minSgtMaps ?? 1) >= 2 ? [{ prefix: '10.50.0.0/24', sgt: 20 }] : []),
+      ];
+      const missingMap = mappings.find(({ prefix, sgt }) =>
+        !sda?.sgtMaps.some((m) => m.sgt === sgt && (!p.sgtMappings || m.prefix === prefix))
+      );
+      if (missingMap) {
+        const { prefix, sgt } = missingMap;
+        const cmd = `cts role-based sgt-map ${prefix} sgt ${sgt}`;
         const nav = navigateToContext(dev, { mode: 'config' }, `Затем введите: ${cmd}`);
         if (nav) return nav;
         return {
           targetDeviceId: dev.id,
           nextCommand: cmd,
-          reason: 'Привяжите корпоративную подсеть сотрудников 10.40.0.0/24 к тегу SGT 10.',
-          explanation: 'Маркирует трафик сотрудников идентификатором безопасности SGT 10.',
-        };
-      }
-      if ((p.minSgtMaps ?? 1) >= 2 && !maps.some((m) => m.sgt === 20)) {
-        const cmd = 'cts role-based sgt-map 10.50.0.0/24 sgt 20';
-        const nav = navigateToContext(dev, { mode: 'config' }, `Затем введите: ${cmd}`);
-        if (nav) return nav;
-        return {
-          targetDeviceId: dev.id,
-          nextCommand: cmd,
-          reason: 'Привяжите сегмент IoT/подрядчиков 10.50.0.0/24 к тегу SGT 20.',
-          explanation: 'Разделяет группы доверия без привязки правил безопасности к IP-адресам.',
+          reason: `Привяжите подсеть ${prefix} к тегу SGT ${sgt}.`,
+          explanation: 'Привязка определяет группу безопасности для трафика этой подсети.',
         };
       }
       if (
         p.policyFromSgt !== undefined &&
         p.policyToSgt !== undefined &&
-        !sda?.sgtPolicies.some((pol) => pol.srcSgt === p.policyFromSgt && pol.dstSgt === p.policyToSgt)
+        !sda?.sgtPolicies.some((pol) =>
+          pol.srcSgt === p.policyFromSgt && pol.dstSgt === p.policyToSgt &&
+          (!p.policyAction || sda.sgacls?.[pol.sgacl] === p.policyAction)
+        )
       ) {
         const cmd = `cts role-based permissions from ${p.policyFromSgt} to ${p.policyToSgt} DENY-IOT-TO-CORP`;
         const nav = navigateToContext(dev, { mode: 'config' }, `Затем введите: ${cmd}`);
@@ -3007,8 +3012,10 @@ function suggestForPredicate(
         };
       }
       const slaName = p.slaClassName ?? 'VOICE-SLA';
-      if (!sw?.slaClasses[slaName]) {
-        const cmd = `sla-class ${slaName} latency 100 jitter 20 loss 1`;
+      const sla = sw?.slaClasses[slaName];
+      const { latency, jitter, loss } = p.slaThresholds ?? { latency: 100, jitter: 20, loss: 1 };
+      if (!sla || (p.slaThresholds && (sla.latency !== latency || sla.jitter !== jitter || sla.loss !== loss))) {
+        const cmd = `sla-class ${slaName} latency ${latency} jitter ${jitter} loss ${loss}`;
         const nav = navigateToContext(dev, { mode: 'config-sdwan' }, `Затем введите: ${cmd}`);
         if (nav) return nav;
         return {
@@ -3019,7 +3026,9 @@ function suggestForPredicate(
         };
       }
       const prefColor = p.appRouteColor ?? 'mpls';
-      if (!sw?.appRoutePolicies.some((a) => a.preferredColor === prefColor)) {
+      if (!sw?.appRoutePolicies.some((a) =>
+        a.preferredColor === prefColor && (!p.slaThresholds || a.slaClass === slaName)
+      )) {
         const cmd = `app-route-policy CORP-AAR sla-class ${slaName} preferred-color ${prefColor} backup-color biz-internet`;
         const nav = navigateToContext(dev, { mode: 'config-sdwan' }, `Затем введите: ${cmd}`);
         if (nav) return nav;
@@ -3161,19 +3170,21 @@ function suggestForPredicate(
             explanation: 'Активирует стандартный IETF YANG-Push механизм телеметрии.',
           };
         }
-        if (!sub.periodCsec) {
-          const nav = navigateToContext(dev, { mode: 'config-mdt-subs', subId }, 'Затем введите: update-policy periodic 500');
+        if (!sub.periodCsec || (p.periodCsec !== undefined && sub.periodCsec !== p.periodCsec)) {
+          const cmd = `update-policy periodic ${p.periodCsec ?? 500}`;
+          const nav = navigateToContext(dev, { mode: 'config-mdt-subs', subId }, `Затем введите: ${cmd}`);
           if (nav) return nav;
           return {
             targetDeviceId: dev.id,
-            nextCommand: 'update-policy periodic 500',
+            nextCommand: cmd,
             reason: 'Задайте интервал публикации метрик 500 сотых секунды (каждые 5 секунд).',
             explanation: 'Обеспечивает почти реальное время видимости пиков нагрузки без перегрузки CPU.',
           };
         }
         const recIp = p.receiverIp ?? '10.255.30.50';
-        if (sub.receiverIp !== recIp) {
-          const cmd = `receiver ip address ${recIp} 57500 protocol grpc-tcp`;
+        const recPort = p.receiverPort ?? 57500;
+        if (sub.receiverIp !== recIp || (p.receiverPort !== undefined && sub.receiverPort !== recPort)) {
+          const cmd = `receiver ip address ${recIp} ${recPort} protocol grpc-tcp`;
           const nav = navigateToContext(dev, { mode: 'config-mdt-subs', subId }, `Затем введите: ${cmd}`);
           if (nav) return nav;
           return {
@@ -3195,12 +3206,13 @@ function suggestForPredicate(
             explanation: 'Ключевой элемент DR и безопасного CI/CD-деплоя в NetDevOps.',
           };
         }
-        if (!nd?.archiveMax) {
-          const nav = navigateToContext(dev, { mode: 'config-archive' }, 'Затем введите: maximum 10');
+        if (!nd?.archiveMax || (p.archiveMax !== undefined && nd.archiveMax !== p.archiveMax)) {
+          const cmd = `maximum ${p.archiveMax ?? 10}`;
+          const nav = navigateToContext(dev, { mode: 'config-archive' }, `Затем введите: ${cmd}`);
           if (nav) return nav;
           return {
             targetDeviceId: dev.id,
-            nextCommand: 'maximum 10',
+            nextCommand: cmd,
             reason: 'Задайте глубину хранения архива — 10 последних ревизий конфигурации.',
             explanation: 'Позволяет откатиться к любому из 10 последних проверенных состояний сети.',
           };
@@ -3258,8 +3270,10 @@ function suggestForPredicate(
           explanation: 'Предотвращает асимметричную маршрутизацию после плановых работ на ядре.',
         };
       }
-      if (p.trackObject !== undefined && v?.trackObject !== p.trackObject) {
-        const cmd = `vrrp ${p.group} track ${p.trackObject} decrement 40`;
+      if (p.trackObject !== undefined && (
+        v?.trackObject !== p.trackObject || (p.trackDecrement !== undefined && v.trackDecrement !== p.trackDecrement)
+      )) {
+        const cmd = `vrrp ${p.group} track ${p.trackObject} decrement ${p.trackDecrement ?? 40}`;
         const nav = navigateToContext(dev, { mode: 'config-if', ifName: p.ifName }, `Затем введите: ${cmd}`);
         if (nav) return nav;
         return {
@@ -3275,15 +3289,19 @@ function suggestForPredicate(
     case 'ha.bfdNsf': {
       const dev = state.devices[p.device];
       if (!dev) return { reason: 'Устройство не найдено.', explanation: '' };
-      if (p.bfdIfName && !dev.interfaces[p.bfdIfName]?.bfd) {
-        const cmd = 'bfd interval 50 min_rx 50 multiplier 3';
+      const timers = p.bfdTimers ?? { interval: 50, minRx: 50, multiplier: 3 };
+      const bfd = p.bfdIfName ? dev.interfaces[p.bfdIfName]?.bfd : undefined;
+      if (p.bfdIfName && (!bfd || (p.bfdTimers &&
+        (bfd.interval !== timers.interval || bfd.minRx !== timers.minRx || bfd.multiplier !== timers.multiplier)
+      ))) {
+        const cmd = `bfd interval ${timers.interval} min_rx ${timers.minRx} multiplier ${timers.multiplier}`;
         const nav = navigateToContext(dev, { mode: 'config-if', ifName: p.bfdIfName }, `Затем введите: ${cmd}`);
         if (nav) return nav;
         return {
           targetDeviceId: dev.id,
           nextCommand: cmd,
           reason: `Включите субсекундный детектор отказов BFD (50 мс × 3 = 150 мс) на аплинке ${p.bfdIfName}.`,
-          explanation: 'Обнаруживает обрыв канала за 150 мс вместо стандартных 40 секунд OSPF Dead Timer.',
+          explanation: 'Настраивает локальные интервалы BFD и число пропусков для обнаружения отказа.',
         };
       }
       const ospfPid = dev.ospf?.processId ?? 1;
@@ -3325,9 +3343,10 @@ function suggestForPredicate(
       if (!dev) return { reason: 'Устройство не найдено.', explanation: '' };
       if (p.vrfRtName) {
         const vrf = dev.vrfs?.[p.vrfRtName];
-        const rt = vrf?.rd ?? '65000:101';
-        if (!(vrf?.routeTargetExport?.length)) {
-          const cmd = `route-target export ${rt}`;
+        const rt = p.vrfRouteTarget ?? vrf?.rd ?? '65000:101';
+        const extraExport = p.vrfRouteTarget && vrf?.routeTargetExport?.find((target) => target !== rt);
+        if (extraExport || !vrf?.routeTargetExport?.length) {
+          const cmd = extraExport ? `no route-target export ${extraExport}` : `route-target export ${rt}`;
           const nav = navigateToContext(dev, { mode: 'config-vrf-af', vrfName: p.vrfRtName }, `Затем введите: ${cmd}`);
           if (nav) return nav;
           return {
@@ -3337,8 +3356,9 @@ function suggestForPredicate(
             explanation: 'Помечает клиентские маршруты расширенным community для доставки на удалённые PE.',
           };
         }
-        if (!(vrf?.routeTargetImport?.length)) {
-          const cmd = `route-target import ${rt}`;
+        const extraImport = p.vrfRouteTarget && vrf?.routeTargetImport?.find((target) => target !== rt);
+        if (extraImport || !vrf?.routeTargetImport?.length) {
+          const cmd = extraImport ? `no route-target import ${extraImport}` : `route-target import ${rt}`;
           const nav = navigateToContext(dev, { mode: 'config-vrf-af', vrfName: p.vrfRtName }, `Затем введите: ${cmd}`);
           if (nav) return nav;
           return {
@@ -3381,19 +3401,24 @@ function suggestForPredicate(
           explanation: 'Формирует LDP-соседство с провайдерским ядром.',
         };
       }
-      if (p.requireSrgb && !sp.srMpls?.srgbMin) {
-        const nav = navigateToContext(dev, { mode: 'config-srmpls' }, 'Затем введите: global-block 16000 23999');
+      if (p.srgb
+        ? sp.srMpls?.srgbMin !== p.srgb.min || sp.srMpls.srgbMax !== p.srgb.max
+        : p.requireSrgb && !sp.srMpls?.srgbMin) {
+        const cmd = `global-block ${p.srgb?.min ?? 16000} ${p.srgb?.max ?? 23999}`;
+        const nav = navigateToContext(dev, { mode: 'config-srmpls' }, `Затем введите: ${cmd}`);
         if (nav) return nav;
         return {
           targetDeviceId: dev.id,
-          nextCommand: 'global-block 16000 23999',
+          nextCommand: cmd,
           reason: 'Задайте единый диапазон глобальных меток Segment Routing (SRGB 16000–23999).',
           explanation: 'Обеспечивает детерминированные метки Node-SID по всему провайдерскому домену.',
         };
       }
-      if (p.requirePrefixSid && !(sp.srMpls?.prefixSids.length)) {
+      if (p.prefixSid
+        ? !sp.srMpls?.prefixSids.some(({ prefix, index }) => prefix === p.prefixSid?.prefix && index === p.prefixSid.index)
+        : p.requirePrefixSid && !sp.srMpls?.prefixSids.length) {
         const loIp = dev.interfaces['Loopback0']?.ipv4?.address ?? '10.255.0.1';
-        const cmd = `prefix-sid ${loIp}/32 index 1`;
+        const cmd = `prefix-sid ${p.prefixSid?.prefix ?? loIp + '/32'} index ${p.prefixSid?.index ?? 1}`;
         const nav = navigateToContext(dev, { mode: 'config-srmpls' }, `Затем введите: ${cmd}`);
         if (nav) return nav;
         return {
@@ -3490,9 +3515,14 @@ function suggestForPredicate(
       if (!dev) return { reason: 'Устройство не найдено.', explanation: '' };
       const v6 = dev.ipv6Policy;
       const plName = p.prefixListName ?? 'EDGE-OUT';
-      if (p.prefixListName && !(v6?.prefixLists[plName]?.length)) {
-        const defaultPrefix = plName === 'PROD-NET' ? '10.200.0.0/24' : '10.10.0.0/16';
-        const cmd = `ip prefix-list ${plName} seq 10 permit ${defaultPrefix}`;
+      const entries = v6?.prefixLists[plName] ?? [];
+      const defaultPrefix = p.permittedPrefix ?? (plName === 'PROD-NET' ? '10.200.0.0/24' : '10.10.0.0/16');
+      const expectedEntry = entries.find((entry) => entry.prefix === defaultPrefix);
+      const extraPermit = p.permittedPrefix && entries.find((entry) => entry.action === 'permit' && entry.prefix !== defaultPrefix);
+      if (p.prefixListName && (p.permittedPrefix ? expectedEntry?.action !== 'permit' || extraPermit : !entries.length)) {
+        const cmd = extraPermit
+          ? `no ip prefix-list ${plName} seq ${extraPermit.seq}`
+          : `ip prefix-list ${plName} seq ${expectedEntry?.seq ?? 10} permit ${defaultPrefix}`;
         const nav = navigateToContext(dev, { mode: 'config' }, `Затем введите: ${cmd}`);
         if (nav) return nav;
         return {
@@ -3505,6 +3535,18 @@ function suggestForPredicate(
       const rmName = p.routeMapName ?? 'ISP-PRIMARY';
       const clauses = v6?.routeMaps[rmName] ?? [];
       const clause10 = clauses.find((c) => c.seq === 10);
+      const conflictingClause = p.permittedPrefix && clauses.find((clause) => clause.seq !== 10 || clause.action === 'deny');
+      if (conflictingClause) {
+        const cmd = `no route-map ${rmName} ${conflictingClause.action} ${conflictingClause.seq}`;
+        const nav = navigateToContext(dev, { mode: 'config' }, `Затем введите: ${cmd}`);
+        if (nav) return nav;
+        return {
+          targetDeviceId: dev.id,
+          nextCommand: cmd,
+          reason: 'Удалите секцию, которая меняет действие входящей политики.',
+          explanation: 'BGP принимает совпавший префикс через секцию permit.',
+        };
+      }
       if (p.prefixListName && clause10?.matchPrefixList !== plName) {
         const cmd = `match ip address prefix-list ${plName}`;
         const nav = navigateToContext(dev, { mode: 'config-route-map', name: rmName, seq: 10 }, `Затем введите: ${cmd}`);
@@ -3849,20 +3891,26 @@ function suggestForPredicate(
         }
       }
       if (p.inspectPolicy) {
-        const cmapName = 'IN-TO-OUT-CMAP';
+        const cmapName = p.inspectClass ?? 'IN-TO-OUT-CMAP';
         const cm = se?.inspectClassMaps[cmapName];
-        if (!cm || cm.protocols.length === 0) {
-          const nav = navigateToContext(dev, { mode: 'config-cmap-inspect', name: cmapName }, 'Затем введите: match protocol tcp');
+        const protocol = p.inspectProtocols
+          ? p.inspectProtocols.find((item) => !cm?.protocols.includes(item))
+          : cm?.protocols.length ? undefined : 'tcp';
+        if (protocol) {
+          const cmd = `match protocol ${protocol}`;
+          const nav = navigateToContext(dev, { mode: 'config-cmap-inspect', name: cmapName }, `Затем введите: ${cmd}`);
           if (nav) return nav;
           return {
             targetDeviceId: dev.id,
-            nextCommand: 'match protocol tcp',
+            nextCommand: cmd,
             reason: `Опишите протоколы для Stateful-инспекции внутри class-map ${cmapName} (TCP/UDP/ICMP).`,
             explanation: 'Определяет трафик, для которого ZBFW будет динамически открывать обратный возврат.',
           };
         }
         const pm = se?.inspectPolicyMaps[p.inspectPolicy];
-        const hasInspect = pm && Object.values(pm.classes).some((c) => c.action === 'inspect');
+        const hasInspect = p.inspectClass
+          ? pm?.classes[p.inspectClass]?.action === 'inspect'
+          : pm && Object.values(pm.classes).some((c) => c.action === 'inspect');
         if (!hasInspect) {
           const nav = navigateToContext(
             dev,
@@ -3883,7 +3931,7 @@ function suggestForPredicate(
         const dst = p.dstZone ?? 'OUTSIDE';
         const pol = p.inspectPolicy ?? 'IN-TO-OUT-PMAP';
         const zp = se?.zonePairs[p.zonePairName];
-        if (!zp || zp.servicePolicy !== pol) {
+        if (!zp || zp.servicePolicy !== pol || (p.inspectClass && (zp.src !== src || zp.dst !== dst))) {
           const cmd = `service-policy type inspect ${pol}`;
           const nav = navigateToContext(
             dev,
@@ -3932,7 +3980,9 @@ function suggestForPredicate(
       const dev = state.devices[p.device];
       if (!dev) return { reason: 'Устройство не найдено.', explanation: '' };
       const obs = dev.observability;
-      if (p.ntpServer && !obs?.ntpServers.some((s) => s.ip === p.ntpServer)) {
+      if (p.ntpServer && !obs?.ntpServers.some((s) =>
+        s.ip === p.ntpServer && (p.ntpPrefer === undefined || Boolean(s.prefer) === p.ntpPrefer)
+      )) {
         const cmd = `ntp server ${p.ntpServer} prefer`;
         const nav = navigateToContext(dev, { mode: 'config' }, `Затем введите: ${cmd}`);
         if (nav) return nav;
@@ -3965,6 +4015,17 @@ function suggestForPredicate(
           explanation: 'Гарантирует отправку всех важных событий безопасности и состояния интерфейсов в SIEM.',
         };
       }
+      if (p.syslogSourceIf && obs?.syslogSourceIf?.toLowerCase() !== p.syslogSourceIf.toLowerCase()) {
+        const cmd = `logging source-interface ${p.syslogSourceIf}`;
+        const nav = navigateToContext(dev, { mode: 'config' }, `Затем введите: ${cmd}`);
+        if (nav) return nav;
+        return {
+          targetDeviceId: dev.id,
+          nextCommand: cmd,
+          reason: `Выберите ${p.syslogSourceIf} источником Syslog.`,
+          explanation: 'Использует IP-адрес этого интерфейса как адрес источника сообщений.',
+        };
+      }
       if (p.snmpGroup && obs?.snmpGroups[p.snmpGroup]?.level !== 'priv') {
         const cmd = `snmp-server group ${p.snmpGroup} v3 priv`;
         const nav = navigateToContext(dev, { mode: 'config' }, `Затем введите: ${cmd}`);
@@ -3990,22 +4051,24 @@ function suggestForPredicate(
       }
       if (p.flowExporter) {
         const exp = obs?.flowExporters[p.flowExporter];
-        if (!exp?.destination) {
-          const nav = navigateToContext(dev, { mode: 'config-flow-exp', name: p.flowExporter }, 'Затем введите: destination 10.10.0.30');
+        if (!exp?.destination || (p.flowCollectorIp !== undefined && exp.destination !== p.flowCollectorIp)) {
+          const cmd = `destination ${p.flowCollectorIp ?? '10.10.0.30'}`;
+          const nav = navigateToContext(dev, { mode: 'config-flow-exp', name: p.flowExporter }, `Затем введите: ${cmd}`);
           if (nav) return nav;
           return {
             targetDeviceId: dev.id,
-            nextCommand: 'destination 10.10.0.30',
+            nextCommand: cmd,
             reason: `Укажите IP-адрес NetFlow-коллектора SOC внутри экспортёра ${p.flowExporter}.`,
             explanation: 'Направляет записи о сетевых потоках в систему анализа аномалий.',
           };
         }
-        if (!exp?.udpPort) {
-          const nav = navigateToContext(dev, { mode: 'config-flow-exp', name: p.flowExporter }, 'Затем введите: transport udp 2055');
+        if (!exp?.udpPort || (p.flowCollectorPort !== undefined && exp.udpPort !== p.flowCollectorPort)) {
+          const cmd = `transport udp ${p.flowCollectorPort ?? 2055}`;
+          const nav = navigateToContext(dev, { mode: 'config-flow-exp', name: p.flowExporter }, `Затем введите: ${cmd}`);
           if (nav) return nav;
           return {
             targetDeviceId: dev.id,
-            nextCommand: 'transport udp 2055',
+            nextCommand: cmd,
             reason: 'Задайте стандартный порт экспорта NetFlow (UDP 2055).',
             explanation: 'Указывает транспортный порт приёма телеметрии на коллекторе.',
           };
@@ -4025,8 +4088,8 @@ function suggestForPredicate(
             explanation: 'Соединяет кэш сбора потоков с удалённым коллектором.',
           };
         }
-        if (!mon?.record) {
-          const cmd = 'record netflow ipv4 original-input';
+        if (!mon?.record || (p.flowRecord && mon.record !== p.flowRecord)) {
+          const cmd = `record ${p.flowRecord ?? 'netflow ipv4 original-input'}`;
           const nav = navigateToContext(dev, { mode: 'config-flow-mon', name: p.flowMonitor }, `Затем введите: ${cmd}`);
           if (nav) return nav;
           return {

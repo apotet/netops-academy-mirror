@@ -418,6 +418,19 @@ export const ciscoCcieCommands: CommandSpec[] = [
     },
   },
   {
+    id: 'cisco.no_ip_prefix_list_seq',
+    match: ['no', 'ip', 'prefix-list'],
+    arguments: [[wordArgument, { keyword: 'seq', description: 'Sequence number' }, intRangeArg(1, 4294967294, 'Sequence')]],
+    modes: ['config'],
+    minPrivilege: 15,
+    handler: (tokens, state, device) => {
+      const [, , , name, , sequence] = tokens;
+      const lists = device.ipv6Policy?.prefixLists;
+      if (lists?.[name]) lists[name] = lists[name].filter((entry) => entry.seq !== Number(sequence));
+      return { output: '', state: commitDevice(state, device) };
+    },
+  },
+  {
     id: 'cisco.route_map',
     match: ['route-map'],
     arguments: [
@@ -436,6 +449,24 @@ export const ciscoCcieCommands: CommandSpec[] = [
         v6.routeMaps = { ...v6.routeMaps, [name]: [...prev, { seq, action }].sort((a, b) => a.seq - b.seq) };
       }
       device.modeCtx = { mode: 'config-route-map', routeMapName: name, routeMapSeq: seq };
+      return { output: '', state: commitDevice(state, device) };
+    },
+  },
+  {
+    id: 'cisco.no_route_map_clause',
+    match: ['no', 'route-map'],
+    arguments: [
+      [wordArgument, { keyword: 'permit', description: 'Permit matched routes' }, intRangeArg(1, 65535, 'Clause sequence')],
+      [wordArgument, { keyword: 'deny', description: 'Deny matched routes' }, intRangeArg(1, 65535, 'Clause sequence')],
+    ],
+    modes: ['config'],
+    minPrivilege: 15,
+    handler: (tokens, state, device) => {
+      const [, , name, action, sequence] = tokens;
+      const maps = device.ipv6Policy?.routeMaps;
+      if (maps?.[name]) maps[name] = maps[name].filter((clause) =>
+        clause.seq !== Number(sequence) || clause.action !== action.toLowerCase()
+      );
       return { output: '', state: commitDevice(state, device) };
     },
   },
@@ -648,14 +679,31 @@ export const ciscoCcieCommands: CommandSpec[] = [
     match: ['show', 'ipv6', 'ospf', 'neighbor'],
     modes: ['privileged'],
     minPrivilege: 1,
-    handler: (_tokens, _state, device) => {
+    handler: (_tokens, state, device) => {
       const o = device.ipv6Policy?.ospfv3;
       if (!o) return { output: '% OSPFv3 is not configured.' };
+      const neighbors = state.links.flatMap((link) => {
+        if (!link.up || (link.a !== device.id && link.b !== device.id)) return [];
+        const onA = link.a === device.id;
+        const local = device.interfaces[onA ? link.aIf : link.bIf];
+        const peer = state.devices[onA ? link.b : link.a];
+        const remote = peer?.interfaces[onA ? link.bIf : link.aIf];
+        const peerOspf = peer?.ipv6Policy?.ospfv3;
+        if (
+          !local?.adminUp || !remote?.adminUp || !local.ipv6Address || !remote.ipv6Address ||
+          !device.ipv6Policy?.unicastRouting || !peer.ipv6Policy?.unicastRouting ||
+          local.ipv6OspfArea?.processId !== o.processId ||
+          !peerOspf?.routerId || peerOspf.routerId === o.routerId ||
+          remote.ipv6OspfArea?.processId !== peerOspf.processId ||
+          local.ipv6OspfArea.area !== remote.ipv6OspfArea.area
+        ) return [];
+        return [`${peerOspf.routerId.padEnd(16)}  1   FULL            00:00:36    ${local.name}`];
+      });
       return {
         output: [
           `OSPFv3 Router with ID (${o.routerId ?? 'unset'}) (Process ID ${o.processId})`,
           'Neighbor ID     Pri   State           Dead Time   Interface',
-          '2.2.2.2           1   FULL/DR         00:00:36    GigabitEthernet0/0',
+          ...neighbors,
         ].join('\n'),
       };
     },

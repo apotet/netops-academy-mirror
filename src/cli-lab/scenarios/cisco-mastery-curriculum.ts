@@ -993,7 +993,7 @@ export const architectEnterpriseCapstoneScenario: Scenario = {
   id: 'architect-enterprise-capstone',
   title: '6.1 · Финальный экзамен архитектора: Корпоративное ядро (L2 + L3 + OSPF + HSRP + SSH + ACL)',
   description:
-    'Комплексный инженерный экзамен из 3 устройств (Core-SW1, Edge-R1, Access-SW2). Соберите корпоративную сеть целиком: (1) на Core-SW1 включите ip routing, станьте STP Root (priority 4096), настройте SVI Vlan10 (10.10.10.2/24) + HSRP VIP 10.10.10.1 (prio 120, preempt) и OSPF Area 0; (2) на Edge-R1 поднимите OSPF Area 0 к ядру, настройте SSHv2 (corp.local, admin) и ACL 120 с запретом Telnet (TCP 23) + permit ip any any на входе Gi0/0; (3) на Access-SW2 защитите клиентский порт Fa0/1 (VLAN 10 + Port-Security + BPDU Guard) и сохраните конфиги на всех узлах!',
+    'Комплексный инженерный экзамен из 3 устройств (Core-SW1, Edge-R1, Access-SW2). Соберите корпоративную сеть целиком: (1) на Core-SW1 включите ip routing, станьте STP Root (priority 4096), настройте SVI Vlan10 (10.10.10.2/24) + HSRP VIP 10.10.10.1 (prio 120, preempt) и OSPF Area 0; (2) на Edge-R1 поднимите OSPF Area 0 к ядру, настройте SSHv2 (corp.local, admin) и ACL 120 с запретом Telnet (TCP 23) + permit ip any any на входе Gi0/0; (3) на Access-SW2 защитите клиентский порт Fa0/1 (VLAN 10 + Port-Security + BPDU Guard) и сохраните конфиги на всех узлах. HSRP на Core-SW1 — настройка для будущей пары шлюзов. Access-SW2 выполняет роль L2-коммутатора доступа.',
   vendor: 'cisco-ios',
   concepts: ['capstone', 'ospf', 'hsrp', 'ssh', 'acl', 'stp', 'port-security', 'architect'],
   difficulty: 3,
@@ -1052,7 +1052,7 @@ export const architectEnterpriseCapstoneScenario: Scenario = {
   steps: [
     {
       id: 'cap-core-l2l3',
-      instruction: 'Core-SW1: включите ip routing, задайте STP priority 4096, поднимите Vlan10 (10.10.10.2/24, no shutdown) с HSRP Group 10 VIP 10.10.10.1 (priority 120, preempt).',
+      instruction: 'Core-SW1: включите ip routing, задайте STP priority 4096, поднимите Vlan10 (10.10.10.2/24, no shutdown) с HSRP Group 10 VIP 10.10.10.1 (priority 120, preempt) для будущей пары шлюзов.',
       hint: 'conf t → ip routing → spanning-tree vlan 1 priority 4096 → int vlan 10 → ip address 10.10.10.2 255.255.255.0 → no shutdown → standby 10 ip 10.10.10.1 → standby 10 priority 120 → standby 10 preempt → exit',
       accept: [
         { type: 'device.ipRouting', device: 'core1' },
@@ -1111,5 +1111,5 @@ export const architectEnterpriseCapstoneScenario: Scenario = {
     { type: 'if.stpEdge', device: 'acc2', ifName: 'FastEthernet0/1', portfast: true, bpduguard: true },
     { type: 'config.saved', device: 'acc2' },
   ],
-  successMessage: 'Блестяще! Вы успешно развернули и защитили полноценное корпоративное ядро уровня Senior/Architect!',
+  successMessage: 'Настройки трёх узлов сохранены. На Core-SW1 настроена локальная сторона будущей пары HSRP.',
 };

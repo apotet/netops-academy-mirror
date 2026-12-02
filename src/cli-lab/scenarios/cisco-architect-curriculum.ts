@@ -11,7 +11,7 @@ export const archDcVxlanEvpnVpcScenario: Scenario = {
   id: 'arch-dc-vxlan-evpn-vpc',
   title: 'Фабрика ЦОД: Nexus vPC Fabric Peering и VXLAN BGP EVPN',
   description:
-    'Соберите современную фабрику Spine-Leaf на Nexus: поднимите vPC domain 10 с Fabric Peering и peer-link на Po1, включите VXLAN BGP EVPN (VLAN 100 ↔ VNI 10100), Anycast Gateway, ARP Suppression, Multi-Site Border Gateway и активируйте address-family l2vpn evpn.',
+    'Настройте локальные параметры фабрики Spine-Leaf на NX-LEAF-1: задайте vPC domain 10 с Fabric Peering и peer-link на Po1, включите VXLAN BGP EVPN (VLAN 100 ↔ VNI 10100), Anycast Gateway, ARP Suppression, Multi-Site Border Gateway и активируйте address-family l2vpn evpn. Второй участник vPC и сквозной underlay находятся за пределами стенда.',
   vendor: 'cisco-ios',
   concepts: ['Nexus vPC', 'vPC Fabric Peering', 'VXLAN', 'MP-BGP EVPN', 'Anycast Gateway', 'ARP Suppression', 'Multi-Site'],
   difficulty: 3,
@@ -173,7 +173,7 @@ export const archDcVxlanEvpnVpcScenario: Scenario = {
     { type: 'config.saved', device: 'leaf1' },
   ],
   successMessage:
-    'Фабрика ЦОД Nexus готова: vPC Fabric Peering, VXLAN VNI 10100, Anycast Gateway, ARP Suppression, MP-BGP EVPN и Multi-Site Border Gateway подтверждены.',
+    'Локальная конфигурация NX-LEAF-1 подтверждена: vPC Fabric Peering, VXLAN VNI 10100, Anycast Gateway, ARP Suppression, MP-BGP EVPN и Multi-Site Border Gateway настроены.',
   nextScenarioId: 'arch-sdaccess-lisp-sgt',
 };
 
@@ -181,7 +181,7 @@ export const archSdAccessLispSgtScenario: Scenario = {
   id: 'arch-sdaccess-lisp-sgt',
   title: 'Кампусная фабрика Cisco SD-Access: LISP и TrustSec SGT',
   description:
-    'Настройте узел Fabric Edge в Cisco SD-Access: подключите LISP Control Plane (VRF CAMPUS-VN, Instance-ID 4099, Map-Server/Resolver 10.255.10.10, ITR/ETR) и внедрите микросегментацию TrustSec на базе матрицы SGT вместо классических IP ACL.',
+    'Настройте узел Fabric Edge в Cisco SD-Access: задайте параметры LISP Control Plane (VRF CAMPUS-VN, Instance-ID 4099, Map-Server/Resolver 10.255.10.10, ITR/ETR) и внедрите микросегментацию TrustSec на базе матрицы SGT с запретом из IoT (SGT 20) в сеть сотрудников (SGT 10). Достижимость Map-Server/Resolver — внешняя предпосылка. Политика DENY-IOT-TO-CORP уже определена в стенде с действием deny.',
   vendor: 'cisco-ios',
   concepts: ['Cisco SD-Access', 'LISP Control Plane', 'Fabric Edge', 'TrustSec', 'SGT Matrix', 'SGACL'],
   difficulty: 3,
@@ -222,6 +222,11 @@ export const archSdAccessLispSgtScenario: Scenario = {
           },
         },
         routes: [],
+        sdAccess: {
+          sgtMaps: [],
+          sgtPolicies: [],
+          sgacls: { 'DENY-IOT-TO-CORP': 'deny', 'PERMIT-IOT-TO-CORP': 'permit' },
+        },
       },
       cp1: {
         id: 'cp1',
@@ -275,9 +280,10 @@ export const archSdAccessLispSgtScenario: Scenario = {
           type: 'sda.trustsec',
           device: 'edge1',
           requireEnforcement: true,
-          minSgtMaps: 2,
+          sgtMappings: [{ prefix: '10.40.0.0/24', sgt: 10 }, { prefix: '10.50.0.0/24', sgt: 20 }],
           policyFromSgt: 20,
           policyToSgt: 10,
+          policyAction: 'deny',
           staticSgtIf: 'GigabitEthernet0/1',
           staticSgtId: 10,
         },
@@ -303,16 +309,17 @@ export const archSdAccessLispSgtScenario: Scenario = {
       type: 'sda.trustsec',
       device: 'edge1',
       requireEnforcement: true,
-      minSgtMaps: 2,
+      sgtMappings: [{ prefix: '10.40.0.0/24', sgt: 10 }, { prefix: '10.50.0.0/24', sgt: 20 }],
       policyFromSgt: 20,
       policyToSgt: 10,
+      policyAction: 'deny',
       staticSgtIf: 'GigabitEthernet0/1',
       staticSgtId: 10,
     },
     { type: 'config.saved', device: 'edge1' },
   ],
   successMessage:
-    'Кампусная фабрика Cisco SD-Access настроена: LISP Control Plane (ITR/ETR) и матрица TrustSec SGT активны и сохранены.',
+    'Локальная конфигурация LISP (ITR/ETR) и матрица TrustSec SGT на Fabric Edge сохранены.',
   nextScenarioId: 'arch-sdwan-aar-macsec-wan',
 };
 
@@ -320,7 +327,7 @@ export const archSdWanAarMacsecScenario: Scenario = {
   id: 'arch-sdwan-aar-macsec-wan',
   title: 'SD-WAN (cEdge, AAR) и шифрование WAN (GETVPN + MACsec 802.1AE)',
   description:
-    'Подключите маршрутизатор cEdge к контроллерам SD-WAN (vBond/vManage/vSmart), настройте Application-Aware Routing (AAR) по SLA (latency/jitter/loss), а также защитите магистрали MPLS через GETVPN (GDOI) и 10G/100G канал через MACsec WAN (802.1AE).',
+    'На cEdge задайте адрес vBond 198.51.100.1, настройте AAR с порогами SLA 100 мс задержки, 20 мс джиттера и 1% потерь, а также локальные параметры GETVPN и MACsec WAN. vBond помогает зарегистрировать cEdge, vManage управляет конфигурацией, vSmart распространяет маршруты и политики. В топологии представлен адрес vBond. Службы контроллеров находятся за пределами стенда.',
   vendor: 'cisco-ios',
   concepts: ['Cisco SD-WAN', 'vBond/vSmart/vManage', 'Application-Aware Routing', 'GETVPN (GDOI)', 'MACsec WAN 802.1AE'],
   difficulty: 3,
@@ -382,7 +389,7 @@ export const archSdWanAarMacsecScenario: Scenario = {
     {
       id: 'sdwan-control-aar',
       instruction:
-        'Настройте SD-WAN идентичность в system (system-ip 10.255.20.1, site-id 101, organization-name NETOPS-ENT, vbond 198.51.100.10), создайте в sdwan sla-class VOICE-SLA (latency 100 jitter 20 loss 1) и app-route-policy CORP-AAR (preferred-color mpls, backup-color biz-internet), и задайте tunnel-interface color mpls на GigabitEthernet0/0.',
+        'Настройте SD-WAN идентичность в system (system-ip 10.255.20.1, site-id 101, organization-name NETOPS-ENT, vbond 198.51.100.1), создайте в sdwan sla-class VOICE-SLA (latency 100 jitter 20 loss 1) и app-route-policy CORP-AAR (preferred-color mpls, backup-color biz-internet), и задайте tunnel-interface color mpls на GigabitEthernet0/0.',
       hint: 'system → system-ip/site-id/organization-name/vbond → exit → sdwan → sla-class VOICE-SLA latency 100 jitter 20 loss 1 → app-route-policy CORP-AAR sla-class VOICE-SLA preferred-color mpls backup-color biz-internet → int Gi0/0 → tunnel-interface color mpls.',
       accept: [
         {
@@ -390,8 +397,9 @@ export const archSdWanAarMacsecScenario: Scenario = {
           device: 'cedge1',
           systemIp: '10.255.20.1',
           siteId: 101,
-          vbond: '198.51.100.10',
+          vbond: '198.51.100.1',
           slaClassName: 'VOICE-SLA',
+          slaThresholds: { latency: 100, jitter: 20, loss: 1 },
           appRouteColor: 'mpls',
           tunnelIfName: 'GigabitEthernet0/0',
         },
@@ -426,8 +434,9 @@ export const archSdWanAarMacsecScenario: Scenario = {
       device: 'cedge1',
       systemIp: '10.255.20.1',
       siteId: 101,
-      vbond: '198.51.100.10',
+      vbond: '198.51.100.1',
       slaClassName: 'VOICE-SLA',
+      slaThresholds: { latency: 100, jitter: 20, loss: 1 },
       appRouteColor: 'mpls',
       tunnelIfName: 'GigabitEthernet0/0',
     },
@@ -442,7 +451,7 @@ export const archSdWanAarMacsecScenario: Scenario = {
     { type: 'config.saved', device: 'cedge1' },
   ],
   successMessage:
-    'SD-WAN cEdge и высокоскоростное шифрование WAN (GETVPN MPLS + 10G/100G MACsec 802.1AE) полностью готовы и проверены.',
+    'Локальные настройки cEdge, AAR, GETVPN и MACsec сохранены.',
   nextScenarioId: 'arch-netdevops-yang-telemetry',
 };
 
@@ -450,7 +459,7 @@ export const archNetDevOpsYangTelemetryScenario: Scenario = {
   id: 'arch-netdevops-yang-telemetry',
   title: 'Промышленная автоматизация NetDevOps: NETCONF/RESTCONF/YANG и Telemetry',
   description:
-    'Подготовьте сетевое устройство к пайплайну Infrastructure as Code (NetBox → Jinja2 → Batfish → Ansible/Nornir): включите NETCONF/YANG и RESTCONF поверх HTTPS, настройте потоковую телеметрию gRPC (YANG-Push) вместо SNMP и архив мгновенного отката DR.',
+    'Включите на устройстве NETCONF/YANG и RESTCONF поверх HTTPS, настройте подписку YANG-Push с периодом 500 сотых секунды на коллектор 10.255.30.50:57500 и архив до 10 копий. Коллектор и пайплайн Infrastructure as Code (NetBox → Jinja2 → Batfish → Ansible/Nornir) находятся за пределами стенда.',
   vendor: 'cisco-ios',
   concepts: ['NETCONF', 'RESTCONF', 'YANG Models', 'Streaming Telemetry (gRPC)', 'IaC / NetDevOps', 'Config Rollback'],
   difficulty: 3,
@@ -531,7 +540,10 @@ export const archNetDevOpsYangTelemetryScenario: Scenario = {
           requireHttps: true,
           subscriptionId: 101,
           receiverIp: '10.255.30.50',
+          receiverPort: 57500,
+          periodCsec: 500,
           requireArchive: true,
+          archiveMax: 10,
         },
       ],
     },
@@ -551,11 +563,14 @@ export const archNetDevOpsYangTelemetryScenario: Scenario = {
       requireHttps: true,
       subscriptionId: 101,
       receiverIp: '10.255.30.50',
+      receiverPort: 57500,
+      periodCsec: 500,
       requireArchive: true,
+      archiveMax: 10,
     },
     { type: 'config.saved', device: 'core1' },
   ],
   successMessage:
-    'Устройство готово к NetDevOps/IaC пайплайну: NETCONF/RESTCONF (YANG), потоковая телеметрия gRPC и архив мгновенного отката DR активны.',
+    'Локальные настройки NETCONF/RESTCONF, подписки gRPC и архива сохранены.',
   nextScenarioId: 'architect-enterprise-capstone',
 };

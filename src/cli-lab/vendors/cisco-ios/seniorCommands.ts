@@ -363,6 +363,24 @@ export const ciscoSeniorCommands: CommandSpec[] = [
     },
   },
   {
+    id: 'cisco.no_vrf_rt',
+    match: ['no', 'route-target'],
+    arguments: [
+      [{ keyword: 'import', description: 'Import route-target' }, rdArg],
+      [{ keyword: 'export', description: 'Export route-target' }, rdArg],
+    ],
+    modes: ['config-vrf', 'config-vrf-af'],
+    minPrivilege: 15,
+    handler: (tokens, state, device) => {
+      const vrfName = device.modeCtx.vrfName;
+      const vrf = vrfName ? device.vrfs?.[vrfName] : undefined;
+      if (!vrf) return { output: ciscoIosProfile.messages.invalid, error: true };
+      const key = tokens[2] === 'import' ? 'routeTargetImport' : 'routeTargetExport';
+      vrf[key] = (vrf[key] ?? []).filter((target) => target !== tokens[3]);
+      return { output: '', state: commitDevice(state, device) };
+    },
+  },
+  {
     id: 'cisco.exit_address_family',
     match: ['exit-address-family'],
     modes: ['config-vrf-af', 'config-router-af'],
