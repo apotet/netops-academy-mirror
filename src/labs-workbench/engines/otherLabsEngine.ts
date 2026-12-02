@@ -7,6 +7,8 @@
  */
 
 import type { DeviceState, NetworkLink, NetworkState, Scenario } from '../../cli-lab/engine/types';
+import { classifyDevice, type DeviceKind } from '../../cli-lab/components/topologyLayout';
+import { proOspfSingleAreaScenario } from '../../cli-lab/scenarios/cisco-mastery-curriculum';
 import { deriveSpanningTree } from '../../cli-lab/engine/SpanningTree';
 
 /* ============================================================================
@@ -424,11 +426,10 @@ export function compileBuilderToNetworkState(topo: BuilderTopologyState): Networ
   return { activeDeviceId: firstSwitch, devices, links };
 }
 
-export function compileBuilderToCliScenario(topo: BuilderTopologyState): Scenario {
-  const initialState = compileBuilderToNetworkState(topo);
+export function compileBuilderToCliScenario(initialState: NetworkState, revision: number): Scenario {
   return {
-    id: `builder-custom-rev-${topo.revision}`,
-    title: `Пользовательская топология (rev.${topo.revision})`,
+    id: `builder-custom-rev-${revision}`,
+    title: `Пользовательская топология (rev.${revision})`,
     description:
       'Топология собрана вами в Network Builder и скомпилирована в реальный Cisco IOS + Linux стенд. Все команды CLI, STP и ping работают на ваших связях.',
     vendor: 'cisco-ios',
@@ -450,21 +451,85 @@ export function compileBuilderToCliScenario(topo: BuilderTopologyState): Scenari
   };
 }
 
-export function evaluateBuilderStp(topo: BuilderTopologyState) {
-  const net = compileBuilderToNetworkState(topo);
-  const tree = deriveSpanningTree(net);
-  const switches = topo.nodes.filter((n) => n.kind === 'switch');
-  const firstBridge = switches.length ? tree.bridges[switches[0].id] : undefined;
-  const blockedLinks = topo.links.filter((l) => {
-    const bA = tree.bridges[l.a]?.ports[l.aPort];
-    const bB = tree.bridges[l.b]?.ports[l.bPort];
-    return bA?.portState === 'blocking' || bB?.portState === 'blocking';
-  });
+export function evaluateBuilderStp(state: NetworkState) {
+  const tree = deriveSpanningTree(state);
   return {
-    rootDevice: firstBridge?.rootDevice ?? '—',
-    blockedLinkIds: new Set(blockedLinks.map((l) => l.id)),
-    tree,
+    rootDevice: Object.values(tree.bridges)[0]?.rootDevice ?? '—',
+    blockedLinks: new Set(state.links.flatMap((link, index) =>
+      tree.bridges[link.a]?.ports[link.aIf]?.portState === 'blocking' ||
+      tree.bridges[link.b]?.ports[link.bIf]?.portState === 'blocking' ? [index] : []
+    )),
   };
+}
+
+export type BuilderNetworkChange =
+  | { type: 'add-node'; kind: DeviceKind }
+  | { type: 'remove-node'; id: string }
+  | { type: 'connect'; from: string; to: string }
+  | { type: 'remove-link' | 'toggle-link'; index: number }
+  | { type: 'root'; id: string };
+
+export function editBuilderNetwork(state: NetworkState, change: BuilderNetworkChange): {
+  state: NetworkState; message: string; selectedNode?: string;
+} {
+  const result = (next: NetworkState, message: string, selectedNode?: string) => ({ state: next, message, selectedNode });
+  if (change.type === 'add-node') {
+    const prefix = { switch: 'sw', router: 'r', host: 'pc' }[change.kind];
+    // Never reuse a lower ID while another node with this prefix is still present.
+    const pattern = new RegExp(`^${prefix}(\\d+)$`);
+    const usedNumbers = Object.keys(state.devices).map((id) => Number(id.match(pattern)?.[1] ?? 0));
+    const number = Math.max(0, ...usedNumbers) + 1;
+    const id = prefix + number;
+    const hostname = id.toUpperCase();
+    // Start with the same device profiles as the builder and OSPF track, without scenario IPs.
+    const profile = change.kind === 'router'
+      ? structuredClone(proOspfSingleAreaScenario.initialState.devices.r1)
+      : compileBuilderToNetworkState({ revision: 1, nodes: [{ id, hostname, kind: change.kind, x: 0, y: 0 }], links: [] }).devices[id];
+    for (const iface of Object.values(profile.interfaces)) delete iface.ipv4;
+    const device = { ...profile, id, hostname };
+    return result({ ...state, devices: { ...state.devices, [id]: device } }, `Добавлен узел ${hostname}.`, id);
+  }
+  if (change.type === 'remove-node') {
+    if (!state.devices[change.id] || Object.keys(state.devices).length < 2) return result(state, 'В схеме должен остаться хотя бы один узел.');
+    const devices = { ...state.devices };
+    delete devices[change.id];
+    const activeDeviceId = devices[state.activeDeviceId] ? state.activeDeviceId
+      : Object.values(devices).find((device) => device.vendor === 'cisco-ios')?.id ?? Object.keys(devices)[0];
+    const links = state.links.filter((link) => link.a !== change.id && link.b !== change.id);
+    return result({ ...state, devices, links, activeDeviceId }, `Удалён узел ${state.devices[change.id].hostname}.`, activeDeviceId);
+  }
+  if (change.type === 'connect') {
+    const a = state.devices[change.from];
+    const b = state.devices[change.to];
+    if (!a || !b || a === b) return result(state, 'Выберите два разных узла.');
+    const freePort = (device: DeviceState, peer: DeviceState) => {
+      const used = new Set(state.links.flatMap((link) =>
+        link.a === device.id ? [link.aIf] : link.b === device.id ? [link.bIf] : []
+      ));
+      const preferTrunk = classifyDevice(peer) === 'switch';
+      return Object.values(device.interfaces)
+        .filter((iface) => /^(?:FastEthernet|GigabitEthernet|Ethernet|eth)\d+(?:\/\d+)*$/i.test(iface.name) && !used.has(iface.name))
+        .sort((left, right) =>
+          Number((right.switchport?.mode === 'trunk') === preferTrunk) -
+          Number((left.switchport?.mode === 'trunk') === preferTrunk)
+        )[0]?.name;
+    };
+    const aIf = freePort(a, b);
+    const bIf = freePort(b, a);
+    if (!aIf || !bIf) return result(state, `Нет свободного порта: ${!aIf ? a.hostname : b.hostname}.`);
+    const links = [...state.links, { a: a.id, b: b.id, aIf, bIf, up: true }];
+    return result({ ...state, links }, `${a.hostname} ${aIf} ↔ ${b.hostname} ${bIf}`);
+  }
+  if (change.type === 'root') {
+    const devices = Object.fromEntries(Object.entries(state.devices).map(([id, device]) => [
+      id, classifyDevice(device) === 'switch' ? { ...device, stp: { ...device.stp, priority: id === change.id ? 4096 : 32768 } } : device,
+    ]));
+    return result({ ...state, devices }, 'Приоритеты STP обновлены.');
+  }
+  if (!state.links[change.index]) return result(state, '');
+  const links = change.type === 'remove-link' ? state.links.filter((_, index) => index !== change.index)
+    : state.links.map((link, index) => index === change.index ? { ...link, up: !link.up } : link);
+  return result({ ...state, links }, change.type === 'remove-link' ? 'Кабель удалён.' : 'Состояние кабеля изменено.');
 }
 
 /* ============================================================================

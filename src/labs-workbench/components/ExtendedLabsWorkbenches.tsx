@@ -6,16 +6,20 @@ import {
   Code2,
   Filter,
   GitBranch,
-  Plus,
   RotateCcw,
   ShieldAlert,
   ShieldCheck,
   Trash2,
   Unplug,
 } from 'lucide-react';
-import type { Scenario } from '../../cli-lab/engine/types';
+import type { NetworkState, Scenario } from '../../cli-lab/engine/types';
+import { classifyDevice, shortIf } from '../../cli-lab/components/topologyLayout';
+import { loadBuilderGraph, saveBuilderGraph, saveTopologyPositions } from '../core/labPersistence';
+import { TopologyCanvas, type TopologyOverlayMode } from './TopologyCanvas';
 import {
   compileBuilderToCliScenario,
+  compileBuilderToNetworkState,
+  editBuilderNetwork,
   createInitialBuilderTopology,
   createInitialCloudState,
   DEFAULT_INVENTORY_JSON,
@@ -24,7 +28,7 @@ import {
   evaluateDeclarativeInventory,
   filterPacketFrames,
   PACKET_LAB_SCENARIOS,
-  type BuilderTopologyState,
+  type BuilderNetworkChange,
   type CloudSegmentId,
 } from '../engines/otherLabsEngine';
 
@@ -286,112 +290,42 @@ interface NetworkBuilderWorkbenchProps {
 }
 
 export const NetworkBuilderWorkbench: React.FC<NetworkBuilderWorkbenchProps> = ({ onOpenInCli }) => {
-  const [topo, setTopo] = useState<BuilderTopologyState>(() => createInitialBuilderTopology());
-  const [connectFrom, setConnectFrom] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string>('Кликните «Соединить узлы» и выберите два устройства, или измените STP Priority и откройте схему в реальном Network CLI.');
+  const [topo, setTopo] = useState(() => loadBuilderGraph() ?? {
+    state: compileBuilderToNetworkState(createInitialBuilderTopology()), revision: 1,
+  });
+  const [selectedNode, setSelectedNode] = useState(topo.state.activeDeviceId);
+  const [selectedLink, setSelectedLink] = useState<number | null>(null);
+  const [overlay, setOverlay] = useState<TopologyOverlayMode>('stp');
+  const [resetIndex, setResetIndex] = useState(0);
+  const state = topo.state;
+  const stpEval = useMemo(() => evaluateBuilderStp(state), [state]);
+  const initialPositions = useMemo(() => {
+    const positions = Object.fromEntries(createInitialBuilderTopology().nodes.map((node) =>
+      [node.id, { x: node.x, y: node.y }]
+    ));
+    const added = Object.keys(state.devices).filter((id) => !positions[id]);
+    added.forEach((id, index) => {
+      positions[id] = { x: 110 + (index % 4) * 190, y: 355 + Math.floor(index / 4) * 90 };
+    });
+    return positions;
+  }, [state.devices]);
 
-  const stpEval = useMemo(() => evaluateBuilderStp(topo), [topo]);
-
-  function addNode(kind: 'switch' | 'host') {
-    const count = topo.nodes.filter((n) => n.kind === kind).length + 1;
-    const id = kind === 'switch' ? `sw${count}` : `pc${count}`;
-    if (topo.nodes.some((n) => n.id === id)) return;
-    const x = kind === 'switch' ? 180 + ((count * 130) % 460) : 120 + ((count * 150) % 560);
-    const y = kind === 'switch' ? 245 : 310;
-    setTopo((prev) => ({
-      ...prev,
-      revision: prev.revision + 1,
-      nodes: [
-        ...prev.nodes,
-        {
-          id,
-          hostname: id.toUpperCase(),
-          kind,
-          x,
-          y,
-          stpPriority: kind === 'switch' ? 32768 : undefined,
-          ip: kind === 'host' ? `10.10.10.${10 + count}` : undefined,
-        },
-      ],
-    }));
-    setNotice(`Добавлен узел ${id.toUpperCase()} (топология rev.${topo.revision + 1}).`);
+  function updateGraph(next: NetworkState, select?: string) {
+    const revision = topo.revision + 1;
+    setTopo({ state: next, revision });
+    setSelectedLink(null);
+    if (select) setSelectedNode(select);
+    saveBuilderGraph(next, revision);
   }
 
-  function handleNodeClick(id: string) {
-    if (!connectFrom) {
-      setConnectFrom(id);
-      setNotice(`Выбран первый конец связи: ${id.toUpperCase()}. Кликните по второму узлу для подключения кабеля.`);
-      return;
-    }
-    if (connectFrom === id) {
-      setConnectFrom(null);
-      return;
-    }
-    const exists = topo.links.some((l) => (l.a === connectFrom && l.b === id) || (l.a === id && l.b === connectFrom));
-    if (exists) {
-      setNotice(`Связь между ${connectFrom.toUpperCase()} и ${id.toUpperCase()} уже существует.`);
-      setConnectFrom(null);
-      return;
-    }
-    const nodeA = topo.nodes.find((n) => n.id === connectFrom);
-    const nodeB = topo.nodes.find((n) => n.id === id);
-    if (!nodeA || !nodeB) return;
-
-    const freePort = (nodeId: string, kind: 'switch' | 'host') => {
-      if (kind === 'host') return 'eth0';
-      const used = new Set(topo.links.flatMap((l) => (l.a === nodeId ? [l.aPort] : l.b === nodeId ? [l.bPort] : [])));
-      return (['FastEthernet0/24', 'FastEthernet0/23', 'FastEthernet0/22', 'FastEthernet0/1', 'FastEthernet0/2'].find(
-        (p) => !used.has(p)
-      ) ?? 'FastEthernet0/2');
-    };
-
-    setTopo((prev) => ({
-      ...prev,
-      revision: prev.revision + 1,
-      links: [
-        ...prev.links,
-        {
-          id: `l-${Date.now().toString(36)}`,
-          a: connectFrom,
-          aPort: freePort(connectFrom, nodeA.kind),
-          b: id,
-          bPort: freePort(id, nodeB.kind),
-          up: true,
-        },
-      ],
-    }));
-    setNotice(`Создан линк ${nodeA.hostname} ↔ ${nodeB.hostname}. STP пересчитан автоматически.`);
-    setConnectFrom(null);
+  function edit(change: BuilderNetworkChange) {
+    const next = editBuilderNetwork(state, change);
+    if (next.state !== state) updateGraph(next.state, next.selectedNode);
   }
 
-  function toggleLinkUp(linkId: string) {
-    setTopo((prev) => ({
-      ...prev,
-      revision: prev.revision + 1,
-      links: prev.links.map((l) => (l.id === linkId ? { ...l, up: !l.up } : l)),
-    }));
+  function openConsole() {
+    onOpenInCli(compileBuilderToCliScenario({ ...state, activeDeviceId: selectedNode }, topo.revision));
   }
-
-  function removeLink(linkId: string) {
-    setTopo((prev) => ({
-      ...prev,
-      revision: prev.revision + 1,
-      links: prev.links.filter((l) => l.id !== linkId),
-    }));
-  }
-
-  function makeRootSwitch(nodeId: string) {
-    setTopo((prev) => ({
-      ...prev,
-      revision: prev.revision + 1,
-      nodes: prev.nodes.map((n) =>
-        n.kind === 'switch' ? { ...n, stpPriority: n.id === nodeId ? 4096 : 32768 } : n
-      ),
-    }));
-    setNotice(`${nodeId.toUpperCase()} назначен STP priority 4096 → пересчитан Root Bridge.`);
-  }
-
-  const nodeMap = new Map(topo.nodes.map((n) => [n.id, n]));
 
   return (
     <div className="space-y-4">
@@ -399,25 +333,11 @@ export const NetworkBuilderWorkbench: React.FC<NetworkBuilderWorkbenchProps> = (
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() => addNode('switch')}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md border border-[#cfc6b4] dark:border-slate-700 bg-[#fcfaf4] dark:bg-slate-900 text-stone-800 dark:text-slate-100 hover:bg-[#ede7da] dark:hover:bg-slate-800"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            Добавить Cisco Switch
-          </button>
-          <button
-            type="button"
-            onClick={() => addNode('host')}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md border border-[#cfc6b4] dark:border-slate-700 bg-[#fcfaf4] dark:bg-slate-900 text-stone-800 dark:text-slate-100 hover:bg-[#ede7da] dark:hover:bg-slate-800"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            Добавить Linux Host
-          </button>
-          <button
-            type="button"
             onClick={() => {
-              setTopo(createInitialBuilderTopology());
-              setConnectFrom(null);
+              const initial = compileBuilderToNetworkState(createInitialBuilderTopology());
+              updateGraph(initial, initial.activeDeviceId);
+              saveTopologyPositions('network-builder', {});
+              setResetIndex((index) => index + 1);
             }}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md border border-[#cfc6b4] dark:border-slate-700 bg-[#fcfaf4] dark:bg-slate-900 text-stone-600 dark:text-slate-300 hover:bg-[#ede7da] dark:hover:bg-slate-800"
           >
@@ -428,7 +348,7 @@ export const NetworkBuilderWorkbench: React.FC<NetworkBuilderWorkbenchProps> = (
 
         <button
           type="button"
-          onClick={() => onOpenInCli(compileBuilderToCliScenario(topo))}
+          onClick={openConsole}
           className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-md bg-[#1e3a8a] dark:bg-sky-600 text-white hover:bg-[#1e40af] dark:hover:bg-sky-500 whitespace-nowrap"
         >
           Открыть схему в Network CLI
@@ -439,94 +359,91 @@ export const NetworkBuilderWorkbench: React.FC<NetworkBuilderWorkbenchProps> = (
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
         <div className="xl:col-span-8 space-y-2">
           <div className="text-xs text-stone-600 dark:text-slate-300 flex flex-wrap items-center justify-between gap-2">
-            <span>{notice}</span>
+            <span>Выберите устройство или кабель на схеме.</span>
             <span className="font-mono text-stone-500">
               rev.{topo.revision} · CST Root: <strong className="text-stone-900 dark:text-slate-100">{stpEval.rootDevice.toUpperCase()}</strong>
             </span>
           </div>
 
-          <div className="h-[360px] rounded-lg border border-[#dfd8c8] dark:border-slate-800 bg-[#f3eee2] dark:bg-[#08101d] overflow-hidden">
-            <svg viewBox="0 0 800 360" className="w-full h-full block">
-              <defs>
-                <pattern id="builder-grid" width="24" height="24" patternUnits="userSpaceOnUse">
-                  <circle cx="1" cy="1" r="1" className="fill-[#cfc6b4]/85 dark:fill-slate-700/50" />
-                </pattern>
-              </defs>
-              <rect width="800" height="360" fill="url(#builder-grid)" />
-
-              {topo.links.map((l) => {
-                const a = nodeMap.get(l.a);
-                const b = nodeMap.get(l.b);
-                if (!a || !b) return null;
-                const isBlocked = stpEval.blockedLinkIds.has(l.id);
-                const mx = (a.x + b.x) / 2;
-                const my = (a.y + b.y) / 2;
-                return (
-                  <g key={l.id} onClick={() => toggleLinkUp(l.id)} className="cursor-pointer">
-                    <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="transparent" strokeWidth={16} />
-                    <line
-                      x1={a.x}
-                      y1={a.y}
-                      x2={b.x}
-                      y2={b.y}
-                      strokeWidth={2.4}
-                      strokeDasharray={!l.up || isBlocked ? '6 4' : undefined}
-                      className={
-                        !l.up
-                          ? 'stroke-rose-500'
-                          : isBlocked
-                          ? 'stroke-amber-500'
-                          : 'stroke-emerald-600 dark:stroke-emerald-400'
-                      }
-                    />
-                    <g transform={`translate(${mx}, ${my})`}>
-                      <rect
-                        x={-34}
-                        y={-9}
-                        width={68}
-                        height={18}
-                        rx={4}
-                        className="fill-[#fcfaf4] dark:fill-slate-900 stroke-[#cfc6b4] dark:stroke-slate-700"
-                      />
-                      <text y={3} textAnchor="middle" className="text-[9px] font-mono fill-stone-700 dark:fill-slate-200">
-                        {!l.up ? 'DOWN' : isBlocked ? 'STP BLK' : 'FWD'}
-                      </text>
-                    </g>
-                  </g>
-                );
-              })}
-
-              {topo.nodes.map((n) => {
-                const isPicked = connectFrom === n.id;
-                const isRoot = stpEval.rootDevice === n.id;
-                return (
-                  <g
-                    key={n.id}
-                    transform={`translate(${n.x - 54}, ${n.y - 24})`}
-                    className="cursor-pointer"
-                    onClick={() => handleNodeClick(n.id)}
-                  >
-                    <rect
-                      width={108}
-                      height={48}
-                      rx={n.kind === 'host' ? 8 : 5}
-                      className={
-                        isPicked
-                          ? 'fill-[#eef1f8] dark:fill-sky-950 stroke-[#1e3a8a] dark:stroke-sky-400'
-                          : 'fill-[#fcfaf4] dark:fill-slate-900 stroke-[#cfc6b4] dark:stroke-slate-700 hover:stroke-[#1e3a8a] dark:hover:stroke-sky-500'
-                      }
-                      strokeWidth={isPicked ? 2.4 : 1.3}
-                    />
-                    <text x={10} y={16} className="text-[9px] font-mono fill-stone-500 dark:fill-slate-400">
-                      {n.kind === 'host' ? 'LINUX HOST' : `CISCO${isRoot ? ' · ROOT' : ''}`}
-                    </text>
-                    <text x={10} y={34} className="text-[12.5px] font-semibold fill-stone-900 dark:fill-slate-100">
-                      {n.hostname}
-                    </text>
-                  </g>
-                );
-              })}
-            </svg>
+          <div className="h-[360px]">
+            <TopologyCanvas
+              key={resetIndex}
+              state={state}
+              activeDeviceId={selectedNode}
+              overlay={overlay}
+              onChangeOverlay={setOverlay}
+              selectedLinkIndex={selectedLink}
+              activeTrace={null}
+              onSelectDevice={(id) => { setSelectedNode(id); setSelectedLink(null); }}
+              onSelectLink={(index) => setSelectedLink((current) => current === index ? null : index)}
+              onEdit={updateGraph}
+              onGoToConsole={openConsole}
+              onGoToTasks={() => document.getElementById('builder-links')?.scrollIntoView({ block: 'nearest' })}
+              positionKey="network-builder"
+              initialPositions={initialPositions}
+              initialBox={Object.values(initialPositions).every((point) => point.y < 355) ? { x: 0, y: 0, width: 800, height: 360 } : undefined}
+              renderGraph={(graph, activeNode, selectNode, selectLink) => (
+                <>
+                  {state.links.map((link, index) => {
+                    const a = graph.nodeMap[link.a];
+                    const b = graph.nodeMap[link.b];
+                    if (!a || !b) return null;
+                    const isBlocked = overlay === 'stp' && stpEval.blockedLinks.has(index);
+                    const ports = `${shortIf(link.aIf)} ↔ ${shortIf(link.bIf)}`;
+                    const label = overlay === 'l1' ? ports : !link.up ? 'DOWN' : isBlocked ? 'STP BLK' : 'FWD';
+                    return (
+                      <g key={`${link.a}:${link.aIf}-${link.b}:${link.bIf}`} data-topology-link={index}
+                        role="button" tabIndex={0} aria-label={`Кабель ${a.hostname} — ${b.hostname} (${ports})`}
+                        onKeyDown={(event) => {
+                          if (event.key === 'Enter' || event.key === ' ') {
+                            event.preventDefault();
+                            selectLink(index);
+                          }
+                        }} className="cursor-pointer">
+                        <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="transparent" strokeWidth={16} />
+                        <line x1={a.x} y1={a.y} x2={b.x} y2={b.y}
+                          strokeWidth={selectedLink === index ? 4 : 2.4}
+                          strokeDasharray={!link.up || isBlocked ? '6 4' : undefined}
+                          className={!link.up ? 'stroke-rose-500' : isBlocked ? 'stroke-amber-500' : 'stroke-emerald-600 dark:stroke-emerald-400'} />
+                        <g transform={`translate(${(a.x + b.x) / 2}, ${(a.y + b.y) / 2})`}>
+                          <rect x={-34} y={-9} width={68} height={18} rx={4}
+                            className="fill-[#fcfaf4] dark:fill-slate-900 stroke-[#cfc6b4] dark:stroke-slate-700" />
+                          <text y={3} textAnchor="middle" className="text-[9px] font-mono fill-stone-700 dark:fill-slate-200">{label}</text>
+                        </g>
+                      </g>
+                    );
+                  })}
+                  {graph.nodes.map((node) => {
+                    const device = state.devices[node.id];
+                    const isPicked = activeNode === node.id;
+                    const isRoot = stpEval.rootDevice === node.id;
+                    const ip = Object.values(device.interfaces).find((iface) => iface.ipv4)?.ipv4;
+                    const label = overlay === 'l3' && ip ? `${ip.address}/${ip.prefix}`
+                      : overlay === 'vlan' && node.kind === 'switch' ? `VLAN ${Object.keys(device.vlans).join(',')}`
+                      : node.kind === 'host' ? 'LINUX HOST' : node.kind === 'router' ? 'CISCO ROUTER' : `CISCO${isRoot ? ' · ROOT' : ''}`;
+                    return (
+                      <g key={node.id} data-topology-node={node.id}
+                        transform={`translate(${node.x - 54}, ${node.y - 24})`} className="cursor-pointer"
+                        role="button" tabIndex={0} aria-label={`Выбрать узел ${node.hostname}`}
+                        onKeyDown={(event) => {
+                          if (event.key === 'Enter' || event.key === ' ') {
+                            event.preventDefault();
+                            selectNode(node.id);
+                          }
+                        }}>
+                        <rect width={108} height={48} rx={node.kind === 'host' ? 8 : 5}
+                          className={isPicked
+                            ? 'fill-[#eef1f8] dark:fill-sky-950 stroke-[#1e3a8a] dark:stroke-sky-400'
+                            : 'fill-[#fcfaf4] dark:fill-slate-900 stroke-[#cfc6b4] dark:stroke-slate-700 hover:stroke-[#1e3a8a] dark:hover:stroke-sky-500'}
+                          strokeWidth={isPicked ? 2.4 : 1.3} />
+                        <text x={10} y={16} className="text-[9px] font-mono fill-stone-500 dark:fill-slate-400">{label}</text>
+                        <text x={10} y={34} className="text-[12.5px] font-semibold fill-stone-900 dark:fill-slate-100">{node.hostname}</text>
+                      </g>
+                    );
+                  })}
+                </>
+              )}
+            />
           </div>
         </div>
 
@@ -538,41 +455,41 @@ export const NetworkBuilderWorkbench: React.FC<NetworkBuilderWorkbenchProps> = (
               Выбор CST Root Bridge
             </div>
             <div className="flex flex-wrap gap-1.5">
-              {topo.nodes
-                .filter((n) => n.kind === 'switch')
+              {Object.values(state.devices)
+                .filter((device) => classifyDevice(device) === 'switch')
                 .map((sw) => (
                   <button
                     key={sw.id}
                     type="button"
-                    onClick={() => makeRootSwitch(sw.id)}
+                    onClick={() => edit({ type: 'root', id: sw.id })}
                     className={`px-2.5 py-1 rounded border font-mono text-[11px] ${
                       stpEval.rootDevice === sw.id
                         ? 'border-[#1e3a8a] dark:border-sky-600 bg-[#eef1f8] dark:bg-sky-950/60 text-[#1e3a8a] dark:text-sky-200 font-semibold'
                         : 'border-[#dfd8c8] dark:border-slate-700 text-stone-700 dark:text-slate-300'
                     }`}
                   >
-                    {sw.hostname} (prio {sw.stpPriority})
+                    {sw.hostname} (prio {sw.stp?.priority ?? 32768})
                   </button>
                 ))}
             </div>
           </div>
 
-          <div className="p-4 rounded-lg bg-[#fcfaf4] dark:bg-slate-900 border border-[#dfd8c8] dark:border-slate-800 space-y-2 max-h-[250px] overflow-y-auto">
+          <div id="builder-links" className="p-4 rounded-lg bg-[#fcfaf4] dark:bg-slate-900 border border-[#dfd8c8] dark:border-slate-800 space-y-2 max-h-[250px] overflow-y-auto">
             <div className="font-semibold text-stone-900 dark:text-slate-100">
-              Связи ({topo.links.length})
+              Связи ({state.links.length})
             </div>
-            {topo.links.map((l) => (
+            {state.links.map((l, index) => (
               <div
-                key={l.id}
+                key={`${l.a}:${l.aIf}-${l.b}:${l.bIf}`}
                 className="flex items-center justify-between gap-2 py-1.5 border-b border-[#ece5d7] dark:border-slate-800/70 last:border-0 font-mono text-[11px]"
               >
                 <span className="truncate text-stone-700 dark:text-slate-300">
-                  {l.a.toUpperCase()} ↔ {l.b.toUpperCase()} ({!l.up ? 'DOWN' : stpEval.blockedLinkIds.has(l.id) ? 'BLK' : 'FWD'})
+                  {l.a.toUpperCase()} ↔ {l.b.toUpperCase()} ({!l.up ? 'DOWN' : stpEval.blockedLinks.has(index) ? 'BLK' : 'FWD'})
                 </span>
                 <div className="flex items-center gap-1 shrink-0">
                   <button
                     type="button"
-                    onClick={() => toggleLinkUp(l.id)}
+                    onClick={() => edit({ type: 'toggle-link', index })}
                     title="Включить/разорвать линк"
                     className="p-1 rounded hover:bg-[#ede7da] dark:hover:bg-slate-800 text-stone-600 dark:text-slate-400"
                   >
@@ -580,7 +497,7 @@ export const NetworkBuilderWorkbench: React.FC<NetworkBuilderWorkbenchProps> = (
                   </button>
                   <button
                     type="button"
-                    onClick={() => removeLink(l.id)}
+                    onClick={() => edit({ type: 'remove-link', index })}
                     title="Удалить связь"
                     className="p-1 rounded hover:bg-rose-50 dark:hover:bg-rose-950 text-rose-600"
                   >

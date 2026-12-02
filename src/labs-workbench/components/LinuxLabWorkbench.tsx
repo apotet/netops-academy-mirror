@@ -567,17 +567,17 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
     setInput('');
   }
 
-  function handleSelectTopologyDevice(deviceId: string) {
+  function handleSelectTopologyDevice(deviceId: string, keepTopologyFocus = false) {
     if (deviceId === 'sw1' && scenario.linkedSwitchScenario) {
       setActiveConsole('switch');
-      if (isMobile) setMobileDockTab('terminal');
-      inputRef.current?.focus();
+      if (isMobile && !keepTopologyFocus) setMobileDockTab('terminal');
+      if (!keepTopologyFocus) inputRef.current?.focus();
       return;
     }
     if (deviceId === 'linux-host') {
       setActiveConsole('linux');
-      if (isMobile) setMobileDockTab('terminal');
-      inputRef.current?.focus();
+      if (isMobile && !keepTopologyFocus) setMobileDockTab('terminal');
+      if (!keepTopologyFocus) inputRef.current?.focus();
       return;
     }
     // Clicking a peer node (db-01, zabbix, gw-20, lb-gw) prefills ping target
@@ -716,6 +716,20 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
         </div>
 
         <TopologyCanvas
+          key={`${scenario.id}:${resetIndex}`}
+          onChangeOverlay={setOverlay}
+          onGoToConsole={() => {
+            if (isMobile) setMobileDockTab('terminal');
+            else inputRef.current?.focus();
+          }}
+          onGoToTasks={() => {
+            if (isMobile) setMobileDockTab('tasks');
+            else if (isFullscreen) setDockTab('tasks');
+            else {
+              setBottomTab('goals');
+              document.getElementById('linux-lab-tasks')?.scrollIntoView({ block: 'nearest' });
+            }
+          }}
           state={topologyState}
           activeDeviceId={activeConsole === 'switch' ? 'sw1' : 'linux-host'}
           overlay={overlay}
@@ -1592,7 +1606,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
           {renderTopologyBlock(false)}
 
           {/* Bottom Tabbed Tasks & Inspector Card */}
-          <div className="rounded-lg bg-[#fcfaf4] dark:bg-slate-900 border border-[#dfd8c8] dark:border-slate-800 overflow-hidden">
+          <div id="linux-lab-tasks" className="rounded-lg bg-[#fcfaf4] dark:bg-slate-900 border border-[#dfd8c8] dark:border-slate-800 overflow-hidden">
             <div className="flex items-center gap-1 px-3 pt-2 border-b border-[#dfd8c8] dark:border-slate-800 overflow-x-auto">
               {(
                 [

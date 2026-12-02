@@ -10,6 +10,8 @@
 import type { NetworkState, Scenario } from '../../cli-lab/engine/types';
 import type { LinuxHostState } from '../engines/linuxEngine';
 
+const BUILDER_GRAPH_KEY = 'netops-builder-graph-v1';
+const BUILDER_SCENARIO_KEY = 'netops-builder-scenario-v1';
 const CLI_STATE_PREFIX = 'netops-cli-state-v2:';
 const CLI_ACTIVE_SCENARIO_KEY = 'netops-cli-active-scenario-v1';
 const LINUX_STATE_PREFIX = 'netops-linux-state-v2:';
@@ -42,6 +44,34 @@ function getStorage(): Storage | null {
   }
 }
 
+type TopologyPositions = Record<string, { x: number; y: number }>;
+const positionsKey = (id: string) => `netops-topology-positions-v1:${id}`;
+
+export function loadTopologyPositions(id?: string): TopologyPositions {
+  if (!id) return {};
+  try {
+    const saved = JSON.parse(getStorage()?.getItem(positionsKey(id)) ?? 'null');
+    if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return {};
+    return Object.fromEntries(Object.entries(saved).filter((entry): entry is [string, TopologyPositions[string]] => {
+      const point = entry[1] as TopologyPositions[string] | null;
+      return Boolean(point && Number.isFinite(point.x) && Number.isFinite(point.y));
+    }));
+  } catch {
+    return {};
+  }
+}
+
+export function saveTopologyPositions(id: string | undefined, positions: TopologyPositions) {
+  if (!id) return;
+  try {
+    const storage = getStorage();
+    if (Object.keys(positions).length) storage?.setItem(positionsKey(id), JSON.stringify(positions));
+    else storage?.removeItem(positionsKey(id));
+  } catch {
+    // The canvas still works when storage is disabled.
+  }
+}
+
 export function loadActiveCliScenarioId(): string | null {
   const storage = getStorage();
   if (!storage) return null;
@@ -62,7 +92,48 @@ export function saveActiveCliScenarioId(scenarioId: string): void {
   }
 }
 
-export function loadCliSession(scenario: Scenario): PersistedCliSession | null {
+function isNetworkState(value: unknown): value is NetworkState {
+  if (!value || typeof value !== 'object') return false;
+  const state = value as NetworkState;
+  return Boolean(state.devices?.[state.activeDeviceId] && Array.isArray(state.links));
+}
+
+export function loadBuilderGraph(): { state: NetworkState; revision: number } | null {
+  try {
+    const saved = JSON.parse(getStorage()?.getItem(BUILDER_GRAPH_KEY) ?? 'null');
+    return isNetworkState(saved?.state) && Number.isSafeInteger(saved.revision) ? saved : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveBuilderGraph(state: NetworkState, revision: number) {
+  try {
+    getStorage()?.setItem(BUILDER_GRAPH_KEY, JSON.stringify({ state, revision }));
+  } catch {
+    // Workbench state remains available in memory.
+  }
+}
+
+export function loadBuilderScenario(): Scenario | null {
+  try {
+    const saved = JSON.parse(getStorage()?.getItem(BUILDER_SCENARIO_KEY) ?? 'null');
+    return typeof saved?.id === 'string' && saved.id.startsWith('builder-custom-') &&
+      isNetworkState(saved.initialState) && Array.isArray(saved.goals) && Array.isArray(saved.steps) ? saved : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveBuilderScenario(scenario: Scenario) {
+  try {
+    getStorage()?.setItem(BUILDER_SCENARIO_KEY, JSON.stringify(scenario));
+  } catch {
+    // Workbench state remains available in memory.
+  }
+}
+
+export function loadCliSession(scenario: Scenario, editable = false): PersistedCliSession | null {
   const storage = getStorage();
   if (!storage) return null;
   try {
@@ -80,8 +151,8 @@ export function loadCliSession(scenario: Scenario): PersistedCliSession | null {
       return null;
     }
     // Validate that all baseline scenario devices still exist in persisted state
-    for (const devId of Object.keys(scenario.initialState.devices)) {
-      if (!parsed.netState.devices[devId]) return null;
+    if (!editable && Object.keys(scenario.initialState.devices).some((id) => !parsed.netState.devices[id])) {
+      return null;
     }
     if (!parsed.netState.devices[parsed.netState.activeDeviceId]) {
       return null;

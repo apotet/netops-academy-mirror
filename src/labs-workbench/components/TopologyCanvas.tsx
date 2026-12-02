@@ -1,4 +1,8 @@
-import React, { useMemo } from 'react';
+import React, { useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { loadTopologyPositions, saveTopologyPositions } from '../core/labPersistence';
+import { topologyButton, useTopologyEditor } from './TopologyEditor';
+import { useTopologyViewport, type GraphBox, type GraphPoint } from './useTopologyViewport';
 import type { DeviceState, NetworkState } from '../../cli-lab/engine/types';
 import { deriveSpanningTree } from '../../cli-lab/engine/SpanningTree';
 import {
@@ -7,6 +11,7 @@ import {
   placePortLabels,
   shortIf,
   type PortLabelSpec,
+  type TopologyGraph,
 } from '../../cli-lab/components/topologyLayout';
 import type { PacketPathTrace } from '../engines/ciscoBridge';
 
@@ -18,9 +23,17 @@ interface TopologyCanvasProps {
   readonly overlay: TopologyOverlayMode;
   readonly selectedLinkIndex: number | null;
   readonly activeTrace: PacketPathTrace | null;
-  readonly onSelectDevice: (deviceId: string) => void;
+  readonly onSelectDevice: (deviceId: string, fullscreen: boolean) => void;
   readonly onSelectLink: (linkIndex: number) => void;
   readonly compact?: boolean;
+  readonly onChangeOverlay: (overlay: TopologyOverlayMode) => void;
+  readonly onGoToConsole: () => void;
+  readonly onGoToTasks: () => void;
+  readonly onEdit?: (state: NetworkState, select?: string) => void;
+  readonly initialPositions?: Readonly<Record<string, GraphPoint>>;
+  readonly initialBox?: GraphBox;
+  readonly positionKey?: string;
+  readonly renderGraph?: (graph: TopologyGraph, activeNode: string, selectNode: (id: string) => void, selectLink: (index: number) => void) => React.ReactNode;
 }
 
 interface VlanBadgeStyle {
@@ -187,15 +200,50 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
   onSelectDevice,
   onSelectLink,
   compact = false,
+  onChangeOverlay,
+  onGoToConsole,
+  onGoToTasks,
+  onEdit,
+  initialPositions,
+  initialBox,
+  positionKey,
+  renderGraph,
 }) => {
+  const [positions, setPositions] = useState<Record<string, GraphPoint>>(() => loadTopologyPositions(positionKey));
+  const [fullscreen, setFullscreen] = useState(false);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const fullscreenButton = useRef<HTMLButtonElement>(null);
+  const gridId = useId();
+  const fitAfterAdd = useRef(false);
+  const editor = useTopologyEditor(state, onEdit ? (next, select) => {
+    fitAfterAdd.current = Boolean(select && !state.devices[select]);
+    const remaining = Object.fromEntries(Object.entries(positions).filter(([id]) => next.devices[id]));
+    setPositions(remaining);
+    saveTopologyPositions(positionKey, remaining);
+    onEdit(next, select);
+  } : undefined);
+  const pickedId = editor.first ?? activeDeviceId;
+  const selectDevice = (id: string) => { if (!editor.selectForCable(id)) onSelectDevice(id, fullscreen); };
+  useLayoutEffect(() => {
+    if (fullscreen) dialogRef.current?.showModal();
+  }, [fullscreen]);
+  function closeFullscreen(destination?: () => void) {
+    dialogRef.current?.close();
+    setFullscreen(false);
+    requestAnimationFrame(() => {
+      if (destination) destination();
+      else fullscreenButton.current?.focus();
+    });
+  }
+
   const stpTree = useMemo(() => deriveSpanningTree(state), [state]);
   const switchCount = useMemo(
     () => Object.values(state.devices).filter((d) => d.vendor === 'cisco-ios').length,
     [state]
   );
 
-  const { graph, placedLabels, labelTones, viewBox } = useMemo(() => {
-    const rawGraph = computeTopologyLayout(state, false);
+  const { graph, placedLabels, labelTones, fitBox } = useMemo(() => {
+    const rawGraph = computeTopologyLayout(state, false, { ...initialPositions, ...positions });
     // Keep sockets flush with card edges; only widen if an unusually long hostname exceeds layout width
     const adjustedNodes = rawGraph.nodes.map((node) => {
       const minW = Math.max(node.width, Math.ceil(node.hostname.length * 9.8 + 56));
@@ -250,15 +298,40 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
     const height = Math.max(bounds.height, minH);
     const cx = (bounds.minX + bounds.maxX) / 2;
     const cy = (bounds.minY + bounds.maxY) / 2;
-    const vb = `${Math.round(cx - width / 2)} ${Math.round(cy - height / 2)} ${Math.round(width)} ${Math.round(height)}`;
+    const box = { x: Math.round(cx - width / 2), y: Math.round(cy - height / 2), width: Math.round(width), height: Math.round(height) };
 
     return {
       graph: adjustedGraph,
       placedLabels: labels,
       labelTones: tones,
-      viewBox: vb,
+      fitBox: box,
     };
-  }, [state, stpTree, overlay, activeDeviceId, switchCount]);
+  }, [state, stpTree, overlay, initialPositions, positions]);
+  const viewport = useTopologyViewport(
+    (Object.keys(positions).length ? fitBox : initialBox ?? fitBox), graph.nodeMap, setPositions, selectDevice, onSelectLink,
+    (id, point) => {
+      const next = { ...positions, [id]: point };
+      setPositions(next);
+      saveTopologyPositions(positionKey, next);
+    },
+    () => {
+      setPositions({});
+      saveTopologyPositions(positionKey, {});
+    }
+  );
+  useLayoutEffect(() => {
+    if (!fitAfterAdd.current) return;
+    fitAfterAdd.current = false;
+    viewport.fit(fitBox);
+  }, [fitBox, viewport]);
+  const { x, y, width, height, zoom } = viewport.view;
+  const controls = (
+    <>
+      <button type="button" className={topologyButton} onClick={() => viewport.fit(fitBox)}>Вписать</button>
+      <button type="button" className={topologyButton} onClick={viewport.reset}>Авторасстановка</button>
+    </>
+  );
+  const layers = [['l1', 'L1'], ['vlan', 'VLAN'], ['stp', 'STP'], ['l3', 'L3 IP']] as const;
 
   const traceLinkMap = useMemo(() => {
     const map = new Map<number, 'forwarded' | 'blocked'>();
@@ -270,24 +343,45 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
     return map;
   }, [activeTrace]);
 
-  return (
-    <div className="flex flex-col w-full h-full min-h-[260px] select-none bg-[#f5f1e6] dark:bg-[#08101d] rounded-lg border border-[#dfd8c8] dark:border-slate-800 overflow-hidden">
-      {/* Main Interactive SVG Canvas */}
+  const canvas = (
+    <div className={`flex flex-col w-full h-full min-h-[260px] select-none ${renderGraph ? 'bg-[#f3eee2]' : 'bg-[#f5f1e6]'} dark:bg-[#08101d] rounded-lg border border-[#dfd8c8] dark:border-slate-800 overflow-hidden`}>
+      {fullscreen && (
+        <div className="shrink-0 flex flex-wrap items-center gap-1 px-2 py-2 bg-[#fcfaf4] dark:bg-[#0b1322] border-b border-[#dfd8c8] dark:border-slate-800">
+          {layers.map(([id, label]) => (
+            <button type="button" key={id} className={topologyButton} aria-pressed={overlay === id} onClick={() => onChangeOverlay(id)}>{label}</button>
+          ))}
+          {controls}
+          <select aria-label="Устройство" className={`${topologyButton} max-w-[10rem] text-base! sm:text-xs!`} value={pickedId} onChange={(event) => selectDevice(event.target.value)}>
+            {Object.values(state.devices).map((device) => <option key={device.id} value={device.id}>{device.hostname}</option>)}
+          </select>
+          <button type="button" className={topologyButton} onClick={() => closeFullscreen(onGoToConsole)}>Консоль</button>
+          <button type="button" className={topologyButton} onClick={() => closeFullscreen(onGoToTasks)}>Задачи</button>
+          <button type="button" autoFocus className={topologyButton} onClick={() => closeFullscreen()}>Выход</button>
+        </div>
+      )}
       <div className="relative flex-1 min-h-0">
+        <div className="absolute z-10 top-2 right-2 flex items-center gap-1" role="group" aria-label="Масштаб">
+          <button type="button" className={topologyButton} aria-label="Уменьшить масштаб" onClick={() => viewport.zoomBy(1 / 1.2)}>−</button>
+          <output className="px-1.5 py-1 text-xs font-mono rounded text-stone-700 dark:text-slate-200 bg-[#fcfaf4] dark:bg-slate-900">{Math.round(zoom * 100)}%</output>
+          <button type="button" className={topologyButton} aria-label="Увеличить масштаб" onClick={() => viewport.zoomBy(1.2)}>+</button>
+        </div>
         <svg
-          viewBox={viewBox}
+          ref={viewport.svgRef}
+          {...viewport.pointerHandlers}
+          viewBox={`${x} ${y} ${width} ${height}`}
           preserveAspectRatio="xMidYMid meet"
-          className="w-full h-full block"
-          role="img"
+          className="w-full h-full block touch-none cursor-grab active:cursor-grabbing"
+          role="group"
           aria-label="Интерактивная сетевая топология стенда"
         >
           <defs>
-            <pattern id="topo-grid-v2" width="24" height="24" patternUnits="userSpaceOnUse">
+            <pattern id={gridId} width="24" height="24" patternUnits="userSpaceOnUse">
               <circle cx="1" cy="1" r="1" className="fill-[#cfc6b4]/75 dark:fill-slate-700/45" />
             </pattern>
           </defs>
-          <rect x="-4000" y="-4000" width="8000" height="8000" fill="url(#topo-grid-v2)" />
+          <rect x={x - width * 4} y={y - height * 4} width={width * 9} height={height * 9} fill={`url(#${gridId})`} />
 
+          {renderGraph ? renderGraph(graph, pickedId, selectDevice, onSelectLink) : <>
           {/* Cables & Midpoint Indicators */}
           {graph.links.map((ll) => {
             const link = state.links[ll.index];
@@ -346,7 +440,16 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
               <g
                 key={`${link.a}-${link.aIf}-${link.b}-${link.bIf}-${ll.index}`}
                 className="cursor-pointer group"
-                onClick={() => onSelectLink(ll.index)}
+                data-topology-link={ll.index}
+                role="button"
+                tabIndex={0}
+                aria-label={`Кабель ${link.a} ${link.aIf} — ${link.b} ${link.bIf}`}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    onSelectLink(ll.index);
+                  }
+                }}
               >
                 {/* Wide clickable hit area */}
                 <path d={ll.pathD} fill="none" stroke="transparent" strokeWidth={18} />
@@ -452,7 +555,7 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
               <g
                 key={lbl.key}
                 className="cursor-pointer"
-                onClick={() => onSelectLink(lbl.linkIndex)}
+                data-topology-link={lbl.linkIndex}
               >
                 {lbl.leader && (
                   <line
@@ -493,7 +596,7 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
           {graph.nodes.map((node) => {
             const dev = state.devices[node.id];
             if (!dev) return null;
-            const isActive = node.id === activeDeviceId;
+            const isActive = node.id === pickedId;
             const isHost = node.kind === 'host';
             const isRouter = node.kind === 'router';
 
@@ -526,14 +629,14 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
                 key={node.id}
                 transform={`translate(${node.x - w / 2}, ${node.y - h / 2})`}
                 className="cursor-pointer"
-                onClick={() => onSelectDevice(node.id)}
+                data-topology-node={node.id}
                 role="button"
                 tabIndex={0}
                 aria-label={`Выбрать узел ${node.hostname}`}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault();
-                    onSelectDevice(node.id);
+                    selectDevice(node.id);
                   }
                 }}
               >
@@ -732,11 +835,19 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
               </g>
             );
           })}
+          </>}
         </svg>
       </div>
 
+      {!fullscreen && (
+        <div className="shrink-0 flex flex-wrap items-center gap-1 px-2 py-1 bg-[#fcfaf4] dark:bg-[#0b1322] border-t border-[#dfd8c8] dark:border-slate-800">
+          {controls}
+          <button type="button" ref={fullscreenButton} className={topologyButton} onClick={() => setFullscreen(true)}>На весь экран</button>
+        </div>
+      )}
+      {editor.toolbar(activeDeviceId, selectedLinkIndex)}
       {/* Unified Link Legend Bar */}
-      <div
+      {!renderGraph && <div
         className={`shrink-0 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3 ${
           compact ? 'py-1.5 text-[10.5px]' : 'py-2 text-[11px]'
         } bg-[#fcfaf4] dark:bg-[#0b1322] border-t border-[#dfd8c8] dark:border-slate-800 text-stone-600 dark:text-slate-300`}
@@ -762,7 +873,21 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
             Клик по узлу — консоль / Ping из PC · Клик по кабелю — обрыв L1
           </span>
         )}
-      </div>
+      </div>}
     </div>
+  );
+
+  return (
+    <>
+      {!fullscreen && canvas}
+      {fullscreen && createPortal(
+        <dialog ref={dialogRef} aria-label="Полноэкранная топология"
+          className="fixed inset-0 w-full h-dvh max-w-none max-h-none m-0 p-0 border-0 overflow-hidden"
+          onCancel={(event) => { event.preventDefault(); closeFullscreen(); }}>
+          {canvas}
+        </dialog>,
+        document.body
+      )}
+    </>
   );
 };

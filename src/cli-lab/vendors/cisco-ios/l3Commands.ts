@@ -1,6 +1,7 @@
 import { isIpv4, isAssignableIpv4, isLayer2Interface, routedInterfaceAvailable, maskToPrefix, ipv4Argument, maskArgument, interfaceMaskArgument } from './arguments';
 import { CommandSpec, DeviceState, NetworkState } from '../../engine/types';
 import { ciscoIosProfile } from './profile';
+import { findDirectIpv4Link } from '../../engine/DirectIpv4Reachability';
 import { checkSviIpv4Reachability } from '../../engine/SviIpv4Reachability';
 
 function commitDevice(state: NetworkState, device: DeviceState): NetworkState {
@@ -108,6 +109,9 @@ export const ciscoL3Commands: CommandSpec[] = [
         };
       }
       const check = checkSviIpv4Reachability(state, device.id, target);
+      if (!check.reachable && check.kind === 'unreachable' && findDirectIpv4Link(state, device.id, target) !== -1) {
+        return { output: `CLI Lab ping ${target}: REACHABLE (direct IPv4 link; no ICMP packets).` };
+      }
       const status = check.kind === 'local' ? 'LOCAL' : check.kind === 'conflict' ? 'CONFLICT' :
         check.kind === 'remote' ? 'REACHABLE' : 'UNREACHABLE';
       return { output: `CLI Lab ping ${target}: ${status} (SVI IPv4 configuration model; no ICMP packets).\n${check.detail}` };

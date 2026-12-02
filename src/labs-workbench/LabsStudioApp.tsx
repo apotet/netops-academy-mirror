@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Download, Maximize2, Minimize2, Moon, Sun } from 'lucide-react';
 import type { Scenario } from '../cli-lab/engine/types';
+import { loadBuilderScenario, saveActiveCliScenarioId, saveBuilderScenario } from './core/labPersistence';
 import { listPracticeReceipts } from './core/labCoreContract';
 import { NetworkCliWorkbench } from './components/NetworkCliWorkbench';
 import { LinuxLabWorkbench } from './components/LinuxLabWorkbench';
@@ -33,13 +34,20 @@ const LAB_ITEMS: readonly { id: StudioTab; label: string; shortMeta: string }[] 
 ];
 
 export const LabsStudioApp: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<StudioTab>('network-cli');
+  const [activeTab, setActiveTab] = useState<StudioTab>(() => {
+    try {
+      const saved = window.localStorage.getItem('netops_labs_active_tab');
+      return LAB_ITEMS.find(({ id }) => id === saved)?.id ?? 'network-cli';
+    } catch {
+      return 'network-cli';
+    }
+  });
   const [isDark, setIsDark] = useState<boolean>(() =>
     typeof document !== 'undefined' ? document.documentElement.classList.contains('dark') : false
   );
   const [fullscreen, setFullscreen] = useState(false);
   const [consoleFullscreen, setConsoleFullscreen] = useState(false);
-  const [customBuilderScenario, setCustomBuilderScenario] = useState<Scenario | null>(null);
+  const [customBuilderScenario, setCustomBuilderScenario] = useState<Scenario | null>(loadBuilderScenario);
   const [receiptCount, setReceiptCount] = useState<number>(() => listPracticeReceipts().length);
 
   const isConsoleLab = activeTab === 'network-cli' || activeTab === 'linux-lab';
@@ -53,12 +61,22 @@ export const LabsStudioApp: React.FC = () => {
     }
   }, [isDark]);
 
+  useEffect(() => {
+    try {
+      window.localStorage.setItem('netops_labs_active_tab', activeTab);
+    } catch {
+      // Ignore unavailable storage.
+    }
+  }, [activeTab]);
+
   function handleSwitchTab(nextTab: StudioTab) {
     setActiveTab(nextTab);
     setConsoleFullscreen(false);
   }
 
   function handleOpenBuilderInCli(scenario: Scenario) {
+    saveBuilderScenario(scenario);
+    saveActiveCliScenarioId(scenario.id);
     setCustomBuilderScenario(scenario);
     setActiveTab('network-cli');
     setConsoleFullscreen(false);

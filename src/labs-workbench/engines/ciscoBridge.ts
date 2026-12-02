@@ -808,6 +808,7 @@ function pickFreeHostIp(subnetPrefix: string, preferredLastOctet: number, usedIp
  * Never mutates switch configuration or existing links so GoalEvaluator contracts remain 100% intact.
  */
 export function augmentTopologyWithEndHosts(scenario: Scenario, state: NetworkState): NetworkState {
+  if (scenario.id.startsWith('builder-custom-')) return state;
   const existingHosts = Object.values(state.devices).filter((d) => d.vendor === 'linux-host');
   if (existingHosts.length > 0) return state;
 

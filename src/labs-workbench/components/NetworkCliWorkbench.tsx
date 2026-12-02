@@ -21,6 +21,7 @@ import {
   Wifi,
 } from 'lucide-react';
 import type { NetworkState, Scenario, SyslogEntry } from '../../cli-lab/engine/types';
+import { findDirectIpv4Link } from '../../cli-lab/engine/DirectIpv4Reachability';
 import { describeGoalCriterion } from '../../cli-lab/engine/GoalEvaluator';
 import {
   appendDeviceSyslogs,
@@ -66,6 +67,7 @@ import {
   loadCliSession,
   saveActiveCliScenarioId,
   saveCliSession,
+  saveTopologyPositions,
 } from '../core/labPersistence';
 import { TopologyCanvas, type TopologyOverlayMode } from './TopologyCanvas';
 import {
@@ -226,7 +228,7 @@ function bootstrapCliSession(
 ): BootstrappedCliSession {
   const fresh = createCiscoLabEngine(bundle.scenario);
   const defaultLive = Boolean(bundle.scenario.liveLogsDefault);
-  const saved = !bundle.isSandbox ? loadCliSession(bundle.scenario) : null;
+  const saved = loadCliSession(bundle.scenario, bundle.isSandbox);
 
   let st: NetworkState;
   let restoredNodeId: string;
@@ -301,7 +303,6 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
   }, [customScenario]);
 
   const [selectedId, setSelectedId] = useState<string>(() => {
-    if (customScenario) return customScenario.id;
     const savedId = loadActiveCliScenarioId();
     if (savedId && scenarios.some((s) => s.scenario.id === savedId)) return savedId;
     return scenarios[0].scenario.id;
@@ -316,11 +317,8 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
   const [pcPingOutput, setPcPingOutput] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!activeBundleIsCustomRef.current) {
-      saveActiveCliScenarioId(selectedId);
-    }
+    saveActiveCliScenarioId(selectedId);
   }, [selectedId]);
-  const activeBundleIsCustomRef = useRef(false);
 
   const visibleScenarios = useMemo(() => {
     if (activeTierFilter === 'all') return scenarios;
@@ -339,14 +337,6 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
     return candidate.isSandbox ? null : candidate;
   }, [scenarios, activeBundle.scenario.id]);
 
-  // Sync if a new custom topology arrives from Network Builder
-  useEffect(() => {
-    if (customScenario) {
-      setActiveTierFilter('all');
-      setSelectedId(customScenario.id);
-    }
-  }, [customScenario]);
-
   const [localFullscreen, setLocalFullscreen] = useState(false);
   const isFullscreen = consoleFullscreen ?? localFullscreen;
   const setFullscreen = useCallback(
@@ -362,7 +352,6 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
   const [cockpitDockTab, setCockpitDockTab] = useState<CockpitDockTabId>('tasks');
   const [cockpitInspectorSubTab, setCockpitInspectorSubTab] = useState<'ports' | 'stp' | 'config' | 'logs' | 'core'>('ports');
 
-  activeBundleIsCustomRef.current = Boolean(customScenario && activeBundle.scenario.id === customScenario.id);
 
   const lineIdRef = useRef(1);
   const initialBootRef = useRef<BootstrappedCliSession | null>(null);
@@ -499,6 +488,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
       clearScreen = true
     ) => {
       clearCliSession(activeBundle.scenario.id);
+      saveTopologyPositions(activeBundle.scenario.id, {});
       hasPersistedEditsRef.current = false;
       const fresh = createCiscoLabEngine(activeBundle.scenario);
       let st = fresh.getState();
@@ -611,22 +601,22 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
       nextNodeId: string,
       nextShells: Record<string, LinuxHostState>
     ) => {
-      if (activeBundle.isSandbox || training.mode === 'exam') return;
+      if (training.mode === 'exam') return;
       if (hydratedScenarioIdRef.current !== activeBundle.scenario.id) return;
       hasPersistedEditsRef.current = true;
       saveCliSession(activeBundle.scenario.id, nextNetState, nextNodeId, nextShells);
     },
-    [activeBundle.isSandbox, activeBundle.scenario.id, training.mode]
+    [activeBundle.scenario.id, training.mode]
   );
 
   // Backup persistence effect (strictly guarded against stale pre-hydration or pre-switch netState!)
   useEffect(() => {
-    if (activeBundle.isSandbox || training.mode === 'exam') return;
+    if (training.mode === 'exam') return;
     if (!hasPersistedEditsRef.current) return;
     if (hydratedScenarioIdRef.current !== activeBundle.scenario.id) return;
     if (netState !== engineRef.current.getState()) return;
     saveCliSession(activeBundle.scenario.id, netState, selectedNodeId, hostShells);
-  }, [activeBundle.isSandbox, activeBundle.scenario.id, training.mode, netState, selectedNodeId, hostShells]);
+  }, [activeBundle.scenario.id, training.mode, netState, selectedNodeId, hostShells]);
 
   // Reveal Verdict Panel in normal view (in fullscreen FullscreenMissionHud auto-expands right above the console)
   useEffect(() => {
@@ -746,7 +736,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
     [netState]
   );
 
-  function handleSelectNode(nodeId: string) {
+  function handleSelectNode(nodeId: string, keepTopologyFocus = false) {
     const dev = netState.devices[nodeId];
     if (!dev) return;
     setSelectedNodeId(nodeId);
@@ -765,7 +755,28 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
         },
       ]);
     }
-    inputRef.current?.focus();
+    if (activeBundle.isSandbox) persistCliNow(engineRef.current.getState(), nodeId, hostShellsRef.current);
+    if (!keepTopologyFocus) inputRef.current?.focus();
+  }
+
+  function handleTopologyEdit(next: NetworkState, select?: string) {
+    if (!activeBundle.isSandbox || training.mode === 'exam') return;
+    const engine = engineRef.current;
+    const previous = engine.getState().devices;
+    engine.setState(next);
+    const nodeId = select ?? selectedNodeId;
+    if (next.devices[nodeId]?.vendor === 'cisco-ios') engine.selectDevice(nodeId);
+    const updated = engine.getState();
+    const shells = Object.fromEntries(Object.entries(hostShellsRef.current).filter(([id]) => updated.devices[id]));
+    setNetState(updated);
+    setSelectedNodeId(nodeId);
+    setHostShells(shells);
+    setSelectedLinkIndex(null);
+    setActiveTrace(null);
+    setPcPingOutput(null);
+    setLastCommandError(null);
+    if (select && !previous[select]) appendLines([{ kind: 'info', text: `Добавлен узел ${updated.devices[select].hostname}.` }]);
+    persistCliNow(updated, nodeId, shells);
   }
 
   function handleResetClick() {
@@ -814,6 +825,28 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
     ]);
   }
 
+  function evaluateHostPing(hostId: string, targetIp: string) {
+    const directLink = findDirectIpv4Link(netState, hostId, targetIp);
+    if (directLink !== -1) {
+      const link = netState.links[directLink];
+      const peer = link.a === hostId ? link.b : link.a;
+      const summary = 'Прямая доставка по активному IPv4-линку.';
+      setActiveTrace({
+        fromId: hostId, toId: peer, reachable: true, summary,
+        hops: [{ fromId: hostId, toId: peer, linkIndex: directLink, status: 'forwarded', note: summary }],
+      });
+      return { ok: true, detail: summary };
+    }
+    const target = Object.values(netState.devices).find(
+      (device) => device.vendor === 'linux-host' &&
+        Object.values(device.interfaces).some((iface) => iface.ipv4?.address === targetIp)
+    );
+    if (!target) return { ok: false, detail: `Нет прямого IPv4-пути к ${targetIp}.` };
+    const trace = traceNetworkPath(netState, hostId, target.id);
+    setActiveTrace(trace);
+    return { ok: trace.reachable, detail: trace.summary };
+  }
+
   function runCommandLine(raw: string) {
     if (training.isExamLocked || training.checkExamExpiredBeforeCommand()) return;
     const trimmed = raw.trim();
@@ -824,17 +857,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
 
     if (isLinuxNode && currentLinuxState && selectedDevice) {
       const { nextState, result } = executeLinuxCommand(currentLinuxState, trimmed, {
-        externalPing: (targetIp: string) => {
-          const targetHost = Object.values(netState.devices).find(
-            (d) => d.vendor === 'linux-host' && Object.values(d.interfaces).some((i) => i.ipv4?.address === targetIp)
-          );
-          if (!targetHost) {
-            return { ok: false, detail: `Узел с IP ${targetIp} не найден в топологии стенда` };
-          }
-          const trace = traceNetworkPath(netState, selectedDevice.id, targetHost.id);
-          setActiveTrace(trace);
-          return { ok: trace.reachable, detail: trace.summary };
-        },
+        externalPing: (targetIp) => evaluateHostPing(selectedDevice.id, targetIp),
       });
       if (result.cleared) {
         setLines([]);
@@ -870,12 +893,10 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
                       ? {
                           address: linuxNic.ipv4.address,
                           prefix: linuxNic.ipv4.prefix,
-                          mask:
-                            linuxNic.ipv4.prefix === 16
-                              ? '255.255.0.0'
-                              : linuxNic.ipv4.prefix === 8
-                              ? '255.0.0.0'
-                              : '255.255.255.0',
+                          mask: [0, 8, 16, 24].map((offset) => {
+                            const bits = Math.max(0, Math.min(8, linuxNic.ipv4!.prefix - offset));
+                            return 256 - 2 ** (8 - bits);
+                          }).join('.'),
                         }
                       : undefined,
                   },
@@ -884,8 +905,8 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
             },
           };
           engineRef.current.setState(updatedNet);
-          setNetState(updatedNet);
-          latestNet = updatedNet;
+          latestNet = engineRef.current.getState();
+          setNetState(latestNet);
         }
       }
       persistCliNow(latestNet, selectedDevice.id, nextShellsMap);
@@ -1034,17 +1055,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
     const baseShell = hostShells[hostId] ?? buildVirtualLinuxForHost(netState, hostId);
     const liveShell = projectLiveCarrierToLinuxHost(netState, hostId, baseShell);
     const { nextState, result } = executeLinuxCommand(liveShell, cmdLine, {
-      externalPing: (targetIp: string) => {
-        const targetHost = Object.values(netState.devices).find(
-          (d) => d.vendor === 'linux-host' && Object.values(d.interfaces).some((i) => i.ipv4?.address === targetIp)
-        );
-        if (!targetHost) {
-          return { ok: false, detail: `Узел с IP ${targetIp} не найден в топологии стенда` };
-        }
-        const trace = traceNetworkPath(netState, hostId, targetHost.id);
-        setActiveTrace(trace);
-        return { ok: trace.reachable, detail: trace.summary };
-      },
+      externalPing: (targetIp) => evaluateHostPing(hostId, targetIp),
     });
     setHostShells((prev) => ({ ...prev, [hostId]: nextState }));
     const combined = [...result.stdout, ...result.stderr].join('\n');
@@ -1623,6 +1634,22 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
 
       <div className={compactHeight ? 'h-[290px]' : 'h-[300px] sm:h-[330px]'}>
         <TopologyCanvas
+          key={`${activeBundle.scenario.id}:${resetIndex}`}
+          positionKey={activeBundle.isSandbox ? activeBundle.scenario.id : undefined}
+          onChangeOverlay={setOverlay}
+          onGoToConsole={() => {
+            if (isMobile) setMobileDockTab('terminal');
+            else inputRef.current?.focus();
+          }}
+          onGoToTasks={() => {
+            if (isMobile) setMobileDockTab('tasks');
+            else if (isFullscreen) setCockpitDockTab('tasks');
+            else {
+              setInspectorTab('goals');
+              document.getElementById('network-cli-tasks')?.scrollIntoView({ block: 'nearest' });
+            }
+          }}
+          onEdit={activeBundle.isSandbox && training.mode !== 'exam' ? handleTopologyEdit : undefined}
           state={netState}
           activeDeviceId={selectedNodeId}
           overlay={overlay}
@@ -2121,7 +2148,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
               {sw.hostname}
             </button>
           ))}
-          {allLinuxHosts.slice(0, 4).map((h) => (
+          {(activeBundle.isSandbox ? allLinuxHosts : allLinuxHosts.slice(0, 4)).map((h) => (
             <button
               key={h.id}
               type="button"
@@ -2839,7 +2866,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
           {renderTopologyBlock(false)}
 
           {/* Bottom Inspector & Goals Card */}
-          <div className="rounded-lg bg-[#fcfaf4] dark:bg-slate-900 border border-[#dfd8c8] dark:border-slate-800 overflow-hidden">
+          <div id="network-cli-tasks" className="rounded-lg bg-[#fcfaf4] dark:bg-slate-900 border border-[#dfd8c8] dark:border-slate-800 overflow-hidden">
             <div className="flex items-center gap-1 px-3 pt-2 border-b border-[#dfd8c8] dark:border-slate-800 overflow-x-auto">
               {(
                 [
