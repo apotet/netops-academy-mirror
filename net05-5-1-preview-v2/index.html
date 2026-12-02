@@ -1878,6 +1878,7 @@
         color: var(--ink-secondary); font-size: 12.5px; font-weight: 600;
       }
     }
+    #bitsMiniResult { color: var(--ok-ink); }
   </style>
 </head>
 <body>
@@ -2173,7 +2174,7 @@
               <div class="binary-formula" id="switchFormula">64 + 8 + 4 + 1</div>
               <div class="binary-total" id="switchTotal">= 77 <span style="font-size:13px; font-weight:500; color:var(--ink-muted);">(01001101)</span></div>
             </div>
-            <p class="plate-desc">Попробуй сам: набери битами <code>192</code>. <strong id="bitsMiniResult" role="status"></strong></p>
+            <p class="plate-desc">Попробуй сам: набери битами число <code>240</code> (маска <code>/28</code>). <strong id="bitsMiniResult" role="status"></strong></p>
           </div>
         </section>
 
@@ -2285,7 +2286,7 @@
 
         <!-- 05 -->
         <section class="lesson-section" id="b-05" data-outline="Как каждый бит делит блок пополам">
-          <p class="section-index">05</p>
+          <p class="section-index">01</p>
           <h2>Как режется адресный блок: дом с 256 квартирами</h2>
           <p>
             Теперь соединим всё вместе. Представьте, что весь последний октет (от <code>.0</code> до <code>.255</code>) — это длинный дом на <strong>256 квартир</strong>.
@@ -2330,7 +2331,7 @@
 
         <!-- 06 -->
         <section class="lesson-section" id="b-06" data-outline="Живой разбор: считаем 192.168.10.77/26 в уме">
-          <p class="section-index">06</p>
+          <p class="section-index">02</p>
           <h2>Живой разбор: считаем <code>192.168.10.77/26</code> в уме за 4 шага</h2>
           <p>
             Соберём всё изученное в один короткий алгоритм. Допустим, вам дали адрес офисного компьютера <code>192.168.10.77/26</code> и попросили определить его сеть, широковещательный адрес и диапазон рабочих IP.
@@ -2389,7 +2390,7 @@
 
         <!-- 07 -->
         <section class="lesson-section" id="b-07" data-outline="Три частые ошибки новичка">
-          <p class="section-index">07</p>
+          <p class="section-index">03</p>
           <h2>Три ошибки, на которых спотыкаются почти все новички</h2>
           <ol class="steps-list">
             <li class="step-item">
@@ -2449,6 +2450,11 @@ OR ~M (Broadcast)      = <span class="bit-hl-net">11000000.10101000.00001010.01<
             Критично не путать маску подсети с <strong>wildcard-маской</strong> в Cisco ACL и OSPF. В wildcard инвертирована семантика (<code>0</code> — бит обязан совпасть, <code>1</code> — бит игнорируется), и главное — <strong>wildcard не обязан быть непрерывным</strong>. Например, пара <code>10.0.0.0 0.0.1.255</code> в ACL совпадает сразу с <code>10.0.0.0/24</code> и <code>10.0.1.0/24</code>, а <code>10.0.0.0 0.0.254.255</code> выберет все чётные третьи октеты — в маршрутизации подсетей такая маска недопустима.
           </p>
           <p>Например, в ACL <code>10.20.30.0 0.0.0.9</code> игнорируются веса 8 и 1 последнего октета. Совпадут только <code>.0</code>, <code>.1</code>, <code>.8</code> и <code>.9</code>. Остальные биты должны совпадать с образцом.</p>
+          <h3>Проверка на Cisco IOS</h3>
+          <p>В режиме настройки маршрутизируемого интерфейса команда <code>ip address &lt;ip&gt; &lt;mask&gt;</code> задаёт IPv4-адрес и маску подсети. Команда <code>show ip interface brief</code> показывает адрес и состояние интерфейса. Маску проверьте по длине префикса в выводе <code>show ip interface</code>.</p>
+          <p>Если интерфейс с адресом <code>192.0.2.17/28</code> находится в состоянии <code>up/up</code>, в выводе <code>show ip route</code> автоматически появятся два маршрута. <code>C 192.0.2.16/28</code> (connected) ведёт к подключённой подсети, а <code>L 192.0.2.17/32</code> (local) означает доставку самому маршрутизатору.</p>
+          <h3>Multicast на локальном канале</h3>
+          <p>Диапазон <code>224.0.0.0/24</code> зарезервирован для групповых сообщений в пределах канала (link-local multicast). Маршрутизаторы не пересылают их дальше. Например, на Ethernet адрес <code>224.0.0.5</code> обозначает группу всех маршрутизаторов OSPFv2 на этом канале.</p>
         </section>
 
         <!-- 02 -->
@@ -2697,12 +2703,27 @@ show ip arp 192.168.10.140</pre>
 
         <p id="wbAddressRole" role="status" hidden></p>
         <div class="wb-mental-math" id="wbMentalMath"></div>
-        <p><a href="#quiz-51">Перейти к задачам</a></p>
+        <p><a href="#quiz-52">Перейти к задачам</a></p>
 
         <button type="button" class="wb-binary-toggle" id="wbBinaryToggle" aria-expanded="false">
           Показать побитовый расчёт IP &amp; Mask = Network
         </button>
         <div class="wb-binary-box" id="wbBinaryBox"></div>
+        </div>
+      </section>
+
+      <section class="lesson-section" id="system-ip-check">
+        <h2>Как проверить IP и маску на реальных системах</h2>
+        <p>Выберите интерфейс, через который подключены к сети. Сверьте его IPv4-адрес и маску, затем проверьте шлюз или маршрут.</p>
+        <div class="table-wrap">
+          <table class="editorial-table" aria-label="Проверка IPv4 на рабочей станции">
+            <thead><tr><th>Система</th><th>Команды</th><th>Что искать</th></tr></thead>
+            <tbody>
+              <tr><td>Windows</td><td><code>ipconfig /all</code></td><td>В блоке адаптера найдите IPv4-адрес, маску подсети и основной шлюз.</td></tr>
+              <tr><td>Linux</td><td><code>ip addr</code><br><code>ip route</code></td><td>В строке <code>inet</code> префикс указан после адреса. В таблице маршрутов найдите свою подсеть и, если задан, маршрут <code>default</code>.</td></tr>
+              <tr><td>macOS</td><td><code>ifconfig</code><br><code>netstat -rn</code></td><td>Рядом с <code>inet</code> указана маска <code>netmask</code>. Например, <code>0xffffff00</code> означает <code>/24</code>. В разделе <code>Internet</code> второй команды видны IPv4-маршруты.</td></tr>
+            </tbody>
+          </table>
         </div>
       </section>
 
@@ -2769,9 +2790,15 @@ show ip arp 192.168.10.140</pre>
 
       var params = new URLSearchParams(location.search);
       var hash = location.hash.slice(1);
-      var legacySecond = /^(b-0[5-7]|d-0[1-3]|workbench-51|workbench-52)$/.test(hash);
+      var legacySecond = /^(b-0[5-7]|d-0[1-3]|workbench-51|workbench-52|quiz-52)$/.test(hash);
       var second = params.get("section") === "5.2" || (!params.has("section") && legacySecond);
       var paragraph = second ? "5.2" : "5.1";
+      var quizId = second ? "quiz-52" : "quiz-51";
+      document.querySelector(".quiz-section").id = quizId;
+      // Previously shared § 5.2 links used #quiz-51; § 5.1 keeps that anchor.
+      if (second && hash === "quiz-51") {
+        history.replaceState(history.state, "", location.pathname + location.search + "#quiz-52");
+      }
       var completionKey = second ? "netops_52_completed" : "netops_51_completed";
       if (!params.has("section") && second) {
         params.set("section", paragraph);
@@ -2792,7 +2819,7 @@ show ip arp 192.168.10.140</pre>
       var originalBitParent = bitFigure.parentElement;
       var sharedWorkbench = document.getElementById("workbench-51");
       var visibleIds = new Set(second
-        ? ["b-05","b-06","b-07","d-02","d-03","d-01"]
+        ? ["system-ip-check","b-05","b-06","b-07","d-02","d-03","d-01"]
         : ["b-01","b-02","b-03","b-04","d-bits","d-04"]);
       if (second) {
         document.getElementById("panelDeep").append(document.getElementById("d-01"));
@@ -3065,7 +3092,7 @@ show ip arp 192.168.10.140</pre>
         neighbors: ["Начните с двух соседей", "В домашнем примере с /24 адреса .14 и .15 отличаются номером узла, но относятся к одной подсети."],
         dots: ["Точки не показывают границу", "Они разделяют октеты. Граница сети может пройти между битами одного октета."],
         mask: ["Читайте маску как трафарет", "Единица помечает бит сети, ноль — бит узла. Это значения маски, а не самого IP."],
-        weights: ["Складывайте только включённые веса", "У числа 77 включены 64, 8, 4 и 1. Попробуйте собрать 192 и сравните."],
+        weights: ["Складывайте только включённые веса", "У числа 77 включены 64, 8, 4 и 1. Попробуйте собрать 240 и сравните."],
         block: ["Шаг — размер всего блока", "Для /26 шаг равен 64. Границы последнего октета: .0, .64, .128 и .192."],
         ends: ["Два крайних адреса", "В обычной подсети первый адрес — сеть, последний — broadcast. На P2P /31 и у /32 правила другие."],
         example: ["Сначала найдите блок", ".77 попадает в блок .64–.127. Только после этого определяйте рабочий диапазон."],
@@ -3091,7 +3118,7 @@ show ip arp 192.168.10.140</pre>
         "d-03": ["routes"],
         "d-04": ["routes", "reverse"],
         "workbench-51": ["mask", "lab"],
-        "quiz-51": ["quiz"]
+        [quizId]: ["quiz"]
       };
       var TERMS_BY_SECTION = {
         "b-01": [
@@ -3336,7 +3363,7 @@ show ip arp 192.168.10.140</pre>
             ]
           ]
         ],
-        "quiz-51": [
+        [quizId]: [
           []
         ]
       };
@@ -3371,7 +3398,7 @@ show ip arp 192.168.10.140</pre>
         {title:"Сначала найдите шаг", body:"В рабочем октете вычтите число маски из 256 и найдите границы блока."}
       ] : [
         {title:"Точки не задают границу", body:"В /25 и /26 граница проходит внутри последнего числа."},
-        {title:"Проверьте себя", body:"Соберите 192 из восьми битов в схеме 5.1Б."}
+        {title:"Проверьте себя", body:"Соберите 240 из восьми битов в схеме 5.1Б."}
       ];
       MARGIN_DATA.deep.notes = second ? [
         {title:"Сначала префикс, затем сосед", body:"Сначала выбранный маршрут, потом ARP для следующего узла на Ethernet."}
@@ -3449,11 +3476,11 @@ show ip arp 192.168.10.140</pre>
           html += '<li><a class="outline-link" href="#explorerCompass"><span class="outline-num">5.1А</span><span>Свой или чужой?</span></a></li>';
           html += '<li><a class="outline-link" href="#explorerSwitches"><span class="outline-num">5.1Б</span><span>8 бит октета</span></a></li>';
         }
-        html += '<li><a class="outline-link" href="#quiz-51"><span class="outline-num">&check;</span><span>Проверка понимания</span></a></li>';
+        html += '<li><a class="outline-link" href="#' + quizId + '"><span class="outline-num">&check;</span><span>Проверка понимания</span></a></li>';
         outlineList.innerHTML = html;
 
         if (second) readingSections.push({ el: sharedWorkbench, label: "Тренажёр", markers: [] });
-        readingSections.push({ el: document.getElementById("quiz-51"), label: "Проверка", markers: [] });
+        readingSections.push({ el: document.getElementById(quizId), label: "Проверка", markers: [] });
         renderReadingNotes();
         queueReadingNotes();
 
@@ -3684,7 +3711,7 @@ show ip arp 192.168.10.140</pre>
         switchTotal.innerHTML = "= " + switchValue + ' <span style="font-size:13px; font-weight:500; color:var(--ink-muted);">(' + binStr + ')</span>';
 
         var mini = document.getElementById("bitsMiniResult");
-        if (mini) mini.textContent = switchValue === 192 ? "✓ 192 получилось" : "";
+        if (mini) mini.textContent = switchValue === 240 ? "✓ Верно: 128 + 64 + 32 + 16 = 240 (/28)" : "";
         var btns = switchesGrid.querySelectorAll(".bit-switch");
         for (var b = 0; b < btns.length; b++) {
           btns[b].addEventListener("click", function (ev) {
