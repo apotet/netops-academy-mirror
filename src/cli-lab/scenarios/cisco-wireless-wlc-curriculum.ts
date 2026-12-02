@@ -347,7 +347,7 @@ export const wifiFlexconnectRoamingRrmScenario: Scenario = {
 export const wifiIseDot1xSgtFabricScenario: Scenario = {
   id: 'wifi-ise-dot1x-sgt-fabric',
   title: '13.3 · Enterprise Wi-Fi: Cisco ISE 802.1X, динамические VLAN/SGT и Fabric Wireless',
-  brief: 'ISE-PSN-1 10.10.10.50, ISE_DOT1X; WLAN-ENT-8021X (10, CORP-ENTERPRISE, WPA3/802.1X). POL-FABRIC-CORP: aaa-override, RADIUS profiling, Fabric VN_CORP, dynamic SGT. Свяжите через TAG-SDA-CAMPUS, проверьте Fabric, wr.',
+  brief: 'ISE-PSN-1 10.10.10.50 / ISE_DOT1X. Включите WLAN-ENT-8021X (10, CORP-ENTERPRISE, WPA3/802.1X) и POL-FABRIC-CORP (aaa-override, RADIUS profiling, VN_CORP, dynamic SGT). Свяжите в TAG-SDA-CAMPUS, включите Fabric, проверьте сводку Fabric, wr.',
   description:
     'Архитектура беспроводной сети крупного энтерпрайза: интеграция Catalyst 9800 с Cisco ISE (WPA3-Enterprise + 802.1X), динамическое назначение VLAN и TrustSec SGT-тегов по воздуху (aaa-override + radius-profiling) и включение Fabric-Enabled Wireless. Настройте WLAN-ENT-8021X (SSID CORP-ENTERPRISE, ID 10), включите Policy Profile POL-FABRIC-CORP с VN_CORP и динамическим SGT, свяжите их в TAG-SDA-CAMPUS. Проверьте сводку Fabric и сохраните конфигурацию.',
   vendor: 'cisco-ios',
