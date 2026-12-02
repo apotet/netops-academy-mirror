@@ -992,41 +992,67 @@
       font-variant-numeric: tabular-nums;
     }
 
-    .compass-compare {
+    #compassPresets button[hidden] { display: none; }
+    #compassPresets .preset-btn { white-space: normal; }
+
+    .compass-diagram {
+      display: block;
+      width: 100%;
+      max-width: 480px;
+      height: auto;
+      margin: 0 auto 10px;
+      font: 600 17px var(--font-sans);
+    }
+
+    .compass-diagram rect { fill: var(--canvas); stroke: var(--border-strong); }
+    .compass-diagram text { fill: var(--ink); text-anchor: middle; dominant-baseline: middle; }
+    .compass-path { fill: none; stroke: var(--border-strong); stroke-width: 1.5; stroke-dasharray: 4 3; }
+    .compass-diagram[data-path="direct"] .compass-direct,
+    .compass-diagram[data-path="routed"] .compass-via {
+      stroke: var(--accent);
+      stroke-width: 2.5;
+      stroke-dasharray: none;
+    }
+
+    .compass-addresses { margin-bottom: 14px; border-top: 1px solid var(--border); }
+    .compass-address-row {
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-      margin-bottom: 14px;
-    }
-
-    .compass-compare[hidden] {
-      display: none;
-    }
-
-    .compass-card {
-      padding: 14px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--canvas);
-    }
-
-    .compass-card-role {
-      font-size: 12px;
-      color: var(--ink-muted);
-      margin-bottom: 6px;
-    }
-
-    .compass-ip-split {
-      font-family: var(--font-mono);
-      font-size: 15px;
-      font-weight: 600;
-      margin-bottom: 6px;
-      color: var(--ink);
-    }
-
-    .compass-net-line {
-      font-size: 13px;
+      grid-template-columns: minmax(0, 100px) minmax(0, 1fr);
+      gap: 8px;
+      align-items: baseline;
+      padding: 5px 0;
+      border-bottom: 1px solid var(--border);
       color: var(--ink-secondary);
+      font-size: 13px;
+    }
+
+    .compass-address-row code { justify-self: start; white-space: nowrap; }
+    .compass-network-octet { color: var(--accent); font-weight: 600; }
+    .compass-net-line { margin-bottom: 6px; color: var(--ink-secondary); font-size: 13px; overflow-wrap: anywhere; }
+    .compass-net-line:empty, #compassGatewayNote:empty { display: none; }
+
+    .lesson-disclosure { margin-top: 16px; }
+    .lesson-disclosure summary {
+      width: fit-content;
+      color: var(--accent);
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .lesson-disclosure summary::after { content: " ▾" / ""; }
+    .lesson-disclosure[open] summary::after { content: " ▴" / ""; }
+    .lesson-disclosure summary::marker { content: ""; }
+    .lesson-disclosure > .compass-controls { margin: 12px 0 0; }
+
+    .quiz-cli {
+      margin: 10px 0 14px;
+      padding: 10px 12px;
+      background: var(--surface-code);
+      border-radius: 6px;
+      color: var(--ink-body);
+      font: 12px/1.55 var(--font-mono);
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
     }
 
     .compass-verdict {
@@ -1813,7 +1839,6 @@
         grid-template-columns: 1fr;
       }
       .compass-controls,
-      .compass-compare,
       .wb-controls {
         grid-template-columns: 1fr;
       }
@@ -2052,74 +2077,95 @@
             Поэтому <strong>точки в IP-адресе не обозначают границу сети</strong>. Точки — просто разделители для удобства человеческого глаза, как пробелы в номере телефона <code>+7 916 123 45 67</code>. Чтобы компьютер точно знал, где заканчивается «улица» и начинаются «квартиры», к каждому IP-адресу всегда прикладывают <strong>маску подсети</strong>.
           </p>
           <p>
-            Думайте о маске как о <strong>трафарете</strong>, который накладывают поверх IP-адреса. Там, где в маске стоит <code>255</code>, трафарет говорит: <em>«это число принадлежит сети»</em>. Там, где стоит <code>0</code> — <em>«это номер устройства»</em>. Маска проводит границу по битам, а не по точкам: при /24 граница совпадает с точкой после третьего числа. При /25 или /26 она проходит внутри последнего числа.
+            Думайте о маске как о <strong>трафарете</strong>, который накладывают поверх IP-адреса. Там, где в маске стоит <code>255</code>, трафарет говорит: <em>«это число принадлежит сети»</em>. Там, где стоит <code>0</code> — <em>«это номер устройства»</em>. В схеме ниже начнём с масок, у которых граница совпадает с точкой. Как провести её внутри числа, разберём в пунктах 03 и 04.
+          </p>
+
+          <p>
+            <strong>Интерфейс</strong> — подключение устройства к сети, например по Wi-Fi или по сетевому кабелю. У такого подключения может быть свой IP-адрес. <strong>Маршрут</strong> — указание, куда отправить пакет для доставки.
+          </p>
+          <p>
+            <strong>Шлюз</strong> — роутер, через который пакет можно передать в другую сеть. <strong>Маршрут по умолчанию</strong> — запасное указание, которым компьютер пользуется, если для адреса получателя нет более точного маршрута. Обычно оно ведёт через шлюз.
           </p>
 
           <div class="editorial-note">
             <p class="editorial-note-label">Как определить, находится ли получатель в локальной подсети</p>
-            <p>Для обычных адресов отправитель применяет маску своего интерфейса к своему IP и к IP получателя. Если результат совпал, получатель входит в эту подсеть. В простом случае маршрут к ней ведёт напрямую через этот интерфейс.</p>
-            <p>Для адреса в другой подсети сначала ищут маршрут. Если подходит только маршрут по умолчанию, пакет отправляется через заданный для него шлюз. Если подходящего маршрута нет, отправить пакет некуда.</p>
+            <p>Для масок из целых <code>255</code> и <code>0</code> сравните числа двух IP-адресов на местах, где в маске отправителя стоит <code>255</code>. Например, с маской <code>255.255.255.0</code> у адресов <code>192.168.10.14</code> и <code>192.168.10.40</code> совпадают первые три числа. Это одна «улица», и в обычной настройке компьютер отправит пакет напрямую.</p>
+            <p>Если выделенные числа различаются, получатель в другой подсети. Тогда компьютер ищет маршрут. Если подходит маршрут по умолчанию, он передаёт пакет своему шлюзу. Если подходящего маршрута нет, отправить пакет некуда.</p>
           </div>
 
           <!-- INTERACTIVE EXPLORER 5.1A -->
-          <div class="interactive-plate" id="explorerCompass" data-term-phase="1">
+          <div class="interactive-plate" id="explorerCompass">
             <div class="plate-header">
               <p class="plate-kicker">Интерактивная схема 5.1А &middot; Свой или чужой?</p>
-              <h3 class="plate-title">Как отправитель определяет тип получателя</h3>
-              <p class="plate-desc">
-                Выберите ситуацию или введите адреса вручную. Схема проверяет адрес назначения и границы подсети отправителя. Таблицы маршрутов в схеме нет.
-              </p>
+              <h3 class="plate-title">Сравните «улицы» двух адресов</h3>
+              <p class="plate-desc" id="compassDescription">Выберите ситуацию. Сравните числа IP на местах, где в маске стоит 255.</p>
             </div>
 
             <div class="preset-row" id="compassPresets">
-              <button type="button" class="preset-btn active" data-src="192.168.10.14" data-dst="192.168.10.25" data-prefix="24">Соседи в офисе (/24)</button>
-              <button type="button" class="preset-btn" data-src="192.168.10.14" data-dst="192.168.20.14" data-prefix="24">Разные отделы (/24)</button>
-              <button type="button" class="preset-btn" data-src="192.168.10.50" data-dst="192.168.10.70" data-prefix="26">Коварный случай: .50 и .70 (/26)</button>
-              <button type="button" class="preset-btn" data-src="10.20.30.140" data-dst="198.51.100.20" data-prefix="25" data-gateway="10.20.30.1">Шлюз в другой половине (/25)</button>
+              <button type="button" class="preset-btn active" data-src="192.168.10.14" data-dst="192.168.10.40" data-prefix="24" aria-pressed="true">Соседи в офисе</button>
+              <button type="button" class="preset-btn" data-src="192.168.10.14" data-dst="192.168.20.40" data-prefix="24" data-gateway="192.168.10.1" aria-pressed="false">Другой отдел</button>
+              <button type="button" class="preset-btn" data-src="10.20.1.5" data-dst="10.20.99.5" data-prefix="16" data-basic-only aria-pressed="false">Широкая маска</button>
+              <button type="button" class="preset-btn" data-src="192.168.10.50" data-dst="192.168.10.70" data-prefix="26" data-deep-only aria-pressed="false" hidden>Коварный случай: .50 и .70 (/26)</button>
+              <button type="button" class="preset-btn" data-src="10.20.30.140" data-dst="198.51.100.20" data-prefix="25" data-gateway="10.20.30.1" data-deep-only aria-pressed="false" hidden>Шлюз в другой половине (/25)</button>
             </div>
 
-            <div class="compass-controls">
-              <div class="field-group">
-                <label for="compassSrc">IP отправителя (ваш компьютер)</label>
-                <input id="compassSrc" class="text-input" type="text" value="192.168.10.14" />
+            <div id="compassCompare">
+              <svg class="compass-diagram" id="compassDiagram" viewBox="0 0 400 126" aria-hidden="true">
+                <defs>
+                  <marker id="compassArrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+                    <path d="M1 1L7 4L1 7" fill="none" stroke="context-stroke" />
+                  </marker>
+                </defs>
+                <path class="compass-path compass-direct" d="M121 26H279" marker-end="url(#compassArrow)" />
+                <path class="compass-path compass-via" d="M66 46V94H132" marker-end="url(#compassArrow)" />
+                <path class="compass-path compass-via" d="M268 94H334V48" marker-end="url(#compassArrow)" />
+                <rect x="10" y="7" width="111" height="38" rx="6" />
+                <rect x="279" y="7" width="111" height="38" rx="6" />
+                <rect x="134" y="75" width="132" height="38" rx="6" />
+                <text x="66" y="26">Ваш ПК</text>
+                <text x="334" y="26" id="compassRecipient">Получатель</text>
+                <text x="200" y="94">Роутер (шлюз)</text>
+              </svg>
+              <div class="compass-addresses">
+                <div class="compass-address-row"><span>Маска</span><code id="compassMaskOut"></code></div>
+                <div class="compass-address-row"><span>Ваш ПК</span><code id="compassSrcOut"></code></div>
+                <div class="compass-address-row"><span>Получатель</span><code id="compassDstOut"></code></div>
               </div>
-              <div class="field-group">
-                <label for="compassDst">IP получателя (куда шлём пакет)</label>
-                <input id="compassDst" class="text-input" type="text" value="192.168.10.25" />
-              </div>
-              <div class="field-group">
-                <label for="compassPrefix">Маска отправителя</label>
-                <select id="compassPrefix" class="select-input">
-                  <option value="24" selected>/24 (.0)</option>
-                  <option value="25">/25 (.128)</option>
-                  <option value="26">/26 (.192)</option>
-                  <option value="27">/27 (.224)</option>
-                  <option value="28">/28 (.240)</option>
-                </select>
-              </div>
-              <div class="field-group">
-                <label for="compassGateway">Настроенный шлюз (необязательно)</label>
-                <input id="compassGateway" class="text-input" type="text" autocomplete="off" />
-              </div>
+              <div class="compass-net-line" id="compassSrcNet"></div>
+              <div class="compass-net-line" id="compassDstNet"></div>
             </div>
 
-            <div class="compass-compare" id="compassCompare">
-              <div class="compass-card">
-                <div class="compass-card-role">Отправитель</div>
-                <div class="compass-ip-split" id="compassSrcOut">192.168.10.14 /24</div>
-                <div class="compass-net-line" id="compassSrcNet">Сеть («улица»): <strong>192.168.10.0</strong> (диапазон .0–.255)</div>
-              </div>
-              <div class="compass-card">
-                <div class="compass-card-role">Получатель глазами отправителя</div>
-                <div class="compass-ip-split" id="compassDstOut">192.168.10.25</div>
-                <div class="compass-net-line" id="compassDstNet">Сеть («улица»): <strong>192.168.10.0</strong> (диапазон .0–.255)</div>
-              </div>
-            </div>
+            <div class="compass-verdict" id="compassVerdict" role="status"></div>
+            <p class="plate-desc" id="compassGatewayNote" role="status"></p>
 
-            <div class="compass-verdict direct" id="compassVerdict" role="status">
-              <strong>Прямая доставка в локальной сети.</strong> Обе «улицы» совпали (<code>192.168.10.0</code>). Компьютер передаст пакет напрямую соседу без участия маршрутизатора.
-            </div>
-            <p id="compassGatewayNote" role="status"></p>
+            <details class="lesson-disclosure">
+              <summary>Проверить свои IP</summary>
+              <div class="compass-controls">
+                <div class="field-group">
+                  <label for="compassSrc">IP вашего ПК</label>
+                  <input id="compassSrc" class="text-input" type="text" value="192.168.10.14" />
+                </div>
+                <div class="field-group">
+                  <label for="compassDst">IP получателя</label>
+                  <input id="compassDst" class="text-input" type="text" value="192.168.10.40" />
+                </div>
+                <div class="field-group">
+                  <label for="compassPrefix">Маска отправителя</label>
+                  <select id="compassPrefix" class="select-input">
+                    <option value="16">255.255.0.0</option>
+                    <option value="24" selected>255.255.255.0</option>
+                    <option value="25" hidden disabled>/25 · 255.255.255.128</option>
+                    <option value="26" hidden disabled>/26 · 255.255.255.192</option>
+                    <option value="27" hidden disabled>/27 · 255.255.255.224</option>
+                    <option value="28" hidden disabled>/28 · 255.255.255.240</option>
+                  </select>
+                </div>
+                <div class="field-group">
+                  <label for="compassGateway">IP шлюза (необязательно)</label>
+                  <input id="compassGateway" class="text-input" type="text" autocomplete="off" />
+                </div>
+              </div>
+            </details>
           </div>
         </section>
 
@@ -2453,8 +2499,11 @@ OR ~M (Broadcast)      = <span class="bit-hl-net">11000000.10101000.00001010.01<
           <h3>Проверка на Cisco IOS</h3>
           <p>В режиме настройки маршрутизируемого интерфейса команда <code>ip address &lt;ip&gt; &lt;mask&gt;</code> задаёт IPv4-адрес и маску подсети. Команда <code>show ip interface brief</code> показывает адрес и состояние интерфейса. Маску проверьте по длине префикса в выводе <code>show ip interface</code>.</p>
           <p>Если интерфейс с адресом <code>192.0.2.17/28</code> находится в состоянии <code>up/up</code>, в выводе <code>show ip route</code> автоматически появятся два маршрута. <code>C 192.0.2.16/28</code> (connected) ведёт к подключённой подсети, а <code>L 192.0.2.17/32</code> (local) означает доставку самому маршрутизатору.</p>
-          <h3>Multicast на локальном канале</h3>
-          <p>Диапазон <code>224.0.0.0/24</code> зарезервирован для групповых сообщений в пределах канала (link-local multicast). Маршрутизаторы не пересылают их дальше. Например, на Ethernet адрес <code>224.0.0.5</code> обозначает группу всех маршрутизаторов OSPFv2 на этом канале.</p>
+        </section>
+        <section class="lesson-section" id="d-multicast" data-outline="Multicast на локальном канале">
+          <p class="section-index">04</p>
+          <h2>Multicast на локальном канале</h2>
+          <p>Диапазон <code>224.0.0.0/24</code> зарезервирован для групповых сообщений в пределах канала (link-local multicast). Маршрутизаторы не пересылают их дальше. Адрес <code>224.0.0.5</code> обозначает группу всех маршрутизаторов OSPFv2 на этом канале (AllSPFRouters).</p>
         </section>
 
         <!-- 02 -->
@@ -2467,6 +2516,74 @@ OR ~M (Broadcast)      = <span class="bit-hl-net">11000000.10101000.00001010.01<
           <p>
             Индекс рабочего октета (считая от нуля): <code>octIdx = ⌊N / 8⌋</code>. Число сетевых битов внутри него: <code>r = N % 8</code>. Шаг в рабочем октете: <code>step = 2^(8 &minus; r)</code>. Если <code>r = 0</code>, граница проходит перед рабочим октетом, а шаг равен <code>256</code>. Для обычной подсети округлите значение рабочего октета вниз до кратного шагу для адреса сети и прибавьте <code>step − 1</code> для broadcast. Октеты слева не меняются, октеты справа заполняются <code>0</code> для сети и <code>255</code> для broadcast. У <code>/31</code> на канале «точка — точка» оба адреса рабочие. У <code>/32</code> рабочего октета нет: это один адрес без broadcast подсети.
           </p>
+
+          <h3>Те же четыре шага для <code>10.44.37.200/20</code></h3>
+          <ol class="steps-list">
+            <li class="step-item">
+              <div class="step-badge">01</div>
+              <div class="step-content">
+                <strong>Восстанавливаем маску</strong>
+                <p>Два полных октета дают <code>16</code> единиц. В третий заходят ещё <code>20 − 16 = 4</code>, или <code>128 + 64 + 32 + 16 = 240</code>. Маска — <code>255.255.240.0</code>.</p>
+              </div>
+            </li>
+            <li class="step-item">
+              <div class="step-badge">02</div>
+              <div class="step-content">
+                <strong>Находим шаг</strong>
+                <p>Шаг в третьем октете — <code>256 − 240 = 16</code>. Начала блоков в нём: <code>0, 16, 32, 48, …</code></p>
+              </div>
+            </li>
+            <li class="step-item">
+              <div class="step-badge">03</div>
+              <div class="step-content">
+                <strong>Находим границы блока</strong>
+                <p>Третий октет <code>37</code> попадает в блок <code>32–47</code>. Первые два октета остаются <code>10.44</code>, а правый октет пробегает весь диапазон от <code>0</code> до <code>255</code>.</p>
+              </div>
+            </li>
+            <li class="step-item">
+              <div class="step-badge">04</div>
+              <div class="step-content">
+                <strong>Записываем сеть, рабочие адреса и broadcast</strong>
+                <p>Сеть — <code>10.44.32.0</code>, broadcast — <code>10.44.47.255</code>. Между ними <code>10.44.32.1</code> — <code>10.44.47.254</code>, всего <code>16 × 256 − 2 = 4&nbsp;094</code> рабочих адреса.</p>
+              </div>
+            </li>
+          </ol>
+
+          <h3>Посчитайте самостоятельно <code>10.77.246.19/12</code></h3>
+          <p>Найдите маску, шаг и границы блока во втором октете. Затем запишите адрес сети, диапазон рабочих адресов и broadcast.</p>
+          <details class="lesson-disclosure">
+            <summary>Показать пошаговый разбор</summary>
+            <ol class="steps-list">
+              <li class="step-item">
+                <div class="step-badge">01</div>
+                <div class="step-content">
+                  <strong>Маска</strong>
+                  <p>В первом октете <code>8</code> единиц, во втором ещё <code>12 − 8 = 4</code>. Маска — <code>255.240.0.0</code>.</p>
+                </div>
+              </li>
+              <li class="step-item">
+                <div class="step-badge">02</div>
+                <div class="step-content">
+                  <strong>Шаг</strong>
+                  <p>Во втором октете шаг равен <code>256 − 240 = 16</code>.</p>
+                </div>
+              </li>
+              <li class="step-item">
+                <div class="step-badge">03</div>
+                <div class="step-content">
+                  <strong>Границы блока</strong>
+                  <p>Октет <code>77</code> лежит в блоке <code>64–79</code>: следующая граница — <code>80</code>. Первый октет остаётся <code>10</code>.</p>
+                </div>
+              </li>
+              <li class="step-item">
+                <div class="step-badge">04</div>
+                <div class="step-content">
+                  <strong>Сеть, рабочие адреса и broadcast</strong>
+                  <p>Заполняем два правых октета нулями для сети <code>10.64.0.0</code> и числами <code>255</code> для broadcast <code>10.79.255.255</code>. Рабочий диапазон — <code>10.64.0.1</code> — <code>10.79.255.254</code>, всего <code>16 × 256 × 256 − 2 = 1&nbsp;048&nbsp;574</code> адреса.</p>
+                </div>
+              </li>
+            </ol>
+          </details>
 
           <div class="table-wrap">
             <table class="editorial-table">
@@ -2565,7 +2682,7 @@ OR ~M (Broadcast)      = <span class="bit-hl-net">11000000.10101000.00001010.01<
               <div class="step-content">
                 <strong data-term-phase="1">Разрешение next-hop через ARP-таблицу</strong>
                 <p>
-                  В первом случае ARP запрашивает MAC непосредственно цели <code>192.168.10.100</code>. Во втором — ARP запрашивает MAC <strong>шлюза</strong> <code>192.168.10.65</code>, при этом в L3-заголовке IP-пакета адресом назначения остаётся <code>192.168.10.50</code>. Диапазон 224.0.0.0/24 зарезервирован для группового трафика локального канала (link-local multicast). Например, 224.0.0.5 — групповой адрес всех маршрутизаторов OSPF на этом канале (AllSPFRouters); такие пакеты маршрутизаторы не пересылают за пределы сегмента.
+                  В первом случае для отправки нужен MAC цели <code>192.168.10.100</code>. Во втором нужен MAC <strong>шлюза</strong> <code>192.168.10.65</code>, а IP-адресом назначения пакета остаётся <code>192.168.10.50</code>. В каждом случае ARP запрашивает MAC только тогда, когда для нужного IP в таблице соседей (ARP-кэше) ещё нет актуальной записи.
                 </p>
               </div>
             </li>
@@ -2667,6 +2784,7 @@ show ip arp 192.168.10.140</pre>
 
         <div class="prefix-chips" id="wbPrefixChips" role="group" aria-label="Быстрый выбор префикса"></div>
 
+        <p id="wbMulticastStatus" class="plate-desc" role="status" hidden></p>
         <div id="wbResults" hidden>
         <!-- 32-bit interactive overview -->
         <p class="wb-bit-guide" id="wbBitGuide"></p>
@@ -2703,13 +2821,12 @@ show ip arp 192.168.10.140</pre>
 
         <p id="wbAddressRole" role="status" hidden></p>
         <div class="wb-mental-math" id="wbMentalMath"></div>
-        <p><a href="#quiz-52">Перейти к задачам</a></p>
-
         <button type="button" class="wb-binary-toggle" id="wbBinaryToggle" aria-expanded="false">
           Показать побитовый расчёт IP &amp; Mask = Network
         </button>
         <div class="wb-binary-box" id="wbBinaryBox"></div>
         </div>
+        <p><a href="#quiz-52">Перейти к задачам</a></p>
       </section>
 
       <section class="lesson-section" id="system-ip-check">
@@ -2790,7 +2907,7 @@ show ip arp 192.168.10.140</pre>
 
       var params = new URLSearchParams(location.search);
       var hash = location.hash.slice(1);
-      var legacySecond = /^(b-0[5-7]|d-0[1-3]|workbench-51|workbench-52|quiz-52)$/.test(hash);
+      var legacySecond = /^(b-0[5-7]|d-0[1-3]|workbench-51|workbench-52|quiz-52|system-ip-check|d-multicast)$/.test(hash);
       var second = params.get("section") === "5.2" || (!params.has("section") && legacySecond);
       var paragraph = second ? "5.2" : "5.1";
       var quizId = second ? "quiz-52" : "quiz-51";
@@ -2819,10 +2936,10 @@ show ip arp 192.168.10.140</pre>
       var originalBitParent = bitFigure.parentElement;
       var sharedWorkbench = document.getElementById("workbench-51");
       var visibleIds = new Set(second
-        ? ["system-ip-check","b-05","b-06","b-07","d-02","d-03","d-01"]
+        ? ["system-ip-check","b-05","b-06","b-07","d-02","d-03","d-01","d-multicast"]
         : ["b-01","b-02","b-03","b-04","d-bits","d-04"]);
       if (second) {
-        document.getElementById("panelDeep").append(document.getElementById("d-01"));
+        document.getElementById("panelDeep").append(document.getElementById("d-01"), document.getElementById("d-multicast"));
         var back = document.createElement("a");
         back.className = "btn-secondary";
         back.href = "./";
@@ -3139,24 +3256,10 @@ show ip arp 192.168.10.140</pre>
         ],
         "b-02": [
           [
-            [
-              "Маска подсети",
-              "Показывает, какие биты IP относятся к сети, а какие к узлу."
-            ],
-            [
-              "Шлюз по умолчанию",
-              "Следующий маршрутизатор для пакетов, которым подошёл маршрут по умолчанию."
-            ]
-          ],
-          [
-            [
-              "Unicast / broadcast / multicast",
-              "Передача одному получателю, всем в области рассылки или определённой группе соответственно."
-            ],
-            [
-              "Loopback",
-              "Адрес для обращения к самому устройству. Пакет не выходит на сетевой интерфейс."
-            ]
+            ["Интерфейс", "Подключение устройства к сети, например по Wi-Fi или по сетевому кабелю. У него может быть свой IP."],
+            ["Маршрут", "Указание, куда отправить пакет для доставки."],
+            ["Шлюз", "Роутер, через который пакет можно передать в другую сеть."],
+            ["Маршрут по умолчанию", "Запасной маршрут, который используется, если для адреса получателя нет более точного."]
           ]
         ],
         "b-03": [
@@ -3369,6 +3472,8 @@ show ip arp 192.168.10.140</pre>
       };
       NOTES_BY_SECTION["d-bits"] = ["and"];
       NOTES_BY_SECTION["d-01"] = ["wildcard"];
+      NOTES_BY_SECTION["d-multicast"] = [];
+      TERMS_BY_SECTION["d-multicast"] = [[["Link-local multicast", "Групповая рассылка, которая остаётся в пределах локального канала."]]];
       TERMS_BY_SECTION["d-bits"] = [[["AND", "Побитовое И: единица остаётся только при двух единицах."], ["CIDR", "Длина начальной непрерывной части маски в битах."]]];
       var sideNotesDesktop = window.matchMedia("(width > 1200px) and (height > 420px)");
       var readingSections = [];
@@ -3472,6 +3577,7 @@ show ip arp 192.168.10.140</pre>
         }
         if (second) {
           html += '<li><a class="outline-link" href="#workbench-51"><span class="outline-num">5.2А</span><span>Интерактивный расчёт</span></a></li>';
+          html += '<li><a class="outline-link" href="#system-ip-check"><span class="outline-num" aria-hidden="true">IP</span><span>Как проверить IP и маску на реальных системах</span></a></li>';
         } else {
           html += '<li><a class="outline-link" href="#explorerCompass"><span class="outline-num">5.1А</span><span>Свой или чужой?</span></a></li>';
           html += '<li><a class="outline-link" href="#explorerSwitches"><span class="outline-num">5.1Б</span><span>8 бит октета</span></a></li>';
@@ -3521,6 +3627,7 @@ show ip arp 192.168.10.140</pre>
           } else {
             panelDeep.append(compassFigure, bitFigure);
           }
+          syncCompassMode(isBasic);
         }
         articleMeta.textContent = "§ " + paragraph + " · " + (second ? "7 мин" : "6 мин") + " · " + (isBasic ? "Базовое объяснение" : "Инженерная глубина");
         articleTitle.textContent = titles[Number(second)];
@@ -3562,6 +3669,11 @@ show ip arp 192.168.10.140</pre>
       var compassGateway = document.getElementById("compassGateway");
       var compassGatewayNote = document.getElementById("compassGatewayNote");
       var compassCompare = document.getElementById("compassCompare");
+      var compassDescription = document.getElementById("compassDescription");
+      var compassDiagram = document.getElementById("compassDiagram");
+      var compassRecipient = document.getElementById("compassRecipient");
+      var compassMaskOut = document.getElementById("compassMaskOut");
+      var compassAdvancedMasks = compassPrefix.querySelectorAll("option[disabled]");
 
       function ordinarySubnetBoundary(ip, subnet) {
         if (subnet.prefix >= 31) return "";
@@ -3596,12 +3708,24 @@ show ip arp 192.168.10.140</pre>
           return ["Broadcast локальной подсети.", "Это последний адрес блока отправителя. Он используется для широковещательной доставки по локальному каналу.", "direct"];
         }
         if (src.netInt === dst.netInt) {
-          return ["Получатель в локальной подсети.", "Если выбран обычный подключённый маршрут, доставка идёт напрямую через локальный интерфейс.", "direct"];
+          return ["Получатель в локальной подсети.", "Если выбран обычный подключённый маршрут, доставка идёт напрямую через локальный интерфейс.", "direct", true];
         }
-        return ["Получатель вне подсети. Нужен поиск маршрута.", "Шлюз по умолчанию используется только при выборе маршрута 0.0.0.0/0. Схема не знает таблицу маршрутов.", "routed"];
+        return ["Получатель вне подсети. Нужен поиск маршрута.", "Шлюз по умолчанию используется только при выборе маршрута 0.0.0.0/0. Схема не знает таблицу маршрутов.", "routed", true];
+      }
+
+      function showCompassOctets(element, octets, mask) {
+        element.replaceChildren();
+        octets.forEach(function (value, index) {
+          if (index > 0) element.append(".");
+          var octet = document.createElement("span");
+          octet.classList.toggle("compass-network-octet", mask[index] === 255);
+          octet.textContent = value;
+          element.append(octet);
+        });
       }
 
       function renderCompass() {
+        var basic = currentMode === "basic";
         var srcOct = parseIpv4(compassSrc.value);
         var dstOct = parseIpv4(compassDst.value);
         var gatewayText = compassGateway.value.trim();
@@ -3623,7 +3747,7 @@ show ip arp 192.168.10.140</pre>
         ].filter(Boolean);
         compassCompare.hidden = errors.length > 0;
         compassGatewayNote.textContent = "";
-        [compassSrcOut, compassDstOut, compassSrcNet, compassDstNet].forEach(function (element) {
+        [compassMaskOut, compassSrcOut, compassDstOut, compassSrcNet, compassDstNet].forEach(function (element) {
           element.textContent = "";
         });
         compassVerdict.className = "compass-verdict";
@@ -3632,16 +3756,30 @@ show ip arp 192.168.10.140</pre>
 
         var dst = calcSubnet(dstOct, prefix);
         var result = classifyDestination(src, dst, dstOct);
-        compassSrcOut.textContent = octetsToStr(srcOct) + " /" + prefix;
-        compassDstOut.textContent = octetsToStr(dstOct);
-        compassSrcNet.textContent = "Локальная подсеть: " + octetsToStr(src.netOct) + "/" + prefix;
-        if (dstOct[0] !== 0 && dstOct[0] !== 127 && dstOct[0] < 224) {
-          compassDstNet.textContent = "Результат применения маски отправителя: " + octetsToStr(dst.netOct) + "/" + prefix;
+        var path = result[3] ? result[2] : "";
+        var routed = path === "routed";
+        compassDiagram.dataset.path = path;
+        compassRecipient.textContent = routed ? "Другая сеть" : "Получатель";
+        showCompassOctets(compassMaskOut, src.maskOct, src.maskOct);
+        showCompassOctets(compassSrcOut, srcOct, src.maskOct);
+        showCompassOctets(compassDstOut, dstOct, src.maskOct);
+        if (!basic) {
+          compassSrcNet.textContent = "Локальная подсеть: " + octetsToStr(src.netOct) + "/" + prefix;
+          if (dstOct[0] !== 0 && dstOct[0] !== 127 && dstOct[0] < 224) {
+            compassDstNet.textContent = "Результат применения маски отправителя: " + octetsToStr(dst.netOct) + "/" + prefix;
+          }
         }
         if (result[2]) compassVerdict.classList.add(result[2]);
         var heading = document.createElement("strong");
         heading.textContent = result[0];
-        compassVerdict.replaceChildren(heading, " " + result[1]);
+        var explanation = result[1];
+        if (basic && path) {
+          heading.textContent = routed ? "Другая улица — через шлюз." : "На одной улице — напрямую.";
+          explanation = routed
+            ? "Выделенные числа различаются. Если ПК использует маршрут по умолчанию, он передаёт пакет своему роутеру."
+            : "Выделенные числа совпадают. В обычной настройке ПК передаёт пакет напрямую.";
+        }
+        compassVerdict.replaceChildren(heading, " " + explanation);
 
         if (gateway) {
           var gatewayInfo = calcSubnet(gateway, prefix);
@@ -3649,7 +3787,9 @@ show ip arp 192.168.10.140</pre>
           if (gateway[0] === 0 || gateway[0] === 127 || gateway[0] >= 224 || gatewayInfo.ipInt === src.ipInt) {
             compassGatewayNote.textContent = "Настроенный шлюз " + gatewayIp + " не является адресом другого обычного узла.";
           } else if (gatewayInfo.netInt !== src.netInt) {
-            compassGatewayNote.textContent = "Настроенный шлюз " + gatewayIp + " тоже вне подсети отправителя. Его доступность требует отдельной проверки маршрута и настроек интерфейса.";
+            compassGatewayNote.textContent = basic
+              ? "Шлюз " + gatewayIp + " тоже на другой «улице». Проверьте его IP и маску вашего ПК."
+              : "Настроенный шлюз " + gatewayIp + " тоже вне подсети отправителя. Его доступность требует отдельной проверки маршрута и настроек интерфейса.";
           } else if (ordinarySubnetBoundary(gatewayInfo.ipInt, src)) {
             compassGatewayNote.textContent = "Настроенный шлюз " + gatewayIp + " — служебный адрес подсети.";
           } else {
@@ -3658,22 +3798,45 @@ show ip arp 192.168.10.140</pre>
         }
       }
 
-      for (var cp = 0; cp < compassPresets.length; cp++) {
-        compassPresets[cp].addEventListener("click", function (ev) {
-          var btn = ev.currentTarget;
-          for (var j = 0; j < compassPresets.length; j++) compassPresets[j].classList.remove("active");
-          btn.classList.add("active");
-          compassGateway.value = btn.getAttribute("data-gateway") || "";
-          compassSrc.value = btn.getAttribute("data-src");
-          compassDst.value = btn.getAttribute("data-dst");
-          compassPrefix.value = btn.getAttribute("data-prefix");
-          renderCompass();
+      function selectCompassPreset(preset) {
+        compassPresets.forEach(function (button) {
+          button.classList.toggle("active", button === preset);
+          button.setAttribute("aria-pressed", String(button === preset));
         });
+        if (preset) {
+          compassGateway.value = preset.dataset.gateway || "";
+          compassSrc.value = preset.dataset.src;
+          compassDst.value = preset.dataset.dst;
+          compassPrefix.value = preset.dataset.prefix;
+        }
+        renderCompass();
       }
+
+      function syncCompassMode(basic) {
+        compassPresets.forEach(function (preset) {
+          preset.hidden = basic ? preset.hasAttribute("data-deep-only") : preset.hasAttribute("data-basic-only");
+        });
+        compassAdvancedMasks.forEach(function (option) {
+          option.hidden = basic;
+          option.disabled = basic;
+        });
+        compassDescription.textContent = basic
+          ? "Выберите ситуацию. Сравните числа IP на местах, где в маске стоит 255."
+          : "Сравните подсети по маске отправителя. Подсветка показывает целые сетевые октеты, а расчёт ниже учитывает и неполный октет. Таблица маршрутов в схеме не моделируется.";
+        if (basic && Number(compassPrefix.value) > 24) {
+          selectCompassPreset(compassPresets[0]);
+        } else {
+          var selected = Array.from(compassPresets).find(function (preset) { return preset.classList.contains("active"); });
+          selectCompassPreset(selected && !selected.hidden ? selected : null);
+        }
+      }
+
+      compassPresets.forEach(function (preset) {
+        preset.addEventListener("click", function () { selectCompassPreset(preset); });
+      });
       [compassSrc, compassDst, compassGateway, compassPrefix].forEach(function (field) {
         field.addEventListener(field === compassPrefix ? "change" : "input", function () {
-          compassPresets.forEach(function (preset) { preset.classList.remove("active"); });
-          renderCompass();
+          selectCompassPreset(null);
         });
       });
       renderCompass();
@@ -3756,6 +3919,7 @@ show ip arp 192.168.10.140</pre>
       var wbSliderLabel = document.getElementById("wbSliderLabel");
       var wbPrefixChips = document.getElementById("wbPrefixChips");
       var wbResults = document.getElementById("wbResults");
+      var wbMulticastStatus = document.getElementById("wbMulticastStatus");
       var wbAddressRole = document.getElementById("wbAddressRole");
       var wbBits32 = document.getElementById("wbBits32");
       var wbBitGuide = document.getElementById("wbBitGuide");
@@ -3837,7 +4001,9 @@ show ip arp 192.168.10.140</pre>
         var html = "";
         var bounds = workbenchBounds();
         for (var p = bounds[0]; p <= bounds[1]; p++) {
-          html += '<button type="button" class="prefix-chip' + (p === wbState.prefix ? " active" : "") + '" data-p="' + p + '">/' + p + '</button>';
+          var active = p === wbState.prefix;
+          html += '<button type="button" class="prefix-chip' + (active ? " active" : "") + '" data-p="' + p +
+            '" aria-pressed="' + active + '">/' + p + '</button>';
         }
         wbPrefixChips.innerHTML = html;
         var chips = wbPrefixChips.querySelectorAll(".prefix-chip");
@@ -3847,6 +4013,7 @@ show ip arp 192.168.10.140</pre>
             wbPrefixSlider.value = String(wbState.prefix);
             syncWbPresets();
             renderWorkbench();
+            wbPrefixChips.querySelector('[data-p="' + wbState.prefix + '"]').focus({ preventScroll: true });
           });
         }
       }
@@ -3875,16 +4042,17 @@ show ip arp 192.168.10.140</pre>
       function renderWorkbench() {
         wbSliderLabel.textContent = "/" + wbState.prefix + " · " + octetsToStr(uint32ToOctets(prefixToMaskUint32(wbState.prefix)));
         renderPrefixChips();
-        wbResults.hidden = !wbState.ipOctets;
-        if (!wbState.ipOctets) {
-          [wbBits32, wbBitGuide, wbRulerTitle, wbRulerHint, wbRulerTrack, mNetwork, mRange,
-            mBroadcast, mHosts, wbAddressRole, wbMentalMath, wbBinaryBox].forEach(function (element) {
-            element.textContent = "";
-          });
-          return;
-        }
+        var ip = wbState.ipOctets;
+        var multicast = ip && ip[0] >= 224 && ip[0] <= 239;
+        wbResults.hidden = !ip || multicast;
+        wbMulticastStatus.hidden = !multicast;
+        wbMulticastStatus.textContent = multicast
+          ? "Multicast-диапазон (224.0.0.0/4): у группового адреса нет обычных unicast-хостов и broadcast подсети." +
+            (ip[0] === 224 && ip[1] === 0 && ip[2] === 0 ? " 224.0.0.0/24 — link-local multicast, не маршрутизируется за пределы локального канала." : "")
+          : "";
+        if (wbResults.hidden) return;
 
-        var info = calcSubnet(wbState.ipOctets, wbState.prefix);
+        var info = calcSubnet(ip, wbState.prefix);
         var addressRole = ordinarySubnetBoundary(info.ipInt, info);
         var octet = wbState.octet;
         var bounds = workbenchBounds();
@@ -4007,6 +4175,7 @@ show ip arp 192.168.10.140</pre>
             wbIpError.textContent = "";
             syncWbPresets();
             renderWorkbench();
+            wbRulerTrack.querySelector('[data-jump-start="' + newStart + '"]').focus({ preventScroll: true });
           });
         }
 
@@ -4257,6 +4426,17 @@ show ip arp 192.168.10.140</pre>
     ],
     "correct": 2,
     "explain": "224.0.0.5 входит в диапазон multicast 224.0.0.0/24. Этот диапазон предназначен для групповых сообщений на локальном канале."
+  },
+  {
+    "q": "8. Клиент Linux перестал выходить за пределы офиса. По схеме сети маска должна быть /24, а шлюз — 192.168.10.1 на том же канале. Что по выводу нужно исправить первым?",
+    "cli": "$ ip -br -4 addr show dev eth0\neth0  UP  192.168.10.140/25\n$ ip route\n192.168.10.128/25 dev eth0 proto kernel scope link src 192.168.10.140",
+    "options": [
+      "Исправить /25 на /24, затем проверить маршрут по умолчанию через 192.168.10.1",
+      "Оставить /25 и указать 192.168.10.128 как шлюз",
+      "Оставить /25 и поменять DNS"
+    ],
+    "correct": 0,
+    "explain": "Подключённый префикс 192.168.10.128/25 не включает шлюз 192.168.10.1, а в выводе нет маршрута default. С маской /24 оба адреса будут в 192.168.10.0/24. Затем проверьте, что установлен default via 192.168.10.1."
   }
 ] : [
   {
@@ -4330,6 +4510,7 @@ show ip arp 192.168.10.140</pre>
             '<div class="quiz-card">' +
               '<div class="quiz-q-num">Задача 0' + (i + 1) + '</div>' +
               '<p class="quiz-q-text">' + item.q + '</p>' +
+              (item.cli ? '<pre class="quiz-cli">' + item.cli + '</pre>' : '') +
               '<div class="quiz-options">' + optsHtml + '</div>' +
               '<div class="quiz-explain' + (chosen !== null ? " visible" : "") + '" id="quiz-explanation-' + i + '" tabindex="-1">' +
                 '<strong>Разбор:</strong> ' + item.explain +
