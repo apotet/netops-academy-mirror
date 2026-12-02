@@ -628,7 +628,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
     () =>
       activeBundle.scenario.goals.map((g, idx) => ({
         id: `goal-${idx}`,
-        label: describeGoalCriterion(g, activeBundle.scenario.initialState),
+        label: activeBundle.scenario.examGoalLabels?.[idx] ?? describeGoalCriterion(g, activeBundle.scenario.initialState),
         passed: false,
       })),
     [activeBundle.scenario]

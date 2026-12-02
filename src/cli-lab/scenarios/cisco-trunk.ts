@@ -39,7 +39,14 @@ export const ciscoTrunkScenario: Scenario = {
   id: 'cisco-trunk-basic',
   title: 'Trunk 802.1Q',
   description:
-    'VLAN 10 уже создана. На выключенном FastEthernet0/1 заранее задан список для будущего trunk с VLAN 10. Создайте VLAN 20, переведите порт в trunk, добавьте VLAN 20 командой switchport trunk allowed vlan add 20 и выполните no shutdown. После перевода в trunk проверьте список командой show interfaces trunk.',
+    'Аплинк FastEthernet0/1 готовят для подключения нового сегмента VLAN 20. VLAN 10 уже создана и внесена в список разрешённых VLAN порта. Порт административно выключен. К сдаче обе VLAN должны существовать на коммутаторе, а FastEthernet0/1 должен быть административно включён и настроен как trunk только для VLAN 10 и 20. Сохраните исходную запись VLAN 10 при расширении списка.',
+  examGoalLabels: [
+    'VLAN 10 существует на коммутаторе',
+    'VLAN 20 существует на коммутаторе',
+    'FastEthernet0/1 настроен как trunk',
+    'На FastEthernet0/1 разрешены только VLAN 10 и 20',
+    'FastEthernet0/1 административно включён',
+  ],
   vendor: 'cisco-ios',
   concepts: ['vlan', 'trunk', '802.1q', 'cisco-ios-modes'],
   difficulty: 2,

@@ -922,6 +922,7 @@ export interface Scenario {
   allowLinkToggle?: boolean;
   /** Learner-facing goals; unlike internal predicates these must not disclose the fault. */
   publicGoalLabels?: string[];
+  examGoalLabels?: readonly string[];
   /** Auto-enable Dynamic Live Logs mode when this scenario loads. */
   liveLogsDefault?: boolean;
 }
