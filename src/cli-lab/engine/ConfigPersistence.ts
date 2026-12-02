@@ -181,6 +181,7 @@ export function reloadFromStartup(device: DeviceState): void {
       loggingBufferedSize: saved.loggingBufferedSize ?? 65536,
     };
   }
+  delete device.lastFirewallProbe;
   device.modeCtx = { mode: 'exec' };
   device.privilege = 0;
 }

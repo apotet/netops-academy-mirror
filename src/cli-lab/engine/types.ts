@@ -597,6 +597,15 @@ export interface FirewallNgfwPolicyConfig {
   appliedZone?: string;
 }
 
+export interface FirewallPacketProbe {
+  inZone: string;
+  protocol: string;
+  srcIp: string;
+  srcPort: string;
+  dstIp: string;
+  dstPort: string;
+}
+
 export interface FirewallNgfwConfig {
   networkObjects?: Record<string, FirewallNetworkObject>;
   namedAcls?: Record<string, FirewallNamedAclRule[]>;
@@ -604,7 +613,6 @@ export interface FirewallNgfwConfig {
   failover?: FirewallFailoverConfig;
   anyconnect?: FirewallAnyConnectConfig;
   ngfwPolicies?: Record<string, FirewallNgfwPolicyConfig>;
-  packetTracerVerified?: boolean;
   inspectedThreatLogs?: boolean;
 }
 
@@ -775,6 +783,8 @@ export interface DeviceState {
   loggingBufferedSize?: number;
   /** Ephemeral runtime syslog buffer & terminal monitor state (excluded from startup-config). */
   syslogRuntime?: DeviceSyslogRuntime;
+  /** Most recent simulated firewall probe (excluded from startup-config). */
+  lastFirewallProbe?: { probe: FirewallPacketProbe; allowed: boolean };
 }
 
 export interface NetworkLink {
@@ -832,7 +842,7 @@ export type GoalPredicate =
   | { type: 'acl.rule'; device: string; aclId: number; action: 'permit' | 'deny'; protocol?: string; eqPort?: string }
   | { type: 'if.accessGroup'; device: string; ifName: string; aclId: number; direction: 'in' | 'out'; requireTelnetOnlyFilter?: boolean }
   | { type: 'dhcp.pool'; device: string; poolName: string; network?: string; mask?: string; defaultRouter?: string; dnsServer?: string; requireExcluded?: boolean; excludedRange?: { start: string; end: string } }
-  | { type: 'hsrp.group'; device: string; ifName: string; group: number; vip: string; minPriority?: number; preempt?: boolean }
+  | { type: 'hsrp.group'; device: string; ifName: string; group: number; vip: string; priority?: number; minPriority?: number; preempt?: boolean }
   | { type: 'aaa.tacacs'; device: string; serverName?: string; serverIp?: string; requireAccounting?: boolean }
   | { type: 'nac.dot1x'; device: string; ifName: string; hostMode?: 'multi-domain' | 'multi-auth'; requireMab?: boolean; accessMode?: 'monitor' | 'low-impact' | 'closed' }
   | { type: 'eem.applet'; device: string; appletName: string; patternContains?: string }
@@ -864,10 +874,10 @@ export type GoalPredicate =
   | { type: 'oobm.terminalServer'; device: string; minHosts?: number; hostName?: string; asyncRange?: string; requireTransportSsh?: boolean; requireNoExec?: boolean; requireModemInout?: boolean; clearedLine?: string; pduRebootOutlet?: string }
   | { type: 'tshoot.l1l2'; device: string; duplexIf?: string; requireSpeed?: string; stormIf?: string; maxBroadcastLevel?: number; requireStormAction?: 'shutdown' | 'trap'; requireMacMove?: boolean; requireMacChange?: boolean; requireCountersChecked?: boolean }
   | { type: 'tshoot.mtuNetflow'; device: string; tunnelIf?: string; maxIpMtu?: number; maxTcpMss?: number; requireDfPing?: boolean; dfPingTarget?: string; dfPingMinSize?: number; requireNetflowCacheChecked?: boolean; blockAclId?: number; blockSrcIp?: string; blockIf?: string; ospfCostIf?: string; minOspfCost?: number }
-  | { type: 'fw.zonesNat'; device: string; zones?: Array<{ ifName: string; nameif: string; securityLevel: number }>; patObject?: { name: string; subnet: string; mask: string; srcZone: string; dstZone: string }; staticNatObject?: { name: string; hostIp: string; srcZone: string; dstZone: string; mappedIp: string; serviceProto?: 'tcp' | 'udp'; realPort?: string; mappedPort?: string }; outsideAcl?: { aclName: string; dstHost: string; port: string; appliedZone: string }; requirePacketTracer?: boolean }
+  | { type: 'fw.zonesNat'; device: string; zones?: Array<{ ifName: string; nameif: string; securityLevel: number }>; patObject?: { name: string; subnet: string; mask: string; srcZone: string; dstZone: string }; staticNatObject?: { name: string; hostIp: string; srcZone: string; dstZone: string; mappedIp: string; serviceProto?: 'tcp' | 'udp'; realPort?: string; mappedPort?: string }; outsideAcl?: { aclName: string; dstHost: string; port: string; appliedZone: string }; packetTracerProbe?: FirewallPacketProbe }
   | { type: 'fw.haAnyconnect'; device: string; requireFailover?: boolean; failoverUnit?: 'primary' | 'secondary'; failoverLanIf?: string; failoverLinkIf?: string; failoverKey?: string; monitoredZones?: string[]; poolName?: string; poolRange?: string; aaaPrimary?: string; aaaSecondary2fa?: string; webvpnZone?: string; groupPolicy?: string; tunnelGroup?: string }
   | { type: 'fw.ngfwFtd'; device: string; policyName: string; intrusionPolicyName?: string; intrusionMode?: 'prevention' | 'detection'; blockedApps?: string[]; blockedUrlCategories?: string[]; sslTrustpoint?: string; defaultAction?: 'allow' | 'block'; appliedZone?: string; requireThreatAudit?: boolean }
-  | { type: 'fw.perimeterTriage'; device: string; staticNatObj?: { name: string; mappedIp: string; hostIp: string; realPort?: string; mappedPort?: string }; outsideAcl?: { aclName: string; dstHost: string; port: string; appliedZone: string }; requireFailoverEnabled?: boolean; monitoredZone?: string; ngfwPolicyName?: string; requireIpsPrevention?: boolean; requiredUrlBlock?: string; requirePacketTracer?: boolean }
+  | { type: 'fw.perimeterTriage'; device: string; staticNatObj?: { name: string; mappedIp: string; hostIp: string; realPort?: string; mappedPort?: string }; outsideAcl?: { aclName: string; dstHost: string; port: string; appliedZone: string }; requireFailoverEnabled?: boolean; monitoredZone?: string; ngfwPolicyName?: string; requireIpsPrevention?: boolean; requiredUrlBlock?: string; packetTracerProbe?: FirewallPacketProbe }
   | { type: 'wifi.apPortPoe'; device: string; apIf: string; minPoeMw?: number; requirePoeAuto?: boolean; requireLldp?: boolean; requireCdp?: boolean; requireAccessVlan?: number }
   | { type: 'wifi.wlcLocalSsid'; device: string; wlanProfile: string; wlanId: number; ssid: string; securityMode?: 'wpa2-psk' | 'wpa3-psk'; policyProfile: string; vlanId: number; policyTag: string }
   | { type: 'wifi.flexRoamingRrm'; device: string; wlanProfile: string; wlanId?: number; ssid?: string; policyProfile: string; requireLocalSwitching?: boolean; requireLocalDhcp?: boolean; flexProfile?: string; flexNativeVlan?: number; flexMappedVlan?: { name: string; id: number }; require80211r?: boolean; require80211k?: boolean; require80211v?: boolean; requireRrmDca?: boolean; requireRrmTpc?: boolean; rrmChannelWidth?: 20 | 40 | 80 }

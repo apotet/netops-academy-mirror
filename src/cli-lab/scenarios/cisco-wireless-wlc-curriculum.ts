@@ -10,7 +10,7 @@ export const wifiApPoeWlcLocalModeScenario: Scenario = {
   id: 'wifi-ap-poe-wlc-local-mode',
   title: '13.1 · Порт AP (PoE+/CDP/LLDP) и Cisco WLC 9800 Local Mode (WPA3-Personal)',
   description:
-    'Сквозной запуск корпоративного Wi-Fi от порта коммутатора доступа до контроллера Cisco Catalyst 9800: подготовка порта под точку доступа Wi-Fi 6 (PoE+ бюджет 30 Вт, CDP + LLDP-MED, management VLAN 20) и создание защищённого SSID в режиме Local Mode (WLAN + Policy Profile + Policy Tag).',
+    'Сквозной запуск корпоративного Wi-Fi от порта коммутатора доступа до контроллера Cisco Catalyst 9800: подготовка порта под точку доступа Wi-Fi 6 (PoE+ бюджет 30 Вт, CDP + LLDP-MED, management VLAN 20) и создание защищённого SSID CORP-OFFICE в режиме Local Mode. На WLC включите WLAN CORP-LOCAL, включите Policy Profile POL-LOCAL-30 с VLAN 30 и central switching, свяжите их в Policy Tag TAG-HQ-OFFICE. Сохраните оба устройства.',
   vendor: 'cisco-ios',
   concepts: ['PoE+ 802.3at', 'CDP & LLDP-MED', 'Cisco WLC 9800', 'Local Mode CAPWAP', 'WPA3-Personal'],
   difficulty: 1,
@@ -83,17 +83,17 @@ export const wifiApPoeWlcLocalModeScenario: Scenario = {
     {
       id: 'wifi1-sw-poe-lldp',
       instruction:
-        'На коммутаторе ACC-SW-1 включите глобальный LLDP (lldp run), а на порту точки доступа GigabitEthernet0/1 назначьте access VLAN 20, выделите PoE+ бюджет (power inline auto max 30000) и включите cdp enable, lldp transmit и lldp receive.',
-      hint: 'lldp run -> int gi0/1 -> switchport access vlan 20 -> power inline auto max 30000 -> cdp enable -> lldp transmit -> lldp receive',
+        'На коммутаторе ACC-SW-1 войдите в global config и включите глобальный LLDP (lldp run), а на порту точки доступа GigabitEthernet0/1 назначьте access VLAN 20, выделите PoE+ бюджет (power inline auto max 30000) и включите cdp enable, lldp transmit и lldp receive.',
+      hint: 'enable -> conf t -> lldp run -> int gi0/1 -> switchport access vlan 20 -> power inline auto max 30000 -> cdp enable -> lldp transmit -> lldp receive',
       explanation:
-        'Современным Wi-Fi 6 точкам доступа нужно 25.5–30 Вт (802.3at PoE+) и активный CDP/LLDP-MED для согласования полной мощности всех радиомодулей.',
+        '802.3at предусматривает до 30 Вт на порту коммутатора (PSE) и до 25,5 Вт на входе точки доступа (PD). Здесь проверяется бюджет порта 30 Вт.',
       accept: [
         {
           type: 'wifi.apPortPoe',
           device: 'acc-sw1',
           apIf: 'GigabitEthernet0/1',
           requirePoeAuto: true,
-          minPoeMw: 25500,
+          minPoeMw: 30000,
           requireCdp: true,
           requireLldp: true,
           requireAccessVlan: 20,
@@ -103,8 +103,8 @@ export const wifiApPoeWlcLocalModeScenario: Scenario = {
     {
       id: 'wifi1-wlc-wlan',
       instruction:
-        'Переключитесь на контроллер WLC-9800-HQ и создайте WLAN-профиль: wlan CORP-LOCAL 1 CORP-OFFICE, включите security wpa wpa3, задайте ключ security wpa psk set-key ascii 0 CorpWifi2026! и активируйте профиль (no shutdown).',
-      hint: 'wlan CORP-LOCAL 1 CORP-OFFICE -> security wpa wpa3 -> security wpa psk set-key ascii 0 CorpWifi2026! -> no shutdown',
+        'Переключитесь на контроллер WLC-9800-HQ, войдите в global config и создайте WLAN-профиль: wlan CORP-LOCAL 1 CORP-OFFICE, включите security wpa wpa3, задайте ключ security wpa psk set-key ascii 0 CorpWifi2026! и активируйте профиль (no shutdown). Вернитесь в global config. Создайте wireless profile policy POL-LOCAL-30, укажите vlan 30 и central switching, активируйте профиль (no shutdown). Вернитесь в global config и в wireless tag policy TAG-HQ-OFFICE свяжите WLAN с профилем командой wlan CORP-LOCAL policy POL-LOCAL-30.',
+      hint: 'enable -> conf t -> wlan CORP-LOCAL 1 CORP-OFFICE -> security wpa wpa3 -> security wpa psk set-key ascii 0 CorpWifi2026! -> no shutdown -> exit -> wireless profile policy POL-LOCAL-30 -> vlan 30 -> central switching -> no shutdown -> exit -> wireless tag policy TAG-HQ-OFFICE -> wlan CORP-LOCAL policy POL-LOCAL-30',
       explanation:
         'Модель конфигурации Catalyst 9800 разделяет радиопараметры (WLAN Profile), сетевые параметры (Policy Profile) и их привязку (Policy Tag).',
       accept: [
@@ -140,7 +140,7 @@ export const wifiApPoeWlcLocalModeScenario: Scenario = {
       device: 'acc-sw1',
       apIf: 'GigabitEthernet0/1',
       requirePoeAuto: true,
-      minPoeMw: 25500,
+      minPoeMw: 30000,
       requireCdp: true,
       requireLldp: true,
       requireAccessVlan: 20,
@@ -346,7 +346,7 @@ export const wifiIseDot1xSgtFabricScenario: Scenario = {
   id: 'wifi-ise-dot1x-sgt-fabric',
   title: '13.3 · Enterprise Wi-Fi: Cisco ISE 802.1X, динамические VLAN/SGT и Fabric Wireless',
   description:
-    'Архитектура беспроводной сети крупного энтерпрайза: интеграция Catalyst 9800 с Cisco ISE (WPA3-Enterprise + 802.1X), динамическое назначение VLAN и TrustSec SGT-тегов по воздуху (aaa-override + radius-profiling) и включение Fabric-Enabled Wireless для бесшовной работы внутри SD-Access.',
+    'Архитектура беспроводной сети крупного энтерпрайза: интеграция Catalyst 9800 с Cisco ISE (WPA3-Enterprise + 802.1X), динамическое назначение VLAN и TrustSec SGT-тегов по воздуху (aaa-override + radius-profiling) и включение Fabric-Enabled Wireless. Настройте WLAN-ENT-8021X (SSID CORP-ENTERPRISE, ID 10), включите Policy Profile POL-FABRIC-CORP с VN_CORP и динамическим SGT, свяжите их в TAG-SDA-CAMPUS. Проверьте сводку Fabric и сохраните конфигурацию.',
   vendor: 'cisco-ios',
   concepts: ['Cisco ISE 802.1X', 'WPA3-Enterprise', 'Dynamic VLAN & SGT', 'Fabric-Enabled Wireless', 'SD-Access'],
   difficulty: 3,
@@ -383,8 +383,8 @@ export const wifiIseDot1xSgtFabricScenario: Scenario = {
     {
       id: 'wifi3-ise-fabric-global',
       instruction:
-        'Подключите Cisco ISE RADIUS (radius server ISE-PSN-1 address ipv4 10.10.10.50 auth-list ISE_DOT1X) и активируйте SD-Access Fabric-Enabled Wireless (wireless fabric enable).',
-      hint: 'radius server ISE-PSN-1 address ipv4 10.10.10.50 auth-list ISE_DOT1X -> wireless fabric enable',
+        'Войдите в global config и подключите Cisco ISE RADIUS (radius server ISE-PSN-1 address ipv4 10.10.10.50 auth-list ISE_DOT1X) и активируйте SD-Access Fabric-Enabled Wireless (wireless fabric enable). Создайте wlan WLAN-ENT-8021X 10 CORP-ENTERPRISE, укажите security dot1x authentication-list ISE_DOT1X и security wpa wpa3, включите WLAN (no shutdown). В global config создайте wireless profile policy POL-FABRIC-CORP, включите aaa-override и radius-profiling, задайте fabric vn VN_CORP и sgt-policy dynamic, включите профиль (no shutdown). Вернитесь в global config и в wireless tag policy TAG-SDA-CAMPUS свяжите WLAN с профилем командой wlan WLAN-ENT-8021X policy POL-FABRIC-CORP.',
+      hint: 'enable -> conf t -> radius server ISE-PSN-1 address ipv4 10.10.10.50 auth-list ISE_DOT1X -> wireless fabric enable -> wlan WLAN-ENT-8021X 10 CORP-ENTERPRISE -> security dot1x authentication-list ISE_DOT1X -> security wpa wpa3 -> no shutdown -> exit -> wireless profile policy POL-FABRIC-CORP -> aaa-override -> radius-profiling -> fabric vn VN_CORP -> sgt-policy dynamic -> no shutdown -> exit -> wireless tag policy TAG-SDA-CAMPUS -> wlan WLAN-ENT-8021X policy POL-FABRIC-CORP',
       explanation:
         'В Fabric-Enabled Wireless контроллер 9800 отвечает за плоскость управления (Control Plane), а точки доступа сами инкапсулируют трафик клиентов в VXLAN с SGT-тегами прямо на фабричный коммутатор.',
       accept: [
@@ -414,7 +414,7 @@ export const wifiIseDot1xSgtFabricScenario: Scenario = {
         'Проверьте состояние Fabric-Enabled Wireless и динамической выдачи SGT командой show wireless fabric summary и сохраните конфигурацию (wr).',
       hint: 'end -> show wireless fabric summary -> wr',
       explanation:
-        'Команда подтверждает синхронизацию WLC с LISP Map-Server, привязку VN_CORP и активный режим Dynamic SGT от Cisco ISE.',
+        'Сводка показывает настроенное состояние Fabric, привязку VN_CORP и включение динамического SGT в модели контроллера.',
       accept: [
         {
           type: 'wifi.iseFabricWireless',

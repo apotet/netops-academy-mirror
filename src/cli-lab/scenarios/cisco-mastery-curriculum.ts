@@ -899,7 +899,7 @@ export const proHsrpActiveStandbyScenario: Scenario = {
   id: 'pro-hsrp-active-standby',
   title: '5.3 · Отказоустойчивый шлюз HSRP (Active / Standby + Preempt)',
   description:
-    'Чтобы выход из строя одного шлюза не парализовал весь офис, настройте HSRP Group 10 с общим виртуальным IP 10.50.0.1 на интерфейсах Vlan50 двух коммутаторов распределения (Dist-1 и Dist-2). Сделайте Dist-1 активным шлюзом (priority 120 + preempt), а Dist-2 — резервным (priority 100 + preempt) и проверьте роли через show standby brief.',
+    'Чтобы выход из строя одного шлюза не парализовал весь офис, настройте HSRP Group 10 с общим виртуальным IP 10.50.0.1 на интерфейсах Vlan50 двух коммутаторов распределения (Dist-1 и Dist-2). Сделайте Dist-1 активным шлюзом (priority 120 + preempt), а Dist-2 — резервным (priority 100 по умолчанию + preempt) и проверьте роли через show standby brief.',
   vendor: 'cisco-ios',
   concepts: ['hsrp', 'fhrp', 'redundancy', 'svi', 'ccnp'],
   difficulty: 3,
@@ -947,14 +947,14 @@ export const proHsrpActiveStandbyScenario: Scenario = {
     },
     {
       id: 'hsrp-dist2',
-      instruction: 'Переключитесь на Dist-2, настройте на Vlan50 ту же группу standby 10 ip 10.50.0.1 и standby 10 preempt, затем выполните show standby brief.',
+      instruction: 'Переключитесь на Dist-2, настройте на Vlan50 ту же группу standby 10 ip 10.50.0.1 и standby 10 preempt. Оставьте приоритет 100 по умолчанию или явно задайте standby 10 priority 100, если его меняли. Затем выполните show standby brief.',
       hint: 'На Dist-2: conf t → int vlan 50 → standby 10 ip 10.50.0.1 → standby 10 preempt → end → show standby brief',
-      accept: [{ type: 'hsrp.group', device: 'dist2', ifName: 'Vlan50', group: 10, vip: '10.50.0.1', preempt: true }],
+      accept: [{ type: 'hsrp.group', device: 'dist2', ifName: 'Vlan50', group: 10, vip: '10.50.0.1', priority: 100, preempt: true }],
     },
   ],
   goals: [
     { type: 'hsrp.group', device: 'dist1', ifName: 'Vlan50', group: 10, vip: '10.50.0.1', minPriority: 120, preempt: true },
-    { type: 'hsrp.group', device: 'dist2', ifName: 'Vlan50', group: 10, vip: '10.50.0.1', preempt: true },
+    { type: 'hsrp.group', device: 'dist2', ifName: 'Vlan50', group: 10, vip: '10.50.0.1', priority: 100, preempt: true },
   ],
   successMessage: 'Отказоустойчивый шлюз HSRP Group 10 работает! Dist-1 — Active (120), Dist-2 — Standby (100), VIP 10.50.0.1 защищён.',
 };

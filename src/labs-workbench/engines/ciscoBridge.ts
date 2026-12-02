@@ -830,7 +830,8 @@ export function augmentTopologyWithEndHosts(scenario: Scenario, state: NetworkSt
     linkedPorts.add(`${link.b}:${link.bIf}`);
   }
 
-  const isEdgeCandidatePort = (ifName: string, iface: DeviceState['interfaces'][string]): boolean => {
+  const isEdgeCandidatePort = (deviceId: string, ifName: string, iface: DeviceState['interfaces'][string]): boolean => {
+    if (scenario.id === 'cisco-trunk-basic' && deviceId === 'sw1' && ifName === 'FastEthernet0/1') return false;
     if (/^(Vlan|Loopback|Port-channel|Tunnel|Management|nve)/i.test(ifName)) return false;
     if (ifName.includes('.')) return false;
     // Prefer access switchports or unlinked LAN interfaces; never hijack trunk or routed WAN/P2P ports
@@ -855,7 +856,7 @@ export function augmentTopologyWithEndHosts(scenario: Scenario, state: NetworkSt
 
   for (const dev of orderedDevices) {
     const freePorts = Object.entries(dev.interfaces)
-      .filter(([name, iface]) => !linkedPorts.has(`${dev.id}:${name}`) && isEdgeCandidatePort(name, iface))
+      .filter(([name, iface]) => !linkedPorts.has(`${dev.id}:${name}`) && isEdgeCandidatePort(dev.id, name, iface))
       .sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true }));
     if (freePorts.length > 0) {
       candidates.push({
@@ -875,7 +876,7 @@ export function augmentTopologyWithEndHosts(scenario: Scenario, state: NetworkSt
         ([name, iface]) =>
           name !== first.ifName &&
           !linkedPorts.has(`${dev.id}:${name}`) &&
-          isEdgeCandidatePort(name, iface)
+          isEdgeCandidatePort(dev.id, name, iface)
       )
       .sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true }))[0];
     if (secondPort) {

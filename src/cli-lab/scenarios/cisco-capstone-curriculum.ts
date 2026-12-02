@@ -1,3 +1,4 @@
+import { DMZ_HTTPS_PROBE } from '../engine/FirewallPacketTracer';
 import type { Scenario } from '../engine/types';
 
 /**
@@ -11,7 +12,7 @@ export const capstoneCampusWifiNgfwOutageScenario: Scenario = {
   id: 'capstone-campus-wifi-ngfw-outage',
   title: '14.1 · Capstone I: Авария кампуса (Access/PoE → WLC 9800 → Core/OOBM → NGFW)',
   description:
-    'Финальный сквозной инцидент P1 в главном офисе на 4 устройствах сразу: (1) на CAMPUS-ACC-01 — Duplex Mismatch на аплинке Gi0/2, широковещательный шторм на Fa0/5 и нехватка PoE+/LLDP для Wi-Fi 6 точки на Gi0/1; (2) на WLC-9800-CAP — сломаны FlexConnect, бесшовный роуминг 802.11r/k/v, 5 GHz RRM и выдача VLAN/SGT от Cisco ISE; (3) на CAMPUS-CORE-01 — нет OSPF и отсутствует изолированный контур управления OOBM (Mgmt-vrf); (4) на FTD-PERIMETER-01 — сломан DMZ Static NAT, отсутствует ACL на outside, выключен HA Failover и Snort IPS в режиме detection. Пройдите всю цепочку по живым логам и поднимите кампус!',
+    'Финальный сквозной инцидент P1 в главном офисе на 4 устройствах сразу: (1) на CAMPUS-ACC-01 — Duplex Mismatch на аплинке Gi0/2, широковещательный шторм на Fa0/5 и нехватка PoE+/LLDP для Wi-Fi 6 точки на Gi0/1; (2) на WLC-9800-CAP — сломаны FlexConnect, бесшовный роуминг 802.11r/k/v, 5 GHz RRM и выдача VLAN/SGT от Cisco ISE; (3) на CAMPUS-CORE-01 — нет OSPF и отсутствует изолированный контур управления OOBM (Mgmt-vrf); (4) на FTD-PERIMETER-01 — сломан DMZ Static NAT, отсутствует ACL на outside, выключен HA Failover и Snort IPS в режиме detection. В модели проверяются настройки портов, Wi-Fi, OOBM и периметра, FULL-соседство ядра с уже настроенным OSPF на фаерволе и результат заданной HTTPS-пробы через NAT и ACL. Работа клиентов Wi-Fi, переключение HA и реальный трафик за пределами модели.',
   vendor: 'cisco-ios',
   concepts: [
     'Capstone Exam',
@@ -201,6 +202,12 @@ export const capstoneCampusWifiNgfwOutageScenario: Scenario = {
         ipRouting: true,
         vlans: { 1: { id: 1, name: 'default', active: true } },
         routes: [{ prefix: '0.0.0.0', prefixLen: 0, nextHop: '203.0.113.1' }],
+        ospf: {
+          processId: 1,
+          routerId: '10.255.0.2',
+          networks: [{ network: '10.100.0.0', wildcard: '0.0.0.255', area: 0 }],
+          passiveInterfaces: [],
+        },
         interfaces: {
           'GigabitEthernet0/0': {
             name: 'GigabitEthernet0/0',
@@ -311,7 +318,7 @@ export const capstoneCampusWifiNgfwOutageScenario: Scenario = {
         'Этап 2 (CAMPUS-ACC-01): Почините физику и AP-порт — на Gi0/2 задайте duplex full и speed 1000; включите mac address-table notification mac-move / change; на Fa0/5 настройте storm-control broadcast level 10 и storm-control action trap; включите lldp run и на порту AP Gi0/1 назначьте VLAN 20, power inline auto max 30000, cdp enable, lldp transmit и lldp receive.',
       hint: 'int gi0/2 (duplex full, speed 1000) -> mac address-table notification mac-move & change -> int fa0/5 (storm-control broadcast level 10, action trap) -> lldp run -> int gi0/1 (sw access vlan 20, power inline auto max 30000, cdp enable, lldp transmit/receive)',
       explanation:
-        'Ликвидация ошибок L1/L2 и возврат 30 Вт PoE+ восстанавливают чистый транспорт от этажа до ядра и полноценный радиомодуль Wi-Fi 6.',
+        'Модель проверяет настройки аплинка, ограничения широковещательного трафика и параметры питания и обнаружения точки доступа.',
       accept: [
         {
           type: 'tshoot.l1l2',
@@ -343,7 +350,7 @@ export const capstoneCampusWifiNgfwOutageScenario: Scenario = {
         'Этап 3 (WLC-9800-CAP): Переключитесь на контроллер Wi-Fi — в POL-CORP-CAP включите FlexConnect (no central switching, no central dhcp) и динамическую выдачу ISE (aaa-override, radius-profiling, sgt-policy dynamic); в WLAN-CORP-CAP включите 802.11r/k/v (security ft, radio policy dot11k, bss-transition); включите 5 GHz RRM (dca + txpower auto) и выполните show wireless client summary.',
       hint: 'POL-CORP-CAP (no central switching/dhcp, aaa-override, radius-profiling, sgt-policy dynamic) -> WLAN-CORP-CAP (security ft, radio policy dot11k, bss-transition) -> ap dot11 5ghz rrm channel dca / txpower auto -> show wireless client summary',
       explanation:
-        'Возвращает бесшовный корпоративный Wi-Fi с автономным FlexConnect и динамической микросегментацией Cisco ISE.',
+        'Проверяются конфигурация FlexConnect, параметры роуминга, RRM и настройки выдачи VLAN/SGT в политике WLC.',
       accept: [
         {
           type: 'wifi.flexRoamingRrm',
@@ -374,10 +381,10 @@ export const capstoneCampusWifiNgfwOutageScenario: Scenario = {
     {
       id: 'cap1-fix-core-ospf-oobm',
       instruction:
-        'Этап 4 (CAMPUS-CORE-01): Переключитесь на ядро — поднимите OSPF process 1 (router-id 10.255.0.1, сети 10.10.10.0/24 и 10.100.0.0/24 в area 0) и постройте аварийный контур OOBM: vrf definition Mgmt-vrf (rd 65000:999, address-family ipv4), Management0/0 (vrf forwarding Mgmt-vrf, 10.254.0.10/24, no shutdown), маршрут ip route vrf Mgmt-vrf 0.0.0.0 0.0.0.0 10.254.0.1 и source-interface Management0/0 для SSH, Syslog и TACACS+.',
+        'Этап 4 (CAMPUS-CORE-01): Переключитесь на ядро — поднимите OSPF process 1 (router-id 10.255.0.1, сети 10.10.10.0/24 и 10.100.0.0/24 в area 0), проверьте FULL с соседом 10.255.0.2 через show ip ospf neighbor из EXEC (или do show ip ospf neighbor из конфигурации) и настройте контур OOBM: vrf definition Mgmt-vrf (rd 65000:999, address-family ipv4), Management0/0 (vrf forwarding Mgmt-vrf, 10.254.0.10/24, no shutdown), маршрут ip route vrf Mgmt-vrf 0.0.0.0 0.0.0.0 10.254.0.1 и source-interface Management0/0 для SSH, Syslog и TACACS+.',
       hint: 'router ospf 1 (router-id 10.255.0.1, network 10.10.10.0 0.0.0.255 area 0, network 10.100.0.0 0.0.0.255 area 0) + vrf definition Mgmt-vrf + int Management0/0 + ip route vrf Mgmt-vrf + ssh/logging/tacacs source-interface',
       explanation:
-        'OSPF связывает ядро с периметром, а изолированный Mgmt-vrf гарантирует управление ядром даже при падении продуктивной маршрутизации.',
+        'Проверяются FULL-соседство ядра с периметром и локальная конфигурация изолированного Mgmt-vrf.',
       accept: [
         {
           type: 'ospf.configured',
@@ -386,6 +393,7 @@ export const capstoneCampusWifiNgfwOutageScenario: Scenario = {
           routerId: '10.255.0.1',
           area: 0,
           minNetworks: 2,
+          minNeighbors: 1,
         },
         {
           type: 'oobm.mgmt',
@@ -406,7 +414,7 @@ export const capstoneCampusWifiNgfwOutageScenario: Scenario = {
         'Этап 5 (FTD-PERIMETER-01): Переключитесь на фаервол — исправьте Static NAT в OBJ-CAP-PORTAL на 203.0.113.50 (service tcp 443 443), разрешите HTTPS в OUTSIDE-IN (permit tcp any host 172.16.50.10 eq 443) и привяжите access-group OUTSIDE-IN in interface outside; включите monitor-interface outside и failover; в CAP-EDGE-ACP переведите IPS в mode prevention и добавьте url-filtering block malware; подтвердите packet-tracer input outside tcp 198.51.100.77 51234 203.0.113.50 443.',
       hint: 'object network OBJ-CAP-PORTAL -> nat (dmz,outside) static 203.0.113.50 service tcp 443 443 -> ACL OUTSIDE-IN + access-group -> monitor-interface outside -> failover -> ngfw policy CAP-EDGE-ACP -> packet-tracer',
       explanation:
-        'Полностью восстанавливает публикацию корпоративного DMZ-портала, отказоустойчивость HA-пары и активное предотвращение угроз Snort IPS.',
+        'Проверка подтверждает результат модельной пробы HTTPS с текущими NAT и ACL, а также настройки HA и IPS.',
       accept: [
         {
           type: 'fw.perimeterTriage',
@@ -429,7 +437,7 @@ export const capstoneCampusWifiNgfwOutageScenario: Scenario = {
           ngfwPolicyName: 'CAP-EDGE-ACP',
           requireIpsPrevention: true,
           requiredUrlBlock: 'malware',
-          requirePacketTracer: true,
+          packetTracerProbe: DMZ_HTTPS_PROBE,
         },
       ],
     },
@@ -503,6 +511,7 @@ export const capstoneCampusWifiNgfwOutageScenario: Scenario = {
       routerId: '10.255.0.1',
       area: 0,
       minNetworks: 2,
+      minNeighbors: 1,
     },
     {
       type: 'oobm.mgmt',
@@ -536,7 +545,7 @@ export const capstoneCampusWifiNgfwOutageScenario: Scenario = {
       ngfwPolicyName: 'CAP-EDGE-ACP',
       requireIpsPrevention: true,
       requiredUrlBlock: 'malware',
-      requirePacketTracer: true,
+      packetTracerProbe: DMZ_HTTPS_PROBE,
     },
     { type: 'config.saved', device: 'cap-acc1' },
     { type: 'config.saved', device: 'cap-wlc1' },
@@ -545,7 +554,7 @@ export const capstoneCampusWifiNgfwOutageScenario: Scenario = {
   ],
   nextScenarioId: 'capstone-dc-wan-sre-blackout',
   successMessage:
-    'CAPSTONE I СДАН! Вы распутали каскадный сбой P1 на 4 устройствах кампуса — от физики/PoE+ и WLC 9800/ISE до ядра OSPF/OOBM и периметрового NGFW Firepower!',
+    'CAPSTONE I сдан. Конфигурации четырёх устройств сохранены, OSPF-соседство с периметром в состоянии FULL, модельная HTTPS-проба проходит через текущие NAT и ACL.',
 };
 
 // ── 14.2 · Capstone II: Data Center & WAN Blackout (WAN MTU/NetFlow -> DC VXLAN/vPC -> BGP/SOC -> OOBM Console/PDU) ──

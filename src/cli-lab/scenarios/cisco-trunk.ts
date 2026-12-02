@@ -27,6 +27,7 @@ function buildInitialState(): NetworkState {
         },
         vlans: {
           1: { id: 1, name: 'default', active: true },
+          10: { id: 10, name: 'VLAN0010', active: true },
         },
         routes: [],
       },
@@ -38,7 +39,7 @@ export const ciscoTrunkScenario: Scenario = {
   id: 'cisco-trunk-basic',
   title: 'Trunk 802.1Q',
   description:
-    'Создайте VLAN 10 и 20. На FastEthernet0/1 в списке транка уже разрешена VLAN 10. Переведите порт в trunk, добавьте VLAN 20 без замены списка и поднимите порт (no shutdown).',
+    'VLAN 10 уже создана. На выключенном FastEthernet0/1 заранее задан список для будущего trunk с VLAN 10. Создайте VLAN 20, переведите порт в trunk, добавьте VLAN 20 командой switchport trunk allowed vlan add 20 и выполните no shutdown. После перевода в trunk проверьте список командой show interfaces trunk.',
   vendor: 'cisco-ios',
   concepts: ['vlan', 'trunk', '802.1q', 'cisco-ios-modes'],
   difficulty: 2,
@@ -54,11 +55,10 @@ export const ciscoTrunkScenario: Scenario = {
     },
     {
       id: 's2',
-      instruction: 'Создайте VLAN 10 и VLAN 20',
+      instruction: 'Создайте VLAN 20. VLAN 10 уже существует.',
       explanation: 'Trunk несёт несколько VLAN; они должны существовать на коммутаторе.',
-      hint: 'vlan 10 → exit → vlan 20 → exit',
+      hint: 'vlan 20 → exit',
       accept: [
-        { type: 'vlan.exists', device: 'sw1', vlanId: 10 },
         { type: 'vlan.exists', device: 'sw1', vlanId: 20 },
       ],
     },
@@ -73,9 +73,9 @@ export const ciscoTrunkScenario: Scenario = {
     },
     {
       id: 's4',
-      instruction: 'Добавьте VLAN 20 на транк, сохранив VLAN 10, и выполните no shutdown',
+      instruction: 'Добавьте VLAN 20 на транк через add, сохранив VLAN 10. Выполните no shutdown и проверьте список командой show interfaces trunk.',
       explanation: 'Прямое задание списка перезаписывает его и может убрать VLAN управления. Для добавления на рабочем транке используйте add.',
-      hint: 'switchport trunk allowed vlan add 20 → no shutdown',
+      hint: 'switchport trunk allowed vlan add 20 → no shutdown → do show interfaces trunk',
       accept: [
         { type: 'if.trunkAllowed', device: 'sw1', ifName: 'FastEthernet0/1', vlans: [10, 20] },
         { type: 'if.admin', device: 'sw1', ifName: 'FastEthernet0/1', up: true },

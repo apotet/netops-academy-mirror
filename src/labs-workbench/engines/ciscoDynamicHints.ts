@@ -1,3 +1,4 @@
+import { evaluateFirewallPacket, formatFirewallPacketProbe, hasVerifiedFirewallPacket } from '../../cli-lab/engine/FirewallPacketTracer';
 import { checkTelnetOnlyFilter, evaluateGoals, evaluatePredicate } from '../../cli-lab/engine/GoalEvaluator';
 import { checkVlanPath } from '../../cli-lab/engine/VlanPath';
 import { checkSviIpv4Reachability } from '../../cli-lab/engine/SviIpv4Reachability';
@@ -2161,6 +2162,10 @@ function suggestForPredicate(
       let explanation = `Создаёт отказоустойчивый виртуальный IP ${p.vip} для клиентов сети.`;
       if (h?.vip !== p.vip) {
         cmd = `standby ${p.group} ip ${p.vip}`;
+      } else if (p.priority !== undefined && (h.priority ?? 100) !== p.priority) {
+        cmd = `standby ${p.group} priority ${p.priority}`;
+        reason = `Восстановите приоритет HSRP ${p.priority} на ${dev.hostname}.`;
+        explanation = 'Коммутатор с меньшим приоритетом остаётся резервным при доступном соседе.';
       } else if (p.minPriority !== undefined && (h.priority ?? 100) < p.minPriority) {
         cmd = `standby ${p.group} priority ${p.minPriority}`;
         reason = `Повысьте приоритет HSRP на ${dev.hostname} до ${p.minPriority}, чтобы он стал Active-шлюзом.`;
@@ -4592,17 +4597,16 @@ function suggestForPredicate(
           };
         }
       }
-      if (p.requirePacketTracer && !fw?.packetTracerVerified) {
-        const mappedIp = p.staticNatObject?.mappedIp ?? '203.0.113.50';
-        const port = p.staticNatObject?.mappedPort ?? p.outsideAcl?.port ?? '443';
-        const cmd = `packet-tracer input outside tcp 198.51.100.77 51234 ${mappedIp} ${port}`;
+      if (p.packetTracerProbe && !hasVerifiedFirewallPacket(dev, p.packetTracerProbe)) {
+        const allowed = evaluateFirewallPacket(dev, p.packetTracerProbe).allowed;
+        const cmd = allowed ? formatFirewallPacketProbe(p.packetTracerProbe) : 'show access-lists';
         const nav = navigateToContext(dev, { mode: 'privileged' }, `Затем введите: ${cmd}`);
         if (nav) return nav;
         return {
           targetDeviceId: dev.id,
           nextCommand: cmd,
-          reason: 'Проверьте сквозное прохождение пакета (UN-NAT → ACL → Flow) через packet-tracer.',
-          explanation: 'Встроенная трассировка ASA подтверждает, что фаервол пропустит HTTPS-клиента к DMZ-серверу.',
+          reason: allowed ? 'Проверьте сквозное прохождение пакета (UN-NAT → ACL → Flow) через packet-tracer.' : 'Проверьте порядок входящей ACL. Первое правило, совпадающее с HTTPS-пробой, должно её разрешать.',
+          explanation: allowed ? 'Встроенная трассировка ASA подтверждает, что фаервол пропустит HTTPS-клиента к DMZ-серверу.' : 'ASA проверяет правила сверху вниз и прекращает поиск на первом совпадении.',
         };
       }
       return { targetDeviceId: dev.id, nextCommand: 'show nat', reason: 'Периметр ASA настроен.', explanation: 'Проверьте таблицы show nameif и show nat.' };
@@ -5108,17 +5112,16 @@ function suggestForPredicate(
           };
         }
       }
-      if (p.requirePacketTracer && !fw?.packetTracerVerified) {
-        const mappedIp = p.staticNatObj?.mappedIp ?? '203.0.113.50';
-        const port = p.staticNatObj?.mappedPort ?? p.outsideAcl?.port ?? '443';
-        const cmd = `packet-tracer input outside tcp 198.51.100.77 51234 ${mappedIp} ${port}`;
+      if (p.packetTracerProbe && !hasVerifiedFirewallPacket(dev, p.packetTracerProbe)) {
+        const allowed = evaluateFirewallPacket(dev, p.packetTracerProbe).allowed;
+        const cmd = allowed ? formatFirewallPacketProbe(p.packetTracerProbe) : 'show access-lists';
         const nav = navigateToContext(dev, { mode: 'privileged' }, `Затем введите: ${cmd}`);
         if (nav) return nav;
         return {
           targetDeviceId: dev.id,
           nextCommand: cmd,
-          reason: 'Подтвердите восстановление доступа к DMZ-порталу через packet-tracer.',
-          explanation: 'Финальная валидация UN-NAT → ACL → Flow = ALLOW.',
+          reason: allowed ? 'Подтвердите восстановление доступа к DMZ-порталу через packet-tracer.' : 'Проверьте порядок входящей ACL. Первое правило, совпадающее с HTTPS-пробой, должно её разрешать.',
+          explanation: allowed ? 'Финальная валидация UN-NAT → ACL → Flow = ALLOW.' : 'ASA проверяет правила сверху вниз и прекращает поиск на первом совпадении.',
         };
       }
       return { targetDeviceId: dev.id, nextCommand: 'show failover', reason: 'Авария периметра устранена.', explanation: 'Проверьте show nat, show failover и show firepower policy.' };

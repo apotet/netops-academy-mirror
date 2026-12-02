@@ -1,4 +1,5 @@
 import { hasUnsavedChanges } from './ConfigPersistence';
+import { formatFirewallPacketProbe, hasVerifiedFirewallPacket } from './FirewallPacketTracer';
 import { checkVlanPath } from './VlanPath';
 import { checkSviIpv4Reachability } from './SviIpv4Reachability';
 import { checkHostIpv4Reachability } from './HostIpv4Reachability';
@@ -603,7 +604,9 @@ export function evaluatePredicate(state: NetworkState, p: GoalPredicate): GoalCh
     case 'hsrp.group': {
       const h = dev?.interfaces[p.ifName]?.hsrp?.[p.group];
       const vipOk = h?.vip === p.vip;
-      const prioOk = p.minPriority !== undefined ? (h?.priority ?? 100) >= p.minPriority : true;
+      const priority = h?.priority ?? 100;
+      const prioOk = (p.priority === undefined || priority === p.priority) &&
+        (p.minPriority === undefined || priority >= p.minPriority);
       const preOk = p.preempt ? h?.preempt === true : true;
       const ok = vipOk && prioOk && preOk;
       return {
@@ -611,7 +614,7 @@ export function evaluatePredicate(state: NetworkState, p: GoalPredicate): GoalCh
         passed: ok,
         detail: ok
           ? `${dev?.hostname} ${p.ifName}: HSRP #${p.group} VIP ${p.vip} (prio ${h?.priority ?? 100}${h?.preempt ? ', preempt' : ''})`
-          : `${dev?.hostname ?? p.device} ${p.ifName}: настройте standby ${p.group} ip ${p.vip}${p.minPriority ? ` priority >= ${p.minPriority}` : ''}${p.preempt ? ' + preempt' : ''}`,
+          : `${dev?.hostname ?? p.device} ${p.ifName}: настройте standby ${p.group} ip ${p.vip}${p.priority !== undefined ? ` priority ${p.priority}` : p.minPriority !== undefined ? ` priority >= ${p.minPriority}` : ''}${p.preempt ? ' + preempt' : ''}`,
       };
     }
     case 'aaa.tacacs': {
@@ -1452,8 +1455,8 @@ export function evaluatePredicate(state: NetworkState, p: GoalPredicate): GoalCh
         if (!hasRule) missing.push(`ACL ${p.outsideAcl.aclName} permit tcp any host ${p.outsideAcl.dstHost} eq ${p.outsideAcl.port}`);
         if (!agOk) missing.push(`access-group ${p.outsideAcl.aclName} in interface ${p.outsideAcl.appliedZone}`);
       }
-      if (p.requirePacketTracer && !fw?.packetTracerVerified) {
-        missing.push('packet-tracer input outside ... (ALLOW)');
+      if (p.packetTracerProbe && !hasVerifiedFirewallPacket(dev, p.packetTracerProbe)) {
+        missing.push(`${formatFirewallPacketProbe(p.packetTracerProbe)} (ALLOW на текущей конфигурации)`);
       }
       const ok = missing.length === 0;
       return {
@@ -1601,8 +1604,8 @@ export function evaluatePredicate(state: NetworkState, p: GoalPredicate): GoalCh
           missing.push(`url-filtering block ${p.requiredUrlBlock}`);
         }
       }
-      if (p.requirePacketTracer && !fw?.packetTracerVerified) {
-        missing.push('packet-tracer input outside ...');
+      if (p.packetTracerProbe && !hasVerifiedFirewallPacket(dev, p.packetTracerProbe)) {
+        missing.push(`${formatFirewallPacketProbe(p.packetTracerProbe)} (ALLOW на текущей конфигурации)`);
       }
       const ok = missing.length === 0;
       return {

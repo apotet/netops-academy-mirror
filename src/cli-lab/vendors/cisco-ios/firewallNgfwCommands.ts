@@ -7,6 +7,7 @@ import {
   normalizeIfaceName,
   wordArgument,
 } from './arguments';
+import { evaluateFirewallPacket } from '../../engine/FirewallPacketTracer';
 import { createSyslogEntry, ensureSyslogRuntime } from '../../engine/SyslogEngine';
 import {
   CommandArgument,
@@ -1089,31 +1090,11 @@ export const ciscoFirewallCommands: CommandSpec[] = [
       const dstIp = tokens[6];
       const dstPort = normalizePort(tokens[7]);
 
-      const fw = ensureFirewall(device);
-      const objs = Object.values(fw.networkObjects ?? {});
-      const matchedStatic = objs.find(
-        (o) =>
-          o.nat?.mode === 'static' &&
-          o.nat.mappedIp === dstIp &&
-          (!o.nat.mappedPort || o.nat.mappedPort === dstPort)
-      );
-      const realDstIp = matchedStatic?.ip ?? dstIp;
-      const realDstPort = matchedStatic?.nat?.realPort ?? dstPort;
-      const ag = fw.accessGroups?.[inZone];
-      const aclRules = ag ? fw.namedAcls?.[ag.aclName] ?? [] : [];
-      const permitted = aclRules.some(
-        (r) =>
-          r.action === 'permit' &&
-          (r.protocol === proto || r.protocol === 'ip') &&
-          (r.dst === 'any' || r.dst === `host ${realDstIp}` || r.dst === `host ${dstIp}`) &&
-          (!r.eqPort || r.eqPort === realDstPort || r.eqPort === dstPort)
-      );
+      const probe = { inZone, protocol: proto, srcIp, srcPort, dstIp, dstPort };
+      const { allowed, matchedStatic, realDstIp, realDstPort, accessGroup: ag, outboundPat } =
+        evaluateFirewallPacket(device, probe);
 
-      const allowed = Boolean((matchedStatic && permitted) || (inZone === 'inside' && objs.some((o) => o.nat?.mode === 'dynamic-interface')));
-      if (allowed) {
-        fw.packetTracerVerified = true;
-      }
-
+      device.lastFirewallProbe = { probe, allowed };
       const rt = ensureSyslogRuntime(device);
       rt.buffer = [
         ...rt.buffer,
@@ -1131,7 +1112,7 @@ export const ciscoFirewallCommands: CommandSpec[] = [
 
       const lines = [
         `Phase: 1  Type: UN-NAT`,
-        `  Result: ${matchedStatic ? 'ALLOW' : inZone === 'inside' ? 'ALLOW (Outbound PAT)' : 'MISS (No static NAT for ' + dstIp + ')'}`,
+        `  Result: ${matchedStatic ? 'ALLOW' : outboundPat ? 'ALLOW (Outbound PAT)' : 'MISS (No static NAT for ' + dstIp + ')'}`,
         `  Config: ${matchedStatic ? `object network ${matchedStatic.name} -> ${realDstIp}:${realDstPort}` : '(none)'}`,
         `Phase: 2  Type: ACCESS-LIST`,
         `  Result: ${allowed ? 'ALLOW' : 'DROP'}`,

@@ -1,3 +1,4 @@
+import { DMZ_HTTPS_PROBE } from '../engine/FirewallPacketTracer';
 import type { Scenario } from '../engine/types';
 
 /**
@@ -225,7 +226,7 @@ export const fwAsaZonesNatDmzScenario: Scenario = {
             port: '443',
             appliedZone: 'outside',
           },
-          requirePacketTracer: true,
+          packetTracerProbe: DMZ_HTTPS_PROBE,
         },
         { type: 'config.saved', device: 'asa-edge1' },
       ],
@@ -263,7 +264,7 @@ export const fwAsaZonesNatDmzScenario: Scenario = {
         port: '443',
         appliedZone: 'outside',
       },
-      requirePacketTracer: true,
+      packetTracerProbe: DMZ_HTTPS_PROBE,
     },
     { type: 'config.saved', device: 'asa-edge1' },
   ],
@@ -775,7 +776,7 @@ export const fwPerimeterIncidentTriageScenario: Scenario = {
     {
       id: 'fw4-fix-nat-acl',
       instruction:
-        'Восстановите доступ к DMZ-порталу 172.16.50.10: исправьте Static NAT в OBJ-DMZ-PORTAL на 203.0.113.50 (service tcp 443 443), добавьте permit tcp any host 172.16.50.10 eq 443 в OUTSIDE-IN и привяжите access-group OUTSIDE-IN in interface outside.',
+        'Восстановите доступ к DMZ-порталу 172.16.50.10: исправьте Static NAT в OBJ-DMZ-PORTAL на 203.0.113.50 (service tcp 443 443), добавьте permit tcp any host 172.16.50.10 eq 443 в OUTSIDE-IN и привяжите access-group OUTSIDE-IN in interface outside. Проверьте порядок правил командой show access-lists: первое совпадение для HTTPS-пробы должно разрешать пакет.',
       hint: 'object network OBJ-DMZ-PORTAL -> nat (dmz,outside) static 203.0.113.50 service tcp 443 443 -> exit -> access-list OUTSIDE-IN extended permit tcp any host 172.16.50.10 eq 443 -> access-group OUTSIDE-IN in interface outside',
       explanation:
         'Исправление публичного IP Static NAT и привязка входящего ACL сразу возвращают клиентский портал в строй.',
@@ -847,7 +848,7 @@ export const fwPerimeterIncidentTriageScenario: Scenario = {
           ngfwPolicyName: 'CORP-EDGE-ACP',
           requireIpsPrevention: true,
           requiredUrlBlock: 'malware',
-          requirePacketTracer: true,
+          packetTracerProbe: DMZ_HTTPS_PROBE,
         },
         { type: 'config.saved', device: 'fw-prod1' },
       ],
@@ -876,7 +877,7 @@ export const fwPerimeterIncidentTriageScenario: Scenario = {
       ngfwPolicyName: 'CORP-EDGE-ACP',
       requireIpsPrevention: true,
       requiredUrlBlock: 'malware',
-      requirePacketTracer: true,
+      packetTracerProbe: DMZ_HTTPS_PROBE,
     },
     { type: 'config.saved', device: 'fw-prod1' },
   ],
