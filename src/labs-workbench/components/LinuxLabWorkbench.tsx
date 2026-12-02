@@ -38,7 +38,7 @@ import {
   saveLinuxSession,
 } from '../core/labPersistence';
 import { buildLinuxTaskSteps } from './linuxTaskSteps';
-import { TaskSteps, WorkbenchInspector, WorkbenchTaskSummary } from './WorkbenchTaskSummary';
+import { TaskSteps, WorkbenchInspector, WorkbenchTaskSummary, taskButton } from './WorkbenchTaskSummary';
 import { useDesktopTopologySize } from './useDesktopTopologySize';
 import { TopologyCanvas, type TopologyOverlayMode } from './TopologyCanvas';
 import {
@@ -1370,30 +1370,39 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
         ? LINUX_SCENARIO_CATALOG[nextLinuxIdx]
         : null;
 
+    const missionSteps = training.mode === 'exam' ? [] : buildLinuxTaskSteps(
+      goalResults, scenario.linkedSwitchScenario ? switchState.devices.sw1 : undefined
+    );
+    const missionStep = missionSteps.find((step) => !step.completed);
+    const missionCommand = missionStep?.command;
+
     const missionStrip = (
       <FullscreenMissionHud
-        scenarioKey={scenario.id}
-        title={scenario.title}
-        description={scenario.compatNote ? `${scenario.description} ${scenario.compatNote}` : scenario.description}
+        key={`${scenario.id}:${training.mode}`}
+        description={scenario.description}
         mode={training.mode}
-        showLiveGoalStatus={training.showLiveGoalStatus}
-        goals={displayedLinuxGoals.map((g) => ({
-          id: g.id,
-          label: g.label,
-          passed: g.passed,
-        }))}
-        allDone={
-          training.mode === 'exam'
-            ? Boolean(training.verdict?.passed)
-            : hasGoals && passedCount === goalResults.length
-        }
-        successMessage="Все цели Linux-сценария выполнены"
-        verdict={training.verdict}
-        onExamRetry={training.restartExam}
-        onExamReviewInLearn={() => training.switchMode('learn')}
-        onNextScenario={nextLinuxScenario ? () => setScenarioId(nextLinuxScenario.id) : null}
-        hideExamLocks
-        hideExamTimer
+        step={missionStep ? {
+          number: missionSteps.indexOf(missionStep) + 1,
+          total: missionSteps.length,
+          label: missionStep.console === 'switch' ? `SW1 · ${missionStep.instruction}` : missionStep.instruction,
+          command: missionCommand,
+          actions: missionCommand && (
+            <div className="flex shrink-0 gap-1">
+              <button type="button" className={taskButton} onClick={() => {
+                setActiveConsole(missionStep.console);
+                setInput(missionCommand);
+                inputRef.current?.focus();
+              }}>Вставить</button>
+              <button type="button" className={taskButton} onClick={() => {
+                setActiveConsole(missionStep.console);
+                runLine(missionCommand, missionStep.console);
+              }}>Выполнить</button>
+            </div>
+          ),
+        } : undefined}
+        stepsComplete={missionSteps.length > 0 && !missionStep}
+        goals={training.mode === 'exam' ? [] : goalResults}
+        onNextScenario={nextLinuxScenario ? () => setScenarioId(nextLinuxScenario.id) : undefined}
       />
     );
 

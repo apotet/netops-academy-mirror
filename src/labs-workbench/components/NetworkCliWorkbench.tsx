@@ -2265,8 +2265,8 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
 
       {!mobileMode && training.mode === 'exam' && <ExamNoticeLine phase={training.examPhase} />}
 
-      {/* Live Context-Aware Dynamic Command Coach Strip (Desktop / Fullscreen; on mobile kept super clean via «Шаг» button & Tasks dock) */}
-      {!mobileMode && (fullHeight || training.mode === 'drill') && showDynamicCommandHint && !dynamicHint.allDone && !training.isExamLocked && (
+      {/* Command coach for drill in the regular desktop console. */}
+      {!mobileMode && !fullHeight && training.mode === 'drill' && showDynamicCommandHint && !dynamicHint.allDone && !training.isExamLocked && (
         <div className="shrink-0 px-3.5 py-2.5 bg-[#0d182b] border-t border-sky-900/60 space-y-1.5">
           <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
             <div className="flex items-center gap-1.5 text-sky-300 min-w-0">
@@ -2521,43 +2521,36 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
       </>
     );
 
+    const { nextCommand, targetDeviceId, targetDeviceHostname, needsDeviceSwitch } = dynamicHint;
     const missionStrip = (
       <FullscreenMissionHud
-        scenarioKey={activeBundle.scenario.id}
-        title={activeBundle.scenario.title}
+        key={`${selectedId}:${training.mode}`}
         description={activeBundle.scenario.description}
         mode={training.mode}
-        showLiveGoalStatus={training.showLiveGoalStatus}
-        steps={
-          training.mode === 'exam'
-            ? []
-            : dynamicHint.steps.map((s) => ({
-                id: s.id,
-                index: s.index,
-                label: s.instruction,
-                completed: s.completed,
-                active: s.active,
-              }))
-        }
-        goals={displayedGoals}
-        allDone={
-          training.mode === 'exam'
-            ? Boolean(training.verdict?.passed)
-            : hasGoals && passedCount === goalResults.length
-        }
-        successMessage={activeBundle.scenario.successMessage}
-        activeNote={training.mode === 'exam' ? undefined : dynamicHint.activeStepReason}
-        verdict={training.verdict}
-        onExamRetry={training.restartExam}
-        onExamReviewInLearn={() => training.switchMode('learn')}
-        onNextScenario={
-          nextBundle
-            ? () => {
-                setActiveTierFilter('all');
-                setSelectedId(nextBundle.scenario.id);
-              }
-            : null
-        }
+        step={training.mode !== 'exam' && !dynamicHint.allDone && dynamicHint.activeStepIndex >= 0 ? {
+          number: dynamicHint.activeStepIndex + 1,
+          total: dynamicHint.totalSteps,
+          label: dynamicHint.activeStepInstruction,
+          command: needsDeviceSwitch ? undefined : nextCommand,
+          actions: needsDeviceSwitch && targetDeviceId ? (
+            <button type="button" className={taskButton} onClick={() => handleSelectNode(targetDeviceId)}>
+              Перейти на {targetDeviceHostname}
+            </button>
+          ) : nextCommand ? (
+            <div className="flex shrink-0 gap-1">
+              <button type="button" className={taskButton} onClick={() => insertSuggestedCommand(nextCommand)}>Вставить</button>
+              <button type="button" className={taskButton} onClick={() => runCommandLine(nextCommand)}>Выполнить</button>
+            </div>
+          ) : undefined,
+        } : undefined}
+        stepsComplete={dynamicHint.allDone && dynamicHint.totalSteps > 0}
+        goals={training.mode === 'exam' ? [] : displayedGoals}
+        onNextScenario={nextBundle
+          ? () => {
+              setActiveTierFilter('all');
+              setSelectedId(nextBundle.scenario.id);
+            }
+          : undefined}
       />
     );
 
