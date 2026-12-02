@@ -2,6 +2,7 @@ import React, { useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom';
 import { loadTopologyPositions, saveTopologyPositions } from '../core/labPersistence';
 import { topologyButton, useTopologyEditor } from './TopologyEditor';
+import { useTopologyDesktop, type DesktopTopologySize } from './useDesktopTopologySize';
 import { useTopologyViewport, type GraphPoint } from './useTopologyViewport';
 import type { DeviceState, NetworkState } from '../../cli-lab/engine/types';
 import { deriveSpanningTree } from '../../cli-lab/engine/SpanningTree';
@@ -26,6 +27,7 @@ interface TopologyCanvasProps {
   readonly onSelectDevice: (deviceId: string, fullscreen: boolean) => void;
   readonly onSelectLink: (linkIndex: number) => void;
   readonly compact?: boolean;
+  readonly desktopSize?: DesktopTopologySize;
   readonly onChangeOverlay: (overlay: TopologyOverlayMode) => void;
   readonly onGoToConsole: () => void;
   readonly onGoToTasks: () => void;
@@ -199,6 +201,7 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
   onSelectDevice,
   onSelectLink,
   compact = false,
+  desktopSize,
   onChangeOverlay,
   onGoToConsole,
   onGoToTasks,
@@ -209,6 +212,9 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
 }) => {
   const [positions, setPositions] = useState<Record<string, GraphPoint>>(() => loadTopologyPositions(positionKey));
   const [fullscreen, setFullscreen] = useState(false);
+  const isDesktop = useTopologyDesktop();
+  const showSizeControl = isDesktop && desktopSize;
+  const compactDesktop = !fullscreen && showSizeControl && desktopSize.size === 'compact';
   const dialogRef = useRef<HTMLDialogElement>(null);
   const fullscreenButton = useRef<HTMLButtonElement>(null);
   const gridId = useId();
@@ -228,6 +234,7 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
   function closeFullscreen(destination?: () => void) {
     dialogRef.current?.close();
     setFullscreen(false);
+    if (isDesktop) viewport.fit();
     requestAnimationFrame(() => {
       if (destination) destination();
       else fullscreenButton.current?.focus();
@@ -324,20 +331,51 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
     () => {
       setPositions({});
       saveTopologyPositions(positionKey, {});
-    }
+    },
+    fullscreen,
+    isDesktop ? (fullscreen ? 1.15 : 1.1) : undefined
   );
   useLayoutEffect(() => {
     if (!fitAfterAdd.current) return;
     fitAfterAdd.current = false;
-    viewport.fit(fitBox);
+    viewport.fit();
   }, [fitBox, viewport]);
   const { x, y, width, height, zoom } = viewport.view;
   const controls = (
     <>
-      <button type="button" className={topologyButton} onClick={() => viewport.fit(fitBox)}>Вписать</button>
+      <button type="button" className={topologyButton} onClick={viewport.fit}>Вписать</button>
       <button type="button" className={topologyButton} onClick={viewport.reset}>Авторасстановка</button>
     </>
   );
+  function openFullscreen() {
+    if (isDesktop) viewport.fit();
+    setFullscreen(true);
+  }
+
+  const sizeControl = showSizeControl ? (
+    <div role="group" aria-label="Размер топологии" className="inline-flex shrink-0 rounded-md border border-[#dfd8c8] dark:border-slate-700 bg-[#ede7da] dark:bg-slate-800 p-0.5">
+      {([['compact', 'Компакт'], ['standard', 'Стандарт'], ['fullscreen', 'Во весь экран']] as const).map(([mode, label]) => (
+        <button
+          key={mode}
+          type="button"
+          ref={mode === 'fullscreen' && !fullscreen ? fullscreenButton : undefined}
+          aria-pressed={mode === (fullscreen ? 'fullscreen' : desktopSize.size)}
+          className="px-1.5 py-1 rounded whitespace-nowrap text-xs font-medium text-stone-700 dark:text-slate-300 hover:text-stone-950 dark:hover:text-white aria-pressed:bg-[#fcfaf4] dark:aria-pressed:bg-slate-600 aria-pressed:text-stone-950 dark:aria-pressed:text-white"
+          onClick={() => {
+            if (mode === 'fullscreen') {
+              if (!fullscreen) openFullscreen();
+            } else {
+              desktopSize.changeSize(mode);
+              viewport.fit();
+              if (fullscreen) closeFullscreen();
+            }
+          }}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  ) : null;
   const zoomControls = (
     <div className="ml-auto flex items-center gap-1" role="group" aria-label="Масштаб">
       <button type="button" className={topologyButton} aria-label="Уменьшить масштаб" onClick={() => viewport.zoomBy(1 / 1.2)}>−</button>
@@ -357,14 +395,20 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
     return map;
   }, [activeTrace]);
 
+  const singleDevice = fullscreen && isDesktop && graph.nodes.length === 1 ? state.devices[graph.nodes[0].id] : undefined;
+  const physicalPorts = singleDevice
+    ? Object.values(singleDevice.interfaces).filter((port) => /^(FastEthernet|GigabitEthernet|Ethernet|eth)\d/i.test(port.name) && !port.name.includes('.'))
+    : [];
+  const enabledPorts = physicalPorts.filter((port) => port.adminUp);
   const canvas = (
-    <div className={`flex flex-col w-full h-full min-h-[260px] select-none ${renderGraph ? 'bg-[#f3eee2]' : 'bg-[#f5f1e6]'} dark:bg-[#08101d] rounded-lg border border-[#dfd8c8] dark:border-slate-800 overflow-hidden`}>
+    <div className={`flex flex-col w-full select-none ${compactDesktop ? 'h-full min-h-0' : 'h-full min-h-[260px]'} ${renderGraph ? 'bg-[#f3eee2]' : 'bg-[#f5f1e6]'} dark:bg-[#08101d] rounded-lg border border-[#dfd8c8] dark:border-slate-800 overflow-hidden`}>
       {fullscreen && (
         <div className="shrink-0 flex flex-wrap items-center gap-1.5 px-3 py-2 bg-[#fcfaf4] dark:bg-[#0b1322] border-b border-[#dfd8c8] dark:border-slate-800">
           {layers.map(([id, label]) => (
             <button type="button" key={id} className={topologyButton} aria-pressed={overlay === id} onClick={() => onChangeOverlay(id)}>{label}</button>
           ))}
           {controls}
+          {sizeControl}
           <select aria-label="Устройство" className={`${topologyButton} max-w-[10rem] text-base! sm:text-xs!`} value={pickedId} onChange={(event) => selectDevice(event.target.value)}>
             {Object.values(state.devices).map((device) => <option key={device.id} value={device.id}>{device.hostname}</option>)}
           </select>
@@ -850,10 +894,20 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
         </svg>
       </div>
 
+      {singleDevice && (
+        <aside aria-label="Состояние портов" className="self-center mb-3 mx-3 px-3 py-2 shrink-0 rounded-lg border border-[#dfd8c8] dark:border-slate-700 bg-[#fcfaf4] dark:bg-slate-900 text-xs text-stone-700 dark:text-slate-200">
+          <p className="font-semibold">{singleDevice.hostname} · Порты включены {enabledPorts.length}/{physicalPorts.length}</p>
+          {enabledPorts.length > 0 && (
+            <p className="mt-1 font-mono">{enabledPorts.slice(0, 6).map((port) => shortIf(port.name)).join(' · ')}
+              {enabledPorts.length > 6 && ` · +${enabledPorts.length - 6}`}
+            </p>
+          )}
+        </aside>
+      )}
       {!fullscreen && (
         <div className="shrink-0 flex flex-wrap items-center gap-1.5 px-3 py-2 bg-[#fcfaf4] dark:bg-[#0b1322] border-t border-[#dfd8c8] dark:border-slate-800">
           {controls}
-          <button type="button" ref={fullscreenButton} className={topologyButton} onClick={() => setFullscreen(true)}>На весь экран</button>
+          {sizeControl ?? <button type="button" ref={fullscreenButton} className={topologyButton} onClick={openFullscreen}>На весь экран</button>}
           {zoomControls}
         </div>
       )}
@@ -880,7 +934,7 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
             <span>STP Blocking</span>
           </span>
         </div>
-        {!compact && !renderGraph && (
+        {!compact && !compactDesktop && !renderGraph && (
           <span className="text-[10.5px] text-stone-500 dark:text-slate-400 hidden sm:inline">
             Клик по узлу — консоль / Ping из PC · Клик по кабелю — обрыв L1
           </span>

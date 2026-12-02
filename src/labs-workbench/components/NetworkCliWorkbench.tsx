@@ -69,6 +69,7 @@ import {
   saveCliSession,
   saveTopologyPositions,
 } from '../core/labPersistence';
+import { useDesktopTopologySize } from './useDesktopTopologySize';
 import { TopologyCanvas, type TopologyOverlayMode } from './TopologyCanvas';
 import {
   DrillRescueControls,
@@ -312,6 +313,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
     return new Set(listPracticeReceipts().filter((r) => r.outcome === 'passed').map((r) => r.scenario.id));
   });
   const isMobile = useIsMobileViewport();
+  const desktopTopology = useDesktopTopologySize();
   const [mobileDockTab, setMobileDockTab] = useState<MobileDockTabId>('terminal');
   const [pcPingInput, setPcPingInput] = useState('');
   const [pcPingOutput, setPcPingOutput] = useState<string | null>(null);
@@ -1580,6 +1582,9 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
     </div>
   );
 
+  const desktopTopologyHeight = desktopTopology.size === 'compact'
+    ? activeBundle.isSandbox ? 'lg:h-[295px]' : 'lg:h-[225px]'
+    : '';
   // Shared Topology Section (used in normal view & Cockpit Topology Dock)
   const renderTopologyBlock = (compactHeight = false) => (
     <div className="space-y-3">
@@ -1632,10 +1637,13 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
         })()}
       </div>
 
-      <div className={compactHeight ? 'h-[290px]' : activeBundle.isSandbox ? 'h-[350px] md:h-[430px]' : 'h-[300px] sm:h-[330px]'}>
+      <div className={`${compactHeight ? 'h-[290px]' : activeBundle.isSandbox ? 'h-[350px] md:h-[430px]' : 'h-[300px] sm:h-[330px]'} ${
+        !compactHeight ? desktopTopologyHeight : ''
+      }`}>
         <TopologyCanvas
           key={`${activeBundle.scenario.id}:${resetIndex}`}
           positionKey={activeBundle.isSandbox ? activeBundle.scenario.id : undefined}
+          desktopSize={!compactHeight && !isFullscreen ? desktopTopology : undefined}
           onChangeOverlay={setOverlay}
           onGoToConsole={() => {
             if (isMobile) setMobileDockTab('terminal');
@@ -2854,14 +2862,18 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
       </div>
 
       {/* Unified Desktop Split (>= 1024px): Left Full-Height Terminal, Right-Top Interactive Topology, Right-Bottom Tasks & Inspector */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+      <div className={`grid grid-cols-1 gap-4 items-stretch ${
+        desktopTopology.size === 'compact'
+          ? 'lg:grid-cols-[minmax(0,17fr)_minmax(0,8fr)]'
+          : 'lg:grid-cols-2'
+      }`}>
         {/* LEFT STAGE: Primary Full-Height CLI / Linux Console */}
-        <div className="lg:col-span-6 flex flex-col min-w-0">
+        <div className="flex flex-col min-w-0">
           {renderTerminalPane(false, false)}
         </div>
 
         {/* RIGHT STAGE: Top Interactive Topology + Bottom Tasks/Hints/Goals & Inspector */}
-        <div className="lg:col-span-6 flex flex-col gap-3 min-w-0">
+        <div className="flex flex-col gap-3 min-w-0">
           {renderTopologyBlock(false)}
 
           {/* Bottom Inspector & Goals Card */}

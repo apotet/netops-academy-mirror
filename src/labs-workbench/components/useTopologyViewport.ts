@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type Dispatch, type PointerEvent, type SetStateAction } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type Dispatch, type PointerEvent, type SetStateAction } from 'react';
 
 export type GraphPoint = { x: number; y: number };
 export type GraphBox = GraphPoint & { width: number; height: number };
@@ -25,13 +25,44 @@ export function useTopologyViewport(
   selectLink: (index: number) => void,
   commitPosition: (node: string, point: GraphPoint) => void,
   clearPositions: () => void,
+  fullscreen: boolean,
+  maxFitScale?: number,
 ) {
   const svgRef = useRef<SVGSVGElement>(null);
   const [camera, setCamera] = useState<Camera | null>(null);
   const gesture = useRef<Gesture | null>(null);
   const fingers = useRef(new Map<number, GraphPoint>());
   const pinching = useRef(false);
-  const view = camera ?? { ...initialBox, zoom: 1 };
+  const [viewportSize, setViewportSize] = useState({ width: 0, height: 0 });
+  useLayoutEffect(() => {
+    const svg = svgRef.current;
+    if (!svg || maxFitScale === undefined) return;
+    function measure() {
+      if (!svg) return;
+      const { width, height } = svg.getBoundingClientRect();
+      setViewportSize((previous) => previous.width === width && previous.height === height ? previous : { width, height });
+    }
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(svg);
+    return () => observer.disconnect();
+  }, [fullscreen, maxFitScale]);
+
+  const naturalScale = Math.min(viewportSize.width / initialBox.width, viewportSize.height / initialBox.height);
+  // Grow both dimensions together so fitting cannot change an intrinsic SVG layout's aspect ratio.
+  const inset = maxFitScale === undefined ? 1 : Math.max(1, naturalScale / maxFitScale);
+  const fitWidth = initialBox.width * inset;
+  const fitHeight = initialBox.height * inset;
+  const fitScale = naturalScale / inset;
+  const maxZoom = maxFitScale === undefined ? 5 : Math.min(2, fitScale > 0 ? 2 / fitScale : 2);
+  const fittedCamera = {
+    x: initialBox.x - (fitWidth - initialBox.width) / 2,
+    y: initialBox.y - (fitHeight - initialBox.height) / 2,
+    width: fitWidth,
+    height: fitHeight,
+    zoom: 1,
+  };
+  const view = camera ?? fittedCamera;
 
   function screenToGraph(point: GraphPoint) {
     const matrix = svgRef.current?.getScreenCTM();
@@ -46,8 +77,8 @@ export function useTopologyViewport(
     const start = screenToGraph(anchor ?? center);
     const end = screenToGraph(nextAnchor ?? center);
     setCamera((previous) => {
-      const current = previous ?? { ...initialBox, zoom: 1 };
-      const zoom = Math.max(0.25, Math.min(5, current.zoom * factor));
+      const current = previous ?? fittedCamera;
+      const zoom = Math.max(0.25, Math.min(maxZoom, current.zoom * factor));
       const ratio = current.zoom / zoom;
       return {
         x: start.x + (current.x - end.x) * ratio,
@@ -149,7 +180,7 @@ export function useTopologyViewport(
 
   return {
     svgRef, view, zoomBy,
-    fit: (box: GraphBox) => setCamera({ ...box, zoom: 1 }),
+    fit: () => setCamera(maxFitScale === undefined ? fittedCamera : null),
     reset: () => { clearPositions(); setCamera(null); },
     pointerHandlers: { onPointerDown, onPointerMove, onPointerUp: endPointer, onPointerCancel: endPointer, onLostPointerCapture: endPointer },
   };

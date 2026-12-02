@@ -37,6 +37,7 @@ import {
   saveActiveLinuxScenarioId,
   saveLinuxSession,
 } from '../core/labPersistence';
+import { useDesktopTopologySize } from './useDesktopTopologySize';
 import { TopologyCanvas, type TopologyOverlayMode } from './TopologyCanvas';
 import {
   DrillRescueControls,
@@ -193,6 +194,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
   );
 
   const isMobile = useIsMobileViewport();
+  const desktopTopology = useDesktopTopologySize();
   const [mobileDockTab, setMobileDockTab] = useState<MobileDockTabId>('terminal');
 
   const [localFullscreen, setLocalFullscreen] = useState(false);
@@ -715,30 +717,33 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
           </div>
         </div>
 
-        <TopologyCanvas
-          key={`${scenario.id}:${resetIndex}`}
-          onChangeOverlay={setOverlay}
-          onGoToConsole={() => {
-            if (isMobile) setMobileDockTab('terminal');
-            else inputRef.current?.focus();
-          }}
-          onGoToTasks={() => {
-            if (isMobile) setMobileDockTab('tasks');
-            else if (isFullscreen) setDockTab('tasks');
-            else {
-              setBottomTab('goals');
-              document.getElementById('linux-lab-tasks')?.scrollIntoView({ block: 'nearest' });
-            }
-          }}
-          state={topologyState}
-          activeDeviceId={activeConsole === 'switch' ? 'sw1' : 'linux-host'}
-          overlay={overlay}
-          selectedLinkIndex={selectedLinkIndex}
-          activeTrace={null}
-          onSelectDevice={handleSelectTopologyDevice}
-          onSelectLink={(idx) => setSelectedLinkIndex((cur) => (cur === idx ? null : idx))}
-          compact={compact}
-        />
+        <div className={`contents ${!compact && desktopTopology.size === 'compact' ? 'lg:block lg:h-[225px]' : ''}`}>
+          <TopologyCanvas
+            key={`${scenario.id}:${resetIndex}`}
+            desktopSize={!compact && !isFullscreen ? desktopTopology : undefined}
+            onChangeOverlay={setOverlay}
+            onGoToConsole={() => {
+              if (isMobile) setMobileDockTab('terminal');
+              else inputRef.current?.focus();
+            }}
+            onGoToTasks={() => {
+              if (isMobile) setMobileDockTab('tasks');
+              else if (isFullscreen) setDockTab('tasks');
+              else {
+                setBottomTab('goals');
+                document.getElementById('linux-lab-tasks')?.scrollIntoView({ block: 'nearest' });
+              }
+            }}
+            state={topologyState}
+            activeDeviceId={activeConsole === 'switch' ? 'sw1' : 'linux-host'}
+            overlay={overlay}
+            selectedLinkIndex={selectedLinkIndex}
+            activeTrace={null}
+            onSelectDevice={handleSelectTopologyDevice}
+            onSelectLink={(idx) => setSelectedLinkIndex((cur) => (cur === idx ? null : idx))}
+            compact={compact}
+          />
+        </div>
 
         {/* Inline Ping from Linux Host bar */}
         <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#ece5d7] dark:border-slate-800 text-xs">
@@ -1587,14 +1592,18 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
       </div>
 
       {/* Unified Desktop Split (>= 1024px) matching Network CLI */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+      <div className={`grid grid-cols-1 gap-4 items-stretch ${
+        desktopTopology.size === 'compact'
+          ? 'lg:grid-cols-[minmax(0,17fr)_minmax(0,8fr)]'
+          : 'lg:grid-cols-2'
+      }`}>
         {/* LEFT STAGE: Primary Full-Height Linux / SW1 Console */}
-        <div className="lg:col-span-6 flex flex-col min-w-0">
+        <div className="flex flex-col min-w-0">
           {renderTerminalPane(false, false)}
         </div>
 
         {/* RIGHT STAGE: Top Interactive Visual Topology + Bottom Tasks & System Inspector */}
-        <div className="lg:col-span-6 flex flex-col gap-3 min-w-0">
+        <div className="flex flex-col gap-3 min-w-0">
           {renderTopologyBlock(false)}
 
           {/* Bottom Tabbed Tasks & Inspector Card */}
