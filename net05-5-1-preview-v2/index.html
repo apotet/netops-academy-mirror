@@ -894,6 +894,15 @@
       overflow-x: auto;
     }
 
+    #d-bits .code-plate pre {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    #system-ip-check tbody td:nth-child(2) code {
+      white-space: nowrap;
+    }
+
     .bit-hl-net {
       color: var(--accent);
       font-weight: 600;
@@ -2096,16 +2105,17 @@
           <div class="interactive-plate" id="explorerCompass">
             <div class="plate-header">
               <p class="plate-kicker">Интерактивная схема 5.1А &middot; Свой или чужой?</p>
-              <h3 class="plate-title">Сравните «улицы» двух адресов</h3>
+              <h3 class="plate-title" id="compassTitle">Сравните «улицы» двух адресов</h3>
               <p class="plate-desc" id="compassDescription">Выберите ситуацию. Сравните числа IP на местах, где в маске стоит 255.</p>
             </div>
 
             <div class="preset-row" id="compassPresets">
-              <button type="button" class="preset-btn active" data-src="192.168.10.14" data-dst="192.168.10.40" data-prefix="24" aria-pressed="true">Соседи в офисе</button>
-              <button type="button" class="preset-btn" data-src="192.168.10.14" data-dst="192.168.20.40" data-prefix="24" data-gateway="192.168.10.1" aria-pressed="false">Другой отдел</button>
+              <button type="button" class="preset-btn active" data-src="192.168.10.14" data-dst="192.168.10.40" data-prefix="24" data-basic-only aria-pressed="true">Соседи в офисе</button>
+              <button type="button" class="preset-btn" data-src="192.168.10.14" data-dst="192.168.20.40" data-prefix="24" data-gateway="192.168.10.1" data-basic-only aria-pressed="false">Другой отдел</button>
               <button type="button" class="preset-btn" data-src="10.20.1.5" data-dst="10.20.99.5" data-prefix="16" data-basic-only aria-pressed="false">Широкая маска</button>
               <button type="button" class="preset-btn" data-src="192.168.10.50" data-dst="192.168.10.70" data-prefix="26" data-deep-only aria-pressed="false" hidden>Коварный случай: .50 и .70 (/26)</button>
               <button type="button" class="preset-btn" data-src="10.20.30.140" data-dst="198.51.100.20" data-prefix="25" data-gateway="10.20.30.1" data-deep-only aria-pressed="false" hidden>Шлюз в другой половине (/25)</button>
+              <button type="button" class="preset-btn" data-src="192.168.10.140" data-dst="192.168.10.1" data-prefix="24" data-dst-prefix="25" data-deep-only aria-pressed="false" hidden>Асимметрия /24 и /25</button>
             </div>
 
             <div id="compassCompare">
@@ -2137,7 +2147,7 @@
             <div class="compass-verdict" id="compassVerdict" role="status"></div>
             <p class="plate-desc" id="compassGatewayNote" role="status"></p>
 
-            <details class="lesson-disclosure">
+            <details class="lesson-disclosure" id="compassManual">
               <summary>Проверить свои IP</summary>
               <div class="compass-controls">
                 <div class="field-group">
@@ -2198,7 +2208,7 @@
           <div class="interactive-plate" id="explorerSwitches">
             <div class="plate-header">
               <p class="plate-kicker">Интерактивная схема 5.1Б &middot; Один октет = 8 битов</p>
-              <h3 class="plate-title">Собери любое число от 0 до 255 из восьми выключателей</h3>
+              <h3 class="plate-title">Соберите любое число от 0 до 255 из восьми выключателей</h3>
               <p class="plate-desc">
                 Нажимайте на любой выключатель, чтобы переключить бит между <code>0</code> и <code>1</code>. Посмотрите, как из чисел включённых выключателей складывается результат.
               </p>
@@ -2219,7 +2229,7 @@
               <div class="binary-formula" id="switchFormula">64 + 8 + 4 + 1</div>
               <div class="binary-total" id="switchTotal">= 77 <span style="font-size:13px; font-weight:500; color:var(--ink-muted);">(01001101)</span></div>
             </div>
-            <p class="plate-desc">Попробуй сам: набери битами число <code>240</code> (маска <code>/28</code>). <strong id="bitsMiniResult" role="status"></strong></p>
+            <p class="plate-desc">Попробуйте сами: наберите битами число <code>240</code> (маска <code>/28</code>). <strong id="bitsMiniResult" role="status"></strong></p>
           </div>
         </section>
 
@@ -2242,7 +2252,7 @@
           </div>
 
           <p>
-            Из этого одного правила вытекает поразительно удобная вещь. Если включать биты строго слева направо по одной, то в одном октете маски вообще может существовать только <strong>девять чисел во всей Вселенной</strong>:
+            Из этого одного правила вытекает поразительно удобная вещь. Если включать биты строго слева направо по одному, то в одном октете маски вообще может существовать только <strong>девять чисел во всей Вселенной</strong>:
           </p>
 
           <div class="table-wrap">
@@ -2829,6 +2839,7 @@ show ip arp 192.168.10.140</pre>
       </section>
 
       <section class="lesson-section" id="system-ip-check">
+        <p class="section-index">IP</p>
         <h2>Как проверить IP и маску на реальных системах</h2>
         <p>Выберите интерфейс, через который подключены к сети. Сверьте его IPv4-адрес и маску, затем проверьте шлюз или маршрут.</p>
         <div class="table-wrap">
@@ -2837,7 +2848,7 @@ show ip arp 192.168.10.140</pre>
             <tbody>
               <tr><td>Windows</td><td><code>ipconfig /all</code></td><td>В блоке адаптера найдите IPv4-адрес, маску подсети и основной шлюз.</td></tr>
               <tr><td>Linux</td><td><code>ip addr</code><br><code>ip route</code></td><td>В строке <code>inet</code> префикс указан после адреса. В таблице маршрутов найдите свою подсеть и, если задан, маршрут <code>default</code>.</td></tr>
-              <tr><td>macOS</td><td><code>ifconfig</code><br><code style="white-space: nowrap;">netstat -rn</code></td><td>Рядом с <code>inet</code> указана маска <code>netmask</code>. Например, <code>0xffffff00</code> означает <code>/24</code>. В разделе <code>Internet</code> второй команды видны IPv4-маршруты.</td></tr>
+              <tr><td>macOS</td><td><code>ifconfig</code><br><code>netstat -rn</code></td><td>Рядом с <code>inet</code> указана маска <code>netmask</code>. Например, <code>0xffffff00</code> означает <code>/24</code>. В разделе <code>Internet</code> второй команды видны IPv4-маршруты.</td></tr>
             </tbody>
           </table>
         </div>
@@ -3206,11 +3217,11 @@ show ip arp 192.168.10.140</pre>
       var READING_NOTES = {
         network: ["Сеть и узел", "IP хранит обе части. Где проходит граница, показывает маска."],
         neighbors: ["Начните с двух соседей", "В домашнем примере с /24 адреса .14 и .15 отличаются номером узла, но относятся к одной подсети."],
-        dots: ["Точки не показывают границу", "Они разделяют октеты. Граница сети может пройти между битами одного октета."],
+        dots: ["Точки не показывают границу", "Они разделяют числа. Граница сети может пройти между битами внутри одного числа."],
         mask: ["Читайте маску как трафарет", "Единица помечает бит сети, ноль — бит узла. Это значения маски, а не самого IP."],
         weights: ["Складывайте только включённые веса", "У числа 77 включены 64, 8, 4 и 1. Попробуйте собрать 240 и сравните."],
         block: ["Шаг — размер всего блока", "Для /26 шаг равен 64. Границы последнего октета: .0, .64, .128 и .192."],
-        ends: ["Два крайних адреса", "В обычной подсети первый адрес — сеть, последний — broadcast. На P2P /31 и у /32 правила другие."],
+        ends: ["Два крайних адреса", "В обычной подсети первый адрес — сеть, последний — broadcast. У /31 и /32 правила другие."],
         example: ["Сначала найдите блок", ".77 попадает в блок .64–.127. Только после этого определяйте рабочий диапазон."],
         gateway: ["Шлюз тоже проверьте по маске", "В обычной конфигурации следующий узел должен быть доступен напрямую. Одинаковые первые три октета ничего не гарантируют."],
         and: ["AND сохраняет только биты сети", "С единицей маски бит IP остаётся как есть, с нулём результат всегда ноль."],
@@ -3780,6 +3791,19 @@ show ip arp 192.168.10.140</pre>
         }
         compassVerdict.replaceChildren(heading, " " + explanation);
 
+        var asymmetricPreset = !basic && Array.from(compassPresets).find(function (button) {
+          return button.classList.contains("active") && button.dataset.dstPrefix;
+        });
+        if (asymmetricPreset) {
+          var dstPrefix = Number(asymmetricPreset.dataset.dstPrefix);
+          var reverseSrc = calcSubnet(srcOct, dstPrefix);
+          var reverseDst = calcSubnet(dstOct, dstPrefix);
+          compassGatewayNote.textContent = "С маской /" + dstPrefix + " у получателя своя подсеть " +
+            octetsToStr(reverseDst.netOct) + "/" + dstPrefix + ". Под его маской отправитель относится к " +
+            octetsToStr(reverseSrc.netOct) + "/" + dstPrefix +
+            ". Для ответа получателю нужен подходящий маршрут: по одним маскам связность не определить.";
+        }
+
         if (gateway) {
           var gatewayInfo = calcSubnet(gateway, prefix);
           var gatewayIp = octetsToStr(gateway);
@@ -3819,14 +3843,19 @@ show ip arp 192.168.10.140</pre>
           option.hidden = basic;
           option.disabled = basic;
         });
+        document.getElementById("compassTitle").textContent = basic
+          ? "Сравните «улицы» двух адресов"
+          : "Локальная подсеть и выбор следующего узла";
+        document.getElementById("compassManual").open = !basic;
         compassDescription.textContent = basic
           ? "Выберите ситуацию. Сравните числа IP на местах, где в маске стоит 255."
           : "Сравните подсети по маске отправителя. Подсветка показывает целые сетевые октеты, а расчёт ниже учитывает и неполный октет. Таблица маршрутов в схеме не моделируется.";
-        if (basic && Number(compassPrefix.value) > 24) {
-          selectCompassPreset(compassPresets[0]);
+        var selected = Array.from(compassPresets).find(function (preset) { return preset.classList.contains("active"); });
+        var firstVisible = Array.from(compassPresets).find(function (preset) { return !preset.hidden; });
+        if ((selected && selected.hidden) || (basic && Number(compassPrefix.value) > 24)) {
+          selectCompassPreset(firstVisible);
         } else {
-          var selected = Array.from(compassPresets).find(function (preset) { return preset.classList.contains("active"); });
-          selectCompassPreset(selected && !selected.hidden ? selected : null);
+          selectCompassPreset(selected || null);
         }
       }
 
