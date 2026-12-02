@@ -1,15 +1,23 @@
 {
   "stage": "9.5",
-  "version": "2026.05.stage9.5",
-  "builtAt": "2026-12-01T21:37:58Z",
+  "version": "2026.05.stage9.5.topology-canvas",
+  "builtAt": "2026-12-02T01:15:57.642Z",
   "sourceBranch": "gennady-labs-src",
-  "sourceCommit": "f9cc68730f1b3c35e5cf3b3a28cb905c24c053dd",
+  "sourceCommit": "b9d43f74af5dd8fd83d981ff1d0b48a272938895",
+  "originalArtifactCommit": "68b18a7805c970f8658462cf462b2da192c3545e",
+  "sourceTree": "0f26f58f09c96964362b3ebba47ed20ca88a9530",
   "cliScenarios": 56,
   "linuxScenarios": 5,
   "highlights": [
-    "iOS mobile terminal keyboard UX (<768px): 16px input (no Safari zoom), visualViewport --vvh/--vvt fixed shell, auto-scroll to bottom, 36px dark compact header & hidden bottom dock when keyboard is open",
-    "Real F5 persistence restoration for Network CLI & Linux Lab (hostname, running-config, startup-config, prompt, and Linux state survive F5)",
-    "Restored 5th Linux Lab scenario (linux-foundations-inventory)",
-    "Topology UI polish: SW1 ROOT/SWITCH badge spacing, crisp port labels, and empty Ping из PC executing placeholder command"
-  ]
+    "Interactive topology: zoom, pan, node dragging, fit, auto-layout and fullscreen",
+    "Topology editing in Sandbox, custom scenarios and Network Builder",
+    "Retains Stage 9.5 iOS terminal keyboard UX and state persistence"
+  ],
+  "checks": {
+    "typecheck": "pass",
+    "build": "pass",
+    "cliHostPing": "pass",
+    "cliPersistence": "pass",
+    "cliTopologyLayers": "pass"
+  }
 }
