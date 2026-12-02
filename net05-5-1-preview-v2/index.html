@@ -1373,7 +1373,7 @@
     /* 4 Clean Metric Cells */
     .metrics-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(156px, 1fr));
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 10px;
       margin-bottom: 16px;
     }
@@ -1860,7 +1860,6 @@
       .anatomy-grid {
         grid-template-columns: 1fr;
       }
-      .metrics-grid,
       #compassPresets {
         grid-template-columns: 1fr;
       }
@@ -2838,7 +2837,7 @@ show ip arp 192.168.10.140</pre>
             <tbody>
               <tr><td>Windows</td><td><code>ipconfig /all</code></td><td>В блоке адаптера найдите IPv4-адрес, маску подсети и основной шлюз.</td></tr>
               <tr><td>Linux</td><td><code>ip addr</code><br><code>ip route</code></td><td>В строке <code>inet</code> префикс указан после адреса. В таблице маршрутов найдите свою подсеть и, если задан, маршрут <code>default</code>.</td></tr>
-              <tr><td>macOS</td><td><code>ifconfig</code><br><code>netstat -rn</code></td><td>Рядом с <code>inet</code> указана маска <code>netmask</code>. Например, <code>0xffffff00</code> означает <code>/24</code>. В разделе <code>Internet</code> второй команды видны IPv4-маршруты.</td></tr>
+              <tr><td>macOS</td><td><code>ifconfig</code><br><code style="white-space: nowrap;">netstat -rn</code></td><td>Рядом с <code>inet</code> указана маска <code>netmask</code>. Например, <code>0xffffff00</code> означает <code>/24</code>. В разделе <code>Internet</code> второй команды видны IPv4-маршруты.</td></tr>
             </tbody>
           </table>
         </div>
@@ -3580,7 +3579,7 @@ show ip arp 192.168.10.140</pre>
           html += '<li><a class="outline-link" href="#system-ip-check"><span class="outline-num" aria-hidden="true">IP</span><span>Как проверить IP и маску на реальных системах</span></a></li>';
         } else {
           html += '<li><a class="outline-link" href="#explorerCompass"><span class="outline-num">5.1А</span><span>Свой или чужой?</span></a></li>';
-          html += '<li><a class="outline-link" href="#explorerSwitches"><span class="outline-num">5.1Б</span><span>8 бит октета</span></a></li>';
+          if (mode === "basic") html += '<li><a class="outline-link" href="#explorerSwitches"><span class="outline-num">5.1Б</span><span>8 бит октета</span></a></li>';
         }
         html += '<li><a class="outline-link" href="#' + quizId + '"><span class="outline-num">&check;</span><span>Проверка понимания</span></a></li>';
         outlineList.innerHTML = html;
@@ -3625,7 +3624,7 @@ show ip arp 192.168.10.140</pre>
             originalCompassParent.append(compassFigure);
             originalBitParent.append(bitFigure);
           } else {
-            panelDeep.append(compassFigure, bitFigure);
+            panelDeep.append(compassFigure);
           }
           syncCompassMode(isBasic);
         }
