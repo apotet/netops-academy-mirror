@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { editBuilderNetwork, type BuilderNetworkChange } from '../engines/otherLabsEngine';
 import type { NetworkState } from '../../cli-lab/engine/types';
 
-export const topologyButton = 'px-2 py-1 text-xs font-medium rounded-md border border-[#cfc6b4] dark:border-slate-700 bg-[#fcfaf4] dark:bg-slate-900 text-stone-700 dark:text-slate-200 hover:bg-[#ede7da] dark:hover:bg-slate-800 whitespace-nowrap disabled:opacity-50';
+export const topologyButton = 'px-2 py-1 text-xs font-medium rounded-md border border-[#cfc6b4] dark:border-slate-600 bg-[#fcfaf4] dark:bg-slate-900 text-stone-700 dark:text-slate-100 hover:bg-[#ede7da] dark:hover:bg-slate-800 aria-pressed:bg-[#ede7da] dark:aria-pressed:bg-slate-700 whitespace-nowrap disabled:opacity-50';
 
 export function useTopologyEditor(state: NetworkState, onChange?: (state: NetworkState, select?: string) => void) {
   const [connecting, setConnecting] = useState(false);
@@ -32,7 +32,7 @@ export function useTopologyEditor(state: NetworkState, onChange?: (state: Networ
   function toolbar(node: string, link: number | null) {
     if (!onChange) return null;
     return (
-      <div className="flex flex-wrap items-center gap-1">
+      <div className="shrink-0 flex flex-wrap items-center gap-1.5 px-3 py-1.5">
         <button type="button" className={topologyButton} onClick={() => apply({ type: 'add-node', kind: 'switch' })}>+ Switch</button>
         <button type="button" className={topologyButton} onClick={() => apply({ type: 'add-node', kind: 'router' })}>+ Router</button>
         <button type="button" className={topologyButton} onClick={() => apply({ type: 'add-node', kind: 'host' })}>+ Linux PC</button>

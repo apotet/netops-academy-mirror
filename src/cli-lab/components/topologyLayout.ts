@@ -521,6 +521,7 @@ function rectIntersectsSegment(r: Rect, x1: number, y1: number, x2: number, y2: 
 export function placePortLabels(
   graph: TopologyGraph,
   labelSpecs: Record<string, PortLabelSpec>,
+  reservedAreas: readonly Rect[] = [],
 ): PlacedPortLabel[] {
   const nodeBoxes: Rect[] = graph.nodes.map(n => ({
     x0: n.x - n.width / 2,
@@ -602,7 +603,8 @@ export function placePortLabels(
       const hitsNode = nodeBoxes.some(nb => rectsOverlap(rect, nb, 6));
       const hitsLabel = placedRects.some(lb => rectsOverlap(rect, lb, 5));
       const hitsCable = allSegments.some(s => rectIntersectsSegment(rect, s.x1, s.y1, s.x2, s.y2, 4));
-      const collisionScore = (hitsNode ? 10000 : 0) + (hitsLabel ? 5000 : 0) + (hitsCable ? 1500 : 0);
+      const hitsReservedArea = reservedAreas.some(area => rectsOverlap(rect, area, 4));
+      const collisionScore = (hitsNode ? 10000 : 0) + (hitsLabel ? 5000 : 0) + (hitsReservedArea ? 3000 : 0) + (hitsCable ? 1500 : 0);
       const distToSocket = Math.hypot(c.cx - port.x, c.cy - port.y);
       const score = collisionScore + c.penalty + distToSocket * 0.35;
       if (!best || score < best.score) {
@@ -636,6 +638,7 @@ export function placePortLabels(
 export function computeGraphBounds(
   graph: TopologyGraph,
   labels: PlacedPortLabel[],
+  pad = 28,
 ): { minX: number; minY: number; maxX: number; maxY: number; width: number; height: number } {
   if (!graph.nodes.length) return graph.bounds;
   let minX = Math.min(...graph.nodes.map(n => n.x - n.width / 2));
@@ -650,7 +653,6 @@ export function computeGraphBounds(
     maxY = Math.max(maxY, label.y + label.height / 2);
   }
 
-  const pad = 28;
   minX -= pad;
   maxX += pad;
   minY -= pad;

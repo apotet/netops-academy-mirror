@@ -1127,7 +1127,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
                 className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium rounded bg-slate-800 text-emerald-300 hover:bg-slate-700 hover:text-white whitespace-nowrap transition-colors"
               >
                 <Maximize2 className="w-3 h-3" />
-                Во весь экран
+                Консоль на весь экран
               </button>
             )}
           </div>
@@ -1473,6 +1473,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
         drawerContent={mobileDrawerContent}
         studioMenu={mobileStudioProps}
         onReset={handleResetClick}
+        onExpandConsole={() => setFullscreen(true)}
       >
         {mobileDockTab === 'terminal' && renderTerminalPane(true, true)}
 
@@ -1576,15 +1577,6 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
 
           <button
             type="button"
-            onClick={() => setFullscreen(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md border border-[#cfc6b4] dark:border-slate-700 bg-[#fcfaf4] dark:bg-slate-900 text-stone-800 dark:text-slate-100 hover:bg-[#ede7da] dark:hover:bg-slate-800 whitespace-nowrap transition-colors"
-          >
-            <Maximize2 className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
-            Консоль на весь экран
-          </button>
-
-          <button
-            type="button"
             onClick={handleResetClick}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md border border-[#cfc6b4] dark:border-slate-700 bg-[#fcfaf4] dark:bg-slate-900 text-stone-700 dark:text-slate-200 hover:bg-[#ede7da] dark:hover:bg-slate-800 whitespace-nowrap"
           >
@@ -1607,7 +1599,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
 
           {/* Bottom Tabbed Tasks & Inspector Card */}
           <div id="linux-lab-tasks" className="rounded-lg bg-[#fcfaf4] dark:bg-slate-900 border border-[#dfd8c8] dark:border-slate-800 overflow-hidden">
-            <div className="flex items-center gap-1 px-3 pt-2 border-b border-[#dfd8c8] dark:border-slate-800 overflow-x-auto">
+            <div className="flex items-center gap-1 px-3 pt-2 border-b border-[#dfd8c8] dark:border-slate-800 flex-wrap">
               {(
                 [
                   [

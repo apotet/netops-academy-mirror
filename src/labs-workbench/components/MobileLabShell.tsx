@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  Maximize2,
   CheckSquare,
   ChevronDown,
   Download,
@@ -12,6 +13,7 @@ import {
   Terminal as TerminalIcon,
   X,
 } from 'lucide-react';
+import { LabNavigation } from './LabNavigation';
 
 export type MobileDockTabId = 'terminal' | 'topology' | 'tasks' | 'inspector';
 
@@ -152,6 +154,7 @@ interface MobileLabShellProps {
   readonly drawerContent: React.ReactNode;
   readonly studioMenu?: MobileStudioMenuProps;
   readonly onReset: () => void;
+  readonly onExpandConsole: () => void;
   readonly children: React.ReactNode;
 }
 
@@ -166,6 +169,7 @@ export const MobileLabShell: React.FC<MobileLabShellProps> = ({
   drawerContent,
   studioMenu,
   onReset,
+  onExpandConsole,
   children,
 }) => {
   const { viewportHeight, viewportOffsetTop, keyboardOpen } = useVisualViewportHeight();
@@ -273,6 +277,16 @@ export const MobileLabShell: React.FC<MobileLabShellProps> = ({
             <span className="text-[13px] font-semibold tracking-tight text-stone-900 dark:text-slate-100 truncate">
               {scenarioTitle}
             </span>
+            {activeDockTab === 'terminal' && (
+              <button
+                type="button"
+                aria-label="Консоль на весь экран"
+                onClick={onExpandConsole}
+                className="inline-flex justify-center items-center shrink-0 min-w-9 min-h-9 rounded-md text-stone-700 dark:text-slate-200 hover:bg-[#ede7da] dark:hover:bg-slate-800 ml-auto"
+              >
+                <Maximize2 className="w-4 h-4" />
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setDrawerOpen(true)}
@@ -401,25 +415,15 @@ export const MobileLabShell: React.FC<MobileLabShellProps> = ({
               {studioMenu && (
                 <div className="space-y-2">
                   <div className="font-semibold text-stone-700 dark:text-slate-300">Лаборатория</div>
-                  <div className="grid grid-cols-2 gap-1.5">
-                    {studioMenu.labItems.map((item) => (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => {
-                          studioMenu.onSwitchLabTab(item.id);
-                          setDrawerOpen(false);
-                        }}
-                        className={`px-2.5 py-2 text-left text-xs font-medium rounded-md border transition-colors truncate ${
-                          studioMenu.activeLabTab === item.id
-                            ? 'bg-[#1e3a8a] dark:bg-sky-600 text-white border-[#1e3a8a] dark:border-sky-600'
-                            : 'bg-[#f3eee2] dark:bg-slate-900 text-stone-700 dark:text-slate-200 border-[#dfd8c8] dark:border-slate-800'
-                        }`}
-                      >
-                        {item.label}
-                      </button>
-                    ))}
-                  </div>
+                  <LabNavigation
+                    labs={studioMenu.labItems}
+                    activeLab={studioMenu.activeLabTab}
+                    onSelect={(id) => {
+                      studioMenu.onSwitchLabTab(id);
+                      setDrawerOpen(false);
+                    }}
+                    inDrawer
+                  />
                 </div>
               )}
 
@@ -443,7 +447,7 @@ export const MobileLabShell: React.FC<MobileLabShellProps> = ({
                   >
                     <span className="inline-flex items-center gap-2">
                       {studioMenu.isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-                      {studioMenu.isDark ? 'Бежевая тема' : 'Тёмная консоль'}
+                      {studioMenu.isDark ? 'Светлая тема' : 'Тёмная тема'}
                     </span>
                   </button>
                 )}

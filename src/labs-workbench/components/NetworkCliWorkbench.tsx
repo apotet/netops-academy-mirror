@@ -1632,7 +1632,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
         })()}
       </div>
 
-      <div className={compactHeight ? 'h-[290px]' : 'h-[300px] sm:h-[330px]'}>
+      <div className={compactHeight ? 'h-[290px]' : activeBundle.isSandbox ? 'h-[350px] md:h-[430px]' : 'h-[300px] sm:h-[330px]'}>
         <TopologyCanvas
           key={`${activeBundle.scenario.id}:${resetIndex}`}
           positionKey={activeBundle.isSandbox ? activeBundle.scenario.id : undefined}
@@ -2133,36 +2133,43 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
           </span>
         </div>
 
-        <div className="flex items-center gap-1.5 flex-wrap">
-          {allCiscoDevices.map((sw) => (
-            <button
-              key={sw.id}
-              type="button"
-              onClick={() => handleSelectNode(sw.id)}
-              className={`px-2 py-0.5 text-[11px] font-mono rounded transition-colors ${
-                selectedNodeId === sw.id
-                  ? 'bg-sky-600 text-white'
-                  : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
-              }`}
-            >
-              {sw.hostname}
-            </button>
-          ))}
-          {(activeBundle.isSandbox ? allLinuxHosts : allLinuxHosts.slice(0, 4)).map((h) => (
-            <button
-              key={h.id}
-              type="button"
-              onClick={() => handleSelectNode(h.id)}
-              className={`px-2 py-0.5 text-[11px] font-mono rounded transition-colors ${
-                selectedNodeId === h.id
-                  ? 'bg-emerald-600 text-white'
-                  : 'bg-slate-800/80 text-emerald-300 hover:bg-slate-700'
-              }`}
-            >
-              {h.hostname}
-            </button>
-          ))}
-
+        <div className="flex items-center gap-1.5 flex-wrap min-w-0 max-w-full">
+          <div
+            role="group"
+            aria-label="Устройства консоли"
+            className={`flex items-center gap-1.5 min-w-0 max-w-full ${
+              allCiscoDevices.length + allLinuxHosts.length > 6 ? 'basis-full overflow-x-auto pb-1' : 'flex-wrap'
+            }`}
+          >
+            {allCiscoDevices.map((sw) => (
+              <button
+                key={sw.id}
+                type="button"
+                onClick={() => handleSelectNode(sw.id)}
+                className={`px-2 py-0.5 text-[11px] font-mono rounded shrink-0 whitespace-nowrap transition-colors ${
+                  selectedNodeId === sw.id
+                    ? 'bg-sky-600 text-white'
+                    : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                }`}
+              >
+                {sw.hostname}
+              </button>
+            ))}
+            {allLinuxHosts.map((h) => (
+              <button
+                key={h.id}
+                type="button"
+                onClick={() => handleSelectNode(h.id)}
+                className={`px-2 py-0.5 text-[11px] font-mono rounded shrink-0 whitespace-nowrap transition-colors ${
+                  selectedNodeId === h.id
+                    ? 'bg-emerald-600 text-white'
+                    : 'bg-slate-800/80 text-emerald-300 hover:bg-slate-700'
+                }`}
+              >
+                {h.hostname}
+              </button>
+            ))}
+          </div>
           {renderLiveLogsControls()}
 
           {renderDynamicHintToggle('dark')}
@@ -2188,7 +2195,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
               className="ml-1 inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium rounded bg-slate-800 text-sky-300 hover:bg-slate-700 hover:text-white whitespace-nowrap transition-colors"
             >
               <Maximize2 className="w-3 h-3" />
-              Во весь экран
+              Консоль на весь экран
             </button>
           )}
         </div>
@@ -2676,6 +2683,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
         drawerContent={mobileDrawerContent}
         studioMenu={mobileStudioProps}
         onReset={handleResetClick}
+        onExpandConsole={() => setFullscreen(true)}
       >
         {mobileDockTab === 'terminal' && renderTerminalPane(true, true)}
 
@@ -2744,7 +2752,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
         <div
           role="group"
           aria-label="Ступени обучения Cisco IOS"
-          className="flex items-center gap-1 overflow-x-auto max-w-full pb-0.5"
+          className="flex flex-wrap items-center gap-1 max-w-full pb-0.5"
         >
           <button
             type="button"
@@ -2836,15 +2844,6 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
 
           <button
             type="button"
-            onClick={() => setFullscreen(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md border border-[#cfc6b4] dark:border-slate-700 bg-[#fcfaf4] dark:bg-slate-900 text-stone-800 dark:text-slate-100 hover:bg-[#ede7da] dark:hover:bg-slate-800 whitespace-nowrap transition-colors"
-          >
-            <Maximize2 className="w-3.5 h-3.5 text-[#1e3a8a] dark:text-sky-400" />
-            Консоль на весь экран
-          </button>
-
-          <button
-            type="button"
             onClick={handleResetClick}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md border border-[#cfc6b4] dark:border-slate-700 bg-[#fcfaf4] dark:bg-slate-900 text-stone-700 dark:text-slate-200 hover:bg-[#ede7da] dark:hover:bg-slate-800 whitespace-nowrap transition-colors"
           >
@@ -2867,7 +2866,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
 
           {/* Bottom Inspector & Goals Card */}
           <div id="network-cli-tasks" className="rounded-lg bg-[#fcfaf4] dark:bg-slate-900 border border-[#dfd8c8] dark:border-slate-800 overflow-hidden">
-            <div className="flex items-center gap-1 px-3 pt-2 border-b border-[#dfd8c8] dark:border-slate-800 overflow-x-auto">
+            <div className="flex items-center gap-1 px-3 pt-2 border-b border-[#dfd8c8] dark:border-slate-800 flex-wrap">
               {(
                 [
                   [
@@ -2882,7 +2881,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
                   ['stp', 'CST Spanning Tree'],
                   ['config', 'Running-Config'],
                   ['logs', selectedLogCount > 0 ? `Логи (${selectedLogCount})` : 'Логи'],
-                  ['core', 'Lab Core & Snapshot'],
+                  ['core', 'Lab Core'],
                 ] as const
               ).map(([tabId, label]) => (
                 <button

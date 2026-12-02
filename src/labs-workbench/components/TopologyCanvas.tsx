@@ -2,7 +2,7 @@ import React, { useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom';
 import { loadTopologyPositions, saveTopologyPositions } from '../core/labPersistence';
 import { topologyButton, useTopologyEditor } from './TopologyEditor';
-import { useTopologyViewport, type GraphBox, type GraphPoint } from './useTopologyViewport';
+import { useTopologyViewport, type GraphPoint } from './useTopologyViewport';
 import type { DeviceState, NetworkState } from '../../cli-lab/engine/types';
 import { deriveSpanningTree } from '../../cli-lab/engine/SpanningTree';
 import {
@@ -31,7 +31,6 @@ interface TopologyCanvasProps {
   readonly onGoToTasks: () => void;
   readonly onEdit?: (state: NetworkState, select?: string) => void;
   readonly initialPositions?: Readonly<Record<string, GraphPoint>>;
-  readonly initialBox?: GraphBox;
   readonly positionKey?: string;
   readonly renderGraph?: (graph: TopologyGraph, activeNode: string, selectNode: (id: string) => void, selectLink: (index: number) => void) => React.ReactNode;
 }
@@ -205,7 +204,6 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
   onGoToTasks,
   onEdit,
   initialPositions,
-  initialBox,
   positionKey,
   renderGraph,
 }) => {
@@ -258,6 +256,7 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
     const specs: Record<string, PortLabelSpec> = {};
     const tones: Record<string, 'up' | 'down' | 'stp-blk' | 'trunk' | 'host'> = {};
 
+    const reservedAreas = [];
     for (const ll of adjustedGraph.links) {
       const link = state.links[ll.index];
       if (!link) continue;
@@ -283,14 +282,22 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
         overlay
       );
 
+      if (!link.up || !ifA?.adminUp || !ifB?.adminUp) {
+        // Keep the port captions clear of the PHY Down marker (radius 10 plus stroke).
+        const markerRadius = 11;
+        reservedAreas.push({
+          x0: ll.midX - markerRadius, x1: ll.midX + markerRadius,
+          y0: ll.midY - markerRadius, y1: ll.midY + markerRadius,
+        });
+      }
       specs[ll.a.key] = { text: plateA.text };
       specs[ll.b.key] = { text: plateB.text };
       tones[ll.a.key] = plateA.tone;
       tones[ll.b.key] = plateB.tone;
     }
 
-    const labels = placePortLabels(adjustedGraph, specs);
-    const bounds = computeGraphBounds(adjustedGraph, labels);
+    const labels = placePortLabels(adjustedGraph, specs, reservedAreas);
+    const bounds = computeGraphBounds(adjustedGraph, labels, 16);
     // Keep sensible minimum framing so 1-2 node topologies never blow up awkwardly
     const minW = 540;
     const minH = 260;
@@ -308,7 +315,7 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
     };
   }, [state, stpTree, overlay, initialPositions, positions]);
   const viewport = useTopologyViewport(
-    (Object.keys(positions).length ? fitBox : initialBox ?? fitBox), graph.nodeMap, setPositions, selectDevice, onSelectLink,
+    fitBox, graph.nodeMap, setPositions, selectDevice, onSelectLink,
     (id, point) => {
       const next = { ...positions, [id]: point };
       setPositions(next);
@@ -331,6 +338,13 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
       <button type="button" className={topologyButton} onClick={viewport.reset}>Авторасстановка</button>
     </>
   );
+  const zoomControls = (
+    <div className="ml-auto flex items-center gap-1" role="group" aria-label="Масштаб">
+      <button type="button" className={topologyButton} aria-label="Уменьшить масштаб" onClick={() => viewport.zoomBy(1 / 1.2)}>−</button>
+      <output className="px-1.5 py-1 text-xs font-mono rounded text-stone-700 dark:text-slate-200 bg-[#fcfaf4] dark:bg-slate-900">{Math.round(zoom * 100)}%</output>
+      <button type="button" className={topologyButton} aria-label="Увеличить масштаб" onClick={() => viewport.zoomBy(1.2)}>+</button>
+    </div>
+  );
   const layers = [['l1', 'L1'], ['vlan', 'VLAN'], ['stp', 'STP'], ['l3', 'L3 IP']] as const;
 
   const traceLinkMap = useMemo(() => {
@@ -346,7 +360,7 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
   const canvas = (
     <div className={`flex flex-col w-full h-full min-h-[260px] select-none ${renderGraph ? 'bg-[#f3eee2]' : 'bg-[#f5f1e6]'} dark:bg-[#08101d] rounded-lg border border-[#dfd8c8] dark:border-slate-800 overflow-hidden`}>
       {fullscreen && (
-        <div className="shrink-0 flex flex-wrap items-center gap-1 px-2 py-2 bg-[#fcfaf4] dark:bg-[#0b1322] border-b border-[#dfd8c8] dark:border-slate-800">
+        <div className="shrink-0 flex flex-wrap items-center gap-1.5 px-3 py-2 bg-[#fcfaf4] dark:bg-[#0b1322] border-b border-[#dfd8c8] dark:border-slate-800">
           {layers.map(([id, label]) => (
             <button type="button" key={id} className={topologyButton} aria-pressed={overlay === id} onClick={() => onChangeOverlay(id)}>{label}</button>
           ))}
@@ -357,14 +371,11 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
           <button type="button" className={topologyButton} onClick={() => closeFullscreen(onGoToConsole)}>Консоль</button>
           <button type="button" className={topologyButton} onClick={() => closeFullscreen(onGoToTasks)}>Задачи</button>
           <button type="button" autoFocus className={topologyButton} onClick={() => closeFullscreen()}>Выход</button>
+          {zoomControls}
         </div>
       )}
       <div className="relative flex-1 min-h-0">
-        <div className="absolute z-10 top-2 right-2 flex items-center gap-1" role="group" aria-label="Масштаб">
-          <button type="button" className={topologyButton} aria-label="Уменьшить масштаб" onClick={() => viewport.zoomBy(1 / 1.2)}>−</button>
-          <output className="px-1.5 py-1 text-xs font-mono rounded text-stone-700 dark:text-slate-200 bg-[#fcfaf4] dark:bg-slate-900">{Math.round(zoom * 100)}%</output>
-          <button type="button" className={topologyButton} aria-label="Увеличить масштаб" onClick={() => viewport.zoomBy(1.2)}>+</button>
-        </div>
+
         <svg
           ref={viewport.svgRef}
           {...viewport.pointerHandlers}
@@ -827,7 +838,7 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
                     x={w / 2}
                     y={h - 11}
                     textAnchor="middle"
-                    className="fill-stone-500 dark:fill-slate-400 text-[10.5px] font-mono"
+                    className="fill-stone-500 dark:fill-slate-300 text-[10.5px] font-mono"
                   >
                     {subtitle}
                   </text>
@@ -840,14 +851,15 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
       </div>
 
       {!fullscreen && (
-        <div className="shrink-0 flex flex-wrap items-center gap-1 px-2 py-1 bg-[#fcfaf4] dark:bg-[#0b1322] border-t border-[#dfd8c8] dark:border-slate-800">
+        <div className="shrink-0 flex flex-wrap items-center gap-1.5 px-3 py-2 bg-[#fcfaf4] dark:bg-[#0b1322] border-t border-[#dfd8c8] dark:border-slate-800">
           {controls}
           <button type="button" ref={fullscreenButton} className={topologyButton} onClick={() => setFullscreen(true)}>На весь экран</button>
+          {zoomControls}
         </div>
       )}
       {editor.toolbar(activeDeviceId, selectedLinkIndex)}
       {/* Unified Link Legend Bar */}
-      {!renderGraph && <div
+      <div
         className={`shrink-0 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3 ${
           compact ? 'py-1.5 text-[10.5px]' : 'py-2 text-[11px]'
         } bg-[#fcfaf4] dark:bg-[#0b1322] border-t border-[#dfd8c8] dark:border-slate-800 text-stone-600 dark:text-slate-300`}
@@ -868,12 +880,12 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
             <span>STP Blocking</span>
           </span>
         </div>
-        {!compact && (
+        {!compact && !renderGraph && (
           <span className="text-[10.5px] text-stone-500 dark:text-slate-400 hidden sm:inline">
             Клик по узлу — консоль / Ping из PC · Клик по кабелю — обрыв L1
           </span>
         )}
-      </div>}
+      </div>
     </div>
   );
 

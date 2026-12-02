@@ -365,7 +365,7 @@ export const NetworkBuilderWorkbench: React.FC<NetworkBuilderWorkbenchProps> = (
             </span>
           </div>
 
-          <div className="h-[360px]">
+          <div className="h-[400px]">
             <TopologyCanvas
               key={resetIndex}
               state={state}
@@ -381,16 +381,17 @@ export const NetworkBuilderWorkbench: React.FC<NetworkBuilderWorkbenchProps> = (
               onGoToTasks={() => document.getElementById('builder-links')?.scrollIntoView({ block: 'nearest' })}
               positionKey="network-builder"
               initialPositions={initialPositions}
-              initialBox={Object.values(initialPositions).every((point) => point.y < 355) ? { x: 0, y: 0, width: 800, height: 360 } : undefined}
               renderGraph={(graph, activeNode, selectNode, selectLink) => (
                 <>
                   {state.links.map((link, index) => {
                     const a = graph.nodeMap[link.a];
                     const b = graph.nodeMap[link.b];
                     if (!a || !b) return null;
-                    const isBlocked = overlay === 'stp' && stpEval.blockedLinks.has(index);
+                    const isUp = link.up && Boolean(state.devices[link.a]?.interfaces[link.aIf]?.adminUp &&
+                      state.devices[link.b]?.interfaces[link.bIf]?.adminUp);
+                    const isBlocked = isUp && stpEval.blockedLinks.has(index);
                     const ports = `${shortIf(link.aIf)} ↔ ${shortIf(link.bIf)}`;
-                    const label = overlay === 'l1' ? ports : !link.up ? 'DOWN' : isBlocked ? 'STP BLK' : 'FWD';
+                    const label = !isUp ? '(×) DOWN' : isBlocked ? '(•) STP BLK' : overlay === 'l1' ? ports : 'FWD';
                     return (
                       <g key={`${link.a}:${link.aIf}-${link.b}:${link.bIf}`} data-topology-link={index}
                         role="button" tabIndex={0} aria-label={`Кабель ${a.hostname} — ${b.hostname} (${ports})`}
@@ -403,8 +404,8 @@ export const NetworkBuilderWorkbench: React.FC<NetworkBuilderWorkbenchProps> = (
                         <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="transparent" strokeWidth={16} />
                         <line x1={a.x} y1={a.y} x2={b.x} y2={b.y}
                           strokeWidth={selectedLink === index ? 4 : 2.4}
-                          strokeDasharray={!link.up || isBlocked ? '6 4' : undefined}
-                          className={!link.up ? 'stroke-rose-500' : isBlocked ? 'stroke-amber-500' : 'stroke-emerald-600 dark:stroke-emerald-400'} />
+                          strokeDasharray={!isUp || isBlocked ? '6 4' : undefined}
+                          className={!isUp ? 'stroke-rose-500' : isBlocked ? 'stroke-amber-500' : 'stroke-emerald-600 dark:stroke-emerald-400'} />
                         <g transform={`translate(${(a.x + b.x) / 2}, ${(a.y + b.y) / 2})`}>
                           <rect x={-34} y={-9} width={68} height={18} rx={4}
                             className="fill-[#fcfaf4] dark:fill-slate-900 stroke-[#cfc6b4] dark:stroke-slate-700" />
@@ -436,7 +437,7 @@ export const NetworkBuilderWorkbench: React.FC<NetworkBuilderWorkbenchProps> = (
                             ? 'fill-[#eef1f8] dark:fill-sky-950 stroke-[#1e3a8a] dark:stroke-sky-400'
                             : 'fill-[#fcfaf4] dark:fill-slate-900 stroke-[#cfc6b4] dark:stroke-slate-700 hover:stroke-[#1e3a8a] dark:hover:stroke-sky-500'}
                           strokeWidth={isPicked ? 2.4 : 1.3} />
-                        <text x={10} y={16} className="text-[9px] font-mono fill-stone-500 dark:fill-slate-400">{label}</text>
+                        <text x={10} y={16} className="text-[9px] font-mono fill-stone-500 dark:fill-slate-300">{label}</text>
                         <text x={10} y={34} className="text-[12.5px] font-semibold fill-stone-900 dark:fill-slate-100">{node.hostname}</text>
                       </g>
                     );
