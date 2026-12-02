@@ -1,23 +1,20 @@
 {
-  "stage": "9.5",
-  "version": "2026.12.stage9.5.scenario-safety",
-  "builtAt": "2026-12-02T08:33:10.466Z",
+  "stage": "network-cli-stage-1",
+  "version": "2026.12.network-cli-stage-1",
+  "builtAt": "2026-12-02T10:07:03.283Z",
   "sourceBranch": "gennady-labs-src",
-  "sourceCommit": "606ccf83b0837c58e2ae957be92adbb976adab9c",
-  "sourceTree": "50031891bc99af53935c232c7b23db87c4f763c6",
-  "patchCommit": "1e6c6960532fd0c45edd05bf501ae6a0b3823410",
+  "sourceCommit": "bff3b20f9fb98ed8448ac42230a2fa4613b00088",
+  "sourceTree": "9a29bf468aea4bec5b920fb5388eef001ca3103e",
   "cliScenarios": 56,
   "linuxScenarios": 5,
   "highlights": [
-    "Safer ACL activation and grading; additive VLAN trunk repair; access-only PortFast and BPDU Guard",
-    "Idempotent Linux route and address replacement in the simulator"
+    "Network CLI 2.2 starts with VLAN 10 and teaches additive trunk VLAN changes.",
+    "HSRP standby priority, live HTTPS ACL order, WLC steps, and OSPF adjacency grading updated."
   ],
   "checks": {
     "typecheck": "pass",
     "build": "pass",
-    "cliScenarioAutoSolve": "56/56",
-    "linuxScenarioAutoSolve": "5/5",
-    "testScripts": "34/35; existing lab topology cable/label overlap reproduced on c010ba9f",
-    "fullscreenModes1440LightDark": "pass"
+    "networkCliStage1": "7 PASS and 7 expected FAIL cases",
+    "cliScenarioAutoSolve": "56/56"
   }
 }
