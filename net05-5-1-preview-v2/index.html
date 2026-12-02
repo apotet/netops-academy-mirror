@@ -2798,14 +2798,99 @@ show ip arp 192.168.10.140</pre>
         }
       };
 
+      // Editorial hints belong to the section being read, not the scroll direction.
+      var READING_NOTES = {
+        network: ["Сеть и узел", "IP хранит обе части. Где проходит граница, показывает маска."],
+        neighbors: ["Начните с двух соседей", "В домашнем примере с /24 адреса .14 и .15 отличаются номером узла, но относятся к одной подсети."],
+        dots: ["Точки не показывают границу", "Они разделяют октеты. Граница сети может пройти между битами одного октета."],
+        mask: ["Читайте маску как трафарет", "Единица помечает бит сети, ноль — бит узла. Это значения маски, а не самого IP."],
+        weights: ["Складывайте только включённые веса", "У числа 77 включены 64, 8, 4 и 1. Попробуйте собрать 192 и сравните."],
+        block: ["Шаг — размер всего блока", "Для /26 шаг равен 64. Границы последнего октета: .0, .64, .128 и .192."],
+        ends: ["Два крайних адреса", "В обычной подсети первый адрес — сеть, последний — broadcast. На P2P /31 и у /32 правила другие."],
+        example: ["Сначала найдите блок", ".77 попадает в блок .64–.127. Только после этого определяйте рабочий диапазон."],
+        gateway: ["Шлюз тоже проверьте по маске", "В обычной конфигурации следующий узел должен быть доступен напрямую. Одинаковые первые три октета ничего не гарантируют."],
+        and: ["AND сохраняет только биты сети", "С единицей маски бит IP остаётся как есть, с нулём результат всегда ноль."],
+        wildcard: ["Netmask не равна wildcard", "У маски подсети единицы идут подряд. У wildcard единица означает «этот бит не проверять»."],
+        p2p: ["Не вычитайте два у /31 и /32", "На точечном канале /31 работают оба адреса. /32 обозначает один адрес, а не блок с broadcast."],
+        routes: ["Сначала маршрут, затем сосед", "Из подходящих маршрутов выбирается самый длинный префикс. ARP, если нужен, ищет MAC следующего узла, а не обязательно получателя пакета."],
+        reverse: ["Проверьте обратный путь", "Две маски сами по себе не предсказывают сбой. Сверьте маршруты в обе стороны и настройки входных проверок."],
+        lab: ["Меняйте только префикс", "На одном и том же IP сравните /24 и /26: граница битов и диапазон сдвигаются, цифры IP остаются прежними."],
+        quiz: ["Сначала решите без подсказки", "После каждого ответа сравните свой ход рассуждений с разбором. Если ошиблись, найдите шаг, на котором разошлись."]
+      };
+      var NOTES_BY_SECTION = {
+        "b-01": ["network", "neighbors"],
+        "b-02": ["network", "dots"],
+        "b-03": ["dots", "weights"],
+        "b-04": ["weights", "mask"],
+        "b-05": ["mask", "block"],
+        "b-06": ["block", "example", "ends"],
+        "b-07": ["ends", "gateway"],
+        "d-01": ["and", "wildcard"],
+        "d-02": ["and", "p2p"],
+        "d-03": ["routes"],
+        "d-04": ["routes", "reverse"],
+        "workbench-51": ["mask", "lab"],
+        "quiz-51": ["quiz"]
+      };
+      var sideNotesDesktop = window.matchMedia("(width > 1200px)");
+      var readingSections = [];
+      var displayedNotes = "";
+      var readingNotesFrame = 0;
+
+      function pickReadingSection(sections, line) {
+        var active = sections[0];
+        for (var i = 1; i < sections.length; i++) {
+          if (sections[i].el.getBoundingClientRect().top > line) break;
+          active = sections[i];
+        }
+        return active;
+      }
+
+      function renderReadingNotes() {
+        var useReadingSection = sideNotesDesktop.matches && readingSections.length;
+        var section = useReadingSection
+          ? pickReadingSection(readingSections, Math.min(200, Math.max(100, window.innerHeight * 0.26)))
+          : null;
+        var key = currentMode + ":" + (section ? section.el.id : "static");
+        if (key === displayedNotes) return;
+        displayedNotes = key;
+        var notes = section ? NOTES_BY_SECTION[section.el.id].map(function (id) {
+          var note = READING_NOTES[id];
+          return { title: note[0], body: note[1] };
+        }) : MARGIN_DATA[currentMode].notes;
+        var label = section ? " · " + section.label : "";
+        var html = '<p class="rail-heading">Заметки на полях' + label + '</p>';
+        for (var i = 0; i < notes.length; i++) {
+          html += '<div class="margin-note"><p class="margin-note-title">' + notes[i].title +
+            '</p><p class="margin-note-body">' + notes[i].body + '</p></div>';
+        }
+        marginNotesBlock.innerHTML = html;
+        // Don't carry an internal scrollbar position over to a different set of notes.
+        if (section) marginNotesBlock.parentElement.scrollTop = 0;
+      }
+
+      function queueReadingNotes() {
+        if (readingNotesFrame) return;
+        readingNotesFrame = window.requestAnimationFrame(function () {
+          readingNotesFrame = 0;
+          renderReadingNotes();
+        });
+      }
+      window.addEventListener("scroll", queueReadingNotes, { passive: true });
+      window.addEventListener("resize", queueReadingNotes);
+      window.addEventListener("hashchange", queueReadingNotes);
+      window.addEventListener("load", queueReadingNotes);
+
       function renderSidebarForMode(mode) {
         var panel = mode === "basic" ? panelBasic : panelDeep;
         var sections = panel.querySelectorAll(".lesson-section");
+        readingSections = [];
         var html = "";
         for (var i = 0; i < sections.length; i++) {
           var sec = sections[i];
           var idx = (i + 1 < 10 ? "0" : "") + (i + 1);
           var label = sec.getAttribute("data-outline") || "";
+          readingSections.push({ el: sec, label: idx });
           html += '<li><a class="outline-link" href="#' + sec.id + '"><span class="outline-num">' + idx + '</span><span>' + label + '</span></a></li>';
         }
         html += '<li><a class="outline-link" href="#workbench-51"><span class="outline-num">5.1В</span><span>Интерактивный разбор</span></a></li>';
@@ -2813,11 +2898,12 @@ show ip arp 192.168.10.140</pre>
         outlineList.innerHTML = html;
 
         var data = MARGIN_DATA[mode];
-        var notesHtml = '<p class="rail-heading">Заметки на полях</p>';
-        for (var n = 0; n < data.notes.length; n++) {
-          notesHtml += '<div class="margin-note"><p class="margin-note-title">' + data.notes[n].title + '</p><p class="margin-note-body">' + data.notes[n].body + '</p></div>';
-        }
-        marginNotesBlock.innerHTML = notesHtml;
+        readingSections.push(
+          { el: document.getElementById("workbench-51"), label: "Тренажёр" },
+          { el: document.getElementById("quiz-51"), label: "Проверка" }
+        );
+        renderReadingNotes();
+        queueReadingNotes();
 
         var glossHtml = '<p class="rail-heading">Ключевые термины</p>';
         for (var g = 0; g < data.glossary.length; g++) {
