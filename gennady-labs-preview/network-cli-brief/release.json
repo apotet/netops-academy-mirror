@@ -1,0 +1,13 @@
+{
+  "stage": "network-cli-brief",
+  "builtAt": "2026-12-02T12:48:03.702789+00:00",
+  "sourceBranch": "gennady-labs-src",
+  "sourceCommit": "e716c958378fe19aa422e017e64c7d2b9acacf1d",
+  "sourceTree": "c460f13c7066243e2b2b3ba51f75339862c5cbe8",
+  "checks": {
+    "typecheck": "pass",
+    "build": "pass",
+    "cliScenarioAutoSolve": "56/56",
+    "browser": "1440, 800 and 390 px"
+  }
+}
