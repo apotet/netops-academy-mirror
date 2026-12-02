@@ -1414,6 +1414,22 @@
       margin-bottom: 18px;
     }
 
+    .quiz-view-tabs, .octet-selector {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    #wbOctetSelector[hidden], #ipv4Trainer[hidden], #quizContainer[hidden], #wbPresets button[hidden] { display: none; }
+    .quiz-view-tabs button, .octet-selector button {
+      white-space: normal;
+      max-width: 100%;
+    }
+    .trainer-controls { margin-top: 14px; }
+    #trainerSteps { margin: 8px 0 0; padding-inline-start: 20px; }
+    .trainer-breakdown { overflow-wrap: anywhere; }
+    #mBroadcast.no-broadcast { white-space: normal; }
+
     .quiz-score {
       font-family: var(--font-mono);
       font-size: 13px;
@@ -2505,9 +2521,13 @@ show ip arp 192.168.10.140</pre>
         <div class="plate-header">
           <p class="plate-kicker">Интерактивная схема 5.1В &middot; 32 бита и развёртка адресного блока</p>
           <h2 class="plate-title" id="wbTitle">Граница сети и разбиение 256 адресов вживую</h2>
-          <p class="plate-desc">
-            Двигайте ползунок префикса, нажимайте на биты маски 4-го октета или кликайте по соседним блокам на линейке ниже — все границы, рабочий диапазон и пошаговый расчёт пересчитываются мгновенно.
+          <p class="plate-desc" id="wbDescription">
+            Двигайте ползунок префикса или нажимайте на биты маски 4-го октета. Линейка и границы подсети обновляются сразу.
           </p>
+          <div class="octet-selector" id="wbOctetSelector" role="group" aria-label="Октет для расчёта" hidden>
+            <button type="button" class="preset-btn active" data-octet="3" aria-pressed="true">4-й октет (/24–/32)</button>
+            <button type="button" class="preset-btn" data-octet="2" aria-pressed="false">3-й октет (/16–/23)</button>
+          </div>
         </div>
 
         <div class="preset-row" id="wbPresets">
@@ -2515,7 +2535,8 @@ show ip arp 192.168.10.140</pre>
           <button type="button" class="preset-btn" data-ip="192.168.10.14" data-prefix="24">192.168.10.14 /24</button>
           <button type="button" class="preset-btn" data-ip="10.20.30.140" data-prefix="25">10.20.30.140 /25</button>
           <button type="button" class="preset-btn" data-ip="172.16.0.5" data-prefix="30">172.16.0.5 /30</button>
-          <button type="button" class="preset-btn" data-ip="10.255.0.1" data-prefix="31">10.255.0.1 /31 (RFC 3021)</button>
+          <button type="button" class="preset-btn" data-ip="10.255.0.1" data-prefix="31" hidden>10.255.0.1 /31 (RFC 3021)</button>
+          <button type="button" class="preset-btn" data-ip="172.16.195.10" data-prefix="18" hidden>172.16.195.10 /18</button>
         </div>
 
         <div class="wb-controls">
@@ -2529,7 +2550,7 @@ show ip arp 192.168.10.140</pre>
               <span>Префикс CIDR и маска</span>
               <span class="slider-val" id="wbSliderLabel">/26 &middot; 255.255.255.192</span>
             </div>
-            <input id="wbPrefixSlider" aria-label="Префикс CIDR" class="prefix-slider" type="range" min="24" max="32" value="26" />
+            <input id="wbPrefixSlider" aria-label="Префикс CIDR" class="prefix-slider" type="range" min="24" max="30" value="26" />
           </div>
         </div>
 
@@ -2592,7 +2613,25 @@ show ip arp 192.168.10.140</pre>
           <div class="quiz-score" id="quizScore" role="status">Отвечено: 0 из 5</div>
         </div>
 
-        <div id="quizContainer"></div>
+        <div class="quiz-view-tabs" id="quizViews" role="tablist" aria-label="Режим проверки">
+          <button type="button" class="preset-btn active" id="quizControlTab" role="tab" aria-selected="true" aria-controls="quizContainer">Контрольные задачи (5)</button>
+          <button type="button" class="preset-btn" id="quizTrainerTab" role="tab" aria-selected="false" aria-controls="ipv4Trainer" tabindex="-1">Тренажёр IPv4 (бесконечный)</button>
+        </div>
+        <div id="quizContainer" role="tabpanel" aria-labelledby="quizControlTab"></div>
+        <div id="ipv4Trainer" role="tabpanel" aria-labelledby="quizTrainerTab" hidden>
+          <div class="quiz-card">
+            <div class="quiz-q-num">НАБИТЬ РУКУ · ТРЕНАЖЁР IPV4</div>
+            <p class="quiz-q-text" id="trainerQuestion" tabindex="-1"></p>
+            <div class="quiz-options" id="trainerOptions"></div>
+            <div class="quiz-explain trainer-breakdown" id="trainerFeedback" hidden tabindex="-1">
+              <strong id="trainerVerdict"></strong>
+              <ol id="trainerSteps"></ol>
+            </div>
+            <div class="trainer-controls">
+              <button type="button" class="btn-secondary" id="trainerNext" hidden>Следующая задача</button>
+            </div>
+          </div>
+        </div>
 
         <div class="completion-bar">
           <div class="completion-text">
@@ -3264,7 +3303,9 @@ show ip arp 192.168.10.140</pre>
         articleQuote.textContent = data.quote;
 
         renderSidebarForMode(mode);
-        renderQuiz();
+        syncWorkbenchScope();
+        renderWorkbench();
+        renderQuizView();
 
         // Expand binary calculation automatically in Engineering mode
         if (!isBasic) {
@@ -3476,6 +3517,7 @@ show ip arp 192.168.10.140</pre>
       var wbState = {
         ipOctets: [192, 168, 10, 77],
         prefix: 26,
+        octet: 3,
         binaryOpen: false
       };
 
@@ -3500,6 +3542,55 @@ show ip arp 192.168.10.140</pre>
       var wbBinaryBox = document.getElementById("wbBinaryBox");
       var wbPresetBtns = document.querySelectorAll("#wbPresets .preset-btn");
 
+      var wbOctetSelector = document.getElementById("wbOctetSelector");
+      var wbDescription = document.getElementById("wbDescription");
+      var wbOctetButtons = wbOctetSelector.querySelectorAll("[data-octet]");
+
+      function workbenchBounds() {
+        return wbState.octet === 2 ? [16, 23] : [24, currentMode === "deep" ? 32 : 30];
+      }
+
+      function workbenchUsePreset(ip, prefix) {
+        wbState.ipOctets = parseIpv4(ip);
+        wbState.prefix = prefix;
+        wbIpInput.value = ip;
+        wbIpInput.setAttribute("aria-invalid", "false");
+        wbIpError.textContent = "";
+      }
+
+      function syncWorkbenchScope() {
+        if (currentMode !== "deep" && wbState.octet !== 3) {
+          wbState.octet = 3;
+          workbenchUsePreset("192.168.10.77", 26);
+        }
+        var bounds = workbenchBounds();
+        wbState.prefix = Math.max(bounds[0], Math.min(bounds[1], wbState.prefix));
+        wbPrefixSlider.min = bounds[0];
+        wbPrefixSlider.max = bounds[1];
+        wbPrefixSlider.value = String(wbState.prefix);
+        wbOctetSelector.hidden = currentMode !== "deep";
+        wbDescription.textContent = "Двигайте ползунок префикса или нажимайте на биты маски " +
+          (wbState.octet + 1) + "-го октета. Линейка и границы подсети обновляются сразу.";
+        for (var i = 0; i < wbOctetButtons.length; i++) {
+          var active = Number(wbOctetButtons[i].getAttribute("data-octet")) === wbState.octet;
+          wbOctetButtons[i].setAttribute("aria-pressed", String(active));
+          wbOctetButtons[i].classList.toggle("active", active);
+        }
+        syncWbPresets();
+      }
+
+      wbOctetSelector.addEventListener("click", function (event) {
+        var button = event.target.closest("[data-octet]");
+        if (!button || currentMode !== "deep") return;
+        var octet = Number(button.getAttribute("data-octet"));
+        if (octet === wbState.octet) return;
+        wbState.octet = octet;
+        if (octet === 2) workbenchUsePreset("172.16.195.10", 18);
+        else workbenchUsePreset("192.168.10.77", 26);
+        syncWorkbenchScope();
+        renderWorkbench();
+      });
+
       function setBinaryBoxOpen(open) {
         wbState.binaryOpen = open;
         wbBinaryBox.classList.toggle("open", open);
@@ -3515,7 +3606,8 @@ show ip arp 192.168.10.140</pre>
 
       function renderPrefixChips() {
         var html = "";
-        for (var p = 24; p <= 32; p++) {
+        var bounds = workbenchBounds();
+        for (var p = bounds[0]; p <= bounds[1]; p++) {
           html += '<button type="button" class="prefix-chip' + (p === wbState.prefix ? " active" : "") + '" data-p="' + p + '">/' + p + '</button>';
         }
         wbPrefixChips.innerHTML = html;
@@ -3534,7 +3626,10 @@ show ip arp 192.168.10.140</pre>
         var ipStr = wbState.ipOctets ? octetsToStr(wbState.ipOctets) : "";
         for (var i = 0; i < wbPresetBtns.length; i++) {
           var b = wbPresetBtns[i];
-          var match = b.getAttribute("data-ip") === ipStr && Number(b.getAttribute("data-prefix")) === wbState.prefix;
+          var presetPrefix = Number(b.getAttribute("data-prefix"));
+          var bounds = workbenchBounds();
+          b.hidden = presetPrefix < bounds[0] || presetPrefix > bounds[1];
+          var match = !b.hidden && b.getAttribute("data-ip") === ipStr && presetPrefix === wbState.prefix;
           b.classList.toggle("active", match);
         }
       }
@@ -3562,7 +3657,10 @@ show ip arp 192.168.10.140</pre>
 
         var info = calcSubnet(wbState.ipOctets, wbState.prefix);
         var addressRole = ordinarySubnetBoundary(info.ipInt, info);
-        var activeAddressLabel = (addressRole || "Введённый адрес") + " ." + info.ipOct[3];
+        var octet = wbState.octet;
+        var bounds = workbenchBounds();
+        var octetName = octet === 2 ? "третьего" : "четвёртого";
+        var activeAddressLabel = (addressRole || "Введённый адрес") + " ." + info.ipOct[octet];
         wbAddressRole.hidden = !addressRole;
         wbAddressRole.textContent = addressRole ? octetsToStr(info.ipOct) + " — " + addressRole.toLowerCase() + ". Служебный адрес блока." : "";
 
@@ -3578,23 +3676,18 @@ show ip arp 192.168.10.140</pre>
           for (var bit = 0; bit < 8; bit++) {
             var globalBitIndex = o * 8 + bit; // 0..31
             var isNet = globalBitIndex < info.prefix;
-            var isFourth = o === 3;
-            var targetPrefix = isFourth ? (24 + bit + 1) : 0;
-            // If clicking the rightmost active bit in 4th octet, toggle back by 1
-            if (isFourth && globalBitIndex === info.prefix - 1) {
-              targetPrefix = 24 + bit;
-            }
+            var targetPrefix = o * 8 + bit + 1;
+            if (globalBitIndex === info.prefix - 1) targetPrefix--;
             var edgeClass = globalBitIndex === info.prefix - 1 ? " prefix-edge" : "";
-            var bitClass = "bit-cell ip-bit" + edgeClass;
-            maskCells += '<span class="bit-cell mask-bit ' + (isNet ? "net-bit" : "host-bit") +
-              edgeClass + '">' + maskBin[bit] + '</span>';
-            if (isFourth) {
-              var bitAction = "Бит " + (globalBitIndex + 1) + ": " + octBin[bit] + ". Установить префикс /" + targetPrefix;
-              cells += '<button type="button" class="' + bitClass + ' interactive-bit" data-bit="' + bit +
+            var maskClass = "bit-cell mask-bit " + (isNet ? "net-bit" : "host-bit") + edgeClass;
+            cells += '<span class="bit-cell ip-bit' + edgeClass + '">' + octBin[bit] + '</span>';
+            if (o === octet && targetPrefix >= bounds[0] && targetPrefix <= bounds[1]) {
+              var bitAction = "Бит маски " + (globalBitIndex + 1) + ": " + maskBin[bit] + ". Установить префикс /" + targetPrefix;
+              maskCells += '<button type="button" class="' + maskClass + ' interactive-bit" data-bit="' + bit +
                 '" data-set-prefix="' + targetPrefix + '" title="' + bitAction + '" aria-label="' + bitAction +
-                '">' + octBin[bit] + '</button>';
+                '">' + maskBin[bit] + '</button>';
             } else {
-              cells += '<span class="' + bitClass + '">' + octBin[bit] + '</span>';
+              maskCells += '<span class="' + maskClass + '">' + maskBin[bit] + '</span>';
             }
           }
           bitsHtml +=
@@ -3611,33 +3704,33 @@ show ip arp 192.168.10.140</pre>
           interactiveBits[ib].addEventListener("click", function (ev) {
             var bitIndex = ev.currentTarget.getAttribute("data-bit");
             var np = Number(ev.currentTarget.getAttribute("data-set-prefix"));
-            if (np >= 24 && np <= 32) {
+            if (np >= bounds[0] && np <= bounds[1]) {
               wbState.prefix = np;
               wbPrefixSlider.value = String(np);
               syncWbPresets();
               renderWorkbench();
-              wbBits32.querySelector('[data-bit="' + bitIndex + '"]').focus({ preventScroll: true });
+              (wbBits32.querySelector('[data-bit="' + bitIndex + '"]') || wbPrefixSlider).focus({ preventScroll: true });
             }
           });
         }
 
         // 256-address visual ruler
-        var step = info.blockSize;
+        var step = 256 - info.maskOct[octet];
         var count = 256 / step;
-        var activeStart = info.netOct[3];
+        var activeStart = info.netOct[octet];
         var rulerHtml = "";
 
         if (count <= 16) {
           var cols = count === 1 ? 1 : (count === 2 ? 2 : 4);
           wbRulerTrack.style.gridTemplateColumns = "repeat(" + cols + ", minmax(0, 1fr))";
-          wbRulerTitle.textContent = "Разбиение последнего октета (0–255): " + count + " " + pluralRu(count, "блок", "блока", "блоков") + " по " + step + " " + pluralRu(step, "адресу", "адреса", "адресов");
+          wbRulerTitle.textContent = "Разбиение " + octetName + " октета (0–255): " + count + " " + pluralRu(count, "блок", "блока", "блоков") + " по " + step + " " + pluralRu(step, "значению", "значения", "значений");
           wbRulerHint.textContent = "Выберите блок, чтобы подставить его первый рабочий адрес";
 
           for (var blk = 0; blk < count; blk++) {
             var start = blk * step;
             var end = start + step - 1;
             var isActive = start === activeStart;
-            var hostCount = step - 2;
+            var hostCount = info.usableHosts;
             rulerHtml +=
               '<button type="button" class="ruler-block' + (isActive ? " active-block" : "") + '" data-jump-start="' + start + '">' +
                 '<span class="ruler-block-range">.' + start + ' &mdash; .' + end + '</span>' +
@@ -3651,8 +3744,8 @@ show ip arp 192.168.10.140</pre>
           var winEnd = Math.min(count - 1, winStart + 7);
           winStart = Math.max(0, winEnd - 7);
           wbRulerTrack.style.gridTemplateColumns = "repeat(4, minmax(0, 1fr))";
-          wbRulerTitle.textContent = "Окно соседних блоков (всего " + count + " " + pluralRu(count, "блок", "блока", "блоков") + " по " + step + " " + pluralRu(step, "адресу", "адреса", "адресов") + ")";
-          wbRulerHint.textContent = "Показаны ближайшие подсети рядом с ." + info.ipOct[3];
+          wbRulerTitle.textContent = "Окно " + octetName + " октета (всего " + count + " " + pluralRu(count, "блок", "блока", "блоков") + "; шаг " + step + ")";
+          wbRulerHint.textContent = "Показаны ближайшие блоки вокруг значения " + info.ipOct[octet];
 
           for (var bIdx = winStart; bIdx <= winEnd; bIdx++) {
             var s = bIdx * step;
@@ -3661,7 +3754,7 @@ show ip arp 192.168.10.140</pre>
             var labelRange = step === 1 ? "." + s : "." + s + " &mdash; ." + e;
             var metaTxt = act
               ? activeAddressLabel
-              : (info.prefix === 31 ? "2 хоста (RFC 3021)" : (info.prefix === 32 ? "1 адрес узла" : (step - 2) + " хостов"));
+              : (info.prefix === 31 ? "2 хоста (RFC 3021)" : (info.prefix === 32 ? "1 адрес узла" : info.usableHosts + " " + pluralRu(info.usableHosts, "хост", "хоста", "хостов")));
             rulerHtml +=
               '<button type="button" class="ruler-block' + (act ? " active-block" : "") + '" data-jump-start="' + s + '">' +
                 '<span class="ruler-block-range">' + labelRange + '</span>' +
@@ -3675,8 +3768,11 @@ show ip arp 192.168.10.140</pre>
         for (var jb = 0; jb < jumpBtns.length; jb++) {
           jumpBtns[jb].addEventListener("click", function (ev) {
             var newStart = Number(ev.currentTarget.getAttribute("data-jump-start"));
-            var targetLast = info.prefix >= 31 ? newStart : newStart + 1;
-            wbState.ipOctets[3] = targetLast;
+            var nextIp = wbState.ipOctets.slice();
+            nextIp[octet] = newStart;
+            for (var j = octet + 1; j < 4; j++) nextIp[j] = 0;
+            var network = calcSubnet(nextIp, info.prefix).netInt;
+            wbState.ipOctets = uint32ToOctets(info.prefix >= 31 ? network : (network + 1) >>> 0);
             wbIpInput.value = octetsToStr(wbState.ipOctets);
             wbIpInput.setAttribute("aria-invalid", "false");
             wbIpError.textContent = "";
@@ -3689,11 +3785,12 @@ show ip arp 192.168.10.140</pre>
         mNetwork.textContent = octetsToStr(info.netOct);
         mRange.textContent = info.rangeLabel;
         mBroadcast.textContent = info.bcastLabel;
+        mBroadcast.classList.toggle("no-broadcast", info.prefix >= 31);
         mHosts.textContent = String(info.usableHosts);
 
         // Mental Math Explanation
-        var extraBits = info.prefix - 24;
-        var lastMask = info.maskOct[3];
+        var extraBits = info.prefix - octet * 8;
+        var lastMask = info.maskOct[octet];
         if (info.prefix === 31) {
           wbMentalMath.innerHTML =
             "<strong>Особый случай RFC 3021 (/31):</strong> маска <code>255.255.255.254</code>, шаг <code>256 &minus; 254 = 2</code> адреса (<code>." +
@@ -3706,10 +3803,11 @@ show ip arp 192.168.10.140</pre>
         } else {
           wbMentalMath.innerHTML =
             "<strong>Расчёт в уме для " + octetsToStr(info.ipOct) + "/" + info.prefix + ":</strong> " +
-            "в четвёртый октет зашло <code>" + extraBits + "</code> " + (extraBits === 1 ? "бит" : (extraBits >= 2 && extraBits <= 4 ? "бита" : "битов")) +
+            "в " + (octet + 1) + "-й октет зашло <code>" + extraBits + "</code> " + (extraBits === 1 ? "бит" : (extraBits >= 2 && extraBits <= 4 ? "бита" : "битов")) +
             " &rarr; маска <code>." + lastMask + "</code> &rarr; шаг блока <code>256 &minus; " + lastMask + " = " + step +
-            "</code>. Число <code>" + info.ipOct[3] + "</code> попадает в блок <code>." + info.netOct[3] + "–." + info.bcastOct[3] +
-            "</code>, откуда после вычета сети и broadcast остаётся <code>" + info.usableHosts + "</code> рабочих хостов.";
+            "</code>. Число <code>" + info.ipOct[octet] + "</code> попадает в блок <code>" + info.netOct[octet] + "–" + info.bcastOct[octet] +
+            "</code>. Адрес сети: <code>" + octetsToStr(info.netOct) + "</code>, broadcast: <code>" + info.bcastLabel +
+            "</code>, рабочих адресов: <code>" + info.usableHosts + "</code>.";
         }
 
         // 32-bit binary AND readout
@@ -3768,37 +3866,17 @@ show ip arp 192.168.10.140</pre>
       ================================================================ */
       var BASIC_QUIZ_ITEMS = [
         {
-          "q": "1. Узел 192.168.50.190/27. Каковы адрес сети, диапазон узлов и broadcast?",
+          "q": "1. Какой префикс соответствует маске 255.255.255.192?",
           "options": [
-            "Сеть .128, узлы .129–.158, broadcast .159",
-            "Сеть .160, узлы .161–.190, broadcast .191",
-            "Сеть .160, узлы .161–.191, broadcast .192"
+            "/24",
+            "/26",
+            "/28"
           ],
           "correct": 1,
-          "explain": "Шаг /27 равен 32. Адрес .190 попадает в блок .160–.191. Крайние адреса служебные, для узлов остаются .161–.190."
+          "explain": "В первых трёх октетах 24 единицы. В числе 192 ещё две: 128 + 64. Всего 26, значит /26."
         },
         {
-          "q": "2. В какой блок попадает 192.168.10.118/28?",
-          "options": [
-            "192.168.10.96–192.168.10.111",
-            "192.168.10.112–192.168.10.127",
-            "192.168.10.128–192.168.10.143"
-          ],
-          "correct": 1,
-          "explain": "Последний октет маски равен 240, поэтому шаг 256 − 240 = 16. Число 118 попадает между 112 и 127 включительно."
-        },
-        {
-          "q": "3. У отправителя 172.20.4.202/26 есть подключённый маршрут 172.20.4.192/26 и default route. Как отправятся пакеты к 172.20.4.210 и 172.20.4.130?",
-          "options": [
-            ".210 напрямую, .130 через шлюз по умолчанию",
-            "Оба напрямую, потому что совпадают первые три октета",
-            "Оба через шлюз по умолчанию"
-          ],
-          "correct": 0,
-          "explain": ".210 попадает в блок .192–.255, поэтому выбирается подключённый /26. Для .130 из указанных маршрутов подходит только /0."
-        },
-        {
-          "q": "4. У обоих устройств маска /26. В одной ли подсети адреса 192.168.10.62 и 192.168.10.66?",
+          "q": "2. У обоих устройств маска /26. В одной ли подсети адреса 192.168.10.62 и 192.168.10.66?",
           "options": [
             "Да, первые три октета совпадают",
             "Да, оба числа меньше 128",
@@ -3806,6 +3884,26 @@ show ip arp 192.168.10.140</pre>
           ],
           "correct": 2,
           "explain": ".62 попадает в блок .0–.63, а .66 в блок .64–.127."
+        },
+        {
+          "q": "3. У компьютера адрес 172.20.4.202/26 и настроен шлюз по умолчанию. Как он отправит пакеты к 172.20.4.210 и 172.20.4.130?",
+          "options": [
+            ".210 напрямую, .130 через шлюз по умолчанию",
+            "Оба напрямую, потому что совпадают первые три октета",
+            "Оба через шлюз по умолчанию"
+          ],
+          "correct": 0,
+          "explain": ".210 в той же подсети (.192–.255), поэтому пакет идёт напрямую. .130 в другой подсети, поэтому в этом примере нужен шлюз."
+        },
+        {
+          "q": "4. Узел 192.168.50.190/27. Каковы адрес сети, диапазон узлов и broadcast?",
+          "options": [
+            "Сеть .128, узлы .129–.158, broadcast .159",
+            "Сеть .160, узлы .161–.190, broadcast .191",
+            "Сеть .160, узлы .161–.191, broadcast .192"
+          ],
+          "correct": 1,
+          "explain": "Шаг /27 равен 32. Адрес .190 попадает в блок .160–.191. Крайние адреса служебные, для узлов остаются .161–.190."
         },
         {
           "q": "5. Сколько рабочих адресов узлов в подсети 192.168.10.208/28 и какой у неё broadcast?",
@@ -3960,6 +4058,169 @@ show ip arp 192.168.10.140</pre>
         renderQuiz();
       });
 
+      // Port of the legacy Ipv4Trainer generation/checking pattern: choose mode,
+      // pick a prefix and address, derive answers from mask math, compare selection.
+      // The renderer and scope are native to the Academy lesson.
+      function generateIpv4Task(depth, round, random) {
+        function int(n) { return Math.floor(random() * n); }
+        var kind = ["block", "cidr-to-mask", "same", "step", "gateway", "network", "broadcast", "mask-to-cidr"][round % 8];
+        var advancedOctet = depth === "deep" && (Math.floor(round / 8) + round % 8) % 2 === 0;
+        var prefix = advancedOctet ? 16 + int(8) : 24 + int(7);
+        var ip = [10, 1 + int(250), int(256), 1 + int(254)];
+        if (depth === "basic" && round === 0) { ip = [192,168,10,118]; prefix = 28; }
+        var info = calcSubnet(ip, prefix);
+        if (ipIsBoundary(info)) {
+          ip = uint32ToOctets((info.netInt + 1) >>> 0);
+          info = calcSubnet(ip, prefix);
+        }
+        function ipIsBoundary(a) { return a.ipInt === a.netInt || a.ipInt === a.bcastInt; }
+        var oct = prefix < 24 ? 2 : 3;
+        var step = 256 - info.maskOct[oct];
+        var boundary = Math.floor(ip[oct] / step) * step;
+        var ipText = octetsToStr(ip);
+        var net = octetsToStr(info.netOct);
+        var bcast = octetsToStr(info.bcastOct);
+        var mask = octetsToStr(info.maskOct);
+        var steps = [
+          "В " + (oct + 1) + "-м октете шаг равен 256 − " + info.maskOct[oct] + " = " + step + ".",
+          "Для значения " + ip[oct] + " ближайшая кратная граница снизу: " + boundary + ".",
+          "Адрес сети: " + net + "; broadcast: " + bcast + "."
+        ];
+        var q, correct, opts;
+        var start = prefix < 24 ? 16 : 24, finish = prefix < 24 ? 23 : 30;
+        var alternate = [prefix, prefix === finish ? prefix - 1 : prefix + 1, prefix >= start+2 ? prefix - 2 : prefix + 2];
+        if (kind === "cidr-to-mask" || kind === "mask-to-cidr") {
+          q = kind === "cidr-to-mask" ? "Какая маска соответствует /" + prefix + "?" : "Какой префикс соответствует маске " + mask + "?";
+          opts = alternate.map(function(p){return kind === "cidr-to-mask" ? octetsToStr(uint32ToOctets(prefixToMaskUint32(p))) : "/"+p;});
+          correct = opts[0];
+          steps = ["Префикс /" + prefix + " означает " + prefix + " единиц подряд в маске.", steps[0], "Итог: /" + prefix + " соответствует маске " + mask + "."];
+        } else if (kind === "step") {
+          q = "Чему равен шаг для /" + prefix + " в " + (oct + 1) + "-м октете?";
+          correct = String(step);
+          opts = [correct, String(step / 2), String(step === 256 ? 64 : step * 2)];
+          steps = ["Маска /" + prefix + ": " + mask + ".", steps[0], steps[1] + " Пример: " + ipText + " входит в подсеть " + net + "/" + prefix + "."];
+        } else if (kind === "block") {
+          q = "В какой блок попадает " + ipText + "/" + prefix + "?";
+          function span(lo,hi) {return octetsToStr(uint32ToOctets(lo)) + "–" + octetsToStr(uint32ToOctets(hi));}
+          correct = span(info.netInt,info.bcastInt);
+          opts = [correct, span(info.netInt-info.blockSize,info.netInt-1), span(info.bcastInt+1,info.bcastInt+info.blockSize)];
+        } else if (kind === "network" || kind === "broadcast") {
+          q = (kind === "network" ? "Каков адрес сети для " : "Каков broadcast для ") + ipText + "/" + prefix + "?";
+          correct = kind === "network" ? net : bcast;
+          opts = [correct, kind === "network" ? bcast : net, octetsToStr(uint32ToOctets(kind === "network" ? info.netInt+1 : info.bcastInt-1))];
+        } else {
+          var direct = int(2) === 0;
+          var second = direct
+            ? (info.ipInt === info.netInt+1 ? info.bcastInt-1 : info.netInt+1)
+            : (((info.netInt ^ info.blockSize) >>> 0) + 1) >>> 0;
+          var target = uint32ToOctets(second);
+          var targetNet = octetsToStr(calcSubnet(target,prefix).netOct);
+          if (kind === "same") {
+            q = "В одной ли подсети " + ipText + " и " + octetsToStr(target) + " при маске /" + prefix + "?";
+            opts = ["Да, в одной подсети", "Нет, в разных подсетях"];
+          } else {
+            q = "У компьютера " + ipText + "/" + prefix + " настроен шлюз по умолчанию и нет других маршрутов к внешним сетям. Как он отправит пакет к " + octetsToStr(target) + "?";
+            opts = ["Напрямую", "Через шлюз по умолчанию"];
+          }
+          correct = opts[direct ? 0 : 1];
+          steps = [steps[0], "Начала блоков: " + net + " и " + targetNet + ".", direct ? "Подсеть одна. " + (kind === "gateway" ? "Пакет идёт напрямую." : "") : "Подсети разные. " + (kind === "gateway" ? "В этом примере пакет идёт через шлюз." : "")];
+        }
+        for (var n = opts.length-1; n > 0; n--) {
+          var j = int(n+1), tmp = opts[n]; opts[n] = opts[j]; opts[j] = tmp;
+        }
+        return {question:q, prefix:prefix, kind:kind, options:opts, correct:correct, steps:steps};
+      }
+
+      var quizView = "control";
+      var quizControlTab = document.getElementById("quizControlTab");
+      var quizTrainerTab = document.getElementById("quizTrainerTab");
+      var ipv4Trainer = document.getElementById("ipv4Trainer");
+      var trainerQ = document.getElementById("trainerQuestion");
+      var trainerOptions = document.getElementById("trainerOptions");
+      var trainerFeedback = document.getElementById("trainerFeedback");
+      var trainerVerdict = document.getElementById("trainerVerdict");
+      var trainerSteps = document.getElementById("trainerSteps");
+      var trainerNext = document.getElementById("trainerNext");
+      var trainerState = {
+        basic: {round:0, streak:0, task:null, selection:null},
+        deep: {round:0, streak:0, task:null, selection:null}
+      };
+
+      function renderIpv4Trainer() {
+        var state = trainerState[currentMode];
+        if (!state.task) state.task = generateIpv4Task(currentMode, state.round, Math.random);
+        var task = state.task;
+        trainerQ.textContent = task.question;
+        quizScore.textContent = "Серия: " + state.streak;
+        trainerOptions.replaceChildren();
+        task.options.forEach(function (choice) {
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.textContent = choice;
+          btn.className = "quiz-opt";
+          if (state.selection !== null) {
+            btn.disabled = true;
+            if (choice === task.correct) btn.classList.add("correct");
+            else if (choice === state.selection) btn.classList.add("wrong");
+          }
+          btn.addEventListener("click", function () {
+            if (state.selection !== null) return;
+            state.selection = choice;
+            state.streak = choice === task.correct ? state.streak + 1 : 0;
+            renderIpv4Trainer();
+            trainerFeedback.focus({preventScroll:true});
+          });
+          trainerOptions.appendChild(btn);
+        });
+        trainerFeedback.hidden = state.selection === null;
+        trainerFeedback.classList.toggle("visible", state.selection !== null);
+        trainerNext.hidden = state.selection === null;
+        trainerSteps.replaceChildren();
+        if (state.selection !== null) {
+          trainerVerdict.textContent = state.selection === task.correct ? "Верно. Как это посчитать:" : "Не совсем. Как найти верный ответ:";
+          task.steps.forEach(function(step) {
+            var li = document.createElement("li");
+            li.textContent = step;
+            trainerSteps.appendChild(li);
+          });
+        }
+      }
+      trainerNext.addEventListener("click", function () {
+        var state = trainerState[currentMode];
+        state.round++;
+        state.task = null;
+        state.selection = null;
+        renderIpv4Trainer();
+        trainerQ.focus({preventScroll:true});
+      });
+
+      function renderQuizView() {
+        var control = quizView === "control";
+        [[quizControlTab, control], [quizTrainerTab, !control]].forEach(function (pair) {
+          pair[0].classList.toggle("active", pair[1]);
+          pair[0].setAttribute("aria-selected", String(pair[1]));
+          pair[0].tabIndex = pair[1] ? 0 : -1;
+        });
+        quizControlTab.textContent = "Контрольные задачи (" + (currentMode === "basic" ? BASIC_QUIZ_ITEMS.length : DEEP_QUIZ_ITEMS.length) + ")";
+        quizContainer.hidden = !control;
+        ipv4Trainer.hidden = control;
+        resetQuizBtn.hidden = !control;
+        if (control) renderQuiz();
+        else {
+          quizModeTitle.textContent = "Набить руку · Тренажёр IPv4";
+          renderIpv4Trainer();
+        }
+      }
+      quizControlTab.addEventListener("click", function(){quizView="control";renderQuizView();});
+      quizTrainerTab.addEventListener("click", function(){quizView="trainer";renderQuizView();});
+      document.getElementById("quizViews").addEventListener("keydown", function (event) {
+        if (["ArrowLeft","ArrowRight","Home","End"].indexOf(event.key) < 0) return;
+        event.preventDefault();
+        quizView = event.key === "Home" ? "control" : event.key === "End" ? "trainer" : quizView === "control" ? "trainer" : "control";
+        renderQuizView();
+        (quizView === "control" ? quizControlTab : quizTrainerTab).focus();
+      });
+
       /* ================================================================
          COMPLETION STATE PERSISTENCE
       ================================================================ */
@@ -4009,7 +4270,6 @@ show ip arp 192.168.10.140</pre>
       if (initialTarget && panelBasic.contains(initialTarget)) initialMode = "basic";
       if (initialTarget && panelDeep.contains(initialTarget)) initialMode = "deep";
       setMode(initialMode);
-      renderWorkbench();
       if (initialTarget && initialTarget.id !== "top" && initialTarget.getClientRects().length) {
         window.requestAnimationFrame(function () { openOutlineTarget(initialTarget); });
       }
