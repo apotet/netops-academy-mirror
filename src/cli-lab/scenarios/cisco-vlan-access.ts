@@ -37,6 +37,7 @@ function buildInitialState(): NetworkState {
 export const ciscoVlanAccessScenario: Scenario = {
   id: 'cisco-vlan-access-basic',
   title: 'Access VLAN на порту',
+  brief: 'Создайте VLAN 10 (имя Users), переведите FastEthernet0/1 в access VLAN 10 и поднимите порт (no shutdown).',
   description:
     'Создайте VLAN 10 (имя Users), переведите FastEthernet0/1 в access VLAN 10 и поднимите порт (no shutdown).',
   vendor: 'cisco-ios',

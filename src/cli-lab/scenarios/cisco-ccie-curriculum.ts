@@ -12,6 +12,7 @@ import { Scenario } from '../engine/types';
 export const ccieZeroDowntimeVrrpBfdScenario: Scenario = {
   id: 'ccie-zero-downtime-vrrp-bfd',
   title: 'Локальная настройка отказоустойчивости ядра: VRRP Preempt, BFD и NSF/SSO',
+  brief: 'Vlan100: VRRP 10, VIP 10.100.0.1, priority 150, preempt, track 1 Gi0/0. Gi0/0: BFD 50/50/3. OSPF BFD all-interfaces и NSF Cisco, redundancy SSO. wr.',
   description:
     'Подготовьте узел ядра CORE-HA-1 к отказу аплинка. Стенд оценивает локальную конфигурацию CORE-HA-1: настройте Object Tracking аплинка Gi0/0, VRRP v3 на Vlan100 с priority 150, preempt и track-decrement, BFD с интервалами передачи и приёма 50 мс и множителем 3 на Gi0/0, OSPF bfd all-interfaces + nsf cisco и redundancy mode sso.',
   vendor: 'cisco-ios',
@@ -158,6 +159,7 @@ export const ccieZeroDowntimeVrrpBfdScenario: Scenario = {
 export const ccieSpMplsL3vpnSrScenario: Scenario = {
   id: 'ccie-sp-mpls-l3vpn-sr',
   title: 'Провайдерское ядро: MPLS L3VPN и Segment Routing (SR-MPLS)',
+  brief: 'PE-1: MPLS на Gi0/0, LDP ID Lo0. CUST-A IPv4 на Gi0/1, RD и RT import/export 65000:101. SRGB 16000–23999, SID 10.255.0.1/32 index 1. MP-BGP AS65000 VPNv4 с 10.255.0.2, extended community. wr.',
   description:
     'Настройте локальную сторону PE-1: включите MPLS LDP (router-id Loopback0 force, mpls ip на аплинке Gi0/0), разверните Segment Routing (SRGB 16000–23999, Prefix-SID index 1 для 10.255.0.1/32), настройте VRF CUST-A с Route-Targets 65000:101 и задайте соседа MP-BGP VPNv4 PE-2 (10.255.0.2). Достижимость Loopback0 удалённого PE через underlay — внешняя предпосылка.',
   vendor: 'cisco-ios',
@@ -313,6 +315,7 @@ export const ccieSpMplsL3vpnSrScenario: Scenario = {
 export const ccieIpv6DualStackOspfv3BgpScenario: Scenario = {
   id: 'ccie-ipv6-dualstack-ospfv3-bgp',
   title: 'IPv6 Dual-Stack, OSPFv3 и BGP Traffic Engineering (Prefix-List / Route-Map)',
+  brief: 'IPv6 и OSPFv3 1 area 0, ID 1.1.1.1: Lo0 2001:db8:ffff::1/128, Gi0/0 2001:db8:10::1/64. BGP 65010 ↔ 198.51.100.2 AS64500, ISP-PRIMARY in через EDGE-OUT: только 10.10.0.0/16, local-pref 200. wr.',
   description:
     'На EDGE-DUAL-1 настройте IPv6 и OSPFv3 area 0: Loopback0 объявляется в OSPFv3, Gi0/0 смотрит в сторону CORE-V6. Gi0/1 связывает узел с ISP AS 64500. На входе от ISP разрешите только маршрут 10.10.0.0/16 с local-preference 200. Остальные префиксы должны отклоняться неявным запретом route-map.',
   vendor: 'cisco-ios',
@@ -505,6 +508,7 @@ export const ccieIpv6DualStackOspfv3BgpScenario: Scenario = {
 export const ccieWarRoomIncidentTriageScenario: Scenario = {
   id: 'ccie-warroom-incident-triage',
   title: 'Аварийный War-Room (CCIE): Устранение 4 сбоев в продакшене',
+  brief: 'Vlan200: VRRP 20 VIP 10.200.0.1, priority 150/preempt, track 10 Gi0/0 decrement 40; IPv6 2001:db8:200::1/64 + routing. Gi0/0 BFD 50/50/3, OSPF BFD/NSF, SSO. PROD-NET/TO-ISP in от 203.0.113.2, local-pref 250. wr.',
   description:
     'Восстановите локальную конфигурацию CORE-PROD-1 после ночного обновления. Диагностируйте четыре сбоя: (1) шлюз VRRP #20 потерял приоритет и preempt без трекинга аплинка, (2) на ядре OSPF отключены BFD и NSF, (3) не применена BGP Route-Policy TO-ISP с высоким Local-Preference 250, (4) остановлена маршрутизация IPv6 на Vlan200. Сохраните исправления на CORE-PROD-1.',
   vendor: 'cisco-ios',

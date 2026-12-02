@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import type { TrainingMode } from './TrainingModeSystem';
-import { taskButton } from './WorkbenchTaskSummary';
+import { taskButton, WorkbenchTaskCondition } from './WorkbenchTaskSummary';
 
 interface MissionStep {
   readonly number: number;
@@ -20,6 +20,7 @@ type MissionView = 'task' | 'step' | 'goals';
 
 interface FullscreenMissionHudProps {
   readonly description: string;
+  readonly brief?: string;
   readonly mode: TrainingMode;
   readonly step?: MissionStep;
   readonly stepsComplete: boolean;
@@ -28,14 +29,16 @@ interface FullscreenMissionHudProps {
 }
 
 export function FullscreenMissionHud({
-  description, mode, step, stepsComplete, goals, onNextScenario,
+  description, brief, mode, step, stepsComplete, goals, onNextScenario,
 }: FullscreenMissionHudProps) {
   const [view, setView] = useState<MissionView>('task');
   const segments: readonly (readonly [MissionView, string])[] = mode === 'learn'
     ? [['task', 'Задание'], ['step', 'Этап'], ['goals', 'Цели проверки']]
     : [['task', 'Задание'], ['goals', 'Цели проверки']];
   const passed = goals.filter((goal) => goal.passed).length;
-  const task = <p title={description} className="line-clamp-2 break-words leading-4">{description}</p>;
+  const task = brief === undefined
+    ? <p title={description} className="line-clamp-2 break-words leading-4">{description}</p>
+    : <WorkbenchTaskCondition brief={brief} description={description} />;
 
   return (
     <section aria-label="Контекст полноэкранного терминала"

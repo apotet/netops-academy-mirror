@@ -47,6 +47,7 @@ const sviAdmin: Scenario['goals'][number] = {
 export const ciscoAccessSviFollowupScenario: Scenario = {
   id: 'cisco-access-vlan-svi-followup',
   title: 'Продолжение Access VLAN: IP управления на SVI',
+  brief: 'Поднимите существующий SVI Vlan10 (192.168.10.2/24, no shutdown). Сохраните VLAN 10 Users и активный Fa0/1 access 10. Выполните wr.',
   description:
     'VLAN 10 (Users) и Fa0/1 access VLAN 10 уже настроены. В Studio к Fa0/1 подключён ПК. Настройте существующий SVI Vlan10 с адресом 192.168.10.2/24, выполните no shutdown и сохраните конфигурацию. С исходным активным линком SVI покажет up/up.',
   vendor: 'cisco-ios',

@@ -12,6 +12,7 @@ import { Scenario } from '../engine/types';
 export const secNatPatIpsecIkev2Scenario: Scenario = {
   id: 'sec-nat-pat-ipsec-ikev2',
   title: 'NAT/PAT Overload и Site-to-Site IPsec VPN (IKEv2 + Tunnel0)',
+  brief: 'PAT ACL 10 для 10.10.0.0/24 (inside Gi0/1, outside Gi0/0). IKEv2 CORP-PROP/CORP-POL, AES-256/SHA256/DH14; CORP-TS/CORP-PROF и VTI Tunnel0 172.16.255.1/30 до 203.0.113.2. wr.',
   description:
     'На EDGE-GW-1 настройте PAT для сети 10.10.0.0/24 и локальную сторону IKEv2/IPsec VTI Tunnel0 (AES-256 / SHA256 / DH14). WAN-адрес EDGE — 203.0.113.1/30, адрес HQ — 203.0.113.2/30. Этот же адрес задан как next hop маршрута по умолчанию. Зачёт оценивает конфигурацию EDGE; параметры IPsec на HQ находятся за пределами задания.',
   vendor: 'cisco-ios',
@@ -143,6 +144,7 @@ export const secNatPatIpsecIkev2Scenario: Scenario = {
 export const secCampusFhsCoppScenario: Scenario = {
   id: 'sec-campus-fhs-copp',
   title: 'First-Hop Security (DHCP Snooping, DAI, IPSG) и CoPP',
+  brief: 'DHCP Snooping и DAI для VLAN 10,20, оба trust на Gi0/1. На Fa0/1 IPSG и DHCP ≤15 пакетов/с. Примените COPP-STRICT на входе control plane и выполните wr.',
   description:
     'Защитите кампусный коммутатор доступа ACCESS-SEC-1 от атак подмены DHCP-сервера, ARP-спуфинга, подделки IP-адресов и DoS-атак на CPU коммутатора (Control Plane Policing). На Fa0/1 настройте ограничение DHCP Snooping не более 15 пакетов/с и сохраните конфигурацию (wr).',
   vendor: 'cisco-ios',
@@ -271,6 +273,7 @@ export const secCampusFhsCoppScenario: Scenario = {
 export const secZbfwUrpfPerimeterScenario: Scenario = {
   id: 'sec-zbfw-urpf-perimeter',
   title: 'Zone-Based Firewall (ZBFW) и антиспуфинг uRPF на периметре',
+  brief: 'Зоны Gi0/1 INSIDE, Gi0/0 OUTSIDE, Gi0/2 DMZ. Свяжите IN-TO-OUT-CMAP (TCP/UDP/ICMP) → IN-TO-OUT-PMAP (inspect) → IN-TO-OUT (INSIDE→OUTSIDE). Strict uRPF на Gi0/0. wr.',
   description:
     'Постройте межсетевой экран с контролем состояния (Stateful ZBFW) на маршрутизаторе FW-EDGE-1: разделите сеть на зоны INSIDE, OUTSIDE и DMZ, настройте инспекцию TCP/UDP/ICMP для транзита INSIDE → OUTSIDE и включите строгий Strict uRPF на внешнем интерфейсе.',
   vendor: 'cisco-ios',
@@ -401,6 +404,7 @@ export const secZbfwUrpfPerimeterScenario: Scenario = {
 export const secSocNetflowSnmpv3AuditScenario: Scenario = {
   id: 'sec-soc-netflow-snmpv3-audit',
   title: 'SOC/NOC Observability: Flexible NetFlow, SNMPv3 AuthPriv, Syslog и NTP',
+  brief: 'NTP 10.10.0.10 prefer; Syslog 10.10.0.20 informational с Lo0. SNMPv3 AuthPriv NOC-RO/netops. NetFlow SOC-MON in Gi0/0, original-input через SOC-EXP на 10.10.0.30:2055 UDP. wr.',
   description:
     'Подключите узел ядра CORE-SOC-1 к корпоративному SIEM/SOC: синхронизируйте время по NTP, направьте аудит Syslog с Loopback0, разверните защищённый SNMPv3 AuthPriv (SHA + AES-128) без уязвимых community-строк и настройте экспорт телеметрии потоков через Flexible NetFlow v9.',
   vendor: 'cisco-ios',

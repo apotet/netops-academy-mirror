@@ -55,6 +55,7 @@ const sw2Goals = switchGoals('sw2', '192.168.10.3');
 export const ciscoTwoSwitchSviScenario: Scenario = {
   id: 'cisco-two-switch-management-svi',
   title: 'С нуля: два Cisco, VLAN и IP управления',
+  brief: 'На SW1/SW2 создайте VLAN 10, поднимите Fa0/1 access 10 и Fa0/24 trunk только 10. Включите Vlan10 (.2/.3 в 192.168.10.0/24). Обеспечьте L2-путь и двустороннюю связь SVI. wr на обоих.',
   description: 'Два L2-коммутатора SW1 и SW2 соединены через Fa0/24. Настройте VLAN 10, клиентские Fa0/1 и trunk. Назначьте адреса существующим SVI Vlan10, которые на старте административно выключены: 192.168.10.2/24 на SW1 и 192.168.10.3/24 на SW2. Включите SVI и сохраните настройки обоих устройств. Вручную проверьте связность командой ping. Зачёт оценивает L2-путь и модельную IPv4-достижимость в обоих направлениях по текущему состоянию стенда.',
   vendor: 'cisco-ios',
   concepts: ['cisco-ios-modes', 'vlan', 'trunk', 'access-port', 'svi', 'ipv4', 'multi-device', 'l2-path', 'config-persistence'],

@@ -11,6 +11,7 @@ import type { Scenario } from '../engine/types';
 export const seniorAaaNacEemScenario: Scenario = {
   id: 'senior-aaa-nac-8021x-eem',
   title: '6.1 · NAC (802.1X + MAB Multi-Domain), TACACS+ AAA и EEM-автоматизация',
+  brief: 'TACACS+ ISE-TACACS 10.255.1.10, accounting 15. Fa0/1: 802.1X Multi-Domain + MAB, closed. EEM PORT-QUARANTINE по AUTHFAIL. Выполните wr.',
   description:
     'Корпоративный коммутатор доступа SW-ACCESS-NAC переводится на централизованный контроль доступа через Cisco ISE. Включите AAA с сервером TACACS+ (10.255.1.10) и полным аудитом команд (accounting commands 15), переведите клиентский порт FastEthernet0/1 (ПК + IP-телефон) в строгий режим 802.1X Multi-Domain + MAB (Closed Mode), создайте EEM-скрипт автоматической реакции на syslog и сохраните конфигурацию. RADIUS для клиентского 802.1X/MAB и заранее выделенная voice VLAN — внешние предпосылки. Для Fa0/1 проверяется локальный профиль порта.',
   vendor: 'cisco-ios',
@@ -128,6 +129,7 @@ export const seniorAaaNacEemScenario: Scenario = {
 export const seniorVrfBgpMulticastScenario: Scenario = {
   id: 'senior-vrf-bgp-multicast',
   title: '6.2 · VRF-Lite изоляция сегментов, BGP Route Leaking и корпоративный Multicast (PIM-SM)',
+  brief: 'VRF IPv4 CORP RD 65001:10 на Vlan10, CCTV RD 65001:20 на Vlan20. BGP 65001 → 172.16.100.2 AS65100, экспорт connected CORP. Multicast: PIM-SM Vlan20, RP 10.255.0.1, IGMP Snooping. wr.',
   description:
     'На одном ядре CORE-VRF-1 нужно жёстко изолировать таблицы маршрутизации корпоративной сети (VRF CORP, RD 65001:10) и СКУД/видеонаблюдения (VRF CCTV, RD 65001:20), поднять BGP-пиринг с провайдером WAN-PE-1 (AS 65001 ↔ AS 65100) с перераспределением маршрутов VRF CORP, а также настроить multicast для видеонаблюдения в VRF CCTV: PIM Sparse-Mode на Vlan20 с RP 10.255.0.1 и IGMP Snooping. В Studio включение multicast и адрес RP задаются глобально. При смене VRF на реальном IOS нужно заново назначить IPv4-адрес SVI, а в Studio адрес сохраняется.',
   vendor: 'cisco-ios',
@@ -254,6 +256,7 @@ export const seniorVrfBgpMulticastScenario: Scenario = {
 export const seniorEnterpriseQosScenario: Scenario = {
   id: 'senior-enterprise-qos-microburst',
   title: '6.3 · Enterprise QoS: DSCP, LLQ Priority Queue, WRED и защита от микроберстов (1G→100M)',
+  brief: 'EDGE-QOS out на Fa0/1: VOICE (EF) LLQ 20%, VIDEO (AF41) bandwidth 30%, DSCP-WRED и очередь ≥512 пакетов. Выполните wr.',
   description:
     'На узле распределения SW-DIST-QOS при переходе скоростей 1 Гбит/с (аплинк Gi0/1) → 100 Мбит/с (выход Fa0/1) возникают микроберсты и хвостовые сбросы IP-телефонии и ВКС. Создайте классы VOICE (DSCP EF) и VIDEO (DSCP AF41), постройте политику EDGE-QOS со строгой очередью LLQ (priority percent 20), гарантированной полосой (bandwidth percent 30), предотвращением перегрузок WRED (random-detect dscp-based) и лимитом очереди не менее 512 пакетов, затем примените её на выходе Fa0/1.',
   vendor: 'cisco-ios',
@@ -366,6 +369,7 @@ export const seniorEnterpriseQosScenario: Scenario = {
 export const seniorIndustrialOtScenario: Scenario = {
   id: 'senior-ot-ptp-prp-purdue',
   title: '6.4 · Критические промышленные сети (OT): PTP IEEE 1588v2, PRP, MACsec и Cyber Vision',
+  brief: 'PTP boundary / power / priority1 64, PRP-группа 1 на Gi0/1 и Gi0/2, MACsec на Gi0/24, сенсор Cyber Vision. Выполните wr.',
   description:
     'Промышленный коммутатор цифровой подстанции IE-SUBSTATION-1 (стандарт IEC 61850, уровень 2 модели Пердью) обслуживает релейную защиту и сервоприводы. Настройте синхронизацию времени PTP IEEE 1588v2 (Boundary Clock, профиль power, priority1 64), объедините порты Gi0/1 (LAN-A) и Gi0/2 (LAN-B) в PRP-группу 1, защитите аплинк в IT/OT DMZ (Gi0/24) аппаратным шифрованием MACsec (802.1AE) и активируйте сенсор DPI Cisco Cyber Vision.',
   vendor: 'cisco-ios',

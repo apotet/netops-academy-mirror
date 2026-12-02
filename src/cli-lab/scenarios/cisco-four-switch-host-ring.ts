@@ -75,6 +75,7 @@ const rootGoal: Scenario['goals'][number] = { type: 'stp.bridgePriority', device
 export const ciscoFourSwitchHostRingScenario: Scenario = {
   id: 'cisco-four-switch-host-ring',
   title: 'Кольцо: 4 Cisco, 8 ПК, VLAN 10/20 и STP',
+  brief: 'Сделайте Switch1 корнем CST (priority 4096) и выполните wr. Сохраните связность PC1↔PC3 и PC2↔PC4 в обеих VLAN 10 и 20.',
   description: 'Четыре коммутатора образуют физическое кольцо, к каждому подключены два ПК (VLAN 10 и 20). IP, VLAN, trunk и SVI уже настроены. Назначьте Switch1 корнем CST с приоритетом 4096 и сохраните конфигурацию командой wr. После смены корня проверьте сохранение сервиса для четырёх пар: PC1↔PC3 и PC2↔PC4 в каждой из VLAN 10 и 20. Зачёт проверяет связность этих пар в итоговом устойчивом состоянии. Перестроение при отключении кабеля можно наблюдать на схеме отдельно.',
   vendor: 'cisco-ios', concepts: ['stp','vlan','trunk','svi','ipv4','l2-path','multi-device'],
   difficulty: 3, modesAllowed: ['learn','drill','task'],

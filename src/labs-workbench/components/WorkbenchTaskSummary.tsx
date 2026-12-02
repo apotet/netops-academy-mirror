@@ -9,11 +9,35 @@ interface GoalStatus {
 
 export const taskButton = 'inline-flex shrink-0 items-center gap-1 rounded border border-[#cfc6b4] bg-[#fcfaf4] px-2 py-1 text-[11px] font-medium text-stone-700 hover:bg-[#ede7da] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800';
 
+export function WorkbenchTaskCondition({ brief, description }: { brief: string; description: string }) {
+  const hasLegend = description.trim() !== '' && description.trim() !== brief.trim();
+  return (
+    <div className="relative min-w-0 break-words text-stone-700 dark:text-slate-200">
+      <p className={hasLegend ? 'pr-6' : undefined}>{brief}</p>
+      {hasLegend && (
+        <details className="group">
+          <summary
+            aria-label="Подробный контекст"
+            title="Подробный контекст"
+            className="absolute right-0 top-0 cursor-pointer list-none rounded p-0.5 hover:bg-[#ede7da] dark:hover:bg-slate-800 [&::-webkit-details-marker]:hidden"
+          >
+            <ChevronDown aria-hidden="true" size={13} className="group-open:rotate-180" />
+          </summary>
+          <p className="mt-1.5 max-h-40 overflow-y-auto border-t border-[#ece5d7] pt-1.5 text-stone-600 dark:border-slate-800 dark:text-slate-300 md:max-h-none">
+            {description}
+          </p>
+        </details>
+      )}
+    </div>
+  );
+}
+
 export function WorkbenchTaskSummary({
-  id, description, goals, showStatus, passedCount, children,
+  id, description, brief, goals, showStatus, passedCount, children,
 }: {
   id: string;
   description: string;
+  brief?: string;
   goals: readonly GoalStatus[];
   showStatus: boolean;
   passedCount: number;
@@ -50,12 +74,18 @@ export function WorkbenchTaskSummary({
         )}
       </div>
       {detail && <p className="mt-1 text-stone-700 dark:text-slate-200">{status(detail)} · {detail.label}</p>}
-      <details className="group mt-1.5 text-stone-600 dark:text-slate-300">
-        <summary className="flex cursor-pointer list-none items-start gap-1 [&::-webkit-details-marker]:hidden">
-          <span className="line-clamp-2 group-open:line-clamp-none">{description}</span>
-          <ChevronDown aria-hidden="true" size={13} className="mt-0.5 shrink-0 group-open:rotate-180" />
-        </summary>
-      </details>
+      {brief !== undefined ? (
+        <div className="mt-1">
+          <WorkbenchTaskCondition brief={brief} description={description} />
+        </div>
+      ) : (
+        <details className="group mt-1.5 text-stone-600 dark:text-slate-300">
+          <summary className="flex cursor-pointer list-none items-start gap-1 [&::-webkit-details-marker]:hidden">
+            <span className="line-clamp-2 group-open:line-clamp-none">{description}</span>
+            <ChevronDown aria-hidden="true" size={13} className="mt-0.5 shrink-0 group-open:rotate-180" />
+          </summary>
+        </details>
+      )}
       {children}
     </section>
   );

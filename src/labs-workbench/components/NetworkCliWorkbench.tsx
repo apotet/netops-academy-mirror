@@ -70,7 +70,7 @@ import {
   saveCliSession,
   saveTopologyPositions,
 } from '../core/labPersistence';
-import { TaskSteps, WorkbenchInspector, WorkbenchTaskSummary, taskButton } from './WorkbenchTaskSummary';
+import { TaskSteps, WorkbenchInspector, WorkbenchTaskSummary, WorkbenchTaskCondition, taskButton } from './WorkbenchTaskSummary';
 import { useDesktopTopologySize } from './useDesktopTopologySize';
 import { TopologyCanvas, type TopologyOverlayMode } from './TopologyCanvas';
 import {
@@ -1337,13 +1337,14 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
     );
   };
 
+  const taskDescription = activeBundle.scenario.description;
+  const taskBrief = activeBundle.scenario.brief ?? taskDescription;
+
   // Shared Tasks, Hints & Goals Panel Content
   const renderTasksAndGoals = (summary = false) => (
     <div className="space-y-3 text-xs">
       {!summary && (
-        <p className="text-stone-600 dark:text-slate-300 leading-relaxed">
-          {activeBundle.scenario.description}
-        </p>
+        <WorkbenchTaskCondition key={selectedId} brief={taskBrief} description={taskDescription} />
       )}
 
       {/* Exam Verdict Panel (appears after submission or timeout) */}
@@ -2534,7 +2535,8 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
     const missionStrip = (
       <FullscreenMissionHud
         key={`${selectedId}:${training.mode}`}
-        description={activeBundle.scenario.description}
+        brief={taskBrief}
+        description={taskDescription}
         mode={training.mode}
         step={training.mode !== 'exam' && !dynamicHint.allDone && dynamicHint.activeStepIndex >= 0 ? {
           number: dynamicHint.activeStepIndex + 1,
@@ -2694,7 +2696,15 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
         onReset={handleResetClick}
         onExpandConsole={() => setFullscreen(true)}
       >
-        {mobileDockTab === 'terminal' && renderTerminalPane(true, true)}
+        {mobileDockTab === 'terminal' && (
+          <>
+            <section id="network-cli-tasks" aria-label="Задание и цели"
+              className="max-h-[40%] shrink-0 overflow-y-auto border-b border-[#dfd8c8] px-3 py-1.5 text-xs dark:border-slate-800">
+              <WorkbenchTaskCondition key={selectedId} brief={taskBrief} description={taskDescription} />
+            </section>
+            {renderTerminalPane(true, true)}
+          </>
+        )}
 
         {mobileDockTab === 'topology' && (
           <div className="flex-1 min-h-0 overflow-y-auto p-3 space-y-3">
@@ -2872,7 +2882,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
       }`}>
         {/* LEFT STAGE: Primary Full-Height CLI / Linux Console */}
         <div className="flex flex-col gap-3 min-w-0">
-          <WorkbenchTaskSummary key={selectedId} id="network-cli-tasks" description={activeBundle.scenario.description}
+          <WorkbenchTaskSummary key={selectedId} id="network-cli-tasks" brief={taskBrief} description={taskDescription}
             goals={displayedGoals} showStatus={training.showLiveGoalStatus} passedCount={displayedPassedCount}>
             {training.mode === 'learn' && (
               <TaskSteps

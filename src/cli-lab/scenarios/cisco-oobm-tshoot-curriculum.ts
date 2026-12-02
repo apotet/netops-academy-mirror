@@ -6,6 +6,7 @@ import { Scenario } from '../engine/types';
 export const oobmMgmtVrfScenario: Scenario = {
   id: 'oobm-mgmt-vrf-isolation',
   title: '11.1 · OOBM: Изолированный Mgmt-vrf на порту Management0/0',
+  brief: 'Mgmt-vrf IPv4 RD 65000:999, Management0/0 up 10.254.0.10/24, default через 10.254.0.1 в этом VRF. Источник SSH, Syslog и TACACS+ — Management0/0. wr.',
   description:
     'Если в ядре упадёт BGP/OSPF или сломается продуктивный VLAN управления, инженер потеряет доступ к коммутатору. Настройте локальную сторону Out-of-Band Management. В стенде к Management0/0 не подключён OOBM-коммутатор. На CORE-SW1 создайте VRF Mgmt-vrf (RD 65000:999), переведите порт Management0/0 в Mgmt-vrf (10.254.0.10/24), задайте изолированный маршрут по умолчанию через 10.254.0.1 и привяжите SSH, Syslog и TACACS+ строго к Management0/0.',
   vendor: 'cisco-ios',
@@ -148,6 +149,7 @@ const rackTerminalHosts = [
 export const oobmTerminalServerPduScenario: Scenario = {
   id: 'oobm-terminal-server-pdu',
   title: '11.2 · Аварийный OOBM: Terminal Server (HWIC-16A) и Smart PDU',
+  brief: 'Reverse SSH 10.254.0.1: CORE-SW1 TCP 2001/PDU 1, EDGE-FW1 TCP 2002/PDU 2. TTY 1–16: no exec, modem InOut, только SSH. Очистите линию 1, перезапустите PDU 1 и выполните wr.',
   description:
     'В стойке завис ключевой коммутатор CORE-SW1 и не отвечает по сети. На консольном сервере OOB-TS1 (Cisco ISR с модулем HWIC-16A) настройте Reverse SSH на Loopback0 (10.254.0.1). CORE-SW1 соответствует TCP 2001, TTY 1 и розетке PDU 1, а EDGE-FW1 — TCP 2002, TTY 2 и розетке PDU 2. Настройте асинхронные линии line tty 1 16 (no exec, modem InOut, transport input ssh), сбросьте зависшую сессию clear line 1 и выполните удалённую перезагрузку по питанию через Smart PDU (pdu power-cycle 1).',
   vendor: 'cisco-ios',
@@ -281,6 +283,7 @@ export const oobmTerminalServerPduScenario: Scenario = {
 export const tshootL1L2DuplexStormScenario: Scenario = {
   id: 'tshoot-l1l2-duplex-storm-macflap',
   title: '11.3 · Траблшутинг L1/L2: Duplex Mismatch, CRC-ошибки и Broadcast Storm',
+  brief: 'Прочитайте счётчики ошибок. Gi0/1: full duplex и 1000 Мбит/с. Включите уведомления MAC move/change. Fa0/5: storm-control broadcast ≤10%, action trap. wr.',
   description:
     'Пользователи на этаже жалуются на дикие тормоза и обрывы VoIP, хотя по сводке интерфейсы активны. Признаки Duplex Mismatch даны в подготовленном снимке счётчиков. Дальний порт в стенде отсутствует. Включён динамический режим живых логов: проверьте физические счётчики ошибок (show interfaces counters errors), найдите признаки Duplex Mismatch и исправьте локальные настройки аплинка GigabitEthernet0/1 (duplex full, speed 1000), включите syslog-мониторинг флаппинга MAC-адресов и защитите проблемный порт FastEthernet0/5 через Storm-Control (broadcast <= 10%, action trap).',
   vendor: 'cisco-ios',
@@ -408,6 +411,7 @@ export const tshootL1L2DuplexStormScenario: Scenario = {
 export const tshootMtuAsymmetricNetflowScenario: Scenario = {
   id: 'tshoot-mtu-mss-asymmetric-netflow',
   title: '11.4 · Траблшутинг L3/WAN: MTU/MSS Blackhole, Асимметрия и NetFlow DDoS',
+  brief: 'По SOC_MON найдите источник флуда и заблокируйте ACL 150 in на Gi0/0. Tunnel0: MTU 1400, MSS 1360, DF-проба 10.200.0.2 size 1400. OSPF cost 100 на Gi0/2. wr.',
   description:
     'Разберите три симптома на WAN-маршрутизаторе. (1) Через IPsec-туннель Tunnel0 мелкий ping проходит, а HTTPS и SQL-запросы «виснут» (Path MTU Blackhole — подберите ip mtu 1400 и ip tcp adjust-mss 1360 и подтвердите ping 10.200.0.2 size 1400 df-bit); (2) Низкая стоимость OSPF на резервном GigabitEthernet0/2 даёт локальное предпочтение обходному пути. Увеличьте cost этого интерфейса до 100; (3) В NetFlow-кэше SOC_MON идёт UDP-флуд — найдите IP атакующего командой show flow monitor SOC_MON cache и заблокируйте его ACL 150 на входе GigabitEthernet0/0.',
   vendor: 'cisco-ios',

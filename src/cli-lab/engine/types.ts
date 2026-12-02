@@ -911,6 +911,8 @@ export interface ScenarioStep {
 export interface Scenario {
   id: string;
   title: string;
+  /** Graded requirements shown before the optional scenario context. */
+  brief?: string;
   description: string;
   vendor: VendorId;
   concepts: string[];

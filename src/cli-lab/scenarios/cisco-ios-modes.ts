@@ -29,6 +29,7 @@ function initialState(): NetworkState {
 export const ciscoIosModesScenario: Scenario = {
   id: 'cisco-ios-modes-basic',
   title: 'Режимы Cisco IOS и сохранение',
+  brief: 'Задайте имя NETOPS и сохраните конфигурацию (wr).',
   description: 'В режиме «Обучение» потренируйтесь входить в config-if и возвращаться командой exit на один уровень в глобальную конфигурацию. Для итогового зачёта задайте hostname NETOPS и сохраните running-config в startup-config.',
   vendor: 'cisco-ios',
   concepts: ['cisco-ios-modes', 'navigation', 'config-persistence'],

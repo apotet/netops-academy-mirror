@@ -10,6 +10,7 @@ import type { Scenario } from '../engine/types';
 export const fwAsaZonesNatDmzScenario: Scenario = {
   id: 'fw-asa-zones-nat-dmz',
   title: '12.1 · Периметр ASA: Зоны Inside/Outside/DMZ, Dynamic PAT и Static NAT DMZ',
+  brief: 'ASA Gi0/0 outside/0, Gi0/1 inside/100, Gi0/2 dmz/50. PAT 10.10.10.0/24 (OBJ-LAN-INSIDE); Static NAT OBJ-DMZ-WEB 203.0.113.50:443→172.16.50.10:443. OUTSIDE-IN разрешает HTTPS. packet-tracer outside с 198.51.100.77:51234 на VIP:443 → ALLOW. wr.',
   description:
     'Базовая настройка корпоративного межсетевого экрана Cisco ASA на стыке ядра, DMZ и провайдера: изоляция зон безопасности (inside/100, dmz/50, outside/0), трансляция серой LAN в белый IP провайдера (Dynamic PAT) и публикация внутреннего HTTPS-портала из DMZ наружу через Static NAT + входящий ACL.',
   vendor: 'cisco-ios',
@@ -277,6 +278,7 @@ export const fwAsaZonesNatDmzScenario: Scenario = {
 export const fwAsaFailoverAnyconnect2faScenario: Scenario = {
   id: 'fw-asa-failover-anyconnect-2fa',
   title: '12.2 · Отказоустойчивый периметр: Active/Standby Failover и AnyConnect VPN с 2FA',
+  brief: 'ASA primary: FOLAN Gi0/2, STATEFUL Gi0/3, ключ HA-KEY-2026, мониторинг inside/outside. AnyConnect outside: CORP-RA-VPN/GP_CORP_VPN, VPN_POOL 10.250.0.10–.200, AD_RADIUS RADIUS 10.10.10.50 → DUO_MFA Duo 10.10.10.55. wr.',
   description:
     'Устранение единой точки отказа на периметре: построение кластера Active/Standby Stateful Failover (LAN + Stateful линки, шифрованный ключ, мониторинг зон) и запуск удалённого доступа Cisco AnyConnect / Secure Client с двухфакторной аутентификацией (RADIUS AD + Duo 2FA). Настраивайте ASA-HA-PRI. На ASA-HA-SEC уже заданы роль secondary, состояние failover и интерфейсы FOLAN и STATEFUL.',
   vendor: 'cisco-ios',
@@ -481,6 +483,7 @@ export const fwAsaFailoverAnyconnect2faScenario: Scenario = {
 export const fwFtdNgfwIpsAvcTlsScenario: Scenario = {
   id: 'fw-ftd-ngfw-ips-avc-tls',
   title: '12.3 · Cisco Firepower NGFW (FTD): IPS, контроль приложений (AVC), URL и TLS-дешифрование',
+  brief: 'CORP-NGFW-ACP на outside: BALANCED_SEC prevention, блок BitTorrent/Tor и malware/phishing, TLS trustpoint CORP-SUB-CA, default allow. Проверьте show firepower policy и выполните wr.',
   description:
     'Внедрение глубокой L7-инспекции на межсетевом экране нового поколения Cisco Firepower Threat Defense (FTD): включение inline-предотвращения вторжений (Snort 3 IPS), блокировка рискованных приложений (BitTorrent, Tor) через AVC, фильтрация вредоносных URL-категорий и настройка TLS/SSL-дешифрования. Для этой лабы используйте учебный синтаксис CLI Studio (ngfw policy).',
   vendor: 'cisco-ios',
@@ -638,6 +641,7 @@ export const fwFtdNgfwIpsAvcTlsScenario: Scenario = {
 export const fwPerimeterIncidentTriageScenario: Scenario = {
   id: 'fw-perimeter-incident-triage',
   title: '12.4 · Авария периметра (Live Syslog): сбой DMZ Static NAT, Failover и Snort IPS',
+  brief: 'terminal monitor + show logging. Восстановите OBJ-DMZ-PORTAL: 203.0.113.50:443→172.16.50.10:443, OUTSIDE-IN с верным порядком ACL. Failover + monitor outside; CORP-EDGE-ACP: IPS prevention и блок malware. HTTPS-проба outside с 198.51.100.77:51234 на VIP:443 → ALLOW. wr.',
   description:
     'Боевой инцидент на периметровом NGFW после ночного обновления: клиенты не могут открыть HTTPS-портал в DMZ (203.0.113.50:443), кластер HA Failover не активен и не мониторит outside, а Snort IPS перешёл в пассивный режим detection и пропускает эксплойты. Включите Live Syslog, найдите все 3 сбоя и восстановите защиту.',
   vendor: 'cisco-ios',

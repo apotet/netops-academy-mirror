@@ -33,6 +33,7 @@ function buildInitialState(): NetworkState {
 export const ciscoL3GatewayScenario: Scenario = {
   id: 'cisco-l3-gateway-basic',
   title: 'IP-адрес и маршрут по умолчанию',
+  brief: 'На Router: hostname R1, на GigabitEthernet0/0 адрес 192.168.10.1/24, no shutdown, default route via 192.168.10.254.',
   description:
     'На Router: hostname R1, на GigabitEthernet0/0 адрес 192.168.10.1/24, no shutdown, default route via 192.168.10.254.',
   vendor: 'cisco-ios',

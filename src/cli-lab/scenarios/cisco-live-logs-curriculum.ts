@@ -8,6 +8,7 @@ import { Scenario } from '../engine/types';
 export const liveLogCampusTriageScenario: Scenario = {
   id: 'live-log-campus-triage',
   title: 'Слепая диагностика кампуса по логам (terminal monitor + show logging)',
+  brief: 'Включите terminal monitor и прочитайте show logging. Создайте VLAN 30 SERVERS, поднимите Fa0/1 access 30. Fa0/24: trunk 10,30, native 99, DHCP Snooping и DAI trust. Включите DHCP Snooping и DAI для VLAN 10,30. wr.',
   description:
     'Динамический режим логов активен! Коммутатор DIST-LOG-1 шлёт системные аварии в буфер. Включите terminal monitor, прочитайте show logging, расшифруйте мнемоники (%CDP-4-NATIVE_VLAN_MISMATCH, %SW_VLAN-4-VLAN_MISSING, %LINK-4-ADMIN_DOWN, %DHCP_SNOOPING-4-ROGUE_OFFER) и устраните локальные сбои. На дальнем конце Fa0/24 уже задана native VLAN 99, а VLAN 10 и 30 разрешены. Это фиксированная внешняя предпосылка. На локальном аплинке нужны обе настройки доверия: DHCP Snooping trust и DAI trust.',
   vendor: 'cisco-ios',
@@ -129,6 +130,7 @@ export const liveLogCampusTriageScenario: Scenario = {
 export const liveLogCoreBgpVpnOutageScenario: Scenario = {
   id: 'live-log-core-bgp-vpn-outage',
   title: 'Авария магистрали в реальном времени: разбор debug и Syslog (OSPF/BFD + BGP)',
+  brief: 'terminal monitor + show logging. Gi0/0 BFD 50/50/3; OSPF BFD all-interfaces/NSF, SSO. ISP-MAIN in от 198.51.100.1: NOC-NET, local-pref 220. Если включали debug: undebug all. wr.',
   description:
     'Живой NOC-инцидент на пограничном маршрутизаторе EDGE-NOC-1. Включите terminal monitor, проанализируйте show logging (и при необходимости debug ip ospf adj / debug ip bgp), восстановите настройки BFD 50/50/3, NSF/SSO и BGP Local-Preference 220. Если включали debug, выключите его (undebug all). Сохраните конфигурацию.',
   vendor: 'cisco-ios',

@@ -13,6 +13,7 @@ import type { DeviceState, Scenario } from '../engine/types';
 export const iosBasicsPassportNvramScenario: Scenario = {
   id: 'ios-basics-passport-nvram',
   title: '1.3 · Паспорт коммутатора: Hostname, Description, Banner и сохранение NVRAM',
+  brief: 'Назовите коммутатор SW-FLOOR-1, добавьте баннер MOTD, подпишите Gi0/1 (Uplink) и Fa0/1 (PC). Сохраните конфигурацию (wr).',
   description:
     'Новый коммутатор только что извлекли из коробки и установили в стойку доступа. Задайте ему корпоративное имя SW-FLOOR-1, подпишите аплинк и клиентский порт через description, добавьте юридический баннер MOTD и обязательно сохраните конфигурацию в NVRAM, чтобы она пережила перезагрузку.',
   vendor: 'cisco-ios',
@@ -93,6 +94,7 @@ export const iosBasicsPassportNvramScenario: Scenario = {
 export const iosBasicsCdpPortRecoveryScenario: Scenario = {
   id: 'ios-basics-cdp-port-recovery',
   title: '1.4 · Аварийное восстановление портов и диагностика соседей CDP',
+  brief: 'Включите аплинк Gi0/1 на SW-ACCESS, укажите SW-CORE в description и выполните wr.',
   description:
     'На время перекоммутации в серверной аплинк SW-ACCESS к SW-CORE административно отключили. Найдите выключенный порт через show ip interface brief, включите его (no shutdown), подпишите соседа в description и сохраните конфигурацию. После включения вручную проверьте появление SW-CORE командой show cdp neighbors.',
   vendor: 'cisco-ios',
@@ -164,6 +166,7 @@ export const iosBasicsCdpPortRecoveryScenario: Scenario = {
 export const iosBasicsHardeningMgmtScenario: Scenario = {
   id: 'ios-basics-hardening-mgmt',
   title: '1.5 · Базовая защита доступа: Enable Secret, обфускация паролей и Default Gateway',
+  brief: 'Настройте enable secret и service password-encryption. Поднимите Vlan1 с IP 10.99.0.10/24, задайте шлюз 10.99.0.1 и выполните wr.',
   description:
     'Подготовьте L2-коммутатор SW-MGMT к работе в корпоративной сети управления: защитите вход в privileged mode (enable secret), включите обфускацию поддерживаемых паролей (service password-encryption), назначьте IP на SVI Vlan1 (10.99.0.10/24), укажите шлюз управления ip default-gateway 10.99.0.1 и сохраните конфигурацию командой wr.',
   vendor: 'cisco-ios',
@@ -232,6 +235,7 @@ export const iosBasicsHardeningMgmtScenario: Scenario = {
 export const iosBasicsSshVtyScenario: Scenario = {
   id: 'ios-basics-ssh-vty',
   title: '1.6 · Безопасное управление по SSHv2: VTY, локальный админ и запрет Telnet',
+  brief: 'R-EDGE: SSHv2, RSA, corp.local, admin privilege 15. VTY 0–4: login local, только SSH, exec-timeout 5 0. Сохраните (wr).',
   description:
     'Передавать пароли открытым текстом по Telnet недопустимо. Настройте полноценный SSHv2 на R-EDGE: задайте домен corp.local, создайте учётную запись admin с privilege 15, сгенерируйте ключи RSA и включите ip ssh version 2. На линиях line vty 0 4 задайте login local, transport input ssh и exec-timeout 5 0. Сохраните конфигурацию командой wr.',
   vendor: 'cisco-ios',
@@ -295,6 +299,7 @@ export const iosBasicsSshVtyScenario: Scenario = {
 export const l2PortSecurityNativeVlanScenario: Scenario = {
   id: 'l2-port-security-native-vlan',
   title: '2.6 · Защита уровня доступа: Port-Security, Sticky MAC, BPDU Guard и Native VLAN',
+  brief: 'На SW-SEC настройте Fa0/1: access VLAN 20, Port-Security (2 MAC, restrict, sticky), PortFast и BPDU Guard. На trunk Gi0/1 задайте native VLAN 99.',
   description:
     'На коммутаторе доступа SW-SEC переведите Fa0/1 в access VLAN 20 и настройте Port-Security (maximum 2, violation restrict, sticky MAC), PortFast и BPDU Guard. На транке Gi0/1 смените native VLAN с 1 на 99. На дальнем конце магистрали уже задана native VLAN 99. Стенд проверяет только локальную настройку SW-SEC.',
   vendor: 'cisco-ios',
@@ -378,6 +383,7 @@ export const l2PortSecurityNativeVlanScenario: Scenario = {
 export const l2EtherchannelLacpScenario: Scenario = {
   id: 'l2-etherchannel-lacp',
   title: '3.1 · EtherChannel (LACP): агрегация двойного аплинка в Port-Channel1',
+  brief: 'На SW1 и SW2 объедините Fa0/23 и Fa0/24 в LACP-группу 1 (active). Настройте Po1 как trunk с VLAN 10 и 20.',
   description:
     'Между SW1 и SW2 проложены два параллельных линка через Fa0/23 и Fa0/24. На обоих коммутаторах настройте эти порты как активные участники LACP-группы 1, а Port-channel1 как trunk с VLAN 10 и 20. Зачёт проверяет локальную конфигурацию на обоих устройствах. Согласование LACP и передача трафика через агрегат в модели отсутствуют.',
   vendor: 'cisco-ios',
@@ -468,6 +474,7 @@ export const l2EtherchannelLacpScenario: Scenario = {
 export const stpRootElectionScenario: Scenario = {
   id: 'stp-root-election-cost-tuning',
   title: '3.2 · Дизайн Spanning Tree: Primary/Secondary Root Bridge и защита Edge-портов',
+  brief: 'Задайте STP priority 4096 на Core-1 и 8192 на Core-2. На Access-1 включите PortFast и BPDU Guard на Fa0/1.',
   description:
     'Корень STP определяется по наименьшему Bridge ID. При равном приоритете 32768 выигрывает Access-1 с наименьшим MAC-адресом. Настройте Core-1 как основной Root Bridge с приоритетом 4096, Core-2 как резервный с приоритетом 8192 и включите PortFast и BPDU Guard на Fa0/1 коммутатора Access-1. Отдельно проверьте корень и роли портов командой show spanning-tree.',
   vendor: 'cisco-ios',
@@ -577,6 +584,7 @@ const roasClientPath: Scenario['goals'][number] = {
 export const l3RouterOnAStickScenario: Scenario = {
   id: 'l3-router-on-a-stick',
   title: '4.4 · Router-on-a-Stick: Inter-VLAN маршрутизация через 802.1Q сабинтерфейсы',
+  brief: 'Поднимите R1 Gi0/0 и SW1 Fa0/24 (trunk 10,20). На R1 настройте Gi0/0.10 и .20 с тегами 10/20 и адресами 10.10.10.1/24 и 10.10.20.1/24. Обеспечьте связь PC1↔PC2 через R1.',
   description:
     'R1 соединён портом Gi0/0 с Fa0/24 на SW1. PC1 подключён к VLAN 10, PC2 — к VLAN 20, шлюзы клиентов уже заданы. Настройте Router-on-a-Stick: оба конца аплинка должны быть административно включены, Fa0/24 должен быть trunk для VLAN 10 и 20, а сабинтерфейсы R1 должны иметь адреса 10.10.10.1/24 и 10.10.20.1/24 с тегами своих VLAN. Зачёт проверяет конфигурацию и модельный IPv4-путь между ПК.',
   vendor: 'cisco-ios',
@@ -678,6 +686,7 @@ export const l3RouterOnAStickScenario: Scenario = {
 export const l3BranchHqStaticRoutingScenario: Scenario = {
   id: 'l3-branch-hq-static-routing',
   title: '4.5 · Двусторонняя статическая маршрутизация (HQ ↔ Филиал + Loopback0)',
+  brief: 'HQ-R1: Lo0 10.100.0.1/32, маршрут 192.168.50.0/24 через 172.16.0.2. Branch-R2: маршрут по умолчанию через 172.16.0.1. Выполните wr на обоих.',
   description:
     'HQ-R1 и Branch-R2 соединены транзитной сетью 172.16.0.0/30 (.1 и .2). Создайте Loopback0 на HQ-R1 (10.100.0.1/32), пропишите на HQ-R1 статический маршрут к сети филиала 192.168.50.0/24 через 172.16.0.2, а на Branch-R2 — маршрут по умолчанию 0.0.0.0/0 через 172.16.0.1 и сохраните оба устройства.',
   vendor: 'cisco-ios',
@@ -775,6 +784,7 @@ export const l3BranchHqStaticRoutingScenario: Scenario = {
 export const proOspfSingleAreaScenario: Scenario = {
   id: 'pro-ospf-single-area',
   title: '5.1 · Динамическая маршрутизация OSPF Area 0 (3 маршрутизатора + Passive Interface)',
+  brief: 'OSPF 1 area 0 на R1/R2/R3: Router ID 1.1.1.1/2.2.2.2/3.3.3.3, объявите LAN и транзит. На R1 Gi0/1 — passive. Добейтесь FULL на обоих транзитных линках.',
   description:
     'Настройте OSPF в Area 0 поверх существующих подключённых сетей R1, R2 и R3. Задайте явные Router-ID (1.1.1.1, 2.2.2.2, 3.3.3.3), объявите транзитные и LAN-сети, отключите рассылку Hello в клиентскую сеть через passive-interface GigabitEthernet0/1 на R1 и проверьте соседство командой show ip ospf neighbor.',
   vendor: 'cisco-ios',
@@ -863,6 +873,7 @@ export const proOspfSingleAreaScenario: Scenario = {
 export const proDhcpExtendedAclScenario: Scenario = {
   id: 'pro-dhcp-extended-acl',
   title: '5.2 · Корпоративный DHCP-сервер и фильтрация трафика Extended ACL 110',
+  brief: 'DHCP OFFICE: 10.30.0.0/24, GW .1, DNS 8.8.8.8. Исключите .1–.20, оставьте свободные IP. ACL 110 inbound Gi0/1: запрет из LAN на TCP dst 23, разрешите остальной IP-трафик.',
   description:
     'На GW-R1 настройте DHCP-пул OFFICE для сети 10.30.0.0/24 со шлюзом 10.30.0.1 и DNS 8.8.8.8. Исключите диапазон 10.30.0.1–10.30.0.20 и оставьте адреса для выдачи. ACL 110 на входе LAN-интерфейса Gi0/1 должна запрещать соединения из LAN на порт назначения TCP 23 и разрешать остальной IP-трафик.',
   vendor: 'cisco-ios',
@@ -926,6 +937,7 @@ export const proDhcpExtendedAclScenario: Scenario = {
 export const proHsrpActiveStandbyScenario: Scenario = {
   id: 'pro-hsrp-active-standby',
   title: '5.3 · Отказоустойчивый шлюз HSRP (Active / Standby + Preempt)',
+  brief: 'HSRP 10 на Vlan50: VIP 10.50.0.1, Dist-1 priority 120, Dist-2 priority 100 (по умолчанию), preempt на обоих.',
   description:
     'Чтобы выход из строя одного шлюза не парализовал весь офис, настройте HSRP Group 10 с общим виртуальным IP 10.50.0.1 на интерфейсах Vlan50 двух коммутаторов распределения (Dist-1 и Dist-2). Сделайте Dist-1 активным шлюзом (priority 120 + preempt), а Dist-2 — резервным (priority 100 по умолчанию + preempt) и проверьте роли через show standby brief.',
   vendor: 'cisco-ios',
@@ -992,6 +1004,7 @@ export const proHsrpActiveStandbyScenario: Scenario = {
 export const architectEnterpriseCapstoneScenario: Scenario = {
   id: 'architect-enterprise-capstone',
   title: '6.1 · Финальный экзамен архитектора: Корпоративное ядро (L2 + L3 + OSPF + HSRP + SSH + ACL)',
+  brief: 'Core-SW1: ip routing, STP 4096, Vlan10 up 10.10.10.2/24, HSRP 10 VIP 10.10.10.1, priority 120/preempt. OSPF 1 area 0 с FULL, ID ядра 10.0.0.1 и Edge-R1 10.0.0.2. На Edge-R1 SSHv2 corp.local/admin и ACL 120 in Gi0/0 (deny TCP dst 23, остальной IP permit). Access-SW2 Fa0/1: access 10, Port-Security sticky, PortFast и BPDU Guard. wr на всех.',
   description:
     'Комплексный инженерный экзамен из 3 устройств (Core-SW1, Edge-R1, Access-SW2). Соберите корпоративную сеть целиком: (1) на Core-SW1 включите ip routing, станьте STP Root (priority 4096), настройте SVI Vlan10 (10.10.10.2/24) + HSRP VIP 10.10.10.1 (prio 120, preempt) и OSPF Area 0; (2) на Edge-R1 поднимите OSPF Area 0 к ядру, настройте SSHv2 (corp.local, admin) и ACL 120 с запретом Telnet (TCP 23) + permit ip any any на входе Gi0/0; (3) на Access-SW2 защитите клиентский порт Fa0/1 (VLAN 10 + Port-Security + BPDU Guard) и сохраните конфиги на всех узлах. HSRP на Core-SW1 — настройка для будущей пары шлюзов. Access-SW2 выполняет роль L2-коммутатора доступа.',
   vendor: 'cisco-ios',

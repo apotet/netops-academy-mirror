@@ -54,6 +54,7 @@ const vlan20Path: Scenario['goals'][number] = {
 export const ciscoTwoSwitchTrunkDiagnosticScenario: Scenario = {
   id: 'cisco-two-switch-vlan-selective-diagnostics',
   title: 'Два коммутатора · частичная потеря связи',
+  brief: 'Восстановите путь VLAN 20 через Fa0/24 между клиентами Fa0/2 на SW1 и SW2. Сохраните путь VLAN 10 между Fa0/1 и выполните wr на исправленном коммутаторе.',
   description: 'SW1 Fa0/24 ↔ SW2 Fa0/24. На обоих коммутаторах Fa0/1 — клиенты VLAN 10, Fa0/2 — клиенты VLAN 20. После изменений VLAN 10 работает, VLAN 20 потеряла сквозную L2-связность. Линки физически подняты. Определите причину отказа и исправьте её. После исправления проверьте сквозные L2-пути VLAN 10 и VLAN 20 и сохраните конфигурацию на устройстве с изменениями. Проверяется модель L2-конфигурации, а не ICMP.',
   diagnostic: true,
   publicGoalLabels: [

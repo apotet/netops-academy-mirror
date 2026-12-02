@@ -10,6 +10,7 @@ import { Scenario } from '../engine/types';
 export const archDcVxlanEvpnVpcScenario: Scenario = {
   id: 'arch-dc-vxlan-evpn-vpc',
   title: 'Фабрика ЦОД: Nexus vPC Fabric Peering и VXLAN BGP EVPN',
+  brief: 'NX-LEAF-1: vPC 10, keepalive 10.255.255.2, peer-gateway, Fabric Peering и peer-link Po1. VLAN 100↔VNI 10100, Anycast MAC 0000.2222.3333 на Vlan100, NVE BGP, suppress-arp и Multi-Site. BGP AS65000, EVPN extended community к 10.255.0.101. wr.',
   description:
     'Настройте локальные параметры фабрики Spine-Leaf на NX-LEAF-1: задайте vPC domain 10 с Fabric Peering и peer-link на Po1, включите VXLAN BGP EVPN (VLAN 100 ↔ VNI 10100), Anycast Gateway, ARP Suppression, Multi-Site Border Gateway и активируйте address-family l2vpn evpn. Второй участник vPC и сквозной underlay находятся за пределами стенда.',
   vendor: 'cisco-ios',
@@ -180,6 +181,7 @@ export const archDcVxlanEvpnVpcScenario: Scenario = {
 export const archSdAccessLispSgtScenario: Scenario = {
   id: 'arch-sdaccess-lisp-sgt',
   title: 'Кампусная фабрика Cisco SD-Access: LISP и TrustSec SGT',
+  brief: 'LISP CAMPUS-VN IID 4099, EID 10.40.0.0/24, MS/MR 10.255.10.10, ITR/ETR. TrustSec enforcement: 10.40.0.0/24→SGT 10, 10.50.0.0/24→20, deny 20→10, static SGT 10 на Gi0/1. wr.',
   description:
     'Настройте узел Fabric Edge в Cisco SD-Access: задайте параметры LISP Control Plane (VRF CAMPUS-VN, Instance-ID 4099, Map-Server/Resolver 10.255.10.10, ITR/ETR) и внедрите микросегментацию TrustSec на базе матрицы SGT с запретом из IoT (SGT 20) в сеть сотрудников (SGT 10). Достижимость Map-Server/Resolver — внешняя предпосылка. Политика DENY-IOT-TO-CORP уже определена в стенде с действием deny.',
   vendor: 'cisco-ios',
@@ -326,6 +328,7 @@ export const archSdAccessLispSgtScenario: Scenario = {
 export const archSdWanAarMacsecScenario: Scenario = {
   id: 'arch-sdwan-aar-macsec-wan',
   title: 'SD-WAN (cEdge, AAR) и шифрование WAN (GETVPN + MACsec 802.1AE)',
+  brief: 'cEdge system IP 10.255.20.1, site 101, vBond 198.51.100.1. AAR VOICE-SLA 100 мс/20 мс/1%, MPLS на Gi0/0. GETVPN-MPLS с 198.51.100.20 и crypto map на Gi0/0, MACsec network-link на Te0/1. wr.',
   description:
     'На cEdge задайте адрес vBond 198.51.100.1, настройте AAR с порогами SLA 100 мс задержки, 20 мс джиттера и 1% потерь, а также локальные параметры GETVPN и MACsec WAN. vBond помогает зарегистрировать cEdge, vManage управляет конфигурацией, vSmart распространяет маршруты и политики. В топологии представлен адрес vBond. Службы контроллеров находятся за пределами стенда.',
   vendor: 'cisco-ios',
@@ -458,6 +461,7 @@ export const archSdWanAarMacsecScenario: Scenario = {
 export const archNetDevOpsYangTelemetryScenario: Scenario = {
   id: 'arch-netdevops-yang-telemetry',
   title: 'Промышленная автоматизация NetDevOps: NETCONF/RESTCONF/YANG и Telemetry',
+  brief: 'NETCONF/YANG, RESTCONF/HTTPS. Подписка 101 YANG-Push (XPath статистики интерфейсов, KV-GPB): 10.255.30.50:57500, gRPC, период 500 csec. Архив flash:iac-backup, maximum 10. wr.',
   description:
     'Включите на устройстве NETCONF/YANG и RESTCONF поверх HTTPS, настройте подписку YANG-Push с периодом 500 сотых секунды на коллектор 10.255.30.50:57500 и архив до 10 копий. Коллектор и пайплайн Infrastructure as Code (NetBox → Jinja2 → Batfish → Ansible/Nornir) находятся за пределами стенда.',
   vendor: 'cisco-ios',

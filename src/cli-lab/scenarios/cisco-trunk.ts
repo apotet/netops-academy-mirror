@@ -38,6 +38,7 @@ function buildInitialState(): NetworkState {
 export const ciscoTrunkScenario: Scenario = {
   id: 'cisco-trunk-basic',
   title: 'Trunk 802.1Q',
+  brief: 'VLAN 10 уже создана и разрешена на выключенном Fa0/1. Создайте VLAN 20, переведите порт в trunk, добавьте 20 через add и выполните no shutdown. Разрешены только 10 и 20.',
   description:
     'Аплинк FastEthernet0/1 готовят для подключения нового сегмента VLAN 20. VLAN 10 уже создана и внесена в список разрешённых VLAN порта. Порт административно выключен. К сдаче обе VLAN должны существовать на коммутаторе, а FastEthernet0/1 должен быть административно включён и настроен как trunk только для VLAN 10 и 20. Сохраните исходную запись VLAN 10 при расширении списка.',
   examGoalLabels: [

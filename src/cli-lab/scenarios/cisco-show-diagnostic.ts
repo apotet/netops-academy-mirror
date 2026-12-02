@@ -54,6 +54,7 @@ const officePath: Scenario['goals'][number] = {
 export const ciscoShowDiagnosticScenario: Scenario = {
   id: 'cisco-show-diagnostic-basic',
   title: 'Диагностика CLI: найди причину',
+  brief: 'Восстановите L2-путь VLAN 30 между SW1 и SW2, сохранив рабочий путь VLAN 10. Выполните wr на устройстве с исправлением.',
   description: 'Заявка: между SW1 и SW2 недоступен сервис камер (VLAN 30), а офисная сеть (VLAN 10) работает. Выясните причину через CLI и восстановите путь, сохранив работающий сервис. Сохраните исправление на устройстве, где оно внесено. Физические соединения модели исправны. Проверяется L2-модель, не реальный ping.',
   diagnostic: true,
   publicGoalLabels: [

@@ -9,6 +9,7 @@ import type { Scenario } from '../engine/types';
 export const wifiApPoeWlcLocalModeScenario: Scenario = {
   id: 'wifi-ap-poe-wlc-local-mode',
   title: '13.1 · Порт AP (PoE+/CDP/LLDP) и Cisco WLC 9800 Local Mode (WPA3-Personal)',
+  brief: 'Gi0/1 access 20: PoE+ auto 30 Вт, CDP/LLDP. Включите CORP-LOCAL (1, CORP-OFFICE, WPA3-PSK) и POL-LOCAL-30 (VLAN 30, central switching). Свяжите в TAG-HQ-OFFICE. wr на обоих.',
   description:
     'Сквозной запуск корпоративного Wi-Fi от порта коммутатора доступа до контроллера Cisco Catalyst 9800: подготовка порта под точку доступа Wi-Fi 6 (PoE+ бюджет 30 Вт, CDP + LLDP-MED, management VLAN 20) и создание защищённого SSID CORP-OFFICE в режиме Local Mode. На WLC включите WLAN CORP-LOCAL, включите Policy Profile POL-LOCAL-30 с VLAN 30 и central switching, свяжите их в Policy Tag TAG-HQ-OFFICE. Сохраните оба устройства.',
   vendor: 'cisco-ios',
@@ -168,6 +169,7 @@ export const wifiApPoeWlcLocalModeScenario: Scenario = {
 export const wifiFlexconnectRoamingRrmScenario: Scenario = {
   id: 'wifi-flexconnect-roaming-rrm',
   title: '13.2 · Филиальный Wi-Fi: настройка профилей FlexConnect, 802.11r/k/v и RRM',
+  brief: 'POL-BRANCH-FLEX: local switching/DHCP. FLEX-SPB: native 20, BRANCH_USERS→40. WLAN-BRANCH: 802.11r/k/v. RRM 5 ГГц: DCA/TPC auto, 40 МГц. wr.',
   description:
     'На WLC настройте Policy Profile для FlexConnect Local Switching и Local DHCP, отдельный Flex Profile с локальными VLAN, параметры 802.11r/k/v и RRM 5 ГГц (DCA, TPC, 40 МГц). Зачёт оценивает настройки профилей и RRM. Привязка Flex Profile через Site Tag к AP и проверка работы клиентов относятся к развёртыванию вне стенда.',
   vendor: 'cisco-ios',
@@ -345,6 +347,7 @@ export const wifiFlexconnectRoamingRrmScenario: Scenario = {
 export const wifiIseDot1xSgtFabricScenario: Scenario = {
   id: 'wifi-ise-dot1x-sgt-fabric',
   title: '13.3 · Enterprise Wi-Fi: Cisco ISE 802.1X, динамические VLAN/SGT и Fabric Wireless',
+  brief: 'ISE-PSN-1 10.10.10.50, ISE_DOT1X; WLAN-ENT-8021X (10, CORP-ENTERPRISE, WPA3/802.1X). POL-FABRIC-CORP: aaa-override, RADIUS profiling, Fabric VN_CORP, dynamic SGT. Свяжите через TAG-SDA-CAMPUS, проверьте Fabric, wr.',
   description:
     'Архитектура беспроводной сети крупного энтерпрайза: интеграция Catalyst 9800 с Cisco ISE (WPA3-Enterprise + 802.1X), динамическое назначение VLAN и TrustSec SGT-тегов по воздуху (aaa-override + radius-profiling) и включение Fabric-Enabled Wireless. Настройте WLAN-ENT-8021X (SSID CORP-ENTERPRISE, ID 10), включите Policy Profile POL-FABRIC-CORP с VN_CORP и динамическим SGT, свяжите их в TAG-SDA-CAMPUS. Проверьте сводку Fabric и сохраните конфигурацию.',
   vendor: 'cisco-ios',
@@ -470,6 +473,7 @@ export const wifiIseDot1xSgtFabricScenario: Scenario = {
 export const wifiIncidentLiveTriageScenario: Scenario = {
   id: 'wifi-incident-live-triage',
   title: '13.4 · Авария корпоративного Wi-Fi (Live Syslog): PoE+, FlexConnect, 802.11r/k/v и ISE',
+  brief: 'На BR-SW-1 включите terminal monitor и прочитайте логи. Gi0/2: VLAN 20, PoE+ auto ≥25,5 Вт, CDP/LLDP. POL-CORP-BR: local switching/DHCP, ISE_DOT1X, aaa-override, RADIUS profiling и dynamic SGT. WLAN-CORP-BR: 802.11r/k/v, RRM DCA/TPC. show wireless client summary, wr на обоих.',
   description:
     'Массовые жалобы из филиала после замены коммутатора и обновления WLC: точка доступа на BR-SW-1 работает в урезанном режиме (мало PoE+, выключен LLDP), при обрыве WAN филиальный Wi-Fi падает (central switching), обрываются звонки при роуминге (нет 802.11r/k/v), а ISE не может назначить динамический VLAN/SGT (нет aaa-override). Разберите учебные live-логи и исправьте конфигурацию коммутатора и WLC. Результат конфигурационный: AP, клиент и моделируемый обрыв WAN в стенде отсутствуют.',
   vendor: 'cisco-ios',
