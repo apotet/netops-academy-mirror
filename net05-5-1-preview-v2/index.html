@@ -4268,7 +4268,7 @@ show ip arp 192.168.10.140</pre>
           var localGroup = dstIp[0] === 224 && dstIp[1] === 0 && dstIp[2] === 0;
           return ["Multicast.", localGroup
             ? (dst.ipInt === 0xe0000001 ? "224.0.0.1 — группа всех IPv4-узлов на локальном канале. " : "") + "Диапазон 224.0.0.0/24 остаётся в локальной сети; шлюз его наружу не пересылает."
-            : "Это групповой адрес. Доставка зависит от области действия адреса и настроек multicast.", "direct", false, "broadcast"];
+            : "Это групповой адрес. Доставка зависит от области действия адреса и настроек multicast.", "direct", false, "multicast"];
         }
         if (dstIp[0] === 0 || dstIp[0] >= 240) {
           return ["Специальный диапазон.", "Этот адрес не используется как обычный адрес назначения IPv4.", "", false, "special"];
@@ -4301,7 +4301,7 @@ show ip arp 192.168.10.140</pre>
 
       function renderCompassScene(opts) {
         var basic = opts.basic;
-        var kind = opts.kind; // "direct" | "routed" | "bad-gateway" | "asymmetric" | "broadcast" | "loopback" | "special"
+        var kind = opts.kind; // "direct" | "routed" | "bad-gateway" | "asymmetric" | "broadcast" | "multicast" | "loopback" | "special"
         var srcIp = opts.srcIp;
         var dstIp = opts.dstIp;
         var gwLabel = opts.gwIp || (basic ? "выход наружу" : "шлюз L3");
@@ -4455,6 +4455,27 @@ show ip arp 192.168.10.140</pre>
           summaryHtml = "<strong>Туда (L2):</strong> ПК &rarr; Коммутатор &rarr; " + dstIp + " &middot; <strong>Обратно (L3):</strong> узел шлёт ответ через шлюз";
           animPath = cPathDirect;
           animTone = "is-ok";
+        } else if (kind === "multicast") {
+          setNodeClass(cNodePc, "is-ok");
+          setNodeClass(cNodeSw, "is-ok");
+          setNodeClass(cNodeLocal, "is-ok");
+          setNodeClass(cNodeGw, "is-dim");
+          setNodeClass(cNodeRemote, "is-dim");
+          cNodeLocalTitle.textContent = "Группа multicast";
+          cNodeLocalIp.setAttribute("class", "csvg-node-ip");
+          cNodeLocalIp.textContent = dstIp;
+          cNodeLocalSub.textContent = "групповая доставка";
+          cNodeGwSub.textContent = opts.localMulticast ? "только локальный канал" : "вне модели";
+          cNodeRemoteTitle.textContent = basic ? "Другая сеть" : "Внешняя сеть";
+          cNodeRemoteIp.setAttribute("class", "csvg-node-sub");
+          cNodeRemoteIp.textContent = "—";
+          cNodeRemoteSub.textContent = opts.localMulticast ? "не пересылается" : "не моделируется";
+          setEdgeStyle(cEdgePcToSw, "is-ok", "cArrOk");
+          setEdgeStyle(cEdgeSwToLocal, "is-ok", "cArrOk");
+          summaryHtml = "<strong>Ваш ПК &rarr; Коммутатор / Wi-Fi &rarr; Группа multicast</strong> &middot; " +
+            (opts.localMulticast ? "Пакет остаётся на локальном канале" : "Маршрутизация multicast не моделируется");
+          animPath = cPathDirect;
+          animTone = "is-ok";
         } else if (kind === "broadcast") {
           setNodeClass(cNodePc, "is-ok");
           setNodeClass(cNodeSw, "is-ok");
@@ -4552,12 +4573,23 @@ show ip arp 192.168.10.140</pre>
           compassL3Val.classList.add("is-err");
           compassL3Val.textContent = "Асимметрия: /" + opts.prefix + " vs /" + opts.dstPrefix;
           compassL3Note.textContent = "Получатель с /" + opts.dstPrefix + " видит " + opts.srcIp + " в чужой подсети и пытается ответить через шлюз.";
+        } else if (opts.kind === "multicast") {
+          var group = opts.dstOct;
+          var mac = [0x01, 0x00, 0x5e, group[1] & 0x7f, group[2], group[3]]
+            .map(function (part) { return part.toString(16).padStart(2, "0").toUpperCase(); }).join(":");
+          compassL2Val.classList.add("is-ok");
+          compassL2Val.textContent = "Dst MAC: " + mac;
+          compassL2Note.textContent = "MAC группы вычисляется из IPv4-адреса, без ARP.";
+          compassL3Val.textContent = "Dst IP: " + opts.dstIp;
+          compassL3Note.textContent = opts.localMulticast
+            ? "Группа 224.0.0.0/24: пакет не пересылается за пределы локального канала."
+            : "Доставка за пределы канала зависит от области действия группы и настройки multicast.";
         } else if (opts.kind === "broadcast") {
           compassL2Val.classList.add("is-ok");
           compassL2Val.textContent = "Dst MAC: FF:FF:FF:FF:FF:FF";
           compassL2Note.textContent = "Коммутатор рассылает кадр во все порты домена L2; маршрутизатор границу L3 не пересекает.";
           compassL3Val.textContent = "Dst IP: " + opts.dstIp;
-          compassL3Note.textContent = "Широковещательный или локальный групповой адрес ограничен текущей подсетью.";
+          compassL3Note.textContent = "Широковещательный адрес ограничен текущей подсетью.";
         } else if (opts.kind === "loopback") {
           compassL2Val.classList.add("is-ok");
           compassL2Val.textContent = "Кадр L2 не формируется";
@@ -4607,6 +4639,7 @@ show ip arp 192.168.10.140</pre>
         var path = result[3] ? result[2] : "";
         var routed = path === "routed";
         var sceneKind = result[4] || "special";
+        var localMulticast = sceneKind === "multicast" && dstOct[0] === 224 && dstOct[1] === 0 && dstOct[2] === 0;
         var srcIp = octetsToStr(srcOct);
         var dstIp = octetsToStr(dstOct);
         var srcSubnetStr = octetsToStr(src.netOct) + "/" + prefix;
@@ -4712,6 +4745,8 @@ show ip arp 192.168.10.140</pre>
           kind: sceneKind,
           srcIp: srcIp,
           dstIp: dstIp,
+          dstOct: dstOct,
+          localMulticast: localMulticast,
           gwIp: gatewayIp,
           srcSubnetStr: srcSubnetStr,
           dstSubnetStr: dstSubnetStr,
@@ -4724,6 +4759,8 @@ show ip arp 192.168.10.140</pre>
           kind: sceneKind,
           srcIp: srcIp,
           dstIp: dstIp,
+          dstOct: dstOct,
+          localMulticast: localMulticast,
           gwIp: gatewayIp,
           srcSubnetStr: srcSubnetStr,
           prefix: prefix,
