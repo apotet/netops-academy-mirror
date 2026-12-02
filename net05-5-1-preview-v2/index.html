@@ -913,6 +913,16 @@
       }
     }
 
+    #explorerCompass .compass-controls {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    #d-04 .code-plate pre .bit-hl-muted {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    #d-01 .ios-command,
     #system-ip-check tbody td:nth-child(2) code {
       white-space: nowrap;
     }
@@ -2520,8 +2530,8 @@
           </p>
           <p>Например, в ACL <code>10.20.30.0 0.0.0.9</code> игнорируются веса 8 и 1 последнего октета. Совпадут только <code>.0</code>, <code>.1</code>, <code>.8</code> и <code>.9</code>. Остальные биты должны совпадать с образцом.</p>
           <h3>Проверка на Cisco IOS</h3>
-          <p>В режиме настройки маршрутизируемого интерфейса команда <code>ip address &lt;ip&gt; &lt;mask&gt;</code> задаёт IPv4-адрес и маску подсети. Команда <code>show ip interface brief</code> показывает адрес и состояние интерфейса. Маску проверьте по длине префикса в выводе <code>show ip interface</code>.</p>
-          <p>Если интерфейс с адресом <code>192.0.2.17/28</code> находится в состоянии <code>up/up</code>, в выводе <code>show ip route</code> автоматически появятся два маршрута. <code>C 192.0.2.16/28</code> (connected) ведёт к подключённой подсети, а <code>L 192.0.2.17/32</code> (local) означает доставку самому маршрутизатору.</p>
+          <p>В режиме настройки маршрутизируемого интерфейса команда <code class="ios-command">ip address &lt;ip&gt; &lt;mask&gt;</code> задаёт IPv4-адрес и маску подсети. Команда <code class="ios-command">show ip interface brief</code> показывает адрес и состояние интерфейса. Маску проверьте по длине префикса в выводе <code class="ios-command">show ip interface</code>.</p>
+          <p>Если интерфейс с адресом <code>192.0.2.17/28</code> находится в состоянии <code>up/up</code>, в выводе <code class="ios-command">show ip route</code> автоматически появятся два маршрута. <code>C 192.0.2.16/28</code> (connected) ведёт к подключённой подсети, а <code>L 192.0.2.17/32</code> (local) означает доставку самому маршрутизатору.</p>
         </section>
         <section class="lesson-section" id="d-multicast" data-outline="Multicast на локальном канале">
           <p class="section-index">04</p>
@@ -2758,7 +2768,7 @@ ip route get 192.168.10.1
 ip neigh show dev eth0
 
 <span class="bit-hl-muted">! Cisco IOS — сверить маску интерфейса и обратный маршрут</span>
-show ip interface GigabitEthernet0/1 | include Internet address
+show ip int Gi0/1 | i Internet
 show ip route 192.168.10.140
 show ip arp 192.168.10.140</pre>
           </div>
@@ -2878,6 +2888,12 @@ show ip arp 192.168.10.140</pre>
             <h2 id="quizModeTitle">Базовый режим: пять задач</h2>
           </div>
           <div class="quiz-score" id="quizScore" role="status">Отвечено: 0 из 5</div>
+        </div>
+
+        <div class="editorial-note" id="quiz51SubnetExample" hidden>
+          <p class="editorial-note-label">Перед задачами: найдите границу /26</p>
+          <p>У маски <code>/26</code> последнее число <code>192</code>. Шаг: <code>256 − 192 = 64</code>. Блоки начинаются с <code>.0</code>, <code>.64</code>, <code>.128</code>, <code>.192</code>. Каждый блок заканчивается перед началом следующего.</p>
+          <p>Например, при <code>/26</code> адреса <code>192.0.2.146</code> и <code>192.0.2.171</code> в одном блоке <code>.128–.191</code>. Адрес <code>192.0.2.201</code> уже в блоке <code>.192–.255</code>.</p>
         </div>
 
         <div class="quiz-view-tabs" id="quizViews" role="tablist" aria-label="Режим проверки">
@@ -3643,6 +3659,7 @@ show ip arp 192.168.10.140</pre>
         btnModeDeep.setAttribute("aria-pressed", isBasic ? "false" : "true");
         panelBasic.classList.toggle("active", isBasic);
         panelDeep.classList.toggle("active", !isBasic);
+        document.getElementById("quiz51SubnetExample").hidden = second || !isBasic;
 
         if (!second) {
           if (isBasic) {
@@ -4095,13 +4112,16 @@ show ip arp 192.168.10.140</pre>
         if (wbResults.hidden) return;
 
         var info = calcSubnet(ip, wbState.prefix);
-        var addressRole = ordinarySubnetBoundary(info.ipInt, info);
+        var limitedBroadcast = info.prefix === 32 && info.ipInt === 0xffffffff;
+        var addressRole = limitedBroadcast ? "Limited broadcast" : ordinarySubnetBoundary(info.ipInt, info);
         var octet = wbState.octet;
         var bounds = workbenchBounds();
         var octetName = octet === 2 ? "третьего" : "четвёртого";
         var activeAddressLabel = (addressRole || "Введённый адрес") + " ." + info.ipOct[octet];
         wbAddressRole.hidden = !addressRole;
-        wbAddressRole.textContent = addressRole ? octetsToStr(info.ipOct) + " — " + addressRole.toLowerCase() + ". Служебный адрес блока." : "";
+        wbAddressRole.textContent = limitedBroadcast
+          ? "255.255.255.255 — limited broadcast: рассылка только в пределах локального канала."
+          : addressRole ? octetsToStr(info.ipOct) + " — " + addressRole.toLowerCase() + ". Служебный адрес блока." : "";
 
         // 32-bit overview: keep IP digits separate from the aligned mask.
         wbBitGuide.textContent = "Маска: 1 — сеть, 0 — узел. /" + info.prefix +
@@ -4223,10 +4243,10 @@ show ip arp 192.168.10.140</pre>
 
         // Metrics
         mNetwork.textContent = octetsToStr(info.netOct);
-        mRange.textContent = info.rangeLabel;
+        mRange.textContent = limitedBroadcast ? "1 адрес (limited broadcast)" : info.rangeLabel;
         mBroadcast.textContent = info.bcastLabel;
         mBroadcast.classList.toggle("no-broadcast", info.prefix >= 31);
-        mHosts.textContent = String(info.usableHosts);
+        mHosts.textContent = String(limitedBroadcast ? 0 : info.usableHosts);
 
         // Mental Math Explanation
         var extraBits = info.prefix - octet * 8;
@@ -4236,6 +4256,8 @@ show ip arp 192.168.10.140</pre>
             "<strong>Особый случай RFC 3021 (/31):</strong> маска <code>255.255.255.254</code>, шаг <code>256 &minus; 254 = 2</code> адреса (<code>." +
             info.netOct[3] + "</code> и <code>." + info.bcastOct[3] +
             "</code>). На канале «точка — точка» (point-to-point) оба адреса рабочие. Широковещательного адреса подсети в таком блоке нет.";
+        } else if (limitedBroadcast) {
+          wbMentalMath.textContent = "Размер блока /32 — 1 адрес. Здесь это limited broadcast, а не адрес узла: рабочих узлов 0.";
         } else if (info.prefix === 32) {
           wbMentalMath.innerHTML =
             "<strong>Особый случай /32 (host route):</strong> все 32 бита зафиксированы (<code>255.255.255.255</code>). Блок состоит ровно из одного адреса <code>" +
