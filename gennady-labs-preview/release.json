@@ -1,17 +1,16 @@
 {
   "stage": "9.5",
-  "version": "2026.05.stage9.5.topology-canvas",
-  "builtAt": "2026-12-02T01:15:57.642Z",
+  "version": "2026.05.stage9.5.preview-polish",
+  "builtAt": "2026-12-02T02:27:39.190Z",
   "sourceBranch": "gennady-labs-src",
-  "sourceCommit": "b9d43f74af5dd8fd83d981ff1d0b48a272938895",
-  "originalArtifactCommit": "68b18a7805c970f8658462cf462b2da192c3545e",
-  "sourceTree": "0f26f58f09c96964362b3ebba47ed20ca88a9530",
+  "sourceCommit": "eab56478c584bbecfed90940ba9bca550e76cfee",
+  "sourceTree": "bf927fcb847a0782ce22797c51cea80e177b8171",
+  "originalArtifactCommit": "1ff4c5f7f2ef6a62775bd8f77ce596547bb7b400",
   "cliScenarios": 56,
   "linuxScenarios": 5,
   "highlights": [
-    "Interactive topology: zoom, pan, node dragging, fit, auto-layout and fullscreen",
-    "Topology editing in Sandbox, custom scenarios and Network Builder",
-    "Retains Stage 9.5 iOS terminal keyboard UX and state persistence"
+    "Unified lab navigation",
+    "Visual polish for fullscreen controls, theme and topology"
   ],
   "checks": {
     "typecheck": "pass",
