@@ -277,9 +277,16 @@ function applySymbolicChmod(currentMode: string, spec: string): string | null {
 }
 
 function ipToInt(ip: string): number {
-  const parts = ip.split('.').map(Number);
-  if (parts.length !== 4 || parts.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) return NaN;
+  const octets = ip.split('.');
+  if (octets.length !== 4 || octets.some((octet) => !/^\d{1,3}$/.test(octet) || Number(octet) > 255)) return NaN;
+  const parts = octets.map(Number);
   return parts.reduce((acc, oct) => ((acc << 8) | oct) >>> 0, 0);
+}
+
+function connectedDestination({ address, prefix }: NonNullable<LinuxInterface['ipv4']>): string {
+  const network = ipToInt(address) & (0xffffffff << (32 - prefix));
+  const octets = [24, 16, 8, 0].map((offset) => (network >>> offset) & 255);
+  return `${octets.join('.')}/${prefix}`;
 }
 
 function inSubnet(ip: string, cidr: string): boolean {
@@ -392,8 +399,8 @@ export function executeLinuxCommand(
         'Доступные команды учебного Linux-хоста (детерминированная VFS + сетевой стек):',
         '  Файлы и права:  pwd, cd <dir>, ls [-la] [path], stat <path>, cat <file>, grep <pat> <file>, find [path]',
         '                  chmod <0740|u+x> <path>, chown <user[:group]> <path>, touch <file>, mkdir <dir>, echo "..." > <file>',
-        '  Сеть и сервисы: ip addr | ip a | ip link set <if> up|down | ip addr add <cidr> dev <if>',
-        '                  ip route | ip r | ip route add default via <gw> dev <if> | ping <ip>',
+        '  Сеть и сервисы: ip addr | ip a | ip link set <if> up|down | ip addr add|replace|del <cidr> dev <if>',
+        '                  ip route | ip r | ip route add|replace default via <gw> dev <if> | ping <ip>',
         '                  ss -tulpn | ps aux | systemctl status|start|restart <service>',
         '  Прочее:         id, whoami, hostname, uname -a, clear, поддержка конвейера `| grep <text>`',
       ];
@@ -694,38 +701,46 @@ export function executeLinuxCommand(
       const sub = args[0] ?? '';
       if (sub === 'a' || sub === 'addr' || sub === 'address' || sub === '-br') {
         const effectiveSub = sub === '-br' ? (args[1] ?? 'a') : sub;
-        if (args[1] === 'add' && args[2] && args[3] === 'dev' && args[4]) {
-          const [address, prefStr] = args[2].split('/');
-          const prefix = Number(prefStr);
-          const iface = next.interfaces.find((i) => i.name === args[4]);
-          if (!iface) {
-            fail(`Cannot find device "${args[4]}"`);
+        const action = args[1];
+        if (sub !== '-br' && (action === 'add' || action === 'replace' || action === 'del')) {
+          if (args.length !== 5 || args[3] !== 'dev') {
+            fail('Используйте ip addr add|replace|del <IPv4/CIDR> dev <интерфейс>');
             break;
           }
-          if (Number.isNaN(ipToInt(address)) || !Number.isInteger(prefix) || prefix < 1 || prefix > 32) {
+          const cidr = args[2].split('/');
+          const [address, prefStr] = cidr;
+          const prefix = Number(prefStr);
+          if (cidr.length !== 2 || Number.isNaN(ipToInt(address)) || !/^\d{1,2}$/.test(prefStr) || prefix < 1 || prefix > 32) {
             fail(`Некорректный IPv4/CIDR: ${args[2]}`);
             break;
           }
-          iface.ipv4 = { address, prefix };
-          // Update connected route automatically
-          const netInt = ipToInt(address) & ((0xffffffff << (32 - prefix)) >>> 0);
-          const netIp = [(netInt >>> 24) & 255, (netInt >>> 16) & 255, (netInt >>> 8) & 255, netInt & 255].join('.');
-          next.routes = next.routes.filter((r) => !(r.dev === iface.name && r.scope === 'link'));
-          next.routes.push({ destination: `${netIp}/${prefix}`, dev: iface.name, scope: 'link' });
-          mutated = true;
-          stdout = [`Назначен адрес ${address}/${prefix} на ${iface.name}`];
-          break;
-        }
-        if (args[1] === 'del' && args[2] && args[3] === 'dev' && args[4]) {
           const iface = next.interfaces.find((i) => i.name === args[4]);
           if (!iface) {
             fail(`Cannot find device "${args[4]}"`);
             break;
           }
-          iface.ipv4 = undefined;
-          next.routes = next.routes.filter((r) => !(r.dev === iface.name && r.scope === 'link'));
+          const previous = iface.ipv4;
+          if (action === 'add' && previous) {
+            fail('RTNETLINK answers: File exists (симулятор хранит один IPv4 на интерфейс. Используйте replace).');
+            break;
+          }
+          if (action === 'del' && (previous?.address !== address || previous.prefix !== prefix)) {
+            fail('RTNETLINK answers: Cannot assign requested address');
+            break;
+          }
+          if (previous) {
+            const destination = connectedDestination(previous);
+            next.routes = next.routes.filter((r) => !(r.dev === iface.name && r.scope === 'link' && r.destination === destination));
+          }
+          if (action === 'del') {
+            iface.ipv4 = undefined;
+            stdout = [`Адрес ${address}/${prefix} удалён с ${iface.name}`];
+          } else {
+            iface.ipv4 = { address, prefix };
+            next.routes.push({ destination: connectedDestination(iface.ipv4), dev: iface.name, scope: 'link' });
+            stdout = [`Назначен адрес ${address}/${prefix} на ${iface.name}`];
+          }
           mutated = true;
-          stdout = [`Адрес удалён с ${iface.name}`];
           break;
         }
         if (sub === '-br' && (effectiveSub === 'a' || effectiveSub === 'addr')) {
@@ -767,17 +782,31 @@ export function executeLinuxCommand(
           });
         }
       } else if (sub === 'r' || sub === 'route') {
-        if (args[1] === 'add' && args[2] === 'default' && args[3] === 'via' && args[4]) {
+        const action = args[1];
+        if (action === 'add' || action === 'replace') {
+          const hasDevice = args.length === 7 && args[5] === 'dev';
+          if (args[2] !== 'default' || args[3] !== 'via' || (args.length !== 5 && !hasDevice)) {
+            fail('Используйте ip route add|replace default via <шлюз> [dev <интерфейс>]');
+            break;
+          }
           const gw = args[4];
-          const devName = args[5] === 'dev' && args[6] ? args[6] : next.interfaces.find((i) => i.name !== 'lo')?.name ?? 'eth0';
+          const devName = hasDevice ? args[6] : next.interfaces.find((i) => i.name !== 'lo')?.name;
           if (Number.isNaN(ipToInt(gw))) {
             fail(`Некорректный IP шлюза: ${gw}`);
             break;
           }
-          next.routes = next.routes.filter((r) => r.destination !== 'default');
+          if (!devName || !next.interfaces.some((i) => i.name === devName)) {
+            fail(`Cannot find device "${devName ?? ''}"`);
+            break;
+          }
+          if (action === 'add' && next.routes.some((r) => r.destination === 'default')) {
+            fail('RTNETLINK answers: File exists');
+            break;
+          }
+          if (action === 'replace') next.routes = next.routes.filter((r) => r.destination !== 'default');
           next.routes.unshift({ destination: 'default', gateway: gw, dev: devName });
           mutated = true;
-          stdout = [`Добавлен маршрут по умолчанию: default via ${gw} dev ${devName}`];
+          stdout = [`Настроен маршрут по умолчанию: default via ${gw} dev ${devName}`];
         } else if (args[1] === 'del' && args[2] === 'default') {
           next.routes = next.routes.filter((r) => r.destination !== 'default');
           mutated = true;
@@ -1157,9 +1186,9 @@ export const LINUX_SCENARIO_CATALOG: readonly LinuxScenarioSpec[] = [
     subtitle: 'ip link · ip addr · ip route · ping',
     difficulty: 2,
     description:
-      'Сервер app-01 потерял связь со шлюзом 10.10.20.1 и внешним мониторингом 10.99.0.5. Интерфейс eth0 выключен и имеет неверную маску /28 вместо /24, а маршрут по умолчанию отсутствует. Поднимите интерфейс, назначьте 10.10.20.15/24, добавьте default gateway и проверьте ping.',
-    hint: 'Выполните: ip link set eth0 up → ip addr add 10.10.20.15/24 dev eth0 → ip route add default via 10.10.20.1 dev eth0 → ping 10.99.0.5',
-    suggestedCommands: ['ip -br a', 'ip r', 'ip link set eth0 up', 'ip addr add 10.10.20.15/24 dev eth0', 'ip route add default via 10.10.20.1 dev eth0', 'ping 10.99.0.5'],
+      'Сервер app-01 потерял связь со шлюзом 10.10.20.1 и внешним мониторингом 10.99.0.5. Интерфейс eth0 выключен и имеет неверную маску /28 вместо /24, а маршрут по умолчанию отсутствует. Поднимите интерфейс, замените неверный IPv4-префикс, настройте маршрут по умолчанию и проверьте ping. В iproute2 команда ip route add не перезаписывает существующий default. Для замены используйте ip route replace. Симулятор хранит один IPv4-адрес на интерфейс. На реальном хосте сверяйте адреса после ip addr replace и, если старый префикс остался, удаляйте только его через ip addr del. При удалённой работе сначала обеспечьте резервный доступ.',
+    hint: 'Выполните: ip link set eth0 up → ip addr replace 10.10.20.15/24 dev eth0 → ip route replace default via 10.10.20.1 dev eth0 → ping 10.99.0.5',
+    suggestedCommands: ['ip -br a', 'ip r', 'ip link set eth0 up', 'ip addr replace 10.10.20.15/24 dev eth0', 'ip route replace default via 10.10.20.1 dev eth0', 'ping 10.99.0.5'],
     peerTargets: {
       '10.10.20.1': { label: 'Gateway GW-20', subnet: '10.10.20.0/24' },
       '10.99.0.5': { label: 'Zabbix Collector', subnet: '10.10.20.0/24', requiresGateway: true, gatewayIp: '10.10.20.1' },
@@ -1206,7 +1235,7 @@ export const LINUX_SCENARIO_CATALOG: readonly LinuxScenarioSpec[] = [
       },
       {
         id: 'default-route',
-        label: 'Добавлен default route через 10.10.20.1',
+        label: 'Настроен default route через 10.10.20.1',
         check: (s) => s.routes.some((r) => r.destination === 'default' && r.gateway === '10.10.20.1'),
       },
       {

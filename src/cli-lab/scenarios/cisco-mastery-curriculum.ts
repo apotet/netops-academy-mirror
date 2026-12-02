@@ -439,13 +439,13 @@ export const l2EtherchannelLacpScenario: Scenario = {
     },
     {
       id: 'lacp-po1-sw1',
-      instruction: 'На SW1 настройте Port-channel1 в режиме trunk с разрешёнными VLAN 10,20.',
+      instruction: 'На SW1 настройте Port-channel1 в режиме trunk с разрешёнными VLAN 10,20. Полная запись списка — только для нового выделенного транка. На рабочем транке добавляйте VLAN через add.',
       hint: 'int po1 → switchport mode trunk → switchport trunk allowed vlan 10,20 → end → show etherchannel summary',
       accept: [{ type: 'if.trunkAllowed', device: 'sw1', ifName: 'Port-channel1', vlans: [10, 20] }],
     },
     {
       id: 'lacp-sw2',
-      instruction: 'Переключитесь на SW2 (в шапке консоли или на схеме), соберите аналогичный LACP channel-group 1 mode active и настройте Port-channel1 trunk для VLAN 10,20.',
+      instruction: 'Переключитесь на SW2 (в шапке консоли или на схеме), соберите аналогичный LACP channel-group 1 mode active и настройте Port-channel1 trunk для VLAN 10,20. Полная запись списка — только для нового выделенного транка. На рабочем транке добавляйте VLAN через add.',
       hint: 'На SW2: conf t → int fa0/23 → channel-group 1 mode active → int fa0/24 → channel-group 1 mode active → int po1 → switchport mode trunk → switchport trunk allowed vlan 10,20',
       accept: [
         { type: 'if.channelGroup', device: 'sw2', ifName: 'FastEthernet0/23', groupId: 1, mode: 'active' },
@@ -631,7 +631,7 @@ export const l3RouterOnAStickScenario: Scenario = {
     },
     {
       id: 'roas-trunk',
-      instruction: 'Переключитесь на SW1 и настройте FastEthernet0/24 как 802.1Q trunk с разрешёнными VLAN 10,20.',
+      instruction: 'Переключитесь на SW1 и настройте FastEthernet0/24 как 802.1Q trunk с разрешёнными VLAN 10,20. Полная запись списка — только для нового выделенного транка. На рабочем транке добавляйте VLAN через add.',
       hint: 'На SW1: conf t → int fa0/24 → switchport mode trunk → switchport trunk allowed vlan 10,20',
       accept: [{ type: 'if.trunkAllowed', device: 'sw1', ifName: 'FastEthernet0/24', vlans: [10, 20] }],
     },
@@ -1045,13 +1045,12 @@ export const architectEnterpriseCapstoneScenario: Scenario = {
     },
     {
       id: 'cap-edge-ospf-ssh-acl',
-      instruction: 'Edge-R1: настройте OSPF 1 (router-id 10.0.0.2, network 172.16.10.0 0.0.0.3 area 0), SSHv2 (corp.local, username admin, line vty 0 4) и ACL 120 (deny tcp any any eq 23 + permit ip any any) на Gi0/0 in, затем сохраните (wr).',
-      hint: 'На Edge-R1: conf t → router ospf 1 → router-id 10.0.0.2 → network 172.16.10.0 0.0.0.3 area 0 → exit → ip domain-name corp.local → username admin privilege 15 secret NetOps99 → ip ssh version 2 → line vty 0 4 → login local → transport input ssh → exit → access-list 120 deny tcp any any eq 23 → access-list 120 permit ip any any → int gi0/0 → ip access-group 120 in → end → wr',
+      instruction: 'Edge-R1: настройте OSPF 1 (router-id 10.0.0.2, network 172.16.10.0 0.0.0.3 area 0), SSHv2 (corp.local, username admin, line vty 0 4) и ACL 120. Сначала добавьте deny tcp any any eq 23, затем permit ip any any. Проверьте порядок через show access-lists, только после этого примените ACL на Gi0/0 in и сохраните (wr). Без permit неявный deny блокирует весь IP-трафик, включая SSH.',
+      hint: 'На Edge-R1: conf t → router ospf 1 → router-id 10.0.0.2 → network 172.16.10.0 0.0.0.3 area 0 → exit → ip domain-name corp.local → username admin privilege 15 secret NetOps99 → ip ssh version 2 → line vty 0 4 → login local → transport input ssh → exit → access-list 120 deny tcp any any eq 23 → access-list 120 permit ip any any → do show access-lists → int gi0/0 → ip access-group 120 in → end → wr',
       accept: [
         { type: 'ospf.configured', device: 'edge1', processId: 1, routerId: '10.0.0.2', area: 0, minNetworks: 1 },
         { type: 'device.sshReady', device: 'edge1', domainName: 'corp.local', username: 'admin' },
-        { type: 'acl.rule', device: 'edge1', aclId: 120, action: 'deny', protocol: 'tcp', eqPort: '23' },
-        { type: 'if.accessGroup', device: 'edge1', ifName: 'GigabitEthernet0/0', aclId: 120, direction: 'in' },
+        { type: 'if.accessGroup', device: 'edge1', ifName: 'GigabitEthernet0/0', aclId: 120, direction: 'in', requireTelnetOnlyFilter: true },
         { type: 'config.saved', device: 'edge1' },
       ],
     },
@@ -1077,8 +1076,7 @@ export const architectEnterpriseCapstoneScenario: Scenario = {
     { type: 'config.saved', device: 'core1' },
     { type: 'ospf.configured', device: 'edge1', processId: 1, routerId: '10.0.0.2', area: 0, minNetworks: 1, minNeighbors: 1 },
     { type: 'device.sshReady', device: 'edge1', domainName: 'corp.local', username: 'admin' },
-    { type: 'acl.rule', device: 'edge1', aclId: 120, action: 'deny', protocol: 'tcp', eqPort: '23' },
-    { type: 'if.accessGroup', device: 'edge1', ifName: 'GigabitEthernet0/0', aclId: 120, direction: 'in' },
+    { type: 'if.accessGroup', device: 'edge1', ifName: 'GigabitEthernet0/0', aclId: 120, direction: 'in', requireTelnetOnlyFilter: true },
     { type: 'config.saved', device: 'edge1' },
     { type: 'if.accessVlan', device: 'acc2', ifName: 'FastEthernet0/1', vlanId: 10 },
     { type: 'if.portSecurity', device: 'acc2', ifName: 'FastEthernet0/1', sticky: true },

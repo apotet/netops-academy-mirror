@@ -42,7 +42,7 @@ export const ciscoTwoSwitchVlanScenario: Scenario = {
       ],
     },
     {
-      id: 'sw1-trunk', instruction: 'На SW1 переведите Fa0/24 в trunk, разрешите VLAN 10 и включите порт.',
+      id: 'sw1-trunk', instruction: 'На SW1 переведите Fa0/24 в trunk, разрешите VLAN 10 и включите порт. Полная запись списка — только для нового выделенного транка. На рабочем транке добавляйте VLAN через add.',
       hint: 'exit → interface fa0/24 → switchport mode trunk → switchport trunk allowed vlan 10 → no shutdown',
       explanation: 'На SW1 готова локальная сторона межкоммутаторного trunk.',
       accept: [
@@ -61,7 +61,7 @@ export const ciscoTwoSwitchVlanScenario: Scenario = {
       ],
     },
     {
-      id: 'sw2-trunk', instruction: 'На SW2 настройте Fa0/24 как trunk VLAN 10 и включите его. После этого проверьте сквозной путь.',
+      id: 'sw2-trunk', instruction: 'На SW2 настройте Fa0/24 как trunk VLAN 10 и включите его. После этого проверьте сквозной путь. Полная запись списка — только для нового выделенного транка. На рабочем транке добавляйте VLAN через add.',
       hint: 'interface fa0/24 → switchport mode trunk → switchport trunk allowed vlan 10 → no shutdown',
       explanation: 'Оба конца trunk готовы, VLAN 10 проходит между access-портами по конфигурационной модели.',
       accept: [goal],

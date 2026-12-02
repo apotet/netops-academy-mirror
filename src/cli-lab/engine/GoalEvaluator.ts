@@ -131,6 +131,18 @@ export function evaluateAclPacket(
   return { verdict: 'deny', implicitDeny: true };
 }
 
+/** The exercise filters only Telnet. IOS uses the first matching ACE. */
+export function checkTelnetOnlyFilter(rules: readonly AclRuleEntry[]): 'missing-deny' | 'missing-permit' | 'wrong-order' | 'ready' {
+  const deny = rules.findIndex((rule) => rule.action === 'deny' && rule.protocol === 'tcp' &&
+    rule.src === 'any' && rule.dst === 'any' && normalizeAclPort(rule.eqPort ?? '') === '23');
+  const permit = rules.findIndex((rule) => rule.action === 'permit' && rule.protocol === 'ip' &&
+    rule.src === 'any' && rule.dst === 'any' && !rule.eqPort);
+  if (deny === -1) return rules.length === 0 ? 'missing-deny' : 'wrong-order';
+  if (deny !== 0) return 'wrong-order';
+  if (permit === -1) return rules.length === 1 ? 'missing-permit' : 'wrong-order';
+  return permit === 1 ? 'ready' : 'wrong-order';
+}
+
 export function evaluatePredicate(state: NetworkState, p: GoalPredicate): GoalCheckResult {
   const dev = 'device' in p ? deviceOf(state, p.device) : undefined;
 
@@ -250,19 +262,20 @@ export function evaluatePredicate(state: NetworkState, p: GoalPredicate): GoalCh
     }
     case 'if.trunkAllowed': {
       const iface = dev?.interfaces[p.ifName];
-      const allowed = iface?.switchport?.trunkAllowed ?? [];
+      const allowed = iface?.switchport?.trunkAllowed;
+      const isTrunk = iface?.switchport?.mode === 'trunk';
       const need = [...p.vlans].sort((a, b) => a - b);
-      const have = [...allowed].sort((a, b) => a - b);
-      const ok =
-        iface?.switchport?.mode === 'trunk' &&
-        need.length === have.length &&
-        need.every((v, i) => v === have[i]);
+      const have = [...(allowed ?? [])].sort((a, b) => a - b);
+      const ok = isTrunk && allowed !== undefined &&
+        need.length === have.length && need.every((v, i) => v === have[i]);
+      const missing = isTrunk && allowed !== undefined ? need.filter((vlan) => !have.includes(vlan)) : [];
       return {
         predicate: p,
         passed: ok,
         detail: ok
           ? `${p.ifName} trunk allowed ${need.join(',')}`
-          : `${p.ifName}: allowed сейчас ${have.join(',') || '—'}, нужно ${need.join(',')}`,
+          : `${p.ifName}: allowed сейчас ${isTrunk && allowed === undefined ? 'all' : have.join(',') || 'none'}, нужно ${need.join(',')}` +
+            (missing.length ? `. Отсутствуют VLAN ${missing.join(',')}. Полная запись заменяет список. Используйте add, чтобы сохранить уже разрешённые VLAN.` : ''),
       };
     }
     case 'route.exists': {
@@ -387,16 +400,20 @@ export function evaluatePredicate(state: NetworkState, p: GoalPredicate): GoalCh
       };
     }
     case 'if.stpEdge': {
-      const stp = dev?.interfaces[p.ifName]?.stp;
+      const iface = dev?.interfaces[p.ifName];
+      const stp = iface?.stp;
       const pfOk = p.portfast ? stp?.portfast === true : true;
       const bgOk = p.bpduguard ? stp?.bpduguard === true : true;
-      const ok = pfOk && bgOk;
+      const accessOk = !p.portfast || iface?.switchport?.mode === 'access';
+      const ok = accessOk && pfOk && bgOk;
       return {
         predicate: p,
         passed: ok,
         detail: ok
           ? `${dev?.hostname} ${p.ifName}: STP Edge (${p.portfast ? 'PortFast' : ''}${p.portfast && p.bpduguard ? ' + ' : ''}${p.bpduguard ? 'BPDU Guard' : ''})`
-          : `${dev?.hostname ?? p.device} ${p.ifName}: включите ${[p.portfast && 'spanning-tree portfast', p.bpduguard && 'spanning-tree bpduguard enable'].filter(Boolean).join(' и ')}`,
+          : !accessOk
+            ? `${p.ifName}: PortFast засчитывается только на клиентском порту в режиме access.`
+            : `${dev?.hostname ?? p.device} ${p.ifName}: включите ${[p.portfast && 'spanning-tree portfast', p.bpduguard && 'spanning-tree bpduguard enable'].filter(Boolean).join(' и ')}`,
       };
     }
     case 'if.channelGroup': {
@@ -503,6 +520,17 @@ export function evaluatePredicate(state: NetworkState, p: GoalPredicate): GoalCh
     case 'if.accessGroup': {
       const iface = dev?.interfaces[p.ifName];
       const applied = p.direction === 'in' ? iface?.accessGroupIn : iface?.accessGroupOut;
+      const rules = dev?.acls?.[p.aclId] ?? [];
+      if (p.requireTelnetOnlyFilter && checkTelnetOnlyFilter(rules) !== 'ready') {
+        const hasPermit = rules.some((rule) => rule.action === 'permit');
+        return {
+          predicate: p,
+          passed: false,
+          detail: !hasPermit
+            ? `ACL ${p.aclId}: implicit deny блокирует весь IP-трафик, включая SSH, если привязать список без permit. Перед привязкой добавьте deny tcp any any eq 23, затем permit ip any any.`
+            : `ACL ${p.aclId}: перед привязкой проверьте порядок правил: сначала deny tcp any any eq 23, затем permit ip any any.`,
+        };
+      }
       const ok = applied === p.aclId;
       return {
         predicate: p,
@@ -1793,7 +1821,8 @@ export function describeGoalCriterion(p: GoalPredicate, initialState: NetworkSta
     case 'acl.rule':
       return `${devLabel}: ACL ${p.aclId} — ${p.action} ${p.protocol ?? 'ip'}${p.eqPort ? ` eq ${p.eqPort}` : ''}`;
     case 'if.accessGroup':
-      return `${devLabel} ${p.ifName}: применить ip access-group ${p.aclId} ${p.direction}`;
+      return `${devLabel} ${p.ifName}: применить ip access-group ${p.aclId} ${p.direction}` +
+        (p.requireTelnetOnlyFilter ? ' после проверки deny TCP/23 и следующего за ним permit IP' : '');
     case 'dhcp.pool':
       return `${devLabel}: DHCP-пул ${p.poolName}${p.network ? ` (${p.network}${p.mask ? ` ${p.mask}` : ''})` : ''}${p.excludedRange ? `, исключить ${p.excludedRange.start}–${p.excludedRange.end}` : ''}`;
     case 'tshoot.mtuNetflow':

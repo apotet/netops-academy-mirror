@@ -36,9 +36,10 @@ function autoSolveScenario(scenario, maxSteps = 260) {
   const engine = createCiscoLabEngine(scenario);
   let state = engine.getState();
   let completed = advanceDynamicStepProgress(scenario, state, new Set());
+  const commands = [];
   for (let i = 0; i < maxSteps; i += 1) {
     const { allPassed } = evaluateGoals(state, scenario.goals);
-    if (allPassed) return { passed: true, steps: i, engine, state };
+    if (allPassed) return { passed: true, steps: i, engine, state, commands };
     const hint = computeDynamicCommandHint(scenario, state, state.activeDeviceId, completed);
     if (hint.needsDeviceSwitch && hint.targetDeviceId && hint.targetDeviceId !== state.activeDeviceId) {
       engine.selectDevice(hint.targetDeviceId);
@@ -47,6 +48,7 @@ function autoSolveScenario(scenario, maxSteps = 260) {
       continue;
     }
     if (!hint.nextCommand) break;
+    commands.push(hint.nextCommand);
     const res = engine.execute(hint.nextCommand);
     assert.ok(!res.error, `Auto-solve error in ${scenario.id} on "${hint.nextCommand}": ${res.output}`);
     state = engine.getState();
@@ -379,12 +381,81 @@ console.log('PASS 6: P1.3 canonical commandId syslog (wr m, do wr m, rel) and NV
 }
 console.log('PASS 7: P1.4 trunk all/none distinction and bounded <=1024-char sparse VLAN snapshots');
 
+// Production-safe ACL and edge-port goals.
+{
+  const capstone = findScenario('architect-enterprise-capstone');
+  const edgeStep = capstone.steps.find(({ id }) => id === 'cap-edge-ospf-ssh-acl');
+  const binding = edgeStep.accept.find(({ type }) => type === 'if.accessGroup');
+  assert(capstone.goals.some((goal) => goal.type === binding.type && goal.requireTelnetOnlyFilter));
+  const e = createCiscoLabEngine(capstone);
+  e.selectDevice('edge1');
+  runLines(e, ['enable', 'conf t', 'access-list 120 deny tcp any any eq 23',
+    'interface GigabitEthernet0/0', 'ip access-group 120 in', 'end', 'write memory']);
+  const check = () => evaluateGoals(e.getState(), [binding]).results[0];
+  assert.equal(check().passed, false);
+  assert.match(check().detail, /implicit deny.*SSH/);
+  runLines(e, ['conf t', 'access-list 120 permit ip any any']);
+  assert.equal(check().passed, true);
+  runLines(e, ['no access-list 120', 'access-list 120 permit ip any any',
+    'access-list 120 deny tcp any any eq 23']);
+  assert.equal(check().passed, false);
+  assert.match(check().detail, /порядок/);
+}
+{
+  const security = findScenario('l2-port-security-native-vlan');
+  const edge = security.goals.find((p) => p.type === 'if.stpEdge');
+  const state = structuredClone(security.initialState);
+  const port = state.devices[edge.device].interfaces[edge.ifName];
+  port.stp = { portfast: true, bpduguard: true };
+  const check = () => evaluateGoals(state, [edge]).results[0];
+  assert.equal(check().passed, true);
+  port.switchport.mode = 'trunk';
+  assert.equal(check().passed, false);
+  assert.match(check().detail, /access/);
+  port.switchport.mode = 'access';
+  port.stp.bpduguard = false;
+  assert.equal(check().passed, false);
+}
+{
+  const trunk = findScenario('cisco-trunk-basic');
+  const goal = trunk.goals.find((p) => p.type === 'if.trunkAllowed');
+  const e = createCiscoLabEngine(trunk);
+  runLines(e, ['en', 'conf t', 'int fa0/1', 'switchport mode trunk', 'switchport trunk allowed vlan 20']);
+  const check = () => evaluateGoals(e.getState(), [goal]).results[0];
+  assert.equal(check().passed, false);
+  assert.match(check().detail, /Отсутствуют VLAN 10.*используйте add/i);
+  runLines(e, ['switchport trunk allowed vlan add 10']);
+  assert.equal(check().passed, true);
+  const emptyListGoal = { ...goal, vlans: [] };
+  runLines(e, ['switchport trunk allowed vlan all']);
+  assert.equal(evaluateGoals(e.getState(), [emptyListGoal]).allPassed, false);
+  runLines(e, ['switchport trunk allowed vlan none']);
+  assert.equal(evaluateGoals(e.getState(), [emptyListGoal]).allPassed, true);
+}
+console.log('PASS: ordered ACL 120, access-only PortFast, and trunk list safety');
+
 // ── 8. Full 56/56 Dynamic-Hint Auto-Solve Regression ─────────────────────────
 let passedScenarios = 0;
 const failures = [];
 for (const b of graded) {
   const res = autoSolveScenario(b.scenario);
   if (res.passed) {
+    if (b.scenario.id === 'architect-enterprise-capstone') {
+      const deny = res.commands.indexOf('access-list 120 deny tcp any any eq 23');
+      const permit = res.commands.indexOf('access-list 120 permit ip any any');
+      const bind = res.commands.indexOf('ip access-group 120 in');
+      assert(deny >= 0 && permit > deny && bind > permit, 'ACL checks must precede attachment');
+    }
+    if (b.scenario.id === 'cisco-trunk-basic' || b.scenario.id === 'cisco-two-switch-vlan-selective-diagnostics') {
+      assert.deepEqual(res.commands.filter((command) => command.startsWith('switchport trunk allowed vlan')),
+        ['switchport trunk allowed vlan add 20']);
+    }
+    if (b.scenario.id === 'live-log-campus-triage') {
+      const device = res.state.devices.distlog1;
+      assert.equal(device.vlans[99].name, 'NATIVE_UNUSED');
+      assert.deepEqual(device.interfaces['FastEthernet0/24'].switchport.trunkAllowed, [10, 30]);
+      assert(res.commands.includes('switchport trunk allowed vlan add 30'));
+    }
     passedScenarios += 1;
   } else {
     failures.push({

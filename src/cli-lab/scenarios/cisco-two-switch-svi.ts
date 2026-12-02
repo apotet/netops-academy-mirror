@@ -64,7 +64,7 @@ export const ciscoTwoSwitchSviScenario: Scenario = {
   steps: [
     {
       id: 'sw1-layer2',
-      instruction: 'На SW1 создайте VLAN 10. Настройте Fa0/1 как access VLAN 10, Fa0/24 как trunk только с VLAN 10; включите оба порта.',
+      instruction: 'На SW1 создайте VLAN 10. Настройте Fa0/1 как access VLAN 10, Fa0/24 как trunk только с VLAN 10. Включите оба порта. Полная запись списка — только для нового выделенного транка. На рабочем транке добавляйте VLAN через add.',
       hint: 'Порядок: privileged → global config → vlan → interface access → interface trunk. Проверяйте show vlan brief и show interfaces trunk.',
       explanation: 'Созданы VLAN и оба типа портов. Линия станет операционно up только когда настроен и включён её второй конец.',
       accept: sw1Goals.slice(0, 5),
@@ -78,7 +78,7 @@ export const ciscoTwoSwitchSviScenario: Scenario = {
     },
     {
       id: 'sw2-layer2',
-      instruction: 'Перейдите в консоль SW2, создайте VLAN 10 и настройте access Fa0/1, trunk Fa0/24 и no shutdown для обоих портов.',
+      instruction: 'Перейдите в консоль SW2, создайте VLAN 10 и настройте access Fa0/1, trunk Fa0/24 и no shutdown для обоих портов. Полная запись списка — только для нового выделенного транка. На рабочем транке добавляйте VLAN через add.',
       hint: 'Поменяйте выбранную консоль, получите privileged-доступ; повторите настройку двух типов портов, затем проверьте show interfaces trunk.',
       explanation: 'Два конца trunk настроены независимо; совпадение VLAN и allowed list позволяет проверить сквозной L2-путь.',
       accept: sw2Goals.slice(0, 5),

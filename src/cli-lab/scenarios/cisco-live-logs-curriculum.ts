@@ -27,7 +27,7 @@ export const liveLogCampusTriageScenario: Scenario = {
         vlans: {
           1: { id: 1, name: 'default', active: true },
           10: { id: 10, name: 'OFFICE', active: true },
-          99: { id: 99, name: 'NATIVE_MGMT', active: true },
+          99: { id: 99, name: 'NATIVE_UNUSED', active: true },
         },
         routes: [],
         interfaces: {
@@ -66,8 +66,8 @@ export const liveLogCampusTriageScenario: Scenario = {
     {
       id: 'log-campus-vlan-trunk',
       instruction:
-        'По логам %SW_VLAN-4-VLAN_MISSING и %CDP-4-NATIVE_VLAN_MISMATCH создайте VLAN 30 (name SERVERS), выровняйте Native VLAN 99 и разрешите VLAN 10,30 на транке FastEthernet0/24.',
-      hint: 'vlan 30 -> name SERVERS -> int Fa0/24 -> switchport trunk native vlan 99 -> switchport trunk allowed vlan 10,30',
+        'По логам %SW_VLAN-4-VLAN_MISSING и %CDP-4-NATIVE_VLAN_MISMATCH создайте VLAN 30 (name SERVERS), выровняйте native VLAN на Fa0/24 с дальним концом (VLAN 99) и добавьте VLAN 30, сохранив VLAN 10. VLAN 99 выделена как неиспользуемая native VLAN: клиентского трафика и управления в ней нет, поэтому её нет в списке allowed. На рабочем линке сверяйте оба конца до смены native VLAN.',
+      hint: 'vlan 30 -> name SERVERS -> int Fa0/24 -> switchport trunk native vlan 99 -> switchport trunk allowed vlan add 30',
       accept: [
         { type: 'vlan.exists', device: 'distlog1', vlanId: 30, name: 'SERVERS' },
         { type: 'if.nativeVlan', device: 'distlog1', ifName: 'FastEthernet0/24', vlanId: 99 },

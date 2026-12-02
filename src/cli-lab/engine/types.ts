@@ -830,7 +830,7 @@ export type GoalPredicate =
   | { type: 'if.dot1q'; device: string; ifName: string; vlanId: number }
   | { type: 'ospf.configured'; device: string; processId: number; routerId?: string; area?: number; minNetworks?: number; passiveIf?: string; minNeighbors?: number }
   | { type: 'acl.rule'; device: string; aclId: number; action: 'permit' | 'deny'; protocol?: string; eqPort?: string }
-  | { type: 'if.accessGroup'; device: string; ifName: string; aclId: number; direction: 'in' | 'out' }
+  | { type: 'if.accessGroup'; device: string; ifName: string; aclId: number; direction: 'in' | 'out'; requireTelnetOnlyFilter?: boolean }
   | { type: 'dhcp.pool'; device: string; poolName: string; network?: string; mask?: string; defaultRouter?: string; dnsServer?: string; requireExcluded?: boolean; excludedRange?: { start: string; end: string } }
   | { type: 'hsrp.group'; device: string; ifName: string; group: number; vip: string; minPriority?: number; preempt?: boolean }
   | { type: 'aaa.tacacs'; device: string; serverName?: string; serverIp?: string; requireAccounting?: boolean }

@@ -41,21 +41,26 @@ function updateAllowed(tokens: string[], state: NetworkState, device: DeviceStat
 
   const operation = tokens[4]?.toLowerCase();
   let allowed: number[] | undefined;
+  let output = '';
   if (operation === 'all' || operation === 'none') {
     if (tokens.length !== 5) return { output: '% Invalid input detected', error: true };
     allowed = operation === 'all' ? undefined : [];
   } else {
-    const modifier = operation === 'add' || operation === 'remove' ? operation : 'replace';
+    const modifier = operation === 'add' || operation === 'remove' || operation === 'except' ? operation : 'replace';
     const offset = modifier === 'replace' ? 4 : 5;
     if (tokens.length !== offset + 1) {
       return { output: tokens.length <= offset ? ciscoIosProfile.messages.incomplete : '% Invalid VLAN list', error: true };
     }
     const vlanList = parseVlanList(tokens[offset]);
     if (!vlanList) return { output: '% Invalid VLAN list', error: true };
-    if (modifier === 'replace') allowed = vlanList;
-    else {
-      const prior = iface.switchport.trunkAllowed ?? ALL_VLANS;
-      const choice = new Set(vlanList);
+    const choice = new Set(vlanList);
+    if (modifier === 'replace') {
+      allowed = vlanList;
+      if (iface.switchport.trunkAllowed?.some((vlan) => !choice.has(vlan))) {
+        output = '% Список VLAN заменён: ранее разрешённые VLAN удалены. Для добавления VLAN на действующем транке используйте add.';
+      }
+    } else {
+      const prior = modifier === 'except' ? ALL_VLANS : iface.switchport.trunkAllowed ?? ALL_VLANS;
       allowed = modifier === 'add'
         ? [...new Set([...prior, ...vlanList])].sort((a, b) => a - b)
         : prior.filter(v => !choice.has(v));
@@ -66,7 +71,7 @@ function updateAllowed(tokens: string[], state: NetworkState, device: DeviceStat
     ...device.interfaces,
     [ifName!]: { ...iface, switchport: { ...iface.switchport, mode: 'trunk', trunkAllowed: allowed } },
   };
-  return { output: '', state: commitDevice(state, device) };
+  return { output, state: commitDevice(state, device) };
 }
 
 export const ciscoTrunkCommands: CommandSpec[] = [
@@ -97,11 +102,11 @@ export const ciscoTrunkCommands: CommandSpec[] = [
       return { output: '', state: commitDevice(state, device) };
     },
   },
-  ...(['add', 'remove', 'all', 'none'] as const).map(operation => ({
+  ...(['add', 'remove', 'all', 'none', 'except'] as const).map(operation => ({
     id: 'cisco.switchport_trunk_allowed_vlan_' + operation,
     available: l2InterfaceAvailable,
     match: ['switchport', 'trunk', 'allowed', 'vlan', operation],
-    arguments: operation === 'add' || operation === 'remove' ? [[vlanListArgument]] : [[]],
+    arguments: operation === 'all' || operation === 'none' ? [[]] : [[vlanListArgument]],
     modes: ['config-if'] as const as ('config-if')[],
     minPrivilege: 15,
     handler: (tokens: string[], state: NetworkState, device: DeviceState) => updateAllowed(tokens, state, device),

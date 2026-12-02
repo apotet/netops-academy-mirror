@@ -16,7 +16,7 @@ function buildInitialState(): NetworkState {
             name: 'FastEthernet0/1',
             adminUp: false,
             operUp: false,
-            switchport: { mode: 'unset' },
+            switchport: { mode: 'unset', trunkAllowed: [10] },
           },
           'FastEthernet0/2': {
             name: 'FastEthernet0/2',
@@ -38,7 +38,7 @@ export const ciscoTrunkScenario: Scenario = {
   id: 'cisco-trunk-basic',
   title: 'Trunk 802.1Q',
   description:
-    'Создайте VLAN 10 и 20. Переведите FastEthernet0/1 в trunk, разрешите VLAN 10,20 и поднимите порт (no shutdown).',
+    'Создайте VLAN 10 и 20. На FastEthernet0/1 в списке транка уже разрешена VLAN 10. Переведите порт в trunk, добавьте VLAN 20 без замены списка и поднимите порт (no shutdown).',
   vendor: 'cisco-ios',
   concepts: ['vlan', 'trunk', '802.1q', 'cisco-ios-modes'],
   difficulty: 2,
@@ -73,9 +73,9 @@ export const ciscoTrunkScenario: Scenario = {
     },
     {
       id: 's4',
-      instruction: 'Разрешите VLAN 10 и 20 на trunk и no shutdown',
-      explanation: 'switchport trunk allowed vlan 10,20 ограничивает список VLAN на линке.',
-      hint: 'switchport trunk allowed vlan 10,20 → no shutdown',
+      instruction: 'Добавьте VLAN 20 на транк, сохранив VLAN 10, и выполните no shutdown',
+      explanation: 'Прямое задание списка перезаписывает его и может убрать VLAN управления. Для добавления на рабочем транке используйте add.',
+      hint: 'switchport trunk allowed vlan add 20 → no shutdown',
       accept: [
         { type: 'if.trunkAllowed', device: 'sw1', ifName: 'FastEthernet0/1', vlans: [10, 20] },
         { type: 'if.admin', device: 'sw1', ifName: 'FastEthernet0/1', up: true },

@@ -1,4 +1,4 @@
-import { evaluateGoals, evaluatePredicate } from '../../cli-lab/engine/GoalEvaluator';
+import { checkTelnetOnlyFilter, evaluateGoals, evaluatePredicate } from '../../cli-lab/engine/GoalEvaluator';
 import { checkVlanPath } from '../../cli-lab/engine/VlanPath';
 import { checkSviIpv4Reachability } from '../../cli-lab/engine/SviIpv4Reachability';
 import { deriveVlanForwarding } from '../../cli-lab/engine/VlanForwarding';
@@ -1259,6 +1259,17 @@ function pickInterfaceFromInstruction(device: DeviceState, instruction: string):
   return Object.keys(device.interfaces)[0] ?? 'FastEthernet0/1';
 }
 
+function suggestAddingTrunkVlans(dev: DeviceState, ifName: string, vlans: readonly number[]): CommandSuggestion {
+  const cmd = `switchport trunk allowed vlan add ${vlans.join(',')}`;
+  const nav = navigateToContext(dev, { mode: 'config-if', ifName }, `Затем введите: ${cmd}`);
+  return nav ?? {
+    targetDeviceId: dev.id,
+    nextCommand: cmd,
+    reason: `На транке ${ifName} отсутствуют VLAN ${vlans.join(',')}.`,
+    explanation: 'Добавляет недостающие VLAN, сохраняя действующий список.',
+  };
+}
+
 function suggestForVlanPath(
   state: NetworkState,
   vlanId: number,
@@ -1319,14 +1330,8 @@ function suggestForVlanPath(
       if (iface.switchport?.mode !== 'trunk') {
         return suggestForPredicate(state, { type: 'if.switchportMode', device: dev.id, ifName, mode: 'trunk' }, '');
       }
-      const allowed = iface.switchport.trunkAllowed ?? [];
-      if (!allowed.includes(vlanId)) {
-        const merged = Array.from(new Set([...allowed, vlanId])).sort((a, b) => a - b);
-        return suggestForPredicate(
-          state,
-          { type: 'if.trunkAllowed', device: dev.id, ifName, vlans: merged },
-          ''
-        );
+      if (iface.switchport.trunkAllowed?.includes(vlanId) === false) {
+        return suggestAddingTrunkVlans(dev, ifName, [vlanId]);
       }
     }
   }
@@ -1392,9 +1397,8 @@ function suggestForSviReachable(state: NetworkState, deviceId: string, destinati
         }
         for (const [sw, port] of [[a, link.aIf], [b, link.bIf]] as const) {
           const iface = sw.interfaces[port];
-          if (iface?.switchport?.mode === 'trunk' && !(iface.switchport.trunkAllowed ?? []).includes(vlanId)) {
-            const merged = Array.from(new Set([...(iface.switchport.trunkAllowed ?? []), vlanId])).sort((x, y) => x - y);
-            return suggestForPredicate(state, { type: 'if.trunkAllowed', device: sw.id, ifName: port, vlans: merged }, '');
+          if (iface?.switchport?.mode === 'trunk' && iface.switchport.trunkAllowed?.includes(vlanId) === false) {
+            return suggestAddingTrunkVlans(sw, port, [vlanId]);
           }
         }
       }
@@ -1626,7 +1630,13 @@ function suggestForPredicate(
       if (!dev) return { reason: 'Устройство не найдено.', explanation: '' };
       const iface = dev.interfaces[p.ifName];
       const needTrunk = iface?.switchport?.mode !== 'trunk';
-      const list = [...p.vlans].sort((a, b) => a - b).join(',');
+      const vlans = [...p.vlans].sort((a, b) => a - b);
+      const current = iface?.switchport?.trunkAllowed;
+      if (!needTrunk && current && current.every((vlan) => vlans.includes(vlan))) {
+        const missing = vlans.filter((vlan) => !current.includes(vlan));
+        if (missing.length) return suggestAddingTrunkVlans(dev, p.ifName, missing);
+      }
+      const list = vlans.join(',');
       const cmd = needTrunk ? 'switchport mode trunk' : `switchport trunk allowed vlan ${list}`;
       const nav = navigateToContext(dev, { mode: 'config-if', ifName: p.ifName }, `Затем введите: ${cmd}`);
       if (nav) return nav;
@@ -1638,7 +1648,7 @@ function suggestForPredicate(
           : `На транке ${p.ifName} нужно разрешить ровно VLAN ${list}.`,
         explanation: needTrunk
           ? 'Включает магистральный режим 802.1Q trunk.'
-          : `Задаёт белый список VLAN (${list}), проходящих через магистраль ${p.ifName}.`,
+          : `Заменяет список VLAN на ${list}. Полное задание списка допустимо для нового выделенного транка. Для добавления на рабочем транке используйте add.`,
         upcomingNote: needTrunk ? `Затем задайте список VLAN: switchport trunk allowed vlan ${list}` : undefined,
       };
     }
@@ -1727,7 +1737,17 @@ function suggestForPredicate(
 
     case 'if.stpEdge': {
       if (!dev) return { reason: 'Устройство не найдено.', explanation: '' };
-      const stp = dev.interfaces[p.ifName]?.stp;
+      const iface = dev.interfaces[p.ifName];
+      if (p.portfast && iface?.switchport?.mode !== 'access') {
+        const cmd = `show interfaces ${p.ifName} switchport`;
+        return {
+          targetDeviceId: dev.id,
+          nextCommand: dev.modeCtx.mode.startsWith('config') ? `do ${cmd}` : cmd,
+          reason: `${p.ifName}: PortFast требуется на порту access.`,
+          explanation: 'Проверьте, что порт подключён только к конечному хосту, прежде чем менять его режим и включать PortFast с BPDU Guard.',
+        };
+      }
+      const stp = iface?.stp;
       const needPf = Boolean(p.portfast && !stp?.portfast);
       const cmd = needPf ? 'spanning-tree portfast' : 'spanning-tree bpduguard enable';
       const nav = navigateToContext(dev, { mode: 'config-if', ifName: p.ifName }, `Затем введите: ${cmd}`);
@@ -1773,6 +1793,23 @@ function suggestForPredicate(
 
     case 'if.accessGroup': {
       if (!dev) return { reason: 'Устройство не найдено.', explanation: '' };
+      if (p.requireTelnetOnlyFilter) {
+        const filter = checkTelnetOnlyFilter(dev.acls?.[p.aclId] ?? []);
+        if (filter === 'missing-deny') {
+          return suggestForPredicate(state, { type: 'acl.rule', device: dev.id, aclId: p.aclId, action: 'deny', protocol: 'tcp', eqPort: '23' }, '');
+        }
+        if (filter === 'missing-permit') {
+          return suggestForPredicate(state, { type: 'acl.rule', device: dev.id, aclId: p.aclId, action: 'permit', protocol: 'ip' }, '');
+        }
+        if (filter === 'wrong-order') {
+          return {
+            targetDeviceId: dev.id,
+            nextCommand: dev.modeCtx.mode.startsWith('config') ? 'do show access-lists' : 'show access-lists',
+            reason: `В ACL ${p.aclId} нарушен порядок правил.`,
+            explanation: 'Исправьте ACL до привязки: сначала deny tcp any any eq 23, затем permit ip any any. Если ACL уже на интерфейсе, меняйте его через консоль с планом отката.',
+          };
+        }
+      }
       const cmd = `ip access-group ${p.aclId} ${p.direction}`;
       const nav = navigateToContext(dev, { mode: 'config-if', ifName: p.ifName }, `Затем введите: ${cmd}`);
       if (nav) return nav;

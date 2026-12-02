@@ -70,7 +70,7 @@ export const ciscoTwoSwitchTrunkDiagnosticScenario: Scenario = {
     {
       id: 'investigate',
       instruction: 'На обоих коммутаторах выясните, почему одна VLAN проходит, а другая — нет. Исправьте подтверждённую настройку, сохранив связь в обеих VLAN.',
-      hint: 'Алгоритм: 1) Сравните show interfaces status. 2) Проверьте show vlan brief на каждом узле. 3) Сопоставьте show interfaces trunk на обоих концах. 4) Исправьте только подтверждённое расхождение и проверьте обе VLAN.',
+      hint: 'Алгоритм: 1) Сравните show interfaces status. 2) Проверьте show vlan brief на каждом узле. 3) Сопоставьте show interfaces trunk на обоих концах. 4) Добавьте только недостающую VLAN через switchport trunk allowed vlan add <id>, затем проверьте обе VLAN.',
       explanation: 'На исправном trunk проверяются не только состояние порта и наличие VLAN, но и разрешённые VLAN на обоих концах.',
       accept: [vlan20Path, vlan10Path],
     },

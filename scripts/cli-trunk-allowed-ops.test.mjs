@@ -27,9 +27,10 @@ run('enable'); run('conf t'); run('interface fa0/24');
 assert.deepEqual(allowed(),[10]);
 assert.deepEqual(goals(),[false,true]);
 const options = help('switchport trunk allowed vlan ?');
-for(const keyword of ['add','remove','all','none','<vlan-list>']) assert.ok(options.includes(keyword), keyword+' must be shown in help');
+for(const keyword of ['add','remove','all','none','except','<vlan-list>']) assert.ok(options.includes(keyword), keyword+' must be shown in help');
 assert.match(help('switchport trunk allowed vlan add ?'), /<vlan-list>/);
 assert.match(help('switchport trunk allowed vlan remove ?'), /<vlan-list>/);
+assert.match(help('switchport trunk allowed vlan except ?'), /<vlan-list>/);
 assert.match(help('switchport trunk allowed vlan a?'), /add/);
 assert.match(help('switchport trunk allowed vlan add 20 ?'), /<cr>/);
 run('switchport trunk allowed vlan add 20');
@@ -39,7 +40,7 @@ run('switchport trunk allowed vlan add 20,30-32');
 assert.deepEqual(allowed(),[10,20,30,31,32], 'unique and sorted ranges');
 run('switchport trunk allowed vlan remove 31,32');
 assert.deepEqual(allowed(),[10,20,30]);
-run('switchport trunk allowed vlan 20');
+assert.match(run('switchport trunk allowed vlan 20'), /используйте add/);
 assert.deepEqual(allowed(),[20], 'plain command replaces list');
 assert.deepEqual(goals(),[true,false], 'replace breaks VLAN10 as on real IOS');
 run('switchport trunk allowed vlan 10,20');
@@ -58,8 +59,15 @@ assert.equal(allowed().includes(10),true);
 assert.equal(allowed().length,4093);
 run('switchport trunk allowed vlan add 20');
 assert.equal(allowed(),undefined,'add last missing VLAN normalizes all to default');
+run('switchport trunk allowed vlan 10,20');
+run('switchport trunk allowed vlan except 20,30-31');
+assert.equal(allowed().length, 4091, 'except starts from all VLANs');
+for (const id of [20,30,31]) assert.equal(allowed().includes(id), false);
+for (const id of [1,10,29,32,4094]) assert.equal(allowed().includes(id), true);
+
 for(const invalid of [
  'switchport trunk allowed vlan add', 'switchport trunk allowed vlan remove',
+ 'switchport trunk allowed vlan except', 'switchport trunk allowed vlan except 4095',
  'switchport trunk allowed vlan 10,', 'switchport trunk allowed vlan 10--20',
  'switchport trunk allowed vlan 0', 'switchport trunk allowed vlan 4095',
  'switchport trunk allowed vlan 20-10', 'switchport trunk allowed vlan none 20',
@@ -72,4 +80,4 @@ run('copy running-config startup-config');
 assert.match(run('show startup-config'),/switchport trunk allowed vlan 10,20/);
 run('reload');
 assert.deepEqual(allowed(),[10,20]);
-console.log('PASS: Cisco trunk allowed replace/add/remove/all/none, contextual help, failures, config persistence and VLAN path');
+console.log('PASS: Cisco trunk allowed replace/add/remove/all/none/except, contextual help, failures, config persistence and VLAN path');
