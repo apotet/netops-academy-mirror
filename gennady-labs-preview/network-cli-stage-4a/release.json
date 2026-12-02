@@ -1,0 +1,15 @@
+{
+  "stage": "network-cli-stage-4a",
+  "version": "2026.12.network-cli-stage-4a",
+  "builtAt": "2026-12-02T11:04:26.164708+00:00",
+  "sourceBranch": "gennady-labs-src",
+  "sourceCommit": "75f2de172a0eed0c93a418c0265e801e17f2b045",
+  "sourceTree": "f02c0d834660829dbb2e5eadc31d00ac272f7761",
+  "cliScenarios": 56,
+  "checks": {
+    "typecheck": "pass",
+    "build": "pass",
+    "cliScenarioAutoSolve": "56/56",
+    "networkCliStage4a": "17/17 scenarios solved in Studio, all targeted negative cases rejected"
+  }
+}
