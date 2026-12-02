@@ -1,23 +1,22 @@
 {
   "stage": "9.5",
-  "version": "2026.05.stage9.5.task-layout",
-  "builtAt": "2026-12-02T04:25:27.863Z",
+  "version": "2026.05.stage9.5.terminal-context",
+  "builtAt": "2026-12-02T06:15:28.042Z",
   "sourceBranch": "gennady-labs-src",
-  "sourceCommit": "3f179a94fc6836c8ef26ca6243618d840941d726",
-  "sourceTree": "cb9beaec74b10c538c769653abd7ae0519ce2c70",
-  "originalArtifactCommit": "14b7d10e01e6217d06323fa4056dab9539ed1897",
+  "sourceCommit": "c010ba9fedb55713e7797819e3841670fac3a5cb",
+  "sourceTree": "ce05dd2a5c9e26473858113f0066d2a53259bf44",
+  "originalArtifactCommit": "972a7d8a3541bf0577cc313aab332c2a441e22b1",
   "cliScenarios": 56,
   "linuxScenarios": 5,
   "highlights": [
-    "Collapsible Network CLI track catalog",
-    "Desktop task and goal summaries above both consoles",
-    "Compact inspector tabs and fullscreen task navigation"
+    "Fullscreen task strip follows learning, practice, and exam modes",
+    "Live goal counters and explicit practice-step reveal"
   ],
   "checks": {
     "typecheck": "pass",
     "build": "pass",
-    "cliHostPing": "pass",
     "cliPersistence": "pass",
-    "browserSmoke1440And390": "pass"
+    "fullscreenModes1440LightDark": "pass",
+    "mobile390InputAndDock": "pass"
   }
 }
