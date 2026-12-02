@@ -1145,6 +1145,12 @@
       margin-bottom: 18px;
     }
 
+    .wb-bit-guide {
+      margin: 0 0 8px;
+      color: var(--ink-secondary);
+      font-size: 13px;
+    }
+
     .octet-box {
       padding: 10px 10px 8px;
       border-radius: 7px;
@@ -1166,8 +1172,37 @@
 
     .octet-bits-row {
       display: grid;
-      grid-template-columns: repeat(8, 1fr);
+      grid-template-columns: 3.2em repeat(8, minmax(0, 1fr));
       gap: 2px;
+      align-items: stretch;
+      font-size: 11px;
+    }
+    .octet-bits-row + .octet-bits-row {
+      margin-top: 2px;
+    }
+    .octet-row-label {
+      align-self: center;
+      font-weight: 600;
+      color: var(--ink-secondary);
+    }
+    .octet-bits-row .ip-bit {
+      background: var(--canvas);
+      color: var(--ink);
+      border-color: var(--border-strong);
+    }
+    .octet-bits-row .mask-bit {
+      padding-block: 1px;
+    }
+    .octet-bits-row .prefix-edge {
+      position: relative;
+    }
+    .octet-bits-row .prefix-edge::after {
+      content: "";
+      position: absolute;
+      inset: -2px -3px -2px auto;
+      width: 2px;
+      background: var(--accent);
+      pointer-events: none;
     }
 
     .bit-cell {
@@ -1636,6 +1671,9 @@
     }
 
     @media (max-width: 520px) {
+      .bits32-strip {
+        grid-template-columns: 1fr;
+      }
       .anatomy-grid {
         grid-template-columns: 1fr;
       }
@@ -2423,6 +2461,7 @@ show ip arp 192.168.10.140</pre>
 
         <div id="wbResults" hidden>
         <!-- 32-bit interactive overview -->
+        <p class="wb-bit-guide" id="wbBitGuide"></p>
         <div class="bits32-strip" id="wbBits32"></div>
 
         <!-- 256-address visual ruler -->
@@ -2990,6 +3029,7 @@ show ip arp 192.168.10.140</pre>
       var wbResults = document.getElementById("wbResults");
       var wbAddressRole = document.getElementById("wbAddressRole");
       var wbBits32 = document.getElementById("wbBits32");
+      var wbBitGuide = document.getElementById("wbBitGuide");
       var wbRulerTitle = document.getElementById("wbRulerTitle");
       var wbRulerHint = document.getElementById("wbRulerHint");
       var wbRulerTrack = document.getElementById("wbRulerTrack");
@@ -3055,7 +3095,7 @@ show ip arp 192.168.10.140</pre>
         renderPrefixChips();
         wbResults.hidden = !wbState.ipOctets;
         if (!wbState.ipOctets) {
-          [wbBits32, wbRulerTitle, wbRulerHint, wbRulerTrack, mNetwork, mRange,
+          [wbBits32, wbBitGuide, wbRulerTitle, wbRulerHint, wbRulerTrack, mNetwork, mRange,
             mBroadcast, mHosts, wbAddressRole, wbMentalMath, wbBinaryBox].forEach(function (element) {
             element.textContent = "";
           });
@@ -3068,11 +3108,15 @@ show ip arp 192.168.10.140</pre>
         wbAddressRole.hidden = !addressRole;
         wbAddressRole.textContent = addressRole ? octetsToStr(info.ipOct) + " — " + addressRole.toLowerCase() + ". Служебный адрес блока." : "";
 
-        // 32-bit overview
+        // 32-bit overview: keep IP digits separate from the aligned mask.
+        wbBitGuide.textContent = "Маска: 1 — сеть, 0 — узел. /" + info.prefix +
+          ": сеть — " + info.prefix + ", узел — " + (32 - info.prefix) + " (число битов).";
         var bitsHtml = "";
         for (var o = 0; o < 4; o++) {
           var octBin = toBin8(info.ipOct[o]);
+          var maskBin = toBin8(info.maskOct[o]);
           var cells = "";
+          var maskCells = "";
           for (var bit = 0; bit < 8; bit++) {
             var globalBitIndex = o * 8 + bit; // 0..31
             var isNet = globalBitIndex < info.prefix;
@@ -3082,7 +3126,10 @@ show ip arp 192.168.10.140</pre>
             if (isFourth && globalBitIndex === info.prefix - 1) {
               targetPrefix = 24 + bit;
             }
-            var bitClass = "bit-cell " + (isNet ? "net-bit" : "host-bit");
+            var edgeClass = globalBitIndex === info.prefix - 1 ? " prefix-edge" : "";
+            var bitClass = "bit-cell ip-bit" + edgeClass;
+            maskCells += '<span class="bit-cell mask-bit ' + (isNet ? "net-bit" : "host-bit") +
+              edgeClass + '">' + maskBin[bit] + '</span>';
             if (isFourth) {
               var bitAction = "Бит " + (globalBitIndex + 1) + ": " + octBin[bit] + ". Установить префикс /" + targetPrefix;
               cells += '<button type="button" class="' + bitClass + ' interactive-bit" data-bit="' + bit +
@@ -3093,9 +3140,10 @@ show ip arp 192.168.10.140</pre>
             }
           }
           bitsHtml +=
-            '<div class="octet-box">' +
-              '<div class="octet-box-head"><span>Октет ' + (o + 1) + '</span><span>' + info.ipOct[o] + ' · ' + info.maskOct[o] + '</span></div>' +
-              '<div class="octet-bits-row">' + cells + '</div>' +
+            '<div class="octet-box" role="group" aria-labelledby="wbOctetTitle' + o + '">' +
+              '<div class="octet-box-head" id="wbOctetTitle' + o + '"><span>Октет ' + (o + 1) + '</span><span>' + info.ipOct[o] + ' / ' + info.maskOct[o] + '</span></div>' +
+              '<div class="octet-bits-row"><span class="octet-row-label">IP</span>' + cells + '</div>' +
+              '<div class="octet-bits-row"><span class="octet-row-label">Маска</span>' + maskCells + '</div>' +
             '</div>';
         }
         wbBits32.innerHTML = bitsHtml;
