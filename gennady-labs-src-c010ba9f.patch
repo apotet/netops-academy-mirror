@@ -1,0 +1,916 @@
+diff --git a/scripts/cli-audit-hardening.test.mjs b/scripts/cli-audit-hardening.test.mjs
+index 513b18416e4420b0cf38711ae6b2b9b8da79dad3..518e198b62da52630047fdaa41581de376f48e41 100644
+--- a/scripts/cli-audit-hardening.test.mjs
++++ b/scripts/cli-audit-hardening.test.mjs
+@@ -36,9 +36,10 @@ function autoSolveScenario(scenario, maxSteps = 260) {
+   const engine = createCiscoLabEngine(scenario);
+   let state = engine.getState();
+   let completed = advanceDynamicStepProgress(scenario, state, new Set());
++  const commands = [];
+   for (let i = 0; i < maxSteps; i += 1) {
+     const { allPassed } = evaluateGoals(state, scenario.goals);
+-    if (allPassed) return { passed: true, steps: i, engine, state };
++    if (allPassed) return { passed: true, steps: i, engine, state, commands };
+     const hint = computeDynamicCommandHint(scenario, state, state.activeDeviceId, completed);
+     if (hint.needsDeviceSwitch && hint.targetDeviceId && hint.targetDeviceId !== state.activeDeviceId) {
+       engine.selectDevice(hint.targetDeviceId);
+@@ -47,6 +48,7 @@ function autoSolveScenario(scenario, maxSteps = 260) {
+       continue;
+     }
+     if (!hint.nextCommand) break;
++    commands.push(hint.nextCommand);
+     const res = engine.execute(hint.nextCommand);
+     assert.ok(!res.error, `Auto-solve error in ${scenario.id} on "${hint.nextCommand}": ${res.output}`);
+     state = engine.getState();
+@@ -379,12 +381,81 @@ console.log('PASS 6: P1.3 canonical commandId syslog (wr m, do wr m, rel) and NV
+ }
+ console.log('PASS 7: P1.4 trunk all/none distinction and bounded <=1024-char sparse VLAN snapshots');
+ 
++// Production-safe ACL and edge-port goals.
++{
++  const capstone = findScenario('architect-enterprise-capstone');
++  const edgeStep = capstone.steps.find(({ id }) => id === 'cap-edge-ospf-ssh-acl');
++  const binding = edgeStep.accept.find(({ type }) => type === 'if.accessGroup');
++  assert(capstone.goals.some((goal) => goal.type === binding.type && goal.requireTelnetOnlyFilter));
++  const e = createCiscoLabEngine(capstone);
++  e.selectDevice('edge1');
++  runLines(e, ['enable', 'conf t', 'access-list 120 deny tcp any any eq 23',
++    'interface GigabitEthernet0/0', 'ip access-group 120 in', 'end', 'write memory']);
++  const check = () => evaluateGoals(e.getState(), [binding]).results[0];
++  assert.equal(check().passed, false);
++  assert.match(check().detail, /implicit deny.*SSH/);
++  runLines(e, ['conf t', 'access-list 120 permit ip any any']);
++  assert.equal(check().passed, true);
++  runLines(e, ['no access-list 120', 'access-list 120 permit ip any any',
++    'access-list 120 deny tcp any any eq 23']);
++  assert.equal(check().passed, false);
++  assert.match(check().detail, /порядок/);
++}
++{
++  const security = findScenario('l2-port-security-native-vlan');
++  const edge = security.goals.find((p) => p.type === 'if.stpEdge');
++  const state = structuredClone(security.initialState);
++  const port = state.devices[edge.device].interfaces[edge.ifName];
++  port.stp = { portfast: true, bpduguard: true };
++  const check = () => evaluateGoals(state, [edge]).results[0];
++  assert.equal(check().passed, true);
++  port.switchport.mode = 'trunk';
++  assert.equal(check().passed, false);
++  assert.match(check().detail, /access/);
++  port.switchport.mode = 'access';
++  port.stp.bpduguard = false;
++  assert.equal(check().passed, false);
++}
++{
++  const trunk = findScenario('cisco-trunk-basic');
++  const goal = trunk.goals.find((p) => p.type === 'if.trunkAllowed');
++  const e = createCiscoLabEngine(trunk);
++  runLines(e, ['en', 'conf t', 'int fa0/1', 'switchport mode trunk', 'switchport trunk allowed vlan 20']);
++  const check = () => evaluateGoals(e.getState(), [goal]).results[0];
++  assert.equal(check().passed, false);
++  assert.match(check().detail, /Отсутствуют VLAN 10.*используйте add/i);
++  runLines(e, ['switchport trunk allowed vlan add 10']);
++  assert.equal(check().passed, true);
++  const emptyListGoal = { ...goal, vlans: [] };
++  runLines(e, ['switchport trunk allowed vlan all']);
++  assert.equal(evaluateGoals(e.getState(), [emptyListGoal]).allPassed, false);
++  runLines(e, ['switchport trunk allowed vlan none']);
++  assert.equal(evaluateGoals(e.getState(), [emptyListGoal]).allPassed, true);
++}
++console.log('PASS: ordered ACL 120, access-only PortFast, and trunk list safety');
++
+ // ── 8. Full 56/56 Dynamic-Hint Auto-Solve Regression ─────────────────────────
+ let passedScenarios = 0;
+ const failures = [];
+ for (const b of graded) {
+   const res = autoSolveScenario(b.scenario);
+   if (res.passed) {
++    if (b.scenario.id === 'architect-enterprise-capstone') {
++      const deny = res.commands.indexOf('access-list 120 deny tcp any any eq 23');
++      const permit = res.commands.indexOf('access-list 120 permit ip any any');
++      const bind = res.commands.indexOf('ip access-group 120 in');
++      assert(deny >= 0 && permit > deny && bind > permit, 'ACL checks must precede attachment');
++    }
++    if (b.scenario.id === 'cisco-trunk-basic' || b.scenario.id === 'cisco-two-switch-vlan-selective-diagnostics') {
++      assert.deepEqual(res.commands.filter((command) => command.startsWith('switchport trunk allowed vlan')),
++        ['switchport trunk allowed vlan add 20']);
++    }
++    if (b.scenario.id === 'live-log-campus-triage') {
++      const device = res.state.devices.distlog1;
++      assert.equal(device.vlans[99].name, 'NATIVE_UNUSED');
++      assert.deepEqual(device.interfaces['FastEthernet0/24'].switchport.trunkAllowed, [10, 30]);
++      assert(res.commands.includes('switchport trunk allowed vlan add 30'));
++    }
+     passedScenarios += 1;
+   } else {
+     failures.push({
+diff --git a/scripts/cli-trunk-allowed-ops.test.mjs b/scripts/cli-trunk-allowed-ops.test.mjs
+index 84dc6f442a081c0388e3bed4b9f69e498509ee94..f1624fb81c5b827cb494354e58ca5703a1e3b763 100644
+--- a/scripts/cli-trunk-allowed-ops.test.mjs
++++ b/scripts/cli-trunk-allowed-ops.test.mjs
+@@ -27,9 +27,10 @@ run('enable'); run('conf t'); run('interface fa0/24');
+ assert.deepEqual(allowed(),[10]);
+ assert.deepEqual(goals(),[false,true]);
+ const options = help('switchport trunk allowed vlan ?');
+-for(const keyword of ['add','remove','all','none','<vlan-list>']) assert.ok(options.includes(keyword), keyword+' must be shown in help');
++for(const keyword of ['add','remove','all','none','except','<vlan-list>']) assert.ok(options.includes(keyword), keyword+' must be shown in help');
+ assert.match(help('switchport trunk allowed vlan add ?'), /<vlan-list>/);
+ assert.match(help('switchport trunk allowed vlan remove ?'), /<vlan-list>/);
++assert.match(help('switchport trunk allowed vlan except ?'), /<vlan-list>/);
+ assert.match(help('switchport trunk allowed vlan a?'), /add/);
+ assert.match(help('switchport trunk allowed vlan add 20 ?'), /<cr>/);
+ run('switchport trunk allowed vlan add 20');
+@@ -39,7 +40,7 @@ run('switchport trunk allowed vlan add 20,30-32');
+ assert.deepEqual(allowed(),[10,20,30,31,32], 'unique and sorted ranges');
+ run('switchport trunk allowed vlan remove 31,32');
+ assert.deepEqual(allowed(),[10,20,30]);
+-run('switchport trunk allowed vlan 20');
++assert.match(run('switchport trunk allowed vlan 20'), /используйте add/);
+ assert.deepEqual(allowed(),[20], 'plain command replaces list');
+ assert.deepEqual(goals(),[true,false], 'replace breaks VLAN10 as on real IOS');
+ run('switchport trunk allowed vlan 10,20');
+@@ -58,8 +59,15 @@ assert.equal(allowed().includes(10),true);
+ assert.equal(allowed().length,4093);
+ run('switchport trunk allowed vlan add 20');
+ assert.equal(allowed(),undefined,'add last missing VLAN normalizes all to default');
++run('switchport trunk allowed vlan 10,20');
++run('switchport trunk allowed vlan except 20,30-31');
++assert.equal(allowed().length, 4091, 'except starts from all VLANs');
++for (const id of [20,30,31]) assert.equal(allowed().includes(id), false);
++for (const id of [1,10,29,32,4094]) assert.equal(allowed().includes(id), true);
++
+ for(const invalid of [
+  'switchport trunk allowed vlan add', 'switchport trunk allowed vlan remove',
++ 'switchport trunk allowed vlan except', 'switchport trunk allowed vlan except 4095',
+  'switchport trunk allowed vlan 10,', 'switchport trunk allowed vlan 10--20',
+  'switchport trunk allowed vlan 0', 'switchport trunk allowed vlan 4095',
+  'switchport trunk allowed vlan 20-10', 'switchport trunk allowed vlan none 20',
+@@ -72,4 +80,4 @@ run('copy running-config startup-config');
+ assert.match(run('show startup-config'),/switchport trunk allowed vlan 10,20/);
+ run('reload');
+ assert.deepEqual(allowed(),[10,20]);
+-console.log('PASS: Cisco trunk allowed replace/add/remove/all/none, contextual help, failures, config persistence and VLAN path');
++console.log('PASS: Cisco trunk allowed replace/add/remove/all/none/except, contextual help, failures, config persistence and VLAN path');
+diff --git a/scripts/linux-lab.test.mjs b/scripts/linux-lab.test.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..49f40bd47fe3f0762e8e02119d0486152730d889
+--- /dev/null
++++ b/scripts/linux-lab.test.mjs
+@@ -0,0 +1,109 @@
++import assert from 'node:assert/strict';
++import { build } from 'esbuild';
++
++const bundle = await build({
++  stdin: {
++    contents: `
++      export { LINUX_SCENARIO_CATALOG, executeLinuxCommand } from './src/labs-workbench/engines/linuxEngine.ts';
++      export { buildLinuxTaskSteps } from './src/labs-workbench/components/linuxTaskSteps.ts';
++      export { LabEngine } from './src/cli-lab/engine/LabEngine.ts';
++      export { ciscoIosCommands } from './src/cli-lab/vendors/cisco-ios/commands.ts';
++      export { ciscoIosProfile } from './src/cli-lab/vendors/cisco-ios/profile.ts';
++    `,
++    resolveDir: process.cwd(),
++    loader: 'ts',
++  },
++  bundle: true,
++  platform: 'node',
++  format: 'esm',
++  write: false,
++});
++const { LINUX_SCENARIO_CATALOG, executeLinuxCommand, buildLinuxTaskSteps, LabEngine, ciscoIosCommands, ciscoIosProfile } =
++  await import('data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].contents).toString('base64'));
++
++const routing = LINUX_SCENARIO_CATALOG.find(({ id }) => id === 'linux-net-interface-routing');
++{
++  let state = routing.initialState();
++  state.routes.unshift({ destination: 'default', gateway: '10.10.20.2', dev: 'eth0' });
++  const run = (command) => {
++    const { nextState, result } = executeLinuxCommand(state, command);
++    assert.equal(result.exitCode, 0, command);
++    state = nextState;
++  };
++  const reject = (command) => {
++    const { nextState, result } = executeLinuxCommand(state, command);
++    assert.notEqual(result.exitCode, 0, command);
++    assert.deepEqual(nextState, state, command + ' must preserve network configuration');
++  };
++
++  reject('ip route add default via 10.10.20.1 dev eth0');
++  reject('ip route replace default via 10.10.20.1 dev missing');
++  reject('ip route replace default via 10.10..1 dev eth0');
++  run('ip route replace default via 10.10.20.1 dev eth0');
++  run('ip route replace default via 10.10.20.1 dev eth0');
++  assert.deepEqual(state.routes, [
++    { destination: 'default', gateway: '10.10.20.1', dev: 'eth0' },
++    { destination: '10.10.20.0/28', dev: 'eth0', scope: 'link' },
++  ]);
++  state.routes.push({ destination: '198.51.100.0/24', dev: 'eth0', scope: 'link' });
++  reject('ip addr add 10.10.20.15/24 dev eth0');
++  reject('ip addr del 10.10.20.15/24 dev eth0');
++  run('ip addr replace 10.10.20.15/24 dev eth0');
++  assert.deepEqual(state.interfaces.find(({ name }) => name === 'eth0').ipv4, { address: '10.10.20.15', prefix: 24 });
++  assert(!state.routes.some(({ destination }) => destination === '10.10.20.0/28'));
++  assert(state.routes.some(({ destination }) => destination === '10.10.20.0/24'));
++  run('ip addr del 10.10.20.15/24 dev eth0');
++  assert(!state.interfaces.find(({ name }) => name === 'eth0').ipv4);
++  assert.deepEqual(state.routes.map(({ destination }) => destination), ['default', '198.51.100.0/24']);
++}
++console.log('PASS: route replace, add conflict, and targeted IPv4 replace/delete');
++
++function makeLinkedSwitch() {
++  return new LabEngine(ciscoIosProfile, ciscoIosCommands, {
++    activeDeviceId: 'sw1',
++    links: [],
++    devices: {
++      sw1: {
++        id: 'sw1', hostname: 'SW1', vendor: 'cisco-ios', privilege: 0, modeCtx: { mode: 'exec' },
++        interfaces: {
++          'FastEthernet0/1': { name: 'FastEthernet0/1', adminUp: true, switchport: { mode: 'access', accessVlan: 1 } },
++          'FastEthernet0/2': { name: 'FastEthernet0/2', adminUp: true, switchport: { mode: 'access', accessVlan: 10 } },
++        },
++        vlans: { 1: { id: 1, name: 'default', active: true }, 10: { id: 10, name: 'APP_VLAN', active: true } },
++        routes: [],
++      },
++    },
++  });
++}
++
++assert.equal(LINUX_SCENARIO_CATALOG.length, 5);
++for (const scenario of LINUX_SCENARIO_CATALOG) {
++  let state = scenario.initialState();
++  const sw = scenario.linkedSwitchScenario ? makeLinkedSwitch() : undefined;
++  let passes = 0;
++  for (; passes < 20; passes++) {
++    const goals = scenario.goals.map((goal) => ({ id: goal.id, label: goal.label, passed: goal.check(state) }));
++    const step = buildLinuxTaskSteps(goals, sw?.getState().devices.sw1).find((item) => !item.completed);
++    if (!step) break;
++    assert(step.command, `Missing hint for ${scenario.id}: ${step.id}`);
++    if (step.console === 'switch') {
++      const result = sw.execute(step.command);
++      assert(!result.error, `${step.command}: ${result.output}`);
++    } else {
++      const { nextState, result } = executeLinuxCommand(state, step.command, {
++        peerTargets: scenario.peerTargets,
++        externalPing: sw && ((target) => {
++          const ports = sw.getState().devices.sw1.interfaces;
++          const ok = target === '10.10.10.20' && ['FastEthernet0/1', 'FastEthernet0/2'].every((name) =>
++            ports[name].adminUp && ports[name].switchport.mode === 'access' && ports[name].switchport.accessVlan === 10);
++          return { ok, detail: 'SW1 access VLAN 10' };
++        }),
++      });
++      assert.equal(result.exitCode, 0, `${scenario.id}: ${step.command}`);
++      state = nextState;
++    }
++  }
++  assert(passes < 20, scenario.id);
++  assert(scenario.goals.every((goal) => goal.check(state)), scenario.id);
++}
++console.log('PASS: 5/5 Linux Lab scenarios using task hints');
+diff --git a/src/cli-lab/engine/GoalEvaluator.ts b/src/cli-lab/engine/GoalEvaluator.ts
+index ea7a59e28b853c0ae66f23aea1e7abfeb431c551..5432c5315e1ee4abc0486ffaeb017bd059a16014 100644
+--- a/src/cli-lab/engine/GoalEvaluator.ts
++++ b/src/cli-lab/engine/GoalEvaluator.ts
+@@ -131,6 +131,18 @@ export function evaluateAclPacket(
+   return { verdict: 'deny', implicitDeny: true };
+ }
+ 
++/** The exercise filters only Telnet. IOS uses the first matching ACE. */
++export function checkTelnetOnlyFilter(rules: readonly AclRuleEntry[]): 'missing-deny' | 'missing-permit' | 'wrong-order' | 'ready' {
++  const deny = rules.findIndex((rule) => rule.action === 'deny' && rule.protocol === 'tcp' &&
++    rule.src === 'any' && rule.dst === 'any' && normalizeAclPort(rule.eqPort ?? '') === '23');
++  const permit = rules.findIndex((rule) => rule.action === 'permit' && rule.protocol === 'ip' &&
++    rule.src === 'any' && rule.dst === 'any' && !rule.eqPort);
++  if (deny === -1) return rules.length === 0 ? 'missing-deny' : 'wrong-order';
++  if (deny !== 0) return 'wrong-order';
++  if (permit === -1) return rules.length === 1 ? 'missing-permit' : 'wrong-order';
++  return permit === 1 ? 'ready' : 'wrong-order';
++}
++
+ export function evaluatePredicate(state: NetworkState, p: GoalPredicate): GoalCheckResult {
+   const dev = 'device' in p ? deviceOf(state, p.device) : undefined;
+ 
+@@ -250,19 +262,20 @@ export function evaluatePredicate(state: NetworkState, p: GoalPredicate): GoalCh
+     }
+     case 'if.trunkAllowed': {
+       const iface = dev?.interfaces[p.ifName];
+-      const allowed = iface?.switchport?.trunkAllowed ?? [];
++      const allowed = iface?.switchport?.trunkAllowed;
++      const isTrunk = iface?.switchport?.mode === 'trunk';
+       const need = [...p.vlans].sort((a, b) => a - b);
+-      const have = [...allowed].sort((a, b) => a - b);
+-      const ok =
+-        iface?.switchport?.mode === 'trunk' &&
+-        need.length === have.length &&
+-        need.every((v, i) => v === have[i]);
++      const have = [...(allowed ?? [])].sort((a, b) => a - b);
++      const ok = isTrunk && allowed !== undefined &&
++        need.length === have.length && need.every((v, i) => v === have[i]);
++      const missing = isTrunk && allowed !== undefined ? need.filter((vlan) => !have.includes(vlan)) : [];
+       return {
+         predicate: p,
+         passed: ok,
+         detail: ok
+           ? `${p.ifName} trunk allowed ${need.join(',')}`
+-          : `${p.ifName}: allowed сейчас ${have.join(',') || '—'}, нужно ${need.join(',')}`,
++          : `${p.ifName}: allowed сейчас ${isTrunk && allowed === undefined ? 'all' : have.join(',') || 'none'}, нужно ${need.join(',')}` +
++            (missing.length ? `. Отсутствуют VLAN ${missing.join(',')}. Полная запись заменяет список. Используйте add, чтобы сохранить уже разрешённые VLAN.` : ''),
+       };
+     }
+     case 'route.exists': {
+@@ -387,16 +400,20 @@ export function evaluatePredicate(state: NetworkState, p: GoalPredicate): GoalCh
+       };
+     }
+     case 'if.stpEdge': {
+-      const stp = dev?.interfaces[p.ifName]?.stp;
++      const iface = dev?.interfaces[p.ifName];
++      const stp = iface?.stp;
+       const pfOk = p.portfast ? stp?.portfast === true : true;
+       const bgOk = p.bpduguard ? stp?.bpduguard === true : true;
+-      const ok = pfOk && bgOk;
++      const accessOk = !p.portfast || iface?.switchport?.mode === 'access';
++      const ok = accessOk && pfOk && bgOk;
+       return {
+         predicate: p,
+         passed: ok,
+         detail: ok
+           ? `${dev?.hostname} ${p.ifName}: STP Edge (${p.portfast ? 'PortFast' : ''}${p.portfast && p.bpduguard ? ' + ' : ''}${p.bpduguard ? 'BPDU Guard' : ''})`
+-          : `${dev?.hostname ?? p.device} ${p.ifName}: включите ${[p.portfast && 'spanning-tree portfast', p.bpduguard && 'spanning-tree bpduguard enable'].filter(Boolean).join(' и ')}`,
++          : !accessOk
++            ? `${p.ifName}: PortFast засчитывается только на клиентском порту в режиме access.`
++            : `${dev?.hostname ?? p.device} ${p.ifName}: включите ${[p.portfast && 'spanning-tree portfast', p.bpduguard && 'spanning-tree bpduguard enable'].filter(Boolean).join(' и ')}`,
+       };
+     }
+     case 'if.channelGroup': {
+@@ -503,6 +520,17 @@ export function evaluatePredicate(state: NetworkState, p: GoalPredicate): GoalCh
+     case 'if.accessGroup': {
+       const iface = dev?.interfaces[p.ifName];
+       const applied = p.direction === 'in' ? iface?.accessGroupIn : iface?.accessGroupOut;
++      const rules = dev?.acls?.[p.aclId] ?? [];
++      if (p.requireTelnetOnlyFilter && checkTelnetOnlyFilter(rules) !== 'ready') {
++        const hasPermit = rules.some((rule) => rule.action === 'permit');
++        return {
++          predicate: p,
++          passed: false,
++          detail: !hasPermit
++            ? `ACL ${p.aclId}: implicit deny блокирует весь IP-трафик, включая SSH, если привязать список без permit. Перед привязкой добавьте deny tcp any any eq 23, затем permit ip any any.`
++            : `ACL ${p.aclId}: перед привязкой проверьте порядок правил: сначала deny tcp any any eq 23, затем permit ip any any.`,
++        };
++      }
+       const ok = applied === p.aclId;
+       return {
+         predicate: p,
+@@ -1793,7 +1821,8 @@ export function describeGoalCriterion(p: GoalPredicate, initialState: NetworkSta
+     case 'acl.rule':
+       return `${devLabel}: ACL ${p.aclId} — ${p.action} ${p.protocol ?? 'ip'}${p.eqPort ? ` eq ${p.eqPort}` : ''}`;
+     case 'if.accessGroup':
+-      return `${devLabel} ${p.ifName}: применить ip access-group ${p.aclId} ${p.direction}`;
++      return `${devLabel} ${p.ifName}: применить ip access-group ${p.aclId} ${p.direction}` +
++        (p.requireTelnetOnlyFilter ? ' после проверки deny TCP/23 и следующего за ним permit IP' : '');
+     case 'dhcp.pool':
+       return `${devLabel}: DHCP-пул ${p.poolName}${p.network ? ` (${p.network}${p.mask ? ` ${p.mask}` : ''})` : ''}${p.excludedRange ? `, исключить ${p.excludedRange.start}–${p.excludedRange.end}` : ''}`;
+     case 'tshoot.mtuNetflow':
+diff --git a/src/cli-lab/engine/types.ts b/src/cli-lab/engine/types.ts
+index 03eed14162888358af18923f6029bc52d263972a..b7e52eac98803af200468d96801c3b19872366d3 100644
+--- a/src/cli-lab/engine/types.ts
++++ b/src/cli-lab/engine/types.ts
+@@ -830,7 +830,7 @@ export type GoalPredicate =
+   | { type: 'if.dot1q'; device: string; ifName: string; vlanId: number }
+   | { type: 'ospf.configured'; device: string; processId: number; routerId?: string; area?: number; minNetworks?: number; passiveIf?: string; minNeighbors?: number }
+   | { type: 'acl.rule'; device: string; aclId: number; action: 'permit' | 'deny'; protocol?: string; eqPort?: string }
+-  | { type: 'if.accessGroup'; device: string; ifName: string; aclId: number; direction: 'in' | 'out' }
++  | { type: 'if.accessGroup'; device: string; ifName: string; aclId: number; direction: 'in' | 'out'; requireTelnetOnlyFilter?: boolean }
+   | { type: 'dhcp.pool'; device: string; poolName: string; network?: string; mask?: string; defaultRouter?: string; dnsServer?: string; requireExcluded?: boolean; excludedRange?: { start: string; end: string } }
+   | { type: 'hsrp.group'; device: string; ifName: string; group: number; vip: string; minPriority?: number; preempt?: boolean }
+   | { type: 'aaa.tacacs'; device: string; serverName?: string; serverIp?: string; requireAccounting?: boolean }
+diff --git a/src/cli-lab/scenarios/cisco-live-logs-curriculum.ts b/src/cli-lab/scenarios/cisco-live-logs-curriculum.ts
+index 1803b41214fdbc0e1c58e5586cfbf709617ea91f..ae9dfc0688ea92f25bea9aa60a6c6e574b9dc07e 100644
+--- a/src/cli-lab/scenarios/cisco-live-logs-curriculum.ts
++++ b/src/cli-lab/scenarios/cisco-live-logs-curriculum.ts
+@@ -27,7 +27,7 @@ export const liveLogCampusTriageScenario: Scenario = {
+         vlans: {
+           1: { id: 1, name: 'default', active: true },
+           10: { id: 10, name: 'OFFICE', active: true },
+-          99: { id: 99, name: 'NATIVE_MGMT', active: true },
++          99: { id: 99, name: 'NATIVE_UNUSED', active: true },
+         },
+         routes: [],
+         interfaces: {
+@@ -66,8 +66,8 @@ export const liveLogCampusTriageScenario: Scenario = {
+     {
+       id: 'log-campus-vlan-trunk',
+       instruction:
+-        'По логам %SW_VLAN-4-VLAN_MISSING и %CDP-4-NATIVE_VLAN_MISMATCH создайте VLAN 30 (name SERVERS), выровняйте Native VLAN 99 и разрешите VLAN 10,30 на транке FastEthernet0/24.',
+-      hint: 'vlan 30 -> name SERVERS -> int Fa0/24 -> switchport trunk native vlan 99 -> switchport trunk allowed vlan 10,30',
++        'По логам %SW_VLAN-4-VLAN_MISSING и %CDP-4-NATIVE_VLAN_MISMATCH создайте VLAN 30 (name SERVERS), выровняйте native VLAN на Fa0/24 с дальним концом (VLAN 99) и добавьте VLAN 30, сохранив VLAN 10. VLAN 99 выделена как неиспользуемая native VLAN: клиентского трафика и управления в ней нет, поэтому её нет в списке allowed. На рабочем линке сверяйте оба конца до смены native VLAN.',
++      hint: 'vlan 30 -> name SERVERS -> int Fa0/24 -> switchport trunk native vlan 99 -> switchport trunk allowed vlan add 30',
+       accept: [
+         { type: 'vlan.exists', device: 'distlog1', vlanId: 30, name: 'SERVERS' },
+         { type: 'if.nativeVlan', device: 'distlog1', ifName: 'FastEthernet0/24', vlanId: 99 },
+diff --git a/src/cli-lab/scenarios/cisco-mastery-curriculum.ts b/src/cli-lab/scenarios/cisco-mastery-curriculum.ts
+index bae3f066e979b57ca09ae8ace1ef2ca16b31eb0b..b4d7e3e6d3d0d74f56aae729ccb9eb7fbd047054 100644
+--- a/src/cli-lab/scenarios/cisco-mastery-curriculum.ts
++++ b/src/cli-lab/scenarios/cisco-mastery-curriculum.ts
+@@ -439,13 +439,13 @@ export const l2EtherchannelLacpScenario: Scenario = {
+     },
+     {
+       id: 'lacp-po1-sw1',
+-      instruction: 'На SW1 настройте Port-channel1 в режиме trunk с разрешёнными VLAN 10,20.',
++      instruction: 'На SW1 настройте Port-channel1 в режиме trunk с разрешёнными VLAN 10,20. Полная запись списка — только для нового выделенного транка. На рабочем транке добавляйте VLAN через add.',
+       hint: 'int po1 → switchport mode trunk → switchport trunk allowed vlan 10,20 → end → show etherchannel summary',
+       accept: [{ type: 'if.trunkAllowed', device: 'sw1', ifName: 'Port-channel1', vlans: [10, 20] }],
+     },
+     {
+       id: 'lacp-sw2',
+-      instruction: 'Переключитесь на SW2 (в шапке консоли или на схеме), соберите аналогичный LACP channel-group 1 mode active и настройте Port-channel1 trunk для VLAN 10,20.',
++      instruction: 'Переключитесь на SW2 (в шапке консоли или на схеме), соберите аналогичный LACP channel-group 1 mode active и настройте Port-channel1 trunk для VLAN 10,20. Полная запись списка — только для нового выделенного транка. На рабочем транке добавляйте VLAN через add.',
+       hint: 'На SW2: conf t → int fa0/23 → channel-group 1 mode active → int fa0/24 → channel-group 1 mode active → int po1 → switchport mode trunk → switchport trunk allowed vlan 10,20',
+       accept: [
+         { type: 'if.channelGroup', device: 'sw2', ifName: 'FastEthernet0/23', groupId: 1, mode: 'active' },
+@@ -631,7 +631,7 @@ export const l3RouterOnAStickScenario: Scenario = {
+     },
+     {
+       id: 'roas-trunk',
+-      instruction: 'Переключитесь на SW1 и настройте FastEthernet0/24 как 802.1Q trunk с разрешёнными VLAN 10,20.',
++      instruction: 'Переключитесь на SW1 и настройте FastEthernet0/24 как 802.1Q trunk с разрешёнными VLAN 10,20. Полная запись списка — только для нового выделенного транка. На рабочем транке добавляйте VLAN через add.',
+       hint: 'На SW1: conf t → int fa0/24 → switchport mode trunk → switchport trunk allowed vlan 10,20',
+       accept: [{ type: 'if.trunkAllowed', device: 'sw1', ifName: 'FastEthernet0/24', vlans: [10, 20] }],
+     },
+@@ -1045,13 +1045,12 @@ export const architectEnterpriseCapstoneScenario: Scenario = {
+     },
+     {
+       id: 'cap-edge-ospf-ssh-acl',
+-      instruction: 'Edge-R1: настройте OSPF 1 (router-id 10.0.0.2, network 172.16.10.0 0.0.0.3 area 0), SSHv2 (corp.local, username admin, line vty 0 4) и ACL 120 (deny tcp any any eq 23 + permit ip any any) на Gi0/0 in, затем сохраните (wr).',
+-      hint: 'На Edge-R1: conf t → router ospf 1 → router-id 10.0.0.2 → network 172.16.10.0 0.0.0.3 area 0 → exit → ip domain-name corp.local → username admin privilege 15 secret NetOps99 → ip ssh version 2 → line vty 0 4 → login local → transport input ssh → exit → access-list 120 deny tcp any any eq 23 → access-list 120 permit ip any any → int gi0/0 → ip access-group 120 in → end → wr',
++      instruction: 'Edge-R1: настройте OSPF 1 (router-id 10.0.0.2, network 172.16.10.0 0.0.0.3 area 0), SSHv2 (corp.local, username admin, line vty 0 4) и ACL 120. Сначала добавьте deny tcp any any eq 23, затем permit ip any any. Проверьте порядок через show access-lists, только после этого примените ACL на Gi0/0 in и сохраните (wr). Без permit неявный deny блокирует весь IP-трафик, включая SSH.',
++      hint: 'На Edge-R1: conf t → router ospf 1 → router-id 10.0.0.2 → network 172.16.10.0 0.0.0.3 area 0 → exit → ip domain-name corp.local → username admin privilege 15 secret NetOps99 → ip ssh version 2 → line vty 0 4 → login local → transport input ssh → exit → access-list 120 deny tcp any any eq 23 → access-list 120 permit ip any any → do show access-lists → int gi0/0 → ip access-group 120 in → end → wr',
+       accept: [
+         { type: 'ospf.configured', device: 'edge1', processId: 1, routerId: '10.0.0.2', area: 0, minNetworks: 1 },
+         { type: 'device.sshReady', device: 'edge1', domainName: 'corp.local', username: 'admin' },
+-        { type: 'acl.rule', device: 'edge1', aclId: 120, action: 'deny', protocol: 'tcp', eqPort: '23' },
+-        { type: 'if.accessGroup', device: 'edge1', ifName: 'GigabitEthernet0/0', aclId: 120, direction: 'in' },
++        { type: 'if.accessGroup', device: 'edge1', ifName: 'GigabitEthernet0/0', aclId: 120, direction: 'in', requireTelnetOnlyFilter: true },
+         { type: 'config.saved', device: 'edge1' },
+       ],
+     },
+@@ -1077,8 +1076,7 @@ export const architectEnterpriseCapstoneScenario: Scenario = {
+     { type: 'config.saved', device: 'core1' },
+     { type: 'ospf.configured', device: 'edge1', processId: 1, routerId: '10.0.0.2', area: 0, minNetworks: 1, minNeighbors: 1 },
+     { type: 'device.sshReady', device: 'edge1', domainName: 'corp.local', username: 'admin' },
+-    { type: 'acl.rule', device: 'edge1', aclId: 120, action: 'deny', protocol: 'tcp', eqPort: '23' },
+-    { type: 'if.accessGroup', device: 'edge1', ifName: 'GigabitEthernet0/0', aclId: 120, direction: 'in' },
++    { type: 'if.accessGroup', device: 'edge1', ifName: 'GigabitEthernet0/0', aclId: 120, direction: 'in', requireTelnetOnlyFilter: true },
+     { type: 'config.saved', device: 'edge1' },
+     { type: 'if.accessVlan', device: 'acc2', ifName: 'FastEthernet0/1', vlanId: 10 },
+     { type: 'if.portSecurity', device: 'acc2', ifName: 'FastEthernet0/1', sticky: true },
+diff --git a/src/cli-lab/scenarios/cisco-trunk.ts b/src/cli-lab/scenarios/cisco-trunk.ts
+index b6fe35432e47d1ac2f925064e13be8364a091c1b..1d32603b50bebd3fb47a53c2081ec175fa28c3c6 100644
+--- a/src/cli-lab/scenarios/cisco-trunk.ts
++++ b/src/cli-lab/scenarios/cisco-trunk.ts
+@@ -16,7 +16,7 @@ function buildInitialState(): NetworkState {
+             name: 'FastEthernet0/1',
+             adminUp: false,
+             operUp: false,
+-            switchport: { mode: 'unset' },
++            switchport: { mode: 'unset', trunkAllowed: [10] },
+           },
+           'FastEthernet0/2': {
+             name: 'FastEthernet0/2',
+@@ -38,7 +38,7 @@ export const ciscoTrunkScenario: Scenario = {
+   id: 'cisco-trunk-basic',
+   title: 'Trunk 802.1Q',
+   description:
+-    'Создайте VLAN 10 и 20. Переведите FastEthernet0/1 в trunk, разрешите VLAN 10,20 и поднимите порт (no shutdown).',
++    'Создайте VLAN 10 и 20. На FastEthernet0/1 в списке транка уже разрешена VLAN 10. Переведите порт в trunk, добавьте VLAN 20 без замены списка и поднимите порт (no shutdown).',
+   vendor: 'cisco-ios',
+   concepts: ['vlan', 'trunk', '802.1q', 'cisco-ios-modes'],
+   difficulty: 2,
+@@ -73,9 +73,9 @@ export const ciscoTrunkScenario: Scenario = {
+     },
+     {
+       id: 's4',
+-      instruction: 'Разрешите VLAN 10 и 20 на trunk и no shutdown',
+-      explanation: 'switchport trunk allowed vlan 10,20 ограничивает список VLAN на линке.',
+-      hint: 'switchport trunk allowed vlan 10,20 → no shutdown',
++      instruction: 'Добавьте VLAN 20 на транк, сохранив VLAN 10, и выполните no shutdown',
++      explanation: 'Прямое задание списка перезаписывает его и может убрать VLAN управления. Для добавления на рабочем транке используйте add.',
++      hint: 'switchport trunk allowed vlan add 20 → no shutdown',
+       accept: [
+         { type: 'if.trunkAllowed', device: 'sw1', ifName: 'FastEthernet0/1', vlans: [10, 20] },
+         { type: 'if.admin', device: 'sw1', ifName: 'FastEthernet0/1', up: true },
+diff --git a/src/cli-lab/scenarios/cisco-two-switch-svi.ts b/src/cli-lab/scenarios/cisco-two-switch-svi.ts
+index d27332c055afb395acd7892656d5059057bafc5f..3f04283ed9547dc1df5ef2f2273fad542e8ddcc9 100644
+--- a/src/cli-lab/scenarios/cisco-two-switch-svi.ts
++++ b/src/cli-lab/scenarios/cisco-two-switch-svi.ts
+@@ -64,7 +64,7 @@ export const ciscoTwoSwitchSviScenario: Scenario = {
+   steps: [
+     {
+       id: 'sw1-layer2',
+-      instruction: 'На SW1 создайте VLAN 10. Настройте Fa0/1 как access VLAN 10, Fa0/24 как trunk только с VLAN 10; включите оба порта.',
++      instruction: 'На SW1 создайте VLAN 10. Настройте Fa0/1 как access VLAN 10, Fa0/24 как trunk только с VLAN 10. Включите оба порта. Полная запись списка — только для нового выделенного транка. На рабочем транке добавляйте VLAN через add.',
+       hint: 'Порядок: privileged → global config → vlan → interface access → interface trunk. Проверяйте show vlan brief и show interfaces trunk.',
+       explanation: 'Созданы VLAN и оба типа портов. Линия станет операционно up только когда настроен и включён её второй конец.',
+       accept: sw1Goals.slice(0, 5),
+@@ -78,7 +78,7 @@ export const ciscoTwoSwitchSviScenario: Scenario = {
+     },
+     {
+       id: 'sw2-layer2',
+-      instruction: 'Перейдите в консоль SW2, создайте VLAN 10 и настройте access Fa0/1, trunk Fa0/24 и no shutdown для обоих портов.',
++      instruction: 'Перейдите в консоль SW2, создайте VLAN 10 и настройте access Fa0/1, trunk Fa0/24 и no shutdown для обоих портов. Полная запись списка — только для нового выделенного транка. На рабочем транке добавляйте VLAN через add.',
+       hint: 'Поменяйте выбранную консоль, получите privileged-доступ; повторите настройку двух типов портов, затем проверьте show interfaces trunk.',
+       explanation: 'Два конца trunk настроены независимо; совпадение VLAN и allowed list позволяет проверить сквозной L2-путь.',
+       accept: sw2Goals.slice(0, 5),
+diff --git a/src/cli-lab/scenarios/cisco-two-switch-trunk-diagnostics.ts b/src/cli-lab/scenarios/cisco-two-switch-trunk-diagnostics.ts
+index 50574ffb7860dca0b33c0e770a8490d549d8f80d..06179632235f63c64240b6d8d151fec5b0252700 100644
+--- a/src/cli-lab/scenarios/cisco-two-switch-trunk-diagnostics.ts
++++ b/src/cli-lab/scenarios/cisco-two-switch-trunk-diagnostics.ts
+@@ -70,7 +70,7 @@ export const ciscoTwoSwitchTrunkDiagnosticScenario: Scenario = {
+     {
+       id: 'investigate',
+       instruction: 'На обоих коммутаторах выясните, почему одна VLAN проходит, а другая — нет. Исправьте подтверждённую настройку, сохранив связь в обеих VLAN.',
+-      hint: 'Алгоритм: 1) Сравните show interfaces status. 2) Проверьте show vlan brief на каждом узле. 3) Сопоставьте show interfaces trunk на обоих концах. 4) Исправьте только подтверждённое расхождение и проверьте обе VLAN.',
++      hint: 'Алгоритм: 1) Сравните show interfaces status. 2) Проверьте show vlan brief на каждом узле. 3) Сопоставьте show interfaces trunk на обоих концах. 4) Добавьте только недостающую VLAN через switchport trunk allowed vlan add <id>, затем проверьте обе VLAN.',
+       explanation: 'На исправном trunk проверяются не только состояние порта и наличие VLAN, но и разрешённые VLAN на обоих концах.',
+       accept: [vlan20Path, vlan10Path],
+     },
+diff --git a/src/cli-lab/scenarios/cisco-two-switch-vlan.ts b/src/cli-lab/scenarios/cisco-two-switch-vlan.ts
+index 09d8ae1cb4019b3a7abbaa60d33be67c706fe291..4c99de8a798096c952650a4183cc9ad954bab8a7 100644
+--- a/src/cli-lab/scenarios/cisco-two-switch-vlan.ts
++++ b/src/cli-lab/scenarios/cisco-two-switch-vlan.ts
+@@ -42,7 +42,7 @@ export const ciscoTwoSwitchVlanScenario: Scenario = {
+       ],
+     },
+     {
+-      id: 'sw1-trunk', instruction: 'На SW1 переведите Fa0/24 в trunk, разрешите VLAN 10 и включите порт.',
++      id: 'sw1-trunk', instruction: 'На SW1 переведите Fa0/24 в trunk, разрешите VLAN 10 и включите порт. Полная запись списка — только для нового выделенного транка. На рабочем транке добавляйте VLAN через add.',
+       hint: 'exit → interface fa0/24 → switchport mode trunk → switchport trunk allowed vlan 10 → no shutdown',
+       explanation: 'На SW1 готова локальная сторона межкоммутаторного trunk.',
+       accept: [
+@@ -61,7 +61,7 @@ export const ciscoTwoSwitchVlanScenario: Scenario = {
+       ],
+     },
+     {
+-      id: 'sw2-trunk', instruction: 'На SW2 настройте Fa0/24 как trunk VLAN 10 и включите его. После этого проверьте сквозной путь.',
++      id: 'sw2-trunk', instruction: 'На SW2 настройте Fa0/24 как trunk VLAN 10 и включите его. После этого проверьте сквозной путь. Полная запись списка — только для нового выделенного транка. На рабочем транке добавляйте VLAN через add.',
+       hint: 'interface fa0/24 → switchport mode trunk → switchport trunk allowed vlan 10 → no shutdown',
+       explanation: 'Оба конца trunk готовы, VLAN 10 проходит между access-портами по конфигурационной модели.',
+       accept: [goal],
+diff --git a/src/cli-lab/vendors/cisco-ios/trunkCommands.ts b/src/cli-lab/vendors/cisco-ios/trunkCommands.ts
+index 0c35a50df7621e657c544cab202345b0aa8bbdeb..c0216c7d63b6ad3eb0b01be07eae30656ba3c095 100644
+--- a/src/cli-lab/vendors/cisco-ios/trunkCommands.ts
++++ b/src/cli-lab/vendors/cisco-ios/trunkCommands.ts
+@@ -41,21 +41,26 @@ function updateAllowed(tokens: string[], state: NetworkState, device: DeviceStat
+ 
+   const operation = tokens[4]?.toLowerCase();
+   let allowed: number[] | undefined;
++  let output = '';
+   if (operation === 'all' || operation === 'none') {
+     if (tokens.length !== 5) return { output: '% Invalid input detected', error: true };
+     allowed = operation === 'all' ? undefined : [];
+   } else {
+-    const modifier = operation === 'add' || operation === 'remove' ? operation : 'replace';
++    const modifier = operation === 'add' || operation === 'remove' || operation === 'except' ? operation : 'replace';
+     const offset = modifier === 'replace' ? 4 : 5;
+     if (tokens.length !== offset + 1) {
+       return { output: tokens.length <= offset ? ciscoIosProfile.messages.incomplete : '% Invalid VLAN list', error: true };
+     }
+     const vlanList = parseVlanList(tokens[offset]);
+     if (!vlanList) return { output: '% Invalid VLAN list', error: true };
+-    if (modifier === 'replace') allowed = vlanList;
+-    else {
+-      const prior = iface.switchport.trunkAllowed ?? ALL_VLANS;
+-      const choice = new Set(vlanList);
++    const choice = new Set(vlanList);
++    if (modifier === 'replace') {
++      allowed = vlanList;
++      if (iface.switchport.trunkAllowed?.some((vlan) => !choice.has(vlan))) {
++        output = '% Список VLAN заменён: ранее разрешённые VLAN удалены. Для добавления VLAN на действующем транке используйте add.';
++      }
++    } else {
++      const prior = modifier === 'except' ? ALL_VLANS : iface.switchport.trunkAllowed ?? ALL_VLANS;
+       allowed = modifier === 'add'
+         ? [...new Set([...prior, ...vlanList])].sort((a, b) => a - b)
+         : prior.filter(v => !choice.has(v));
+@@ -66,7 +71,7 @@ function updateAllowed(tokens: string[], state: NetworkState, device: DeviceStat
+     ...device.interfaces,
+     [ifName!]: { ...iface, switchport: { ...iface.switchport, mode: 'trunk', trunkAllowed: allowed } },
+   };
+-  return { output: '', state: commitDevice(state, device) };
++  return { output, state: commitDevice(state, device) };
+ }
+ 
+ export const ciscoTrunkCommands: CommandSpec[] = [
+@@ -97,11 +102,11 @@ export const ciscoTrunkCommands: CommandSpec[] = [
+       return { output: '', state: commitDevice(state, device) };
+     },
+   },
+-  ...(['add', 'remove', 'all', 'none'] as const).map(operation => ({
++  ...(['add', 'remove', 'all', 'none', 'except'] as const).map(operation => ({
+     id: 'cisco.switchport_trunk_allowed_vlan_' + operation,
+     available: l2InterfaceAvailable,
+     match: ['switchport', 'trunk', 'allowed', 'vlan', operation],
+-    arguments: operation === 'add' || operation === 'remove' ? [[vlanListArgument]] : [[]],
++    arguments: operation === 'all' || operation === 'none' ? [[]] : [[vlanListArgument]],
+     modes: ['config-if'] as const as ('config-if')[],
+     minPrivilege: 15,
+     handler: (tokens: string[], state: NetworkState, device: DeviceState) => updateAllowed(tokens, state, device),
+diff --git a/src/labs-workbench/components/linuxTaskSteps.ts b/src/labs-workbench/components/linuxTaskSteps.ts
+index 9c0310eb61e44d855f64383833b80d48cd1fade7..e09b4c15205d53213f9d1ec2a1295aac17d9ca6e 100644
+--- a/src/labs-workbench/components/linuxTaskSteps.ts
++++ b/src/labs-workbench/components/linuxTaskSteps.ts
+@@ -6,8 +6,8 @@ const commandsByGoal: Readonly<Record<string, string>> = {
+   'owner-search-only': 'chmod 0740 /lab/reports',
+   'report-read-after-fix': 'cat /lab/reports/daily.txt',
+   'eth0-up': 'ip link set eth0 up',
+-  'eth0-cidr-24': 'ip addr add 10.10.20.15/24 dev eth0',
+-  'default-route': 'ip route add default via 10.10.20.1 dev eth0',
++  'eth0-cidr-24': 'ip addr replace 10.10.20.15/24 dev eth0',
++  'default-route': 'ip route replace default via 10.10.20.1 dev eth0',
+   'ping-monitoring': 'ping 10.99.0.5',
+   'api-conf-mode-0640': 'chmod 0640 /etc/netops/api.conf',
+   'netops-api-active': 'systemctl start netops-api',
+diff --git a/src/labs-workbench/engines/ciscoDynamicHints.ts b/src/labs-workbench/engines/ciscoDynamicHints.ts
+index 3a666f2990ff9674fb5e979829d2ee440f8cdfce..b7d9e00b73614802a381beea09a902c1ff5cd078 100644
+--- a/src/labs-workbench/engines/ciscoDynamicHints.ts
++++ b/src/labs-workbench/engines/ciscoDynamicHints.ts
+@@ -1,4 +1,4 @@
+-import { evaluateGoals, evaluatePredicate } from '../../cli-lab/engine/GoalEvaluator';
++import { checkTelnetOnlyFilter, evaluateGoals, evaluatePredicate } from '../../cli-lab/engine/GoalEvaluator';
+ import { checkVlanPath } from '../../cli-lab/engine/VlanPath';
+ import { checkSviIpv4Reachability } from '../../cli-lab/engine/SviIpv4Reachability';
+ import { deriveVlanForwarding } from '../../cli-lab/engine/VlanForwarding';
+@@ -1259,6 +1259,17 @@ function pickInterfaceFromInstruction(device: DeviceState, instruction: string):
+   return Object.keys(device.interfaces)[0] ?? 'FastEthernet0/1';
+ }
+ 
++function suggestAddingTrunkVlans(dev: DeviceState, ifName: string, vlans: readonly number[]): CommandSuggestion {
++  const cmd = `switchport trunk allowed vlan add ${vlans.join(',')}`;
++  const nav = navigateToContext(dev, { mode: 'config-if', ifName }, `Затем введите: ${cmd}`);
++  return nav ?? {
++    targetDeviceId: dev.id,
++    nextCommand: cmd,
++    reason: `На транке ${ifName} отсутствуют VLAN ${vlans.join(',')}.`,
++    explanation: 'Добавляет недостающие VLAN, сохраняя действующий список.',
++  };
++}
++
+ function suggestForVlanPath(
+   state: NetworkState,
+   vlanId: number,
+@@ -1319,14 +1330,8 @@ function suggestForVlanPath(
+       if (iface.switchport?.mode !== 'trunk') {
+         return suggestForPredicate(state, { type: 'if.switchportMode', device: dev.id, ifName, mode: 'trunk' }, '');
+       }
+-      const allowed = iface.switchport.trunkAllowed ?? [];
+-      if (!allowed.includes(vlanId)) {
+-        const merged = Array.from(new Set([...allowed, vlanId])).sort((a, b) => a - b);
+-        return suggestForPredicate(
+-          state,
+-          { type: 'if.trunkAllowed', device: dev.id, ifName, vlans: merged },
+-          ''
+-        );
++      if (iface.switchport.trunkAllowed?.includes(vlanId) === false) {
++        return suggestAddingTrunkVlans(dev, ifName, [vlanId]);
+       }
+     }
+   }
+@@ -1392,9 +1397,8 @@ function suggestForSviReachable(state: NetworkState, deviceId: string, destinati
+         }
+         for (const [sw, port] of [[a, link.aIf], [b, link.bIf]] as const) {
+           const iface = sw.interfaces[port];
+-          if (iface?.switchport?.mode === 'trunk' && !(iface.switchport.trunkAllowed ?? []).includes(vlanId)) {
+-            const merged = Array.from(new Set([...(iface.switchport.trunkAllowed ?? []), vlanId])).sort((x, y) => x - y);
+-            return suggestForPredicate(state, { type: 'if.trunkAllowed', device: sw.id, ifName: port, vlans: merged }, '');
++          if (iface?.switchport?.mode === 'trunk' && iface.switchport.trunkAllowed?.includes(vlanId) === false) {
++            return suggestAddingTrunkVlans(sw, port, [vlanId]);
+           }
+         }
+       }
+@@ -1626,7 +1630,13 @@ function suggestForPredicate(
+       if (!dev) return { reason: 'Устройство не найдено.', explanation: '' };
+       const iface = dev.interfaces[p.ifName];
+       const needTrunk = iface?.switchport?.mode !== 'trunk';
+-      const list = [...p.vlans].sort((a, b) => a - b).join(',');
++      const vlans = [...p.vlans].sort((a, b) => a - b);
++      const current = iface?.switchport?.trunkAllowed;
++      if (!needTrunk && current && current.every((vlan) => vlans.includes(vlan))) {
++        const missing = vlans.filter((vlan) => !current.includes(vlan));
++        if (missing.length) return suggestAddingTrunkVlans(dev, p.ifName, missing);
++      }
++      const list = vlans.join(',');
+       const cmd = needTrunk ? 'switchport mode trunk' : `switchport trunk allowed vlan ${list}`;
+       const nav = navigateToContext(dev, { mode: 'config-if', ifName: p.ifName }, `Затем введите: ${cmd}`);
+       if (nav) return nav;
+@@ -1638,7 +1648,7 @@ function suggestForPredicate(
+           : `На транке ${p.ifName} нужно разрешить ровно VLAN ${list}.`,
+         explanation: needTrunk
+           ? 'Включает магистральный режим 802.1Q trunk.'
+-          : `Задаёт белый список VLAN (${list}), проходящих через магистраль ${p.ifName}.`,
++          : `Заменяет список VLAN на ${list}. Полное задание списка допустимо для нового выделенного транка. Для добавления на рабочем транке используйте add.`,
+         upcomingNote: needTrunk ? `Затем задайте список VLAN: switchport trunk allowed vlan ${list}` : undefined,
+       };
+     }
+@@ -1727,7 +1737,17 @@ function suggestForPredicate(
+ 
+     case 'if.stpEdge': {
+       if (!dev) return { reason: 'Устройство не найдено.', explanation: '' };
+-      const stp = dev.interfaces[p.ifName]?.stp;
++      const iface = dev.interfaces[p.ifName];
++      if (p.portfast && iface?.switchport?.mode !== 'access') {
++        const cmd = `show interfaces ${p.ifName} switchport`;
++        return {
++          targetDeviceId: dev.id,
++          nextCommand: dev.modeCtx.mode.startsWith('config') ? `do ${cmd}` : cmd,
++          reason: `${p.ifName}: PortFast требуется на порту access.`,
++          explanation: 'Проверьте, что порт подключён только к конечному хосту, прежде чем менять его режим и включать PortFast с BPDU Guard.',
++        };
++      }
++      const stp = iface?.stp;
+       const needPf = Boolean(p.portfast && !stp?.portfast);
+       const cmd = needPf ? 'spanning-tree portfast' : 'spanning-tree bpduguard enable';
+       const nav = navigateToContext(dev, { mode: 'config-if', ifName: p.ifName }, `Затем введите: ${cmd}`);
+@@ -1773,6 +1793,23 @@ function suggestForPredicate(
+ 
+     case 'if.accessGroup': {
+       if (!dev) return { reason: 'Устройство не найдено.', explanation: '' };
++      if (p.requireTelnetOnlyFilter) {
++        const filter = checkTelnetOnlyFilter(dev.acls?.[p.aclId] ?? []);
++        if (filter === 'missing-deny') {
++          return suggestForPredicate(state, { type: 'acl.rule', device: dev.id, aclId: p.aclId, action: 'deny', protocol: 'tcp', eqPort: '23' }, '');
++        }
++        if (filter === 'missing-permit') {
++          return suggestForPredicate(state, { type: 'acl.rule', device: dev.id, aclId: p.aclId, action: 'permit', protocol: 'ip' }, '');
++        }
++        if (filter === 'wrong-order') {
++          return {
++            targetDeviceId: dev.id,
++            nextCommand: dev.modeCtx.mode.startsWith('config') ? 'do show access-lists' : 'show access-lists',
++            reason: `В ACL ${p.aclId} нарушен порядок правил.`,
++            explanation: 'Исправьте ACL до привязки: сначала deny tcp any any eq 23, затем permit ip any any. Если ACL уже на интерфейсе, меняйте его через консоль с планом отката.',
++          };
++        }
++      }
+       const cmd = `ip access-group ${p.aclId} ${p.direction}`;
+       const nav = navigateToContext(dev, { mode: 'config-if', ifName: p.ifName }, `Затем введите: ${cmd}`);
+       if (nav) return nav;
+diff --git a/src/labs-workbench/engines/linuxEngine.ts b/src/labs-workbench/engines/linuxEngine.ts
+index 8658dbdd33c200c8c52e10cca90a5b1430f9cb68..32640ed3427a23fd1775e21a7d9a6eda1b1a55f2 100644
+--- a/src/labs-workbench/engines/linuxEngine.ts
++++ b/src/labs-workbench/engines/linuxEngine.ts
+@@ -277,11 +277,18 @@ function applySymbolicChmod(currentMode: string, spec: string): string | null {
+ }
+ 
+ function ipToInt(ip: string): number {
+-  const parts = ip.split('.').map(Number);
+-  if (parts.length !== 4 || parts.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) return NaN;
++  const octets = ip.split('.');
++  if (octets.length !== 4 || octets.some((octet) => !/^\d{1,3}$/.test(octet) || Number(octet) > 255)) return NaN;
++  const parts = octets.map(Number);
+   return parts.reduce((acc, oct) => ((acc << 8) | oct) >>> 0, 0);
+ }
+ 
++function connectedDestination({ address, prefix }: NonNullable<LinuxInterface['ipv4']>): string {
++  const network = ipToInt(address) & (0xffffffff << (32 - prefix));
++  const octets = [24, 16, 8, 0].map((offset) => (network >>> offset) & 255);
++  return `${octets.join('.')}/${prefix}`;
++}
++
+ function inSubnet(ip: string, cidr: string): boolean {
+   const [net, prefStr] = cidr.split('/');
+   const prefix = Number(prefStr);
+@@ -392,8 +399,8 @@ export function executeLinuxCommand(
+         'Доступные команды учебного Linux-хоста (детерминированная VFS + сетевой стек):',
+         '  Файлы и права:  pwd, cd <dir>, ls [-la] [path], stat <path>, cat <file>, grep <pat> <file>, find [path]',
+         '                  chmod <0740|u+x> <path>, chown <user[:group]> <path>, touch <file>, mkdir <dir>, echo "..." > <file>',
+-        '  Сеть и сервисы: ip addr | ip a | ip link set <if> up|down | ip addr add <cidr> dev <if>',
+-        '                  ip route | ip r | ip route add default via <gw> dev <if> | ping <ip>',
++        '  Сеть и сервисы: ip addr | ip a | ip link set <if> up|down | ip addr add|replace|del <cidr> dev <if>',
++        '                  ip route | ip r | ip route add|replace default via <gw> dev <if> | ping <ip>',
+         '                  ss -tulpn | ps aux | systemctl status|start|restart <service>',
+         '  Прочее:         id, whoami, hostname, uname -a, clear, поддержка конвейера `| grep <text>`',
+       ];
+@@ -694,38 +701,46 @@ export function executeLinuxCommand(
+       const sub = args[0] ?? '';
+       if (sub === 'a' || sub === 'addr' || sub === 'address' || sub === '-br') {
+         const effectiveSub = sub === '-br' ? (args[1] ?? 'a') : sub;
+-        if (args[1] === 'add' && args[2] && args[3] === 'dev' && args[4]) {
+-          const [address, prefStr] = args[2].split('/');
+-          const prefix = Number(prefStr);
+-          const iface = next.interfaces.find((i) => i.name === args[4]);
+-          if (!iface) {
+-            fail(`Cannot find device "${args[4]}"`);
++        const action = args[1];
++        if (sub !== '-br' && (action === 'add' || action === 'replace' || action === 'del')) {
++          if (args.length !== 5 || args[3] !== 'dev') {
++            fail('Используйте ip addr add|replace|del <IPv4/CIDR> dev <интерфейс>');
+             break;
+           }
+-          if (Number.isNaN(ipToInt(address)) || !Number.isInteger(prefix) || prefix < 1 || prefix > 32) {
++          const cidr = args[2].split('/');
++          const [address, prefStr] = cidr;
++          const prefix = Number(prefStr);
++          if (cidr.length !== 2 || Number.isNaN(ipToInt(address)) || !/^\d{1,2}$/.test(prefStr) || prefix < 1 || prefix > 32) {
+             fail(`Некорректный IPv4/CIDR: ${args[2]}`);
+             break;
+           }
+-          iface.ipv4 = { address, prefix };
+-          // Update connected route automatically
+-          const netInt = ipToInt(address) & ((0xffffffff << (32 - prefix)) >>> 0);
+-          const netIp = [(netInt >>> 24) & 255, (netInt >>> 16) & 255, (netInt >>> 8) & 255, netInt & 255].join('.');
+-          next.routes = next.routes.filter((r) => !(r.dev === iface.name && r.scope === 'link'));
+-          next.routes.push({ destination: `${netIp}/${prefix}`, dev: iface.name, scope: 'link' });
+-          mutated = true;
+-          stdout = [`Назначен адрес ${address}/${prefix} на ${iface.name}`];
+-          break;
+-        }
+-        if (args[1] === 'del' && args[2] && args[3] === 'dev' && args[4]) {
+           const iface = next.interfaces.find((i) => i.name === args[4]);
+           if (!iface) {
+             fail(`Cannot find device "${args[4]}"`);
+             break;
+           }
+-          iface.ipv4 = undefined;
+-          next.routes = next.routes.filter((r) => !(r.dev === iface.name && r.scope === 'link'));
++          const previous = iface.ipv4;
++          if (action === 'add' && previous) {
++            fail('RTNETLINK answers: File exists (симулятор хранит один IPv4 на интерфейс. Используйте replace).');
++            break;
++          }
++          if (action === 'del' && (previous?.address !== address || previous.prefix !== prefix)) {
++            fail('RTNETLINK answers: Cannot assign requested address');
++            break;
++          }
++          if (previous) {
++            const destination = connectedDestination(previous);
++            next.routes = next.routes.filter((r) => !(r.dev === iface.name && r.scope === 'link' && r.destination === destination));
++          }
++          if (action === 'del') {
++            iface.ipv4 = undefined;
++            stdout = [`Адрес ${address}/${prefix} удалён с ${iface.name}`];
++          } else {
++            iface.ipv4 = { address, prefix };
++            next.routes.push({ destination: connectedDestination(iface.ipv4), dev: iface.name, scope: 'link' });
++            stdout = [`Назначен адрес ${address}/${prefix} на ${iface.name}`];
++          }
+           mutated = true;
+-          stdout = [`Адрес удалён с ${iface.name}`];
+           break;
+         }
+         if (sub === '-br' && (effectiveSub === 'a' || effectiveSub === 'addr')) {
+@@ -767,17 +782,31 @@ export function executeLinuxCommand(
+           });
+         }
+       } else if (sub === 'r' || sub === 'route') {
+-        if (args[1] === 'add' && args[2] === 'default' && args[3] === 'via' && args[4]) {
++        const action = args[1];
++        if (action === 'add' || action === 'replace') {
++          const hasDevice = args.length === 7 && args[5] === 'dev';
++          if (args[2] !== 'default' || args[3] !== 'via' || (args.length !== 5 && !hasDevice)) {
++            fail('Используйте ip route add|replace default via <шлюз> [dev <интерфейс>]');
++            break;
++          }
+           const gw = args[4];
+-          const devName = args[5] === 'dev' && args[6] ? args[6] : next.interfaces.find((i) => i.name !== 'lo')?.name ?? 'eth0';
++          const devName = hasDevice ? args[6] : next.interfaces.find((i) => i.name !== 'lo')?.name;
+           if (Number.isNaN(ipToInt(gw))) {
+             fail(`Некорректный IP шлюза: ${gw}`);
+             break;
+           }
+-          next.routes = next.routes.filter((r) => r.destination !== 'default');
++          if (!devName || !next.interfaces.some((i) => i.name === devName)) {
++            fail(`Cannot find device "${devName ?? ''}"`);
++            break;
++          }
++          if (action === 'add' && next.routes.some((r) => r.destination === 'default')) {
++            fail('RTNETLINK answers: File exists');
++            break;
++          }
++          if (action === 'replace') next.routes = next.routes.filter((r) => r.destination !== 'default');
+           next.routes.unshift({ destination: 'default', gateway: gw, dev: devName });
+           mutated = true;
+-          stdout = [`Добавлен маршрут по умолчанию: default via ${gw} dev ${devName}`];
++          stdout = [`Настроен маршрут по умолчанию: default via ${gw} dev ${devName}`];
+         } else if (args[1] === 'del' && args[2] === 'default') {
+           next.routes = next.routes.filter((r) => r.destination !== 'default');
+           mutated = true;
+@@ -1157,9 +1186,9 @@ export const LINUX_SCENARIO_CATALOG: readonly LinuxScenarioSpec[] = [
+     subtitle: 'ip link · ip addr · ip route · ping',
+     difficulty: 2,
+     description:
+-      'Сервер app-01 потерял связь со шлюзом 10.10.20.1 и внешним мониторингом 10.99.0.5. Интерфейс eth0 выключен и имеет неверную маску /28 вместо /24, а маршрут по умолчанию отсутствует. Поднимите интерфейс, назначьте 10.10.20.15/24, добавьте default gateway и проверьте ping.',
+-    hint: 'Выполните: ip link set eth0 up → ip addr add 10.10.20.15/24 dev eth0 → ip route add default via 10.10.20.1 dev eth0 → ping 10.99.0.5',
+-    suggestedCommands: ['ip -br a', 'ip r', 'ip link set eth0 up', 'ip addr add 10.10.20.15/24 dev eth0', 'ip route add default via 10.10.20.1 dev eth0', 'ping 10.99.0.5'],
++      'Сервер app-01 потерял связь со шлюзом 10.10.20.1 и внешним мониторингом 10.99.0.5. Интерфейс eth0 выключен и имеет неверную маску /28 вместо /24, а маршрут по умолчанию отсутствует. Поднимите интерфейс, замените неверный IPv4-префикс, настройте маршрут по умолчанию и проверьте ping. В iproute2 команда ip route add не перезаписывает существующий default. Для замены используйте ip route replace. Симулятор хранит один IPv4-адрес на интерфейс. На реальном хосте сверяйте адреса после ip addr replace и, если старый префикс остался, удаляйте только его через ip addr del. При удалённой работе сначала обеспечьте резервный доступ.',
++    hint: 'Выполните: ip link set eth0 up → ip addr replace 10.10.20.15/24 dev eth0 → ip route replace default via 10.10.20.1 dev eth0 → ping 10.99.0.5',
++    suggestedCommands: ['ip -br a', 'ip r', 'ip link set eth0 up', 'ip addr replace 10.10.20.15/24 dev eth0', 'ip route replace default via 10.10.20.1 dev eth0', 'ping 10.99.0.5'],
+     peerTargets: {
+       '10.10.20.1': { label: 'Gateway GW-20', subnet: '10.10.20.0/24' },
+       '10.99.0.5': { label: 'Zabbix Collector', subnet: '10.10.20.0/24', requiresGateway: true, gatewayIp: '10.10.20.1' },
+@@ -1206,7 +1235,7 @@ export const LINUX_SCENARIO_CATALOG: readonly LinuxScenarioSpec[] = [
+       },
+       {
+         id: 'default-route',
+-        label: 'Добавлен default route через 10.10.20.1',
++        label: 'Настроен default route через 10.10.20.1',
+         check: (s) => s.routes.some((r) => r.destination === 'default' && r.gateway === '10.10.20.1'),
+       },
+       {
