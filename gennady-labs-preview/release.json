@@ -1,22 +1,23 @@
 {
   "stage": "9.5",
-  "version": "2026.05.stage9.5.terminal-context",
-  "builtAt": "2026-12-02T06:15:28.042Z",
+  "version": "2026.12.stage9.5.scenario-safety",
+  "builtAt": "2026-12-02T08:33:10.466Z",
   "sourceBranch": "gennady-labs-src",
-  "sourceCommit": "c010ba9fedb55713e7797819e3841670fac3a5cb",
-  "sourceTree": "ce05dd2a5c9e26473858113f0066d2a53259bf44",
-  "originalArtifactCommit": "972a7d8a3541bf0577cc313aab332c2a441e22b1",
+  "sourceCommit": "606ccf83b0837c58e2ae957be92adbb976adab9c",
+  "sourceTree": "50031891bc99af53935c232c7b23db87c4f763c6",
+  "patchCommit": "1e6c6960532fd0c45edd05bf501ae6a0b3823410",
   "cliScenarios": 56,
   "linuxScenarios": 5,
   "highlights": [
-    "Fullscreen task strip follows learning, practice, and exam modes",
-    "Live goal counters and explicit practice-step reveal"
+    "Safer ACL activation and grading; additive VLAN trunk repair; access-only PortFast and BPDU Guard",
+    "Idempotent Linux route and address replacement in the simulator"
   ],
   "checks": {
     "typecheck": "pass",
     "build": "pass",
-    "cliPersistence": "pass",
-    "fullscreenModes1440LightDark": "pass",
-    "mobile390InputAndDock": "pass"
+    "cliScenarioAutoSolve": "56/56",
+    "linuxScenarioAutoSolve": "5/5",
+    "testScripts": "34/35; existing lab topology cable/label overlap reproduced on c010ba9f",
+    "fullscreenModes1440LightDark": "pass"
   }
 }
