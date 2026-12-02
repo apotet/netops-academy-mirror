@@ -2545,7 +2545,7 @@ show ip arp 192.168.10.140</pre>
         <div class="quiz-head">
           <div>
             <p class="section-index">ПРОВЕРКА ПОНИМАНИЯ</p>
-            <h2 style="font-family:var(--font-serif); font-size:25px; margin:0; color:var(--ink);">Пять коротких задач по &sect; 5.1</h2>
+            <h2 id="quizModeTitle" style="font-family:var(--font-serif); font-size:25px; margin:0; color:var(--ink);">Базовый режим: пять задач</h2>
           </div>
           <div class="quiz-score" id="quizScore" role="status">Отвечено: 0 из 5</div>
         </div>
@@ -2927,6 +2927,7 @@ show ip arp 192.168.10.140</pre>
         articleQuote.textContent = data.quote;
 
         renderSidebarForMode(mode);
+        renderQuiz();
 
         // Expand binary calculation automatically in Engineering mode
         if (!isBasic) {
@@ -3428,7 +3429,7 @@ show ip arp 192.168.10.140</pre>
       /* ================================================================
          COMPREHENSION CHECK (5 PRACTICAL QUESTIONS)
       ================================================================ */
-      var QUIZ_ITEMS = [
+      var BASIC_QUIZ_ITEMS = [
         {
           "q": "1. Узел 192.168.50.190/27. Каковы адрес сети, диапазон узлов и broadcast?",
           "options": [
@@ -3481,18 +3482,76 @@ show ip arp 192.168.10.140</pre>
         }
       ];
 
-      var quizAnswers = {};
+      var DEEP_QUIZ_ITEMS = [
+        {
+          "q": "1. У интерфейса 172.16.195.10/18. Каковы сеть и широковещательный адрес?",
+          "options": [
+            "172.16.195.0 и 172.16.195.255",
+            "172.16.192.0 и 172.16.255.255",
+            "172.16.128.0 и 172.16.191.255"
+          ],
+          "correct": 1,
+          "explain": "В третьем октете маска 192, шаг 64. Число 195 лежит в блоке 192–255. В четвёртом октете у сети 0, у broadcast 255."
+        },
+        {
+          "q": "2. В FIB есть 10.44.0.0/16 через 192.0.2.1, 10.44.32.0/20 через 192.0.2.2 и маршрут по умолчанию через 192.0.2.3. Все три шлюза доступны через один Ethernet-интерфейс, таблица соседей пуста. Как отправится пакет к 10.44.37.200?",
+          "options": [
+            "Выберется /16, ARP будет для 192.0.2.1",
+            "Выберется /20, ARP будет для 10.44.37.200",
+            "Выберется /20, ARP будет для 192.0.2.2, IP назначения пакета останется 10.44.37.200"
+          ],
+          "correct": 2,
+          "explain": "Назначение попадает в /16 и /20. По LPM выигрывает /20. На Ethernet нужен MAC следующего узла 192.0.2.2, а не MAC конечного получателя."
+        },
+        {
+          "q": "3. Сервер 192.168.10.140/24 отправляет пакет шлюзу 192.168.10.1/25. Пакет принят, но ответа на сервере нет. Достаточно ли двух масок, чтобы определить обратный путь?",
+          "options": [
+            "Нет. Надо проверить выбранный маршрут к .140 в таблице шлюза и возможную фильтрацию",
+            "Да. Шлюз обязательно отправит ответ через маршрут по умолчанию",
+            "Да. Шлюз обязательно отправит ответ обратно через тот же интерфейс"
+          ],
+          "correct": 0,
+          "explain": "Подключённый /25 шлюза не включает .140. Но может существовать более конкретный маршрут, маршрут по умолчанию или ни одного подходящего маршрута. По двум маскам этого не определить."
+        },
+        {
+          "q": "4. Для стыка двух маршрутизаторов выделен 198.51.100.10/31, а отдельно нужен маршрут ровно к 203.0.113.9. Какой вариант верен?",
+          "options": [
+            "На стыке доступен только .11; точный маршрут — /32",
+            "На стыке .10 и .11; точный маршрут — 203.0.113.9/32",
+            "На стыке .10 и .11; точного маршрута без broadcast не бывает"
+          ],
+          "correct": 1,
+          "explain": "RFC 3021 разрешает оба адреса /31 на канале «точка — точка». Префикс /32 совпадает ровно с одним IPv4-адресом."
+        },
+        {
+          "q": "5. В Cisco ACL задан образец 10.20.30.0 с wildcard 0.0.0.5. Какой из перечисленных адресов совпадает с образцом?",
+          "options": [
+            "10.20.30.2",
+            "10.20.31.5",
+            "10.20.30.5"
+          ],
+          "correct": 2,
+          "explain": "Wildcard .5 — это 00000101: биты с весами 4 и 1 можно не сравнивать. Остальные биты должны совпадать. Допустимые окончания: .0, .1, .4, .5."
+        }
+      ];
+
+      var quizAnswersByMode = { basic: {}, deep: {} };
       var quizContainer = document.getElementById("quizContainer");
       var quizScore = document.getElementById("quizScore");
+      var quizModeTitle = document.getElementById("quizModeTitle");
       var resetQuizBtn = document.getElementById("resetQuizBtn");
 
       function renderQuiz() {
+        var isBasic = currentMode === "basic";
+        var quizItems = isBasic ? BASIC_QUIZ_ITEMS : DEEP_QUIZ_ITEMS;
+        var quizAnswers = quizAnswersByMode[currentMode];
+        quizModeTitle.textContent = isBasic ? "Базовый режим: пять задач" : "Инженерная глубина: пять задач";
         var html = "";
         var answered = 0;
         var correctCount = 0;
 
-        for (var i = 0; i < QUIZ_ITEMS.length; i++) {
-          var item = QUIZ_ITEMS[i];
+        for (var i = 0; i < quizItems.length; i++) {
+          var item = quizItems[i];
           var chosen = typeof quizAnswers[i] === "number" ? quizAnswers[i] : null;
           if (chosen !== null) {
             answered++;
@@ -3524,8 +3583,8 @@ show ip arp 192.168.10.140</pre>
 
         quizContainer.innerHTML = html;
         quizScore.textContent = answered === 0
-          ? "Отвечено: 0 из " + QUIZ_ITEMS.length
-          : "Верно: " + correctCount + " из " + QUIZ_ITEMS.length + " (отвечено " + answered + ")";
+          ? "Отвечено: 0 из " + quizItems.length
+          : "Верно: " + correctCount + " из " + quizItems.length + " (отвечено " + answered + ")";
 
         var optBtns = quizContainer.querySelectorAll(".quiz-opt");
         for (var k = 0; k < optBtns.length; k++) {
@@ -3540,7 +3599,7 @@ show ip arp 192.168.10.140</pre>
       }
 
       resetQuizBtn.addEventListener("click", function () {
-        quizAnswers = {};
+        quizAnswersByMode[currentMode] = {};
         renderQuiz();
       });
 
@@ -3591,7 +3650,6 @@ show ip arp 192.168.10.140</pre>
       } catch (e) {}
       setMode(initialMode);
       renderWorkbench();
-      renderQuiz();
       renderCompletion();
     })();
   </script>
