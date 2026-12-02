@@ -1029,22 +1029,38 @@
     #compassPresets .preset-btn { white-space: normal; }
 
     .compass-diagram {
-      display: block;
-      width: 100%;
-      max-width: 480px;
-      height: auto;
-      margin: 0 auto 10px;
-      font: 600 17px var(--font-sans);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.6fr) auto minmax(0, 1fr);
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 8px;
     }
-
-    .compass-diagram rect { fill: var(--canvas); stroke: var(--border-strong); }
-    .compass-diagram text { fill: var(--ink); text-anchor: middle; dominant-baseline: middle; }
-    .compass-path { fill: none; stroke: var(--border-strong); stroke-width: 1.5; stroke-dasharray: 4 3; }
-    .compass-diagram[data-path="direct"] .compass-direct,
-    .compass-diagram[data-path="routed"] .compass-via {
-      stroke: var(--accent);
-      stroke-width: 2.5;
-      stroke-dasharray: none;
+    .compass-diagram[hidden] { display: none; }
+    .compass-device {
+      padding: 8px;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      background: var(--canvas);
+      text-align: center;
+      font-size: 13px;
+      line-height: 1.4;
+    }
+    .compass-router {
+      background: var(--accent-tint);
+      border-color: var(--accent-border);
+    }
+    .compass-arrow { color: var(--accent); justify-self: center; }
+    .compass-path-note {
+      margin-bottom: 10px;
+      color: var(--ink-secondary);
+      font-size: 13px;
+    }
+    @media (max-width: 500px) {
+      .compass-diagram {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 3px;
+      }
+      .compass-arrow { transform: rotate(90deg); }
     }
 
     .compass-addresses { margin-bottom: 14px; border-top: 1px solid var(--border); }
@@ -2121,7 +2137,7 @@
 
           <div class="editorial-note">
             <p class="editorial-note-label">Как определить, находится ли получатель в локальной подсети</p>
-            <p>Для масок из целых <code>255</code> и <code>0</code> сравните числа двух IP-адресов на местах, где в маске отправителя стоит <code>255</code>. Например, с маской <code>255.255.255.0</code> у адресов <code>192.168.10.14</code> и <code>192.168.10.40</code> совпадают первые три числа. Это одна «улица», и в обычной настройке компьютер отправит пакет напрямую.</p>
+            <p>Для масок из целых <code>255</code> и <code>0</code> сравните числа двух IP-адресов на местах, где в маске отправителя стоит <code>255</code>. Например, с маской <code>255.255.255.0</code> у адресов <code>192.168.10.14</code> и <code>192.168.10.40</code> совпадают первые три числа. Это одна «улица»: компьютер передаёт пакет внутри локальной сети, без маршрутизации. Если оба устройства подключены через домашний роутер, его встроенный коммутатор или Wi-Fi передаёт кадр между ними.</p>
             <p>Если выделенные числа различаются, получатель в другой подсети. Тогда компьютер ищет маршрут. Если подходит маршрут по умолчанию, он передаёт пакет своему шлюзу. Если подходящего маршрута нет, отправить пакет некуда.</p>
           </div>
 
@@ -2143,22 +2159,16 @@
             </div>
 
             <div id="compassCompare">
-              <svg class="compass-diagram" id="compassDiagram" viewBox="0 0 400 126" aria-hidden="true">
-                <defs>
-                  <marker id="compassArrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
-                    <path d="M1 1L7 4L1 7" fill="none" stroke="context-stroke" />
-                  </marker>
-                </defs>
-                <path class="compass-path compass-direct" d="M121 26H279" marker-end="url(#compassArrow)" />
-                <path class="compass-path compass-via" d="M66 46V94H132" marker-end="url(#compassArrow)" />
-                <path class="compass-path compass-via" d="M268 94H334V48" marker-end="url(#compassArrow)" />
-                <rect x="10" y="7" width="111" height="38" rx="6" />
-                <rect x="279" y="7" width="111" height="38" rx="6" />
-                <rect x="134" y="75" width="132" height="38" rx="6" />
-                <text x="66" y="26">Ваш ПК</text>
-                <text x="334" y="26" id="compassRecipient">Получатель</text>
-                <text x="200" y="94">Роутер (шлюз)</text>
-              </svg>
+              <div id="compassTopology" hidden>
+                <div class="compass-diagram">
+                  <div class="compass-device">Ваш ПК</div>
+                  <span class="compass-arrow" aria-hidden="true">&rarr;</span>
+                  <div class="compass-device compass-router"><strong>Домашний роутер</strong><br /><span id="compassRouterRole"></span></div>
+                  <span class="compass-arrow" aria-hidden="true">&rarr;</span>
+                  <div class="compass-device" id="compassRecipient">Получатель</div>
+                </div>
+                <p class="compass-path-note" id="compassPathNote"></p>
+              </div>
               <div class="compass-addresses">
                 <div class="compass-address-row"><span>Маска</span><code id="compassMaskOut"></code></div>
                 <div class="compass-address-row"><span>Ваш ПК</span><code id="compassSrcOut"></code></div>
@@ -3711,7 +3721,9 @@ show ip arp 192.168.10.140</pre>
       var compassGatewayNote = document.getElementById("compassGatewayNote");
       var compassCompare = document.getElementById("compassCompare");
       var compassDescription = document.getElementById("compassDescription");
-      var compassDiagram = document.getElementById("compassDiagram");
+      var compassTopology = document.getElementById("compassTopology");
+      var compassRouterRole = document.getElementById("compassRouterRole");
+      var compassPathNote = document.getElementById("compassPathNote");
       var compassRecipient = document.getElementById("compassRecipient");
       var compassMaskOut = document.getElementById("compassMaskOut");
       var compassAdvancedMasks = compassPrefix.querySelectorAll("option[disabled]");
@@ -3749,7 +3761,7 @@ show ip arp 192.168.10.140</pre>
           return ["Broadcast локальной подсети.", "Это последний адрес блока отправителя. Он используется для широковещательной доставки по локальному каналу.", "direct"];
         }
         if (src.netInt === dst.netInt) {
-          return ["Получатель в локальной подсети.", "Если выбран обычный подключённый маршрут, доставка идёт напрямую через локальный интерфейс.", "direct", true];
+          return ["Получатель в локальной подсети.", "Если выбран подключённый маршрут, доставка идёт внутри сети, без маршрутизации через шлюз.", "direct", true];
         }
         return ["Получатель вне подсети. Нужен поиск маршрута.", "Шлюз по умолчанию используется только при выборе маршрута 0.0.0.0/0. Схема не знает таблицу маршрутов.", "routed", true];
       }
@@ -3787,6 +3799,7 @@ show ip arp 192.168.10.140</pre>
           gatewayIssue
         ].filter(Boolean);
         compassCompare.hidden = errors.length > 0;
+        compassTopology.hidden = true;
         compassGatewayNote.textContent = "";
         [compassMaskOut, compassSrcOut, compassDstOut, compassSrcNet, compassDstNet].forEach(function (element) {
           element.textContent = "";
@@ -3799,8 +3812,6 @@ show ip arp 192.168.10.140</pre>
         var result = classifyDestination(src, dst, dstOct);
         var path = result[3] ? result[2] : "";
         var routed = path === "routed";
-        compassDiagram.dataset.path = path;
-        compassRecipient.textContent = routed ? "Другая сеть" : "Получатель";
         showCompassOctets(compassMaskOut, src.maskOct, src.maskOct);
         showCompassOctets(compassSrcOut, srcOct, src.maskOct);
         showCompassOctets(compassDstOut, dstOct, src.maskOct);
@@ -3815,10 +3826,10 @@ show ip arp 192.168.10.140</pre>
         heading.textContent = result[0];
         var explanation = result[1];
         if (basic && path) {
-          heading.textContent = routed ? "Другая улица — через шлюз." : "На одной улице — напрямую.";
+          heading.textContent = routed ? "Другая улица — нужен маршрут." : "На одной улице — без маршрутизации.";
           explanation = routed
             ? "Выделенные числа различаются. Если ПК использует маршрут по умолчанию, он передаёт пакет своему роутеру."
-            : "Выделенные числа совпадают. В обычной настройке ПК передаёт пакет напрямую.";
+            : "Выделенные числа совпадают. ПК передаёт пакет получателю внутри локальной сети.";
         }
         compassVerdict.replaceChildren(heading, " " + explanation);
 
@@ -3835,20 +3846,40 @@ show ip arp 192.168.10.140</pre>
             ". Для ответа получателю нужен подходящий маршрут: по одним маскам связность не определить.";
         }
 
+        var gatewayFits = true;
+        var gatewayIsDestination = false;
         if (gateway) {
           var gatewayInfo = calcSubnet(gateway, prefix);
           var gatewayIp = octetsToStr(gateway);
+          gatewayIsDestination = gatewayInfo.ipInt === dst.ipInt;
           if (gateway[0] === 0 || gateway[0] === 127 || gateway[0] >= 224 || gatewayInfo.ipInt === src.ipInt) {
+            gatewayFits = false;
             compassGatewayNote.textContent = "Настроенный шлюз " + gatewayIp + " не является адресом другого обычного узла.";
           } else if (gatewayInfo.netInt !== src.netInt) {
+            gatewayFits = false;
             compassGatewayNote.textContent = basic
               ? "Шлюз " + gatewayIp + " тоже на другой «улице». Проверьте его IP и маску вашего ПК."
               : "Настроенный шлюз " + gatewayIp + " тоже вне подсети отправителя. Его доступность требует отдельной проверки маршрута и настроек интерфейса.";
           } else if (ordinarySubnetBoundary(gatewayInfo.ipInt, src)) {
+            gatewayFits = false;
             compassGatewayNote.textContent = "Настроенный шлюз " + gatewayIp + " — служебный адрес подсети.";
           } else {
             compassGatewayNote.textContent = "Настроенный шлюз " + gatewayIp + " входит в локальную подсеть. Схема не проверяет его доступность.";
           }
+        }
+        if (path && !asymmetricPreset && !gatewayIsDestination && (!routed || gatewayFits)) {
+          compassRouterRole.textContent = routed
+            ? (basic ? "Шлюз в другую сеть" : "Шлюз · маршрутизация L3")
+            : (basic ? "Коммутатор / Wi-Fi" : "Коммутатор / мост Wi-Fi · L2");
+          compassRecipient.textContent = routed ? "Дальше по маршруту" : "Получатель";
+          var note = "Пример пути через домашний роутер.";
+          if (routed) note += " Показан случай, когда выбран маршрут через доступный шлюз.";
+          if (!basic) {
+            note += " На выходе из ПК MAC назначения — MAC " + (routed ? "шлюза" : "получателя") +
+              ". IP назначения — " + octetsToStr(dstOct) + ".";
+          }
+          compassPathNote.textContent = note;
+          compassTopology.hidden = false;
         }
       }
 
