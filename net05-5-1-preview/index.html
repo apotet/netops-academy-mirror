@@ -994,6 +994,43 @@
       color: inherit;
     }
 
+    .delivery-path {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.6fr) auto minmax(0, 1fr);
+      gap: 8px;
+      align-items: center;
+      margin: 10px 0 14px;
+    }
+    .delivery-path[hidden] {
+      display: none;
+    }
+    .delivery-node {
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--canvas);
+      text-align: center;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    .delivery-router {
+      background: var(--accent-tint);
+      border-color: var(--accent-border);
+    }
+    .delivery-arrow {
+      color: var(--ink-secondary);
+      justify-self: center;
+    }
+    @media (max-width: 520px) {
+      .delivery-path {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 4px;
+      }
+      .delivery-arrow {
+        transform: rotate(90deg);
+      }
+    }
+
     /* Explorer 5.1B: 8 Tactile Binary Switches */
     .switches-grid {
       display: grid;
@@ -1820,7 +1857,10 @@
               Компьютер берёт свой IP, накладывает свою маску и получает <strong>свою улицу</strong>. Затем берёт IP получателя, накладывает <strong>ту же самую маску</strong> и получает <strong>улицу получателя</strong>.
             </p>
             <p>
-              Если улицы совпали — устройство рядом, в этой же локальной сети, и пакет передаётся <strong>напрямую</strong>. Если улицы разные — компьютер не пытается кричать в пустоту, а отдаёт пакет <strong>шлюзу по умолчанию (роутеру)</strong>, как почтальону, который знает дорогу на другие улицы.
+              Если улицы совпали, компьютер доставляет пакет соседу <strong>внутри локальной сети, без маршрутизации</strong>. Если улицы разные, в нашем примере компьютер передаёт пакет <strong>шлюзу по умолчанию</strong>, чтобы тот отправил его в другую сеть.
+            </p>
+            <p>
+              Если оба устройства подключены к домашнему роутеру, сигнал может пройти через эту коробку и при локальной доставке. В своей сети встроенный коммутатор или точка Wi-Fi передаёт кадр соседу. При отправке в другую сеть роутер работает как шлюз и выбирает, куда направить пакет дальше.
             </p>
           </div>
 
@@ -1838,7 +1878,7 @@
               <button type="button" class="preset-btn active" data-src="192.168.10.14" data-dst="192.168.10.25" data-prefix="24">Соседи в офисе (/24)</button>
               <button type="button" class="preset-btn" data-src="192.168.10.14" data-dst="192.168.20.14" data-prefix="24">Разные отделы (/24)</button>
               <button type="button" class="preset-btn" data-src="192.168.10.50" data-dst="192.168.10.70" data-prefix="26">Коварный случай: .50 и .70 (/26)</button>
-              <button type="button" class="preset-btn" data-src="10.20.30.140" data-dst="10.20.30.1" data-prefix="25">Шлюз в другой половине (/25)</button>
+              <button type="button" class="preset-btn" data-src="10.20.30.140" data-dst="10.20.30.10" data-prefix="25">Узлы в разных половинах (/25)</button>
             </div>
 
             <div class="compass-controls">
@@ -1875,8 +1915,18 @@
               </div>
             </div>
 
-            <div class="compass-verdict direct" id="compassVerdict">
-              <strong>Прямая доставка в локальной сети.</strong> Обе «улицы» совпали (<code>192.168.10.0</code>). Компьютер передаст пакет напрямую соседу без участия маршрутизатора.
+            <div class="compass-verdict direct" id="compassVerdict" role="status">
+              <strong>Доставка внутри локальной сети, без маршрутизации.</strong> Обе «улицы» совпали (<code>192.168.10.0/24</code>).
+            </div>
+            <div id="compassPath">
+              <p class="plate-desc">Пример подключения через домашний роутер. Стрелки показывают путь через устройства.</p>
+              <div class="delivery-path">
+                <div class="delivery-node"><strong>Компьютер</strong><br /><code id="compassPathSrc">192.168.10.14</code></div>
+                <span class="delivery-arrow" aria-hidden="true">&rarr;</span>
+                <div class="delivery-node delivery-router"><strong>Домашний роутер</strong><br /><span id="compassPathRole">Коммутатор / Wi-Fi<br />Передача внутри сети</span></div>
+                <span class="delivery-arrow" aria-hidden="true">&rarr;</span>
+                <div class="delivery-node"><strong id="compassPathTarget">Сосед в локальной сети</strong><br /><code id="compassPathDst">192.168.10.25</code></div>
+              </div>
             </div>
           </div>
         </section>
@@ -2305,7 +2355,7 @@ OR ~M (Broadcast)      = <span class="bit-hl-net">11000000.10101000.00001010.01<
               <div class="step-content">
                 <strong>Поиск в FIB по наибольшей длине префикса</strong>
                 <p>
-                  Для цели <code>192.168.10.100</code> совпадёт connected-запись <code>192.168.10.64/26</code> (длина 26 &gt; 0). Для цели <code>192.168.10.50</code> connected-запись не совпадёт, и сработает более короткий маршрут по умолчанию <code>0.0.0.0/0 via 192.168.10.65</code>.
+                  Для цели <code>192.168.10.100</code> совпадёт connected-запись <code>192.168.10.64/26</code> (длина 26 &gt; 0). Для цели <code>192.168.10.50</code> connected-запись не совпадёт. Если другого подходящего маршрута нет, сработает настроенный маршрут по умолчанию <code>0.0.0.0/0 via 192.168.10.65</code>.
                 </p>
               </div>
             </li>
@@ -2314,11 +2364,29 @@ OR ~M (Broadcast)      = <span class="bit-hl-net">11000000.10101000.00001010.01<
               <div class="step-content">
                 <strong>Разрешение next-hop через ARP-таблицу</strong>
                 <p>
-                  В первом случае ARP запрашивает MAC непосредственно цели <code>192.168.10.100</code>. Во втором — ARP запрашивает MAC <strong>шлюза</strong> <code>192.168.10.65</code>, при этом в L3-заголовке IP-пакета адресом назначения остаётся <code>192.168.10.50</code>.
+                  Компьютер ищет MAC следующего узла в ARP-кэше и при необходимости отправляет ARP-запрос. Для connected-маршрута он ищет MAC получателя, для маршрута через шлюз — MAC LAN-интерфейса шлюза.
                 </p>
               </div>
             </li>
           </ol>
+          <h3>Одна коробка, две роли</h3>
+          <p>В примере компьютер подключён к домашнему роутеру. Стрелки показывают путь через устройства. MAC и IP ниже относятся к кадру и пакету на выходе из компьютера.</p>
+          <div class="plate-desc"><strong>Своя подсеть</strong> · MAC назначения — MAC <code>192.168.10.100</code> · IP назначения — <code>192.168.10.100</code></div>
+          <div class="delivery-path">
+            <div class="delivery-node"><strong>Компьютер</strong><br /><code>192.168.10.77</code></div>
+            <span class="delivery-arrow" aria-hidden="true">&rarr;</span>
+            <div class="delivery-node delivery-router"><strong>Домашний роутер</strong><br />Коммутатор / мост Wi-Fi (L2)</div>
+            <span class="delivery-arrow" aria-hidden="true">&rarr;</span>
+            <div class="delivery-node"><strong>Сосед</strong><br /><code>192.168.10.100</code></div>
+          </div>
+          <div class="plate-desc"><strong>Чужая подсеть</strong> · MAC назначения — MAC шлюза <code>192.168.10.65</code> · IP назначения — <code>192.168.10.50</code></div>
+          <div class="delivery-path">
+            <div class="delivery-node"><strong>Компьютер</strong><br /><code>192.168.10.77</code></div>
+            <span class="delivery-arrow" aria-hidden="true">&rarr;</span>
+            <div class="delivery-node delivery-router"><strong>Домашний роутер</strong><br />Шлюз <code>192.168.10.65</code> (L3)</div>
+            <span class="delivery-arrow" aria-hidden="true">&rarr;</span>
+            <div class="delivery-node"><strong>Дальше по маршруту</strong><br />К <code>192.168.10.50</code></div>
+          </div>
         </section>
 
         <!-- 04 -->
@@ -2778,6 +2846,11 @@ show ip arp 192.168.10.140</pre>
       var compassSrcNet = document.getElementById("compassSrcNet");
       var compassDstNet = document.getElementById("compassDstNet");
       var compassVerdict = document.getElementById("compassVerdict");
+      var compassPath = document.getElementById("compassPath");
+      var compassPathSrc = document.getElementById("compassPathSrc");
+      var compassPathDst = document.getElementById("compassPathDst");
+      var compassPathRole = document.getElementById("compassPathRole");
+      var compassPathTarget = document.getElementById("compassPathTarget");
       var compassPresets = document.querySelectorAll("#compassPresets .preset-btn");
 
       function renderCompass() {
@@ -2785,6 +2858,7 @@ show ip arp 192.168.10.140</pre>
         var dstOct = parseIpv4(compassDst.value);
         var prefix = Number(compassPrefix.value);
 
+        compassPath.hidden = true;
         if (!srcOct || !dstOct) {
           compassVerdict.className = "compass-verdict";
           compassVerdict.innerHTML = "Введите корректные IPv4-адреса вида <code>192.168.10.14</code> (четыре числа от 0 до 255).";
@@ -2800,18 +2874,27 @@ show ip arp 192.168.10.140</pre>
         compassSrcNet.innerHTML = "Сеть («улица»): <strong>" + octetsToStr(sInfo.netOct) + "</strong> (блок ." + sInfo.netOct[3] + "–." + sInfo.bcastOct[3] + ")";
         compassDstNet.innerHTML = "Сеть («улица»): <strong>" + octetsToStr(dInfo.netOct) + "</strong> (блок ." + dInfo.netOct[3] + "–." + dInfo.bcastOct[3] + ")";
 
-        if (sInfo.netInt === dInfo.netInt) {
+        var sameSubnet = sInfo.netInt === dInfo.netInt;
+        compassPathSrc.textContent = octetsToStr(srcOct);
+        compassPathDst.textContent = octetsToStr(dstOct);
+        compassPathRole.textContent = sameSubnet
+          ? "Коммутатор / Wi-Fi. Передача внутри сети"
+          : "Шлюз. Маршрутизация в другую сеть";
+        compassPathTarget.textContent = sameSubnet ? "Сосед в локальной сети" : "Дальше по маршруту к";
+        compassPath.hidden = false;
+
+        if (sameSubnet) {
           compassVerdict.className = "compass-verdict direct";
           compassVerdict.innerHTML =
-            "<strong>Прямая доставка в локальной сети.</strong> Обе «улицы» совпали (<code>" +
+            "<strong>Доставка внутри локальной сети, без маршрутизации.</strong> Обе «улицы» совпали (<code>" +
             octetsToStr(sInfo.netOct) + "/" + prefix +
-            "</code>). Компьютер найдёт соседа напрямую в этой же сети — маршрутизатор не нужен.";
+            "</code>).";
         } else {
           compassVerdict.className = "compass-verdict routed";
           compassVerdict.innerHTML =
-            "<strong>Пакет уходит на шлюз по умолчанию (роутер).</strong> Улица отправителя — <code>" +
+            "<strong>Доставка через шлюз по умолчанию.</strong> Улица отправителя — <code>" +
             octetsToStr(sInfo.netOct) + "</code>, а улица получателя — <code>" +
-            octetsToStr(dInfo.netOct) + "</code>. Они разные, поэтому компьютер передаст пакет своему шлюзу.";
+            octetsToStr(dInfo.netOct) + "</code>. Сети разные. Для показанного пути нужен настроенный и доступный шлюз.";
         }
       }
 
