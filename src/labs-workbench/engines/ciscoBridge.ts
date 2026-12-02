@@ -1406,6 +1406,22 @@ export function traceNetworkPath(
       return { fromId, toId, reachable: false, vlanId, hops: [], summary: check.detail };
     }
 
+    if (check.routedPath) {
+      const { routerId, linkIndex, sourceVlan, destinationVlan } = check.routedPath;
+      return {
+        fromId,
+        toId,
+        reachable: true,
+        hops: [
+          { fromId, toId: attA.swId, linkIndex: attA.linkIndex, vlanId: sourceVlan, status: 'forwarded', note: 'Access' },
+          { fromId: attA.swId, toId: routerId, linkIndex, vlanId: sourceVlan, status: 'forwarded', note: '802.1Q к шлюзу' },
+          { fromId: routerId, toId: attB.swId, linkIndex, vlanId: destinationVlan, status: 'forwarded', note: 'IPv4-маршрутизация и 802.1Q' },
+          { fromId: attB.swId, toId, linkIndex: attB.linkIndex, vlanId: destinationVlan, status: 'forwarded', note: 'Access' },
+        ],
+        summary: check.detail,
+      };
+    }
+
     if (!vlanId) {
       return {
         fromId,

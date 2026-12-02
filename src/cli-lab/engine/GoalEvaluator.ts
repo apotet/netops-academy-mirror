@@ -149,7 +149,7 @@ export function evaluatePredicate(state: NetworkState, p: GoalPredicate): GoalCh
 
   switch (p.type) {
     case 'ipv4.hostReachable': {
-      const result = checkHostIpv4Reachability(state, p.fromHost, p.toHost);
+      const result = checkHostIpv4Reachability(state, p.fromHost, p.toHost, p.viaRouter);
       return { predicate: p, passed: result.reachable, detail: result.detail };
     }
     case 'stp.bridgePriority': {
@@ -555,37 +555,23 @@ export function evaluatePredicate(state: NetworkState, p: GoalPredicate): GoalCh
       const maskOk = p.mask ? pool?.mask === p.mask : true;
       const gwOk = p.defaultRouter ? pool?.defaultRouter === p.defaultRouter : Boolean(pool?.defaultRouter);
       const dnsOk = p.dnsServer ? pool?.dnsServer === p.dnsServer : true;
-      const toIpv4Num = (ip: string): number | null => {
-        const parts = ip.trim().split('.');
-        if (parts.length !== 4) return null;
-        let out = 0;
-        for (const seg of parts) {
-          if (!/^\d+$/.test(seg)) return null;
-          const n = Number(seg);
-          if (n < 0 || n > 255) return null;
-          out = ((out << 8) | n) >>> 0;
-        }
-        return out;
-      };
       const excludedIntervals: Array<[number, number]> = [];
       for (const raw of dev?.dhcpExcluded ?? []) {
         const parts = raw.trim().split(/[\s-]+/).filter(Boolean);
         if (parts.length === 1) {
-          const n = toIpv4Num(parts[0]);
+          const n = ipv4ToUint32(parts[0]);
           if (n !== null) excludedIntervals.push([n, n]);
         } else if (parts.length >= 2) {
-          const s = toIpv4Num(parts[0]);
-          const e = toIpv4Num(parts[1]);
+          const s = ipv4ToUint32(parts[0]);
+          const e = ipv4ToUint32(parts[1]);
           if (s !== null && e !== null) excludedIntervals.push([Math.min(s, e), Math.max(s, e)]);
         }
       }
-      const coversRange = (startIp: string, endIp: string): boolean => {
-        const s = toIpv4Num(startIp);
-        const e = toIpv4Num(endIp);
-        if (s === null || e === null || s > e) return false;
-        const sorted = [...excludedIntervals].sort((a, b) => a[0] - b[0]);
+      excludedIntervals.sort((a, b) => a[0] - b[0]);
+      const coversRange = (s: number, e: number): boolean => {
+        if (s > e) return false;
         let coveredUntil = s - 1;
-        for (const [lo, hi] of sorted) {
+        for (const [lo, hi] of excludedIntervals) {
           if (hi < s) continue;
           if (lo > coveredUntil + 1) return false;
           if (hi > coveredUntil) coveredUntil = hi;
@@ -595,18 +581,38 @@ export function evaluatePredicate(state: NetworkState, p: GoalPredicate): GoalCh
       };
       let exOk = true;
       if (p.excludedRange) {
-        exOk = coversRange(p.excludedRange.start, p.excludedRange.end);
+        const start = ipv4ToUint32(p.excludedRange.start);
+        const end = ipv4ToUint32(p.excludedRange.end);
+        exOk = start !== null && end !== null && coversRange(start, end);
       } else if (p.requireExcluded) {
         const anchorIp = p.defaultRouter ?? pool?.defaultRouter;
-        exOk = anchorIp ? coversRange(anchorIp, anchorIp) : excludedIntervals.length > 0;
+        const anchor = anchorIp ? ipv4ToUint32(anchorIp) : null;
+        exOk = anchorIp ? anchor !== null && coversRange(anchor, anchor) : excludedIntervals.length > 0;
       }
-      const ok = Boolean(pool) && netOk && maskOk && gwOk && dnsOk && exOk;
+      let available = true;
+      if (p.requireAvailableAddress) {
+        const network = pool?.network ? ipv4ToUint32(pool.network) : null;
+        const mask = pool?.mask ? ipv4ToUint32(pool.mask) : null;
+        if (network === null || mask === null) {
+          available = false;
+        } else {
+          const hostMask = (~mask) >>> 0;
+          const base = (network & mask) >>> 0;
+          const broadcast = (base | hostMask) >>> 0;
+          available = hostMask > 1 && (hostMask & (hostMask + 1)) === 0 &&
+            !coversRange(base + 1, broadcast - 1);
+        }
+      }
+      const configured = Boolean(pool) && netOk && maskOk && gwOk && dnsOk && exOk;
+      const ok = configured && available;
       return {
         predicate: p,
         passed: ok,
         detail: ok
           ? `${dev?.hostname}: DHCP-пул ${p.poolName} настроен (${pool?.network}${pool?.mask ? ` ${pool.mask}` : ''}, GW ${pool?.defaultRouter})`
-          : `${dev?.hostname ?? p.device}: настройте ip dhcp pool ${p.poolName}${p.excludedRange ? ` + excluded-address ${p.excludedRange.start} ${p.excludedRange.end}` : p.requireExcluded ? ' + excluded-address' : ''}`,
+          : configured
+            ? `${dev?.hostname ?? p.device}: в DHCP-пуле ${p.poolName} нет адресов для выдачи. Проверьте диапазоны excluded-address.`
+            : `${dev?.hostname ?? p.device}: настройте ip dhcp pool ${p.poolName}${p.excludedRange ? ` + excluded-address ${p.excludedRange.start} ${p.excludedRange.end}` : p.requireExcluded ? ' + excluded-address' : ''}`,
       };
     }
     case 'hsrp.group': {
@@ -1835,7 +1841,7 @@ export function describeGoalCriterion(p: GoalPredicate, initialState: NetworkSta
       return `${devLabel} ${p.ifName}: применить ip access-group ${p.aclId} ${p.direction}` +
         (p.requireTelnetOnlyFilter ? ' после проверки deny TCP/23 и следующего за ним permit IP' : '');
     case 'dhcp.pool':
-      return `${devLabel}: DHCP-пул ${p.poolName}${p.network ? ` (${p.network}${p.mask ? ` ${p.mask}` : ''})` : ''}${p.excludedRange ? `, исключить ${p.excludedRange.start}–${p.excludedRange.end}` : ''}`;
+      return `${devLabel}: DHCP-пул ${p.poolName}${p.network ? ` (${p.network}${p.mask ? ` ${p.mask}` : ''})` : ''}${p.excludedRange ? `, исключить ${p.excludedRange.start}–${p.excludedRange.end}` : ''}${p.requireAvailableAddress ? ', оставить адреса для выдачи' : ''}`;
     case 'tshoot.mtuNetflow':
       return `${devLabel}: устранить DDoS (ACL ${p.blockAclId ?? '—'}), MTU/MSS на ${p.tunnelIf ?? 'Tunnel0'}, DF-пробу и асимметрию OSPF`;
     case 'l2.vlanReachable':
@@ -1843,7 +1849,7 @@ export function describeGoalCriterion(p: GoalPredicate, initialState: NetworkSta
     case 'ipv4.sviReachable':
       return `${devLabel}: IPv4-доступность SVI до ${p.destination}`;
     case 'ipv4.hostReachable':
-      return `IPv4-доступность между ${initialState.devices[p.fromHost]?.hostname ?? p.fromHost} и ${initialState.devices[p.toHost]?.hostname ?? p.toHost}`;
+      return `IPv4-доступность между ${initialState.devices[p.fromHost]?.hostname ?? p.fromHost} и ${initialState.devices[p.toHost]?.hostname ?? p.toHost}${p.viaRouter ? ` через ${initialState.devices[p.viaRouter]?.hostname ?? p.viaRouter}` : ''}`;
     default: {
       const initialEval = evaluatePredicate(initialState, p);
       return initialEval.detail;

@@ -157,6 +157,21 @@ export function loadCliSession(scenario: Scenario, editable = false): PersistedC
     if (!parsed.netState.devices[parsed.netState.activeDeviceId]) {
       return null;
     }
+    if (scenario.id === 'l3-router-on-a-stick') {
+      // Older attempts have the same clients, but their default gateways were not modeled.
+      for (const id of ['pc1', 'pc2']) {
+        const host = parsed.netState.devices[id];
+        const gateway = scenario.initialState.devices[id]?.routes[0];
+        const isDefault = (route: { prefix: string; prefixLen: number }) =>
+          route.prefix === '0.0.0.0' && route.prefixLen === 0;
+        if (!host || !gateway || host.startupConfig?.routes.some(isDefault)) continue;
+        const shell = parsed.hostShells?.[id];
+        const shellGateway = shell?.routes.find(route => route.destination === 'default' && route.gateway)?.gateway;
+        if (!host.routes.some(isDefault)) host.routes.push({ ...gateway, nextHop: shellGateway ?? gateway.nextHop });
+        if (host.startupConfig) host.startupConfig.routes.push(gateway);
+        if (shell && !shellGateway) shell.routes.push({ destination: 'default', gateway: gateway.nextHop, dev: 'eth0' });
+      }
+    }
     return parsed;
   } catch {
     return null;

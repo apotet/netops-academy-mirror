@@ -55,7 +55,7 @@ const sw2Goals = switchGoals('sw2', '192.168.10.3');
 export const ciscoTwoSwitchSviScenario: Scenario = {
   id: 'cisco-two-switch-management-svi',
   title: 'С нуля: два Cisco, VLAN и IP управления',
-  description: 'Два L2-коммутатора SW1 и SW2 соединены через Fa0/24. Настройте VLAN 10, клиентские Fa0/1, trunk и IP управления на interface Vlan10: SW1 — 192.168.10.2/24, SW2 — 192.168.10.3/24. Проверьте конфигурационный L2-путь и сохраните настройки на обоих устройствах. Команда ping проверяет ограниченную модель IP-связности SVI; ARP и настоящие ICMP-пакеты не эмулируются, локальный autostate SVI оценивается по поднятому порту его VLAN; сквозной путь проверяется отдельно (учитывается устойчивое состояние CST).',
+  description: 'Два L2-коммутатора SW1 и SW2 соединены через Fa0/24. Настройте VLAN 10, клиентские Fa0/1 и trunk. Назначьте адреса существующим SVI Vlan10, которые на старте административно выключены: 192.168.10.2/24 на SW1 и 192.168.10.3/24 на SW2. Включите SVI и сохраните настройки обоих устройств. Вручную проверьте связность командой ping. Зачёт оценивает L2-путь и модельную IPv4-достижимость в обоих направлениях по текущему состоянию стенда.',
   vendor: 'cisco-ios',
   concepts: ['cisco-ios-modes', 'vlan', 'trunk', 'access-port', 'svi', 'ipv4', 'multi-device', 'l2-path', 'config-persistence'],
   difficulty: 2,
@@ -71,7 +71,7 @@ export const ciscoTwoSwitchSviScenario: Scenario = {
     },
     {
       id: 'sw1-svi',
-      instruction: 'На SW1 создайте IP-интерфейс управления Vlan10 с адресом 192.168.10.2/24 и административно включите его.',
+      instruction: 'На SW1 назначьте существующему SVI Vlan10 адрес 192.168.10.2/24 и административно включите его.',
       hint: 'В global config выберите interface vlan 10. Затем задайте адрес с маской 255.255.255.0; снимите shutdown. Посмотрите show ip interface brief.',
       explanation: 'SVI — виртуальный интерфейс VLAN. На L2-коммутаторе IP SVI нужен для управления и не включает межвлановую маршрутизацию.',
       accept: sw1Goals.slice(5),
@@ -85,14 +85,14 @@ export const ciscoTwoSwitchSviScenario: Scenario = {
     },
     {
       id: 'sw2-svi',
-      instruction: 'На SW2 назначьте Vlan10 адрес 192.168.10.3/24 и выполните no shutdown.',
+      instruction: 'На SW2 назначьте существующему SVI Vlan10 адрес 192.168.10.3/24 и выполните no shutdown.',
       hint: 'Используйте interface vlan 10, затем ip address и no shutdown. IP должен отличаться от адреса SW1.',
       explanation: 'У каждого коммутатора свой IP управления в одной подсети; это ещё не подтверждает связность без работающего trunk.',
       accept: sw2Goals.slice(5),
     },
     {
       id: 'l2-verify',
-      instruction: 'Проверьте VLAN, trunk, IP и выполните ping 192.168.10.3 с SW1 (и ping 192.168.10.2 с SW2). Подтвердите IP-связность SVI через проверку целей стенда.',
+      instruction: 'Для ручной проверки выполните ping 192.168.10.3 с SW1 и ping 192.168.10.2 с SW2. Зачёт определяет достижимость SVI по конфигурации и состоянию линков.',
       hint: 'Используйте show vlan brief, show interfaces trunk, show ip interface brief и ping <IP соседа>. Результат ping — модель конфигурации SVI/IPv4, не настоящие ICMP-пакеты.',
       explanation: 'Критерий — сквозной L2-путь и двусторонняя IPv4-связность SVI по реальным настройкам VLAN, trunk, масок и линков в модели.',
       accept: [l2Path, { type: 'ipv4.sviReachable', device: 'sw1', destination: '192.168.10.3' }, { type: 'ipv4.sviReachable', device: 'sw2', destination: '192.168.10.2' }],
@@ -117,5 +117,5 @@ export const ciscoTwoSwitchSviScenario: Scenario = {
     { type: 'config.saved', device: 'sw1' },
     { type: 'config.saved', device: 'sw2' },
   ],
-  successMessage: 'SW1 и SW2 настроены: VLAN 10, trunk и оба SVI IP записаны; конфигурационный L2-путь проверен, startup-config обоих сохранены. Ping подтверждён моделью конфигурации SVI/IPv4; реальный ICMP не эмулируется, а локальный SVI autostate учитывает CST forwarding.',
+  successMessage: 'SW1 и SW2 настроены: VLAN 10, trunk и оба SVI IP записаны; конфигурационный L2-путь проверен, startup-config обоих сохранены. Двусторонняя IPv4-достижимость SVI подтверждена моделью; реальный ICMP не эмулируется, а локальный SVI autostate учитывает CST forwarding.',
 };

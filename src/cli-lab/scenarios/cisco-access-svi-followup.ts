@@ -3,7 +3,7 @@ import type { NetworkState, Scenario } from '../engine/types';
 /**
  * Guided follow-up to cisco-vlan-access-basic.
  * Initial configuration represents the successful Access VLAN exercise.
- * No physical endpoint is modeled: SVI admin up does not imply line protocol up.
+ * Studio attaches a client to the configured access port.
  */
 const initialState: NetworkState = {
   activeDeviceId: 'sw1',
@@ -48,7 +48,7 @@ export const ciscoAccessSviFollowupScenario: Scenario = {
   id: 'cisco-access-vlan-svi-followup',
   title: 'Продолжение Access VLAN: IP управления на SVI',
   description:
-    'VLAN 10 (Users) и Fa0/1 access VLAN 10 уже настроены, как после предыдущего задания. Не меняя access-порт, добавьте логический interface Vlan10, назначьте коммутатору 192.168.10.2/24 и сохраните конфигурацию. Физическое подключение конечного устройства не моделируется, поэтому SVI может показывать down/down при admin up. Это не проверка ping.',
+    'VLAN 10 (Users) и Fa0/1 access VLAN 10 уже настроены. В Studio к Fa0/1 подключён ПК. Настройте существующий SVI Vlan10 с адресом 192.168.10.2/24, выполните no shutdown и сохраните конфигурацию. С исходным активным линком SVI покажет up/up.',
   vendor: 'cisco-ios',
   concepts: ['vlan', 'access-port', 'svi', 'ipv4', 'cisco-ios-modes', 'config-persistence'],
   difficulty: 1,
@@ -57,7 +57,7 @@ export const ciscoAccessSviFollowupScenario: Scenario = {
   steps: [
     {
       id: 'select-svi-and-set-ip',
-      instruction: 'VLAN 10 уже существует. Выберите её логический IP-интерфейс SVI и задайте 192.168.10.2 с маской 255.255.255.0, затем выполните no shutdown.',
+      instruction: 'Выберите существующий SVI Vlan10 и задайте 192.168.10.2 с маской 255.255.255.0, затем выполните no shutdown.',
       hint: 'Отличай vlan 10 (config-vlan) от interface vlan 10 (config-if). Начни с enable → configure terminal. В режиме config-if введи ip address ... и no shutdown.',
       explanation: 'VLAN — L2-сегмент; interface Vlan10 — собственный L3-адрес коммутатора. no shutdown снимает административную блокировку, но не создаёт физический линк.',
       accept: [sviIp, sviAdmin],
@@ -65,7 +65,7 @@ export const ciscoAccessSviFollowupScenario: Scenario = {
     {
       id: 'save-svi',
       instruction: 'Проверьте IP через show ip interface brief и конфигурацию через show running-config. Сохраните running-config в startup-config.',
-      hint: 'end → show ip interface brief → show running-config → copy running-config startup-config. Статус line protocol down допустим: в этом стенде нет кабеля и подключённого соседа.',
+      hint: 'end → show ip interface brief → show running-config → copy running-config startup-config. При активном линке ПК на Fa0/1 ожидается up/up на Vlan10.',
       explanation: 'Сохранённая конфигурация переживёт reload. Наличие IP на SVI не означает межвлановую маршрутизацию или достижимость соседей.',
       accept: [{ type: 'config.saved', device: 'sw1' }],
     },

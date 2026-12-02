@@ -145,7 +145,7 @@ const CLI_DOCK_TABS: readonly CockpitDockTab[] = [
   { id: 'inspector', label: 'Инспектор' },
 ];
 
-function buildVirtualLinuxForHost(state: NetworkState, hostId: string): LinuxHostState {
+function buildVirtualLinuxForHost(state: NetworkState, hostId: string, modelDefaultRoute: boolean): LinuxHostState {
   const dev = state.devices[hostId];
   const nic = dev ? Object.values(dev.interfaces)[0] : undefined;
   const nicName = nic?.name ?? 'eth0';
@@ -184,9 +184,12 @@ function buildVirtualLinuxForHost(state: NetworkState, hostId: string): LinuxHos
         mtu: 1500,
       },
     ],
-    routes: nic?.ipv4
-      ? [{ destination: `${nic.ipv4.address.split('.').slice(0, 3).join('.')}.0/${nic.ipv4.prefix}`, dev: nicName, scope: 'link' }]
-      : [],
+    routes: [
+      ...(nic?.ipv4 ? [{ destination: `${nic.ipv4.address.split('.').slice(0, 3).join('.')}.0/${nic.ipv4.prefix}`, dev: nicName, scope: 'link' }] : []),
+      ...(modelDefaultRoute ? (state.devices[hostId]?.routes ?? [])
+        .filter(route => route.prefix === '0.0.0.0' && route.prefixLen === 0)
+        .map(route => ({ destination: 'default', gateway: route.nextHop, dev: nicName })) : []),
+    ],
     services: [{ name: 'sshd', description: 'OpenSSH Daemon', status: 'active', port: 22, proto: 'tcp' }],
     logs: [],
     flags: { readFiles: [], successfulPings: [] },
@@ -653,6 +656,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
 
   const selectedDevice = netState.devices[selectedNodeId] ?? netState.devices[netState.activeDeviceId];
   const isLinuxNode = selectedDevice?.vendor === 'linux-host';
+  const modelHostDefaultRoute = activeBundle.scenario.id === 'l3-router-on-a-stick';
 
   // Periodic live diagnostic syslog & active debug ticker (runs every 6s when Live Logs ON)
   useEffect(() => {
@@ -710,9 +714,9 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
 
   const currentLinuxState = useMemo(() => {
     if (!isLinuxNode || !selectedDevice) return null;
-    const base = hostShells[selectedDevice.id] ?? buildVirtualLinuxForHost(netState, selectedDevice.id);
+    const base = hostShells[selectedDevice.id] ?? buildVirtualLinuxForHost(netState, selectedDevice.id, modelHostDefaultRoute);
     return projectLiveCarrierToLinuxHost(netState, selectedDevice.id, base);
-  }, [hostShells, isLinuxNode, netState, selectedDevice]);
+  }, [hostShells, isLinuxNode, modelHostDefaultRoute, netState, selectedDevice]);
 
   const currentPrompt = isLinuxNode
     ? `root@${selectedDevice.hostname.toLowerCase()}:${currentLinuxState?.cwd ?? '/root'}#`
@@ -882,6 +886,11 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
               ...curNet.devices,
               [hostDev.id]: {
                 ...hostDev,
+                ...(modelHostDefaultRoute ? {
+                  routes: nextState.routes
+                    .filter(route => route.destination === 'default' && route.gateway)
+                    .map(route => ({ prefix: '0.0.0.0', prefixLen: 0, nextHop: route.gateway! })),
+                } : {}),
                 interfaces: {
                   ...hostDev.interfaces,
                   [existingNic.name]: {
@@ -1050,7 +1059,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
     const cleaned = rawCmd.trim();
     if (!cleaned) return;
     const cmdLine = cleaned.toLowerCase().startsWith('ping') ? cleaned : `ping -c 3 ${cleaned}`;
-    const baseShell = hostShells[hostId] ?? buildVirtualLinuxForHost(netState, hostId);
+    const baseShell = hostShells[hostId] ?? buildVirtualLinuxForHost(netState, hostId, modelHostDefaultRoute);
     const liveShell = projectLiveCarrierToLinuxHost(netState, hostId, baseShell);
     const { nextState, result } = executeLinuxCommand(liveShell, cmdLine, {
       externalPing: (targetIp) => evaluateHostPing(hostId, targetIp),

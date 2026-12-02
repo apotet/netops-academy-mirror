@@ -770,6 +770,20 @@ export const ciscoEnterpriseCommands: CommandSpec[] = [
     },
   },
   {
+    id: 'cisco.no_ip_dhcp_excluded',
+    match: ['no', 'ip', 'dhcp', 'excluded-address'],
+    arguments: [[ipv4Argument], [ipv4Argument, ipv4Argument]],
+    modes: ['config'],
+    minPrivilege: 15,
+    handler: (tokens, state, device) => {
+      const entry = tokens.slice(4).join(' ');
+      const excluded = (device.dhcpExcluded ?? []).filter(range => range !== entry);
+      if (excluded.length) device.dhcpExcluded = excluded;
+      else delete device.dhcpExcluded;
+      return { output: '', state: commitDevice(state, device) };
+    },
+  },
+  {
     id: 'cisco.ip_dhcp_pool',
     match: ['ip', 'dhcp', 'pool'],
     arguments: [[wordArgument]],

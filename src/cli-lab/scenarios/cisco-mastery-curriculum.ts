@@ -1,4 +1,4 @@
-import type { Scenario } from '../engine/types';
+import type { DeviceState, Scenario } from '../engine/types';
 
 /**
  * Progressive Cisco IOS Mastery Curriculum (Zero -> Enterprise Architect).
@@ -379,7 +379,7 @@ export const l2EtherchannelLacpScenario: Scenario = {
   id: 'l2-etherchannel-lacp',
   title: '3.1 · EtherChannel (LACP): агрегация двойного аплинка в Port-Channel1',
   description:
-    'Между SW1 и SW2 проложены два кабеля (Fa0/23 и Fa0/24), один из которых заблокирован STP. Объедините оба канала в LACP EtherChannel (channel-group 1 mode active) на ОБОИХ коммутаторах, а затем настройте логический интерфейс Port-channel1 как 802.1Q trunk для VLAN 10 и 20.',
+    'Между SW1 и SW2 проложены два параллельных линка через Fa0/23 и Fa0/24. На обоих коммутаторах настройте эти порты как активные участники LACP-группы 1, а Port-channel1 как trunk с VLAN 10 и 20. Зачёт проверяет локальную конфигурацию на обоих устройствах. Согласование LACP и передача трафика через агрегат в модели отсутствуют.',
   vendor: 'cisco-ios',
   concepts: ['etherchannel', 'lacp', 'trunk', 'stp'],
   difficulty: 2,
@@ -462,14 +462,14 @@ export const l2EtherchannelLacpScenario: Scenario = {
     { type: 'if.channelGroup', device: 'sw2', ifName: 'FastEthernet0/24', groupId: 1, mode: 'active' },
     { type: 'if.trunkAllowed', device: 'sw2', ifName: 'Port-channel1', vlans: [10, 20] },
   ],
-  successMessage: 'LACP Port-Channel1 поднят (SU) с обеих сторон! Пропускная способность аплинка удвоена без петель STP.',
+  successMessage: 'На SW1 и SW2 настроены участники LACP-группы 1 и Port-channel1 с VLAN 10 и 20.',
 };
 
 export const stpRootElectionScenario: Scenario = {
   id: 'stp-root-election-cost-tuning',
   title: '3.2 · Дизайн Spanning Tree: Primary/Secondary Root Bridge и защита Edge-портов',
   description:
-    'В треугольнике из трёх коммутаторов (Core-1, Core-2, Access-1) сейчас случайный Root Bridge из-за одинаковых приоритетов 32768. Сделайте Core-1 главным Root Bridge (priority 4096), Core-2 — резервным (priority 8192), а на клиентском порту Access-1 Fa0/1 включите PortFast + BPDU Guard.',
+    'Корень STP определяется по наименьшему Bridge ID. При равном приоритете 32768 выигрывает Access-1 с наименьшим MAC-адресом. Настройте Core-1 как основной Root Bridge с приоритетом 4096, Core-2 как резервный с приоритетом 8192 и включите PortFast и BPDU Guard на Fa0/1 коммутатора Access-1. Отдельно проверьте корень и роли портов командой show spanning-tree.',
   vendor: 'cisco-ios',
   concepts: ['stp', 'root-bridge', 'portfast', 'bpduguard'],
   difficulty: 2,
@@ -558,11 +558,27 @@ export const stpRootElectionScenario: Scenario = {
 
 // ── TIER 4: L3, INTER-VLAN & STATIC ROUTING ───────────────────────────────────
 
+function routerOnAStickClient(id: string, hostname: string, address: string, gateway: string): DeviceState {
+  return {
+    id, hostname, vendor: 'linux-host', privilege: 15, modeCtx: { mode: 'exec' },
+    interfaces: { eth0: { name: 'eth0', adminUp: true, ipv4: { address, prefix: 24, mask: '255.255.255.0' } } },
+    vlans: {},
+    routes: [{ prefix: '0.0.0.0', prefixLen: 0, nextHop: gateway }],
+  };
+}
+
+const roasTrunkUp: Scenario['goals'][number] = {
+  type: 'if.admin', device: 'sw1', ifName: 'FastEthernet0/24', up: true,
+};
+const roasClientPath: Scenario['goals'][number] = {
+  type: 'ipv4.hostReachable', fromHost: 'pc1', toHost: 'pc2', viaRouter: 'r1',
+};
+
 export const l3RouterOnAStickScenario: Scenario = {
   id: 'l3-router-on-a-stick',
   title: '4.4 · Router-on-a-Stick: Inter-VLAN маршрутизация через 802.1Q сабинтерфейсы',
   description:
-    'Классическая задача уровня CCNA: маршрутизатор R1 подключён одним кабелем Gi0/0 к коммутатору SW1 (Fa0/24). Поднимите физический порт Gi0/0 на R1, создайте сабинтерфейсы Gi0/0.10 (VLAN 10, 10.10.10.1/24) и Gi0/0.20 (VLAN 20, 10.10.20.1/24), а на SW1 переведите Fa0/24 в 802.1Q trunk для VLAN 10 и 20.',
+    'R1 соединён портом Gi0/0 с Fa0/24 на SW1. PC1 подключён к VLAN 10, PC2 — к VLAN 20, шлюзы клиентов уже заданы. Настройте Router-on-a-Stick: оба конца аплинка должны быть административно включены, Fa0/24 должен быть trunk для VLAN 10 и 20, а сабинтерфейсы R1 должны иметь адреса 10.10.10.1/24 и 10.10.20.1/24 с тегами своих VLAN. Зачёт проверяет конфигурацию и модельный IPv4-путь между ПК.',
   vendor: 'cisco-ios',
   concepts: ['inter-vlan', 'router-on-a-stick', 'dot1q', 'trunk'],
   difficulty: 2,
@@ -570,6 +586,8 @@ export const l3RouterOnAStickScenario: Scenario = {
   initialState: {
     activeDeviceId: 'r1',
     devices: {
+      pc1: routerOnAStickClient('pc1', 'PC1', '10.10.10.11', '10.10.10.1'),
+      pc2: routerOnAStickClient('pc2', 'PC2', '10.10.20.12', '10.10.20.1'),
       r1: {
         id: 'r1',
         hostname: 'R1',
@@ -602,7 +620,11 @@ export const l3RouterOnAStickScenario: Scenario = {
         routes: [],
       },
     },
-    links: [{ a: 'r1', aIf: 'GigabitEthernet0/0', b: 'sw1', bIf: 'FastEthernet0/24', up: true }],
+    links: [
+      { a: 'r1', aIf: 'GigabitEthernet0/0', b: 'sw1', bIf: 'FastEthernet0/24', up: true },
+      { a: 'pc1', aIf: 'eth0', b: 'sw1', bIf: 'FastEthernet0/1', up: true },
+      { a: 'pc2', aIf: 'eth0', b: 'sw1', bIf: 'FastEthernet0/2', up: true },
+    ],
   },
   steps: [
     {
@@ -631,9 +653,13 @@ export const l3RouterOnAStickScenario: Scenario = {
     },
     {
       id: 'roas-trunk',
-      instruction: 'Переключитесь на SW1 и настройте FastEthernet0/24 как 802.1Q trunk с разрешёнными VLAN 10,20. Полная запись списка — только для нового выделенного транка. На рабочем транке добавляйте VLAN через add.',
-      hint: 'На SW1: conf t → int fa0/24 → switchport mode trunk → switchport trunk allowed vlan 10,20',
-      accept: [{ type: 'if.trunkAllowed', device: 'sw1', ifName: 'FastEthernet0/24', vlans: [10, 20] }],
+      instruction: 'На SW1 настройте FastEthernet0/24 как 802.1Q trunk с разрешёнными VLAN 10 и 20 и административно включите порт. Проверьте путь между PC1 и PC2.',
+      hint: 'На SW1: conf t → int fa0/24 → switchport mode trunk → switchport trunk allowed vlan 10,20 → no shutdown',
+      accept: [
+        { type: 'if.trunkAllowed', device: 'sw1', ifName: 'FastEthernet0/24', vlans: [10, 20] },
+        roasTrunkUp,
+        roasClientPath,
+      ],
     },
   ],
   goals: [
@@ -643,8 +669,10 @@ export const l3RouterOnAStickScenario: Scenario = {
     { type: 'if.dot1q', device: 'r1', ifName: 'GigabitEthernet0/0.20', vlanId: 20 },
     { type: 'if.ipv4', device: 'r1', ifName: 'GigabitEthernet0/0.20', address: '10.10.20.1', prefix: 24 },
     { type: 'if.trunkAllowed', device: 'sw1', ifName: 'FastEthernet0/24', vlans: [10, 20] },
+    roasTrunkUp,
+    roasClientPath,
   ],
-  successMessage: 'Router-on-a-Stick полностью настроен! Маршрутизатор R1 терминирует оба VLAN через один 802.1Q канал.',
+  successMessage: 'Конфигурация Router-on-a-Stick и модельный IPv4-путь между PC1 и PC2 через R1 подтверждены.',
 };
 
 export const l3BranchHqStaticRoutingScenario: Scenario = {
@@ -748,7 +776,7 @@ export const proOspfSingleAreaScenario: Scenario = {
   id: 'pro-ospf-single-area',
   title: '5.1 · Динамическая маршрутизация OSPF Area 0 (3 маршрутизатора + Passive Interface)',
   description:
-    'Замените ручные маршруты на протокол OSPF в магистральной области Area 0 между R1 — R2 — R3. Задайте явные Router-ID (1.1.1.1, 2.2.2.2, 3.3.3.3), объявите транзитные и LAN-сети, отключите рассылку Hello в клиентскую сеть через passive-interface GigabitEthernet0/1 на R1 и проверьте соседство командой show ip ospf neighbor.',
+    'Настройте OSPF в Area 0 поверх существующих подключённых сетей R1, R2 и R3. Задайте явные Router-ID (1.1.1.1, 2.2.2.2, 3.3.3.3), объявите транзитные и LAN-сети, отключите рассылку Hello в клиентскую сеть через passive-interface GigabitEthernet0/1 на R1 и проверьте соседство командой show ip ospf neighbor.',
   vendor: 'cisco-ios',
   concepts: ['ospf', 'routing', 'passive-interface', 'ccnp'],
   difficulty: 3,
@@ -819,8 +847,8 @@ export const proOspfSingleAreaScenario: Scenario = {
     },
     {
       id: 'ospf-r3',
-      instruction: 'На R3 настройте router ospf 1, router-id 3.3.3.3, сети 10.0.23.0/30 и 192.168.30.0/24 в area 0, затем проверьте show ip ospf neighbor на R2!',
-      hint: 'На R3: conf t → router ospf 1 → router-id 3.3.3.3 → network 10.0.23.0 0.0.0.3 area 0 → network 192.168.30.0 0.0.0.255 area 0 → end → show ip ospf neighbor',
+      instruction: 'На R3 настройте router ospf 1, router-id 3.3.3.3, сети 10.0.23.0/30 и 192.168.30.0/24 в area 0, затем переключитесь на R2 и проверьте оба соседства через show ip ospf neighbor.',
+      hint: 'На R3: conf t → router ospf 1 → router-id 3.3.3.3 → network 10.0.23.0 0.0.0.3 area 0 → network 192.168.30.0 0.0.0.255 area 0. Затем консоль R2 → do show ip ospf neighbor (или show ip ospf neighbor в EXEC)',
       accept: [{ type: 'ospf.configured', device: 'r3', processId: 1, routerId: '3.3.3.3', area: 0, minNetworks: 2, minNeighbors: 1 }],
     },
   ],
@@ -836,7 +864,7 @@ export const proDhcpExtendedAclScenario: Scenario = {
   id: 'pro-dhcp-extended-acl',
   title: '5.2 · Корпоративный DHCP-сервер и фильтрация трафика Extended ACL 110',
   description:
-    'На офисном шлюзе GW-R1 поднимите автоматическую выдачу адресов для подсети 10.30.0.0/24 (исключив диапазон шлюза и серверов 10.30.0.1–10.30.0.20), а затем заблокируйте небезопасный Telnet (TCP 23) с помощью Extended ACL 110, разрешив остальной IP-трафик, и примените фильтр на входе LAN-интерфейса Gi0/1.',
+    'На GW-R1 настройте DHCP-пул OFFICE для сети 10.30.0.0/24 со шлюзом 10.30.0.1 и DNS 8.8.8.8. Исключите диапазон 10.30.0.1–10.30.0.20 и оставьте адреса для выдачи. ACL 110 на входе LAN-интерфейса Gi0/1 должна запрещать соединения из LAN на порт назначения TCP 23 и разрешать остальной IP-трафик.',
   vendor: 'cisco-ios',
   concepts: ['dhcp', 'acl', 'extended-acl', 'security'],
   difficulty: 3,
@@ -864,15 +892,15 @@ export const proDhcpExtendedAclScenario: Scenario = {
   steps: [
     {
       id: 'dhcp-pool',
-      instruction: 'Исключите адреса 10.30.0.1 10.30.0.20 и создайте DHCP-пул OFFICE (network 10.30.0.0/24, default-router 10.30.0.1, dns-server 8.8.8.8).',
+      instruction: 'Исключите диапазон 10.30.0.1–10.30.0.20, оставьте свободные адреса для выдачи и создайте DHCP-пул OFFICE (network 10.30.0.0/24, default-router 10.30.0.1, dns-server 8.8.8.8).',
       hint: 'conf t → ip dhcp excluded-address 10.30.0.1 10.30.0.20 → ip dhcp pool OFFICE → network 10.30.0.0 255.255.255.0 → default-router 10.30.0.1 → dns-server 8.8.8.8 → exit',
       accept: [
-        { type: 'dhcp.pool', device: 'gw1', poolName: 'OFFICE', network: '10.30.0.0', mask: '255.255.255.0', defaultRouter: '10.30.0.1', dnsServer: '8.8.8.8', requireExcluded: true, excludedRange: { start: '10.30.0.1', end: '10.30.0.20' } },
+        { type: 'dhcp.pool', device: 'gw1', poolName: 'OFFICE', network: '10.30.0.0', mask: '255.255.255.0', defaultRouter: '10.30.0.1', dnsServer: '8.8.8.8', requireExcluded: true, requireAvailableAddress: true, excludedRange: { start: '10.30.0.1', end: '10.30.0.20' } },
       ],
     },
     {
       id: 'acl-rules',
-      instruction: 'Создайте Extended ACL 110: запретите TCP порт 23 (telnet) и разрешите весь остальной IP-трафик (иначе сработает implicit deny any!).',
+      instruction: 'Создайте Extended ACL 110: запретите соединения из LAN на порт назначения TCP 23 (Telnet) и разрешите весь остальной IP-трафик (иначе сработает implicit deny any!).',
       hint: 'access-list 110 deny tcp any any eq 23 → access-list 110 permit ip any any',
       accept: [
         { type: 'acl.rule', device: 'gw1', aclId: 110, action: 'deny', protocol: 'tcp', eqPort: '23' },
@@ -887,12 +915,12 @@ export const proDhcpExtendedAclScenario: Scenario = {
     },
   ],
   goals: [
-    { type: 'dhcp.pool', device: 'gw1', poolName: 'OFFICE', network: '10.30.0.0', mask: '255.255.255.0', defaultRouter: '10.30.0.1', dnsServer: '8.8.8.8', requireExcluded: true, excludedRange: { start: '10.30.0.1', end: '10.30.0.20' } },
+    { type: 'dhcp.pool', device: 'gw1', poolName: 'OFFICE', network: '10.30.0.0', mask: '255.255.255.0', defaultRouter: '10.30.0.1', dnsServer: '8.8.8.8', requireExcluded: true, requireAvailableAddress: true, excludedRange: { start: '10.30.0.1', end: '10.30.0.20' } },
     { type: 'acl.rule', device: 'gw1', aclId: 110, action: 'deny', protocol: 'tcp', eqPort: '23' },
     { type: 'acl.rule', device: 'gw1', aclId: 110, action: 'permit', protocol: 'ip' },
     { type: 'if.accessGroup', device: 'gw1', ifName: 'GigabitEthernet0/1', aclId: 110, direction: 'in' },
   ],
-  successMessage: 'DHCP-пул выдает настройки клиентам, а Extended ACL 110 надёжно режет Telnet на входе в маршрутизатор!',
+  successMessage: 'В DHCP-пуле OFFICE есть адреса для выдачи. По модели ACL 110 на входе LAN блокирует TCP-соединения с портом назначения 23 и разрешает остальной IP-трафик.',
 };
 
 export const proHsrpActiveStandbyScenario: Scenario = {

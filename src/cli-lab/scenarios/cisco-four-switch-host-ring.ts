@@ -70,10 +70,12 @@ const hostGoals: Scenario['goals'] = [
   { type: 'ipv4.hostReachable', fromHost: 'pc2v20', toHost: 'pc4v20' },
 ];
 
+const rootGoal: Scenario['goals'][number] = { type: 'stp.bridgePriority', device: 'sw1', priority: 4096 };
+
 export const ciscoFourSwitchHostRingScenario: Scenario = {
   id: 'cisco-four-switch-host-ring',
   title: 'Кольцо: 4 Cisco, 8 ПК, VLAN 10/20 и STP',
-  description: 'Четыре коммутатора образуют физическое кольцо, к каждому подключены два ПК (VLAN 10 и 20). IP, VLAN, trunk и SVI уже настроены. В CLI выберите Root Bridge, проверьте CST и сетевую доступность ПК. Можно отключить один межкоммутаторный кабель на схеме и проверить перестроение дерева. ПК — фиксированные хосты с IP, не CLI Cisco. IPv4 и L2 проверяются моделью конфигурации/forwarding, без ARP, FDB и настоящих ICMP.',
+  description: 'Четыре коммутатора образуют физическое кольцо, к каждому подключены два ПК (VLAN 10 и 20). IP, VLAN, trunk и SVI уже настроены. Назначьте Switch1 корнем CST с приоритетом 4096 и сохраните конфигурацию командой wr. После смены корня проверьте сохранение сервиса для четырёх пар: PC1↔PC3 и PC2↔PC4 в каждой из VLAN 10 и 20. Зачёт проверяет связность этих пар в итоговом устойчивом состоянии. Перестроение при отключении кабеля можно наблюдать на схеме отдельно.',
   vendor: 'cisco-ios', concepts: ['stp','vlan','trunk','svi','ipv4','l2-path','multi-device'],
   difficulty: 3, modesAllowed: ['learn','drill','task'],
   allowLinkToggle: true, initialState,
@@ -81,18 +83,18 @@ export const ciscoFourSwitchHostRingScenario: Scenario = {
     { id: 'root', instruction: 'Сделайте Switch1 корнем единого CST, установив spanning-tree vlan 1 priority 4096. Убедитесь в результате через show spanning-tree.',
       hint: 'Выбери Switch1 → enable → configure terminal → spanning-tree vlan 1 priority 4096 → end → show spanning-tree',
       explanation: 'Устойчивое дерево CST рассчитало роли портов при новом приоритете Bridge ID.',
-      accept: [{ type: 'stp.bridgePriority', device: 'sw1', priority: 4096 }] },
-    { id: 'hosts', instruction: 'По данным схемы и CLI убедитесь, что ПК в каждой VLAN связаны через кольцо; VLAN 10 и VLAN 20 друг с другом напрямую не маршрутизируются.',
+      accept: [rootGoal] },
+    { id: 'hosts', instruction: 'После смены корня проверьте сохранение связи PC1↔PC3 и PC2↔PC4 отдельно в VLAN 10 и VLAN 20.',
       hint: 'Сравни show spanning-tree, show interfaces trunk, show vlan brief и подсветку линий. Для теста обрыва используйте кнопки линии на схеме.',
       explanation: 'В обеих VLAN есть сквозные пути по интерфейсам Forwarding; Blocking предотвращает петлю.',
-      accept: hostGoals },
+      accept: [rootGoal, ...hostGoals] },
     { id: 'save', instruction: 'Сохраните изменённую конфигурацию Switch1, чтобы назначение корня сохранилось после reload.',
       hint: 'На Switch1: copy running-config startup-config или write memory.',
       explanation: 'Приоритет CST зафиксирован в startup-config, L2-путь остаётся работоспособным.',
       accept: [{ type: 'config.saved', device: 'sw1' }] },
   ],
   goals: [
-    { type: 'stp.bridgePriority', device: 'sw1', priority: 4096 },
+    rootGoal,
     ...hostGoals,
     { type: 'config.saved', device: 'sw1' },
   ],

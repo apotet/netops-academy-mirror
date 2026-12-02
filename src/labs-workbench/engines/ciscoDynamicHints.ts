@@ -2176,8 +2176,12 @@ function suggestForPredicate(
       return {
         targetDeviceId: dev.id,
         nextCommand: 'show ip dhcp pool',
-        reason: 'Пул DHCP настроен.',
-        explanation: 'Проверьте параметры пула командой show ip dhcp pool.',
+        reason: p.requireAvailableAddress && !evaluatePredicate(state, p).passed
+          ? 'Проверьте исключения. Для выдачи должен остаться хотя бы один адрес.'
+          : 'Пул DHCP настроен.',
+        explanation: p.requireAvailableAddress
+          ? 'Лишние исключения можно удалить командой no ip dhcp excluded-address с теми же адресами.'
+          : 'Проверьте параметры пула командой show ip dhcp pool.',
       };
     }
 
@@ -5684,7 +5688,9 @@ function suggestForPredicate(
       return suggestForSviReachable(state, p.device, p.destination);
 
     case 'ipv4.hostReachable':
-      return suggestForHostReachable(state, p.fromHost, p.toHost);
+      return p.viaRouter
+        ? { reason: evaluatePredicate(state, p).detail, explanation: 'Проверьте шлюзы ПК и соответствие VLAN сабинтерфейсам маршрутизатора.' }
+        : suggestForHostReachable(state, p.fromHost, p.toHost);
   }
 }
 
