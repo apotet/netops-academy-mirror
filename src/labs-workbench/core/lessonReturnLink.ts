@@ -1,9 +1,13 @@
+import { DEFAULT_PRACTICE_GOAL, parsePracticeGoal } from './practiceProgress';
+
 export interface LessonReturnTarget {
   readonly href: string;
   readonly label: string;
   readonly title: string;
   readonly source: 'from-param' | 'referrer';
   readonly paragraph?: string;
+  readonly fromId?: string;
+  readonly goal?: number;
 }
 
 const STORAGE_KEY = 'netops_labs_lesson_return_v1';
@@ -54,7 +58,12 @@ function resolveNet05LessonBase(currentHref: string, safeReferrer: URL | null): 
   return DEFAULT_NET05_LESSON_URL;
 }
 
-function buildNet05Target(paragraph: string, currentHref: string, safeReferrer: URL | null): LessonReturnTarget {
+function buildNet05Target(
+  paragraph: string,
+  goal: number,
+  currentHref: string,
+  safeReferrer: URL | null
+): LessonReturnTarget {
   const base = resolveNet05LessonBase(currentHref, safeReferrer);
   const href =
     paragraph === '5.1' ? base : `${base}?section=${encodeURIComponent(paragraph)}`;
@@ -64,6 +73,8 @@ function buildNet05Target(paragraph: string, currentHref: string, safeReferrer: 
     title: `Вернуться к параграфу § ${paragraph} урока NET-05`,
     source: 'from-param',
     paragraph,
+    fromId: `net05-${paragraph}`,
+    goal,
   };
 }
 
@@ -78,12 +89,27 @@ function readStoredReturnTarget(): LessonReturnTarget | null {
     }
     const safeUrl = parseSafeHttpUrl(parsed.href);
     if (!safeUrl) return null;
+    const paragraph = typeof parsed.paragraph === 'string' ? parsed.paragraph : undefined;
+    const fromId =
+      typeof parsed.fromId === 'string'
+        ? parsed.fromId
+        : paragraph
+        ? `net05-${paragraph}`
+        : undefined;
+    const goal =
+      typeof parsed.goal === 'number' && Number.isFinite(parsed.goal) && parsed.goal >= 1
+        ? Math.min(20, Math.floor(parsed.goal))
+        : fromId
+        ? DEFAULT_PRACTICE_GOAL
+        : undefined;
     return {
       href: safeUrl.href,
       label: parsed.label,
       title: typeof parsed.title === 'string' ? parsed.title : parsed.label,
       source: parsed.source === 'referrer' ? 'referrer' : 'from-param',
-      paragraph: typeof parsed.paragraph === 'string' ? parsed.paragraph : undefined,
+      paragraph,
+      fromId,
+      goal,
     };
   } catch {
     return null;
@@ -106,11 +132,12 @@ export function resolveLessonReturnTarget(): LessonReturnTarget | null {
   const safeReferrer = parseSafeHttpUrl(document.referrer);
   const params = new URLSearchParams(window.location.search);
   const rawFrom = params.get('from')?.trim() ?? '';
+  const goal = parsePracticeGoal(params.get('goal'), DEFAULT_PRACTICE_GOAL);
 
   if (rawFrom) {
     const net05Match = NET05_FROM_PATTERN.exec(rawFrom);
     if (net05Match) {
-      const target = buildNet05Target(net05Match[1], currentHref, safeReferrer);
+      const target = buildNet05Target(net05Match[1], goal, currentHref, safeReferrer);
       writeStoredReturnTarget(target);
       return target;
     }
@@ -125,6 +152,8 @@ export function resolveLessonReturnTarget(): LessonReturnTarget | null {
         label: '← К уроку',
         title: 'Вернуться к уроку',
         source: 'from-param',
+        fromId: rawFrom,
+        goal,
       };
       writeStoredReturnTarget(target);
       return target;

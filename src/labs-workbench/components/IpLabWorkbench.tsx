@@ -16,6 +16,23 @@ import {
   type Ipv6Task,
 } from '../engines/ipLabEngine';
 import { createAttemptId, savePracticeReceipt } from '../core/labCoreContract';
+import type { LessonReturnTarget } from '../core/lessonReturnLink';
+import {
+  buildLessonReturnUrlWithPractice,
+  DEFAULT_PRACTICE_GOAL,
+  readParagraphPracticeProgress,
+  saveParagraphPracticeProgress,
+  type PracticeProgressEntry,
+} from '../core/practiceProgress';
+
+function formatTasksRemaining(count: number): string {
+  const mod100 = count % 100;
+  const mod10 = count % 10;
+  if (mod100 >= 11 && mod100 <= 14) return `${count} задач`;
+  if (mod10 === 1) return `${count} задачу`;
+  if (mod10 >= 2 && mod10 <= 4) return `${count} задачи`;
+  return `${count} задач`;
+}
 
 type StackTab = 'ipv4' | 'ipv6';
 type Ipv4SubTab = 'practice' | 'calculator' | 'bits' | 'cheatsheet';
@@ -57,10 +74,38 @@ const CIDR_TABLE_PREFIXES = [
 ] as const;
 
 interface IpLabWorkbenchProps {
+  lessonReturn?: LessonReturnTarget | null;
+  onPracticeProgressChange?: () => void;
   onReceiptSaved?: () => void;
 }
 
-export const IpLabWorkbench: React.FC<IpLabWorkbenchProps> = ({ onReceiptSaved }) => {
+export const IpLabWorkbench: React.FC<IpLabWorkbenchProps> = ({
+  lessonReturn,
+  onPracticeProgressChange,
+  onReceiptSaved,
+}) => {
+  const missionParagraphId = lessonReturn?.fromId ?? null;
+  const missionParagraphLabel = lessonReturn?.paragraph ? `§ ${lessonReturn.paragraph}` : 'уроку';
+  const missionTarget = lessonReturn?.goal ?? DEFAULT_PRACTICE_GOAL;
+
+  const [missionProgress, setMissionProgress] = useState<PracticeProgressEntry | null>(() => {
+    if (!missionParagraphId) return null;
+    const stored = readParagraphPracticeProgress(missionParagraphId);
+    if (stored) {
+      return {
+        ...stored,
+        target: missionTarget,
+        completed: stored.completed || stored.solved >= missionTarget,
+      };
+    }
+    return {
+      solved: 0,
+      target: missionTarget,
+      completed: false,
+      updatedAt: '',
+    };
+  });
+
   const [stack, setStack] = useState<StackTab>('ipv4');
 
   // IPv4 state
@@ -127,6 +172,14 @@ export const IpLabWorkbench: React.FC<IpLabWorkbenchProps> = ({ onReceiptSaved }
     return res.ok;
   }
 
+  function recordLessonPracticeSolved() {
+    if (!missionParagraphId) return;
+    const nextSolved = (missionProgress?.solved ?? 0) + 1;
+    const saved = saveParagraphPracticeProgress(missionParagraphId, nextSolved, missionTarget);
+    setMissionProgress(saved);
+    onPracticeProgressChange?.();
+  }
+
   /* ---- IPv4 handlers ---- */
   function selectV4Mode(nextMode: Ipv4PracticeMode) {
     setV4Mode(nextMode);
@@ -144,6 +197,7 @@ export const IpLabWorkbench: React.FC<IpLabWorkbenchProps> = ({ onReceiptSaved }
     if (isOk) {
       const nextScore = v4Score + 1;
       setV4Score(nextScore);
+      recordLessonPracticeSolved();
       if (nextScore > 0 && nextScore % 5 === 0) {
         recordIpReceipt(`ipv4-${v4Mode}`, `ipv4-streak-${nextScore}`);
       }
@@ -191,7 +245,10 @@ export const IpLabWorkbench: React.FC<IpLabWorkbenchProps> = ({ onReceiptSaved }
         : given.trim().toLowerCase() === v6Task.answer.toLowerCase();
     setV6Ok(good);
     setV6Checked(true);
-    if (good) setV6CorrectCount((n) => n + 1);
+    if (good) {
+      setV6CorrectCount((n) => n + 1);
+      recordLessonPracticeSolved();
+    }
   }
 
   function handleNextV6() {
@@ -212,11 +269,99 @@ export const IpLabWorkbench: React.FC<IpLabWorkbenchProps> = ({ onReceiptSaved }
   const currentV4ModeLabel =
     IPV4_PRACTICE_MODES.find((m) => m.id === v4Mode)?.label ?? 'Адрес сети';
 
+  const missionReturnHref =
+    lessonReturn && missionProgress
+      ? buildLessonReturnUrlWithPractice(lessonReturn.href, missionProgress)
+      : lessonReturn?.href ?? '';
+  const missionPercent = missionProgress
+    ? Math.min(100, Math.round((missionProgress.solved / Math.max(1, missionProgress.target)) * 100))
+    : 0;
+  const missionRemaining = missionProgress
+    ? Math.max(0, missionProgress.target - missionProgress.solved)
+    : 0;
+
   return (
     <div
       className="space-y-5"
       style={{ fontFamily: "'Manrope', 'Plus Jakarta Sans', system-ui, sans-serif" }}
     >
+      {/* Lesson Practice Mission Banner (shown when arriving from ?from=net05-5.x) */}
+      {lessonReturn && missionParagraphId && missionProgress && (
+        <div
+          data-practice-mission="true"
+          data-practice-completed={missionProgress.completed ? 'true' : 'false'}
+          className={`rounded-[10px] border px-4 py-3.5 sm:px-5 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 transition-colors ${
+            missionProgress.completed
+              ? 'bg-[#eef5f0] dark:bg-[#13251d] border-[#c6dacb] dark:border-[#264837]'
+              : 'bg-[#fffdf9] dark:bg-[#141d2c] border-[#c7d4ec] dark:border-[#2f466b]'
+          }`}
+        >
+          <div className="space-y-1.5 min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <span
+                className={`font-semibold ${
+                  missionProgress.completed
+                    ? 'text-[#1f5135] dark:text-[#8fd1a8]'
+                    : 'text-[#1e3a8a] dark:text-[#8cb4f0]'
+                }`}
+              >
+                Практика к {missionParagraphLabel}
+              </span>
+              <span aria-hidden="true" className="text-[#a8a29e] dark:text-[#475569]">
+                ·
+              </span>
+              <span className="font-mono tabular-nums font-semibold text-[#1c1917] dark:text-[#ede9e0]">
+                {missionProgress.solved} / {missionProgress.target}
+              </span>
+              {missionProgress.completed && (
+                <span className="inline-flex items-center gap-1 text-[#1f5135] dark:text-[#8fd1a8] font-semibold">
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  Выполнено
+                </span>
+              )}
+            </div>
+
+            <div className="w-full max-w-md h-1.5 rounded-full bg-[#e6dfd1] dark:bg-[#1f2c40] overflow-hidden">
+              <div
+                className={`h-full rounded-full transition-all duration-300 ${
+                  missionProgress.completed
+                    ? 'bg-[#1f5135] dark:bg-[#4ade80]'
+                    : 'bg-[#1e3a8a] dark:bg-[#60a5fa]'
+                }`}
+                style={{ width: `${missionPercent}%` }}
+              />
+            </div>
+
+            <p className="text-xs text-[#57534e] dark:text-[#a5b1c4] leading-relaxed">
+              {missionProgress.completed
+                ? `Цель практики для ${missionParagraphLabel} закрыта — результат сохранён и передаётся при возврате в учебник.`
+                : `Решите ещё ${formatTasksRemaining(missionRemaining)} в тренажёре IPv4, чтобы засчитать практику к ${missionParagraphLabel}.`}
+            </p>
+          </div>
+
+          <div className="shrink-0 flex items-center gap-2">
+            <a
+              href={missionReturnHref}
+              data-practice-return-cta="true"
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md text-xs font-semibold whitespace-nowrap transition-colors ${
+                missionProgress.completed
+                  ? 'bg-[#1f5135] hover:bg-[#18412a] dark:bg-[#1f6a42] dark:hover:bg-[#185535] text-white shadow-xs'
+                  : 'border border-[#c7d4ec] dark:border-[#2f466b] bg-[#ecf0fa] dark:bg-[#19263c] text-[#1e3a8a] dark:text-[#8cb4f0] hover:bg-[#dfe7f7] dark:hover:bg-[#223350]'
+              }`}
+            >
+              {missionProgress.completed ? (
+                <>
+                  <span>Вернуться в {missionParagraphLabel} с результатом</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </>
+              ) : (
+                <span>{lessonReturn.label}</span>
+              )}
+            </a>
+          </div>
+        </div>
+      )}
+
       {/* Top Stack Switcher: IPv4 vs IPv6 */}
       <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#dfd8ca] dark:border-[#253349]">
         <div

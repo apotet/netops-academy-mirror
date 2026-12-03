@@ -16,6 +16,10 @@ import { IpLabWorkbench } from './components/IpLabWorkbench';
 import { LabNavigation, type LabNavItem } from './components/LabNavigation';
 import type { MobileStudioMenuProps } from './components/MobileLabShell';
 import { resolveLessonReturnTarget, type LessonReturnTarget } from './core/lessonReturnLink';
+import {
+  buildLessonReturnUrlWithPractice,
+  readParagraphPracticeProgress,
+} from './core/practiceProgress';
 
 type StudioTab =
   | 'network-cli'
@@ -67,6 +71,20 @@ export const LabsStudioApp: React.FC = () => {
   const [customBuilderScenario, setCustomBuilderScenario] = useState<Scenario | null>(loadBuilderScenario);
   const [receiptCount, setReceiptCount] = useState<number>(() => listPracticeReceipts().length);
   const [lessonReturn] = useState<LessonReturnTarget | null>(resolveLessonReturnTarget);
+  const [practiceProgressRevision, setPracticeProgressRevision] = useState<number>(0);
+
+  const effectiveLessonReturn: LessonReturnTarget | null = (() => {
+    void practiceProgressRevision;
+    if (!lessonReturn) return null;
+    if (!lessonReturn.fromId) return lessonReturn;
+    const progress = readParagraphPracticeProgress(lessonReturn.fromId);
+    const enrichedHref = buildLessonReturnUrlWithPractice(lessonReturn.href, progress);
+    if (enrichedHref === lessonReturn.href) return lessonReturn;
+    return {
+      ...lessonReturn,
+      href: enrichedHref,
+    };
+  })();
 
   const isConsoleLab = activeTab === 'network-cli' || activeTab === 'linux-lab';
 
@@ -122,7 +140,7 @@ export const LabsStudioApp: React.FC = () => {
     isDark,
     onToggleTheme: () => setIsDark((d) => !d),
     zipHref: `${import.meta.env.BASE_URL}netops-labs-prototype.zip`,
-    lessonReturn,
+    lessonReturn: effectiveLessonReturn,
   };
 
   return (
@@ -145,14 +163,14 @@ export const LabsStudioApp: React.FC = () => {
             >
               NetOps Academy
             </a>
-            {lessonReturn && (
+            {effectiveLessonReturn && (
               <a
-                href={lessonReturn.href}
-                title={lessonReturn.title}
+                href={effectiveLessonReturn.href}
+                title={effectiveLessonReturn.title}
                 data-lesson-return="true"
                 className="inline-flex items-center px-2.5 py-1 rounded-md border border-[#c7d4ec] dark:border-[#2c4469] bg-[#ecf0fa] dark:bg-[#142238] text-xs font-medium text-[#1e3a8a] dark:text-[#8cb4f0] hover:bg-[#dfe7f7] dark:hover:bg-[#1b2e4b] whitespace-nowrap shrink-0 transition-colors"
               >
-                {lessonReturn.label}
+                {effectiveLessonReturn.label}
               </a>
             )}
           </div>
@@ -223,7 +241,11 @@ export const LabsStudioApp: React.FC = () => {
             />
           )}
           {activeTab === 'ip-lab' && (
-            <IpLabWorkbench onReceiptSaved={() => setReceiptCount(listPracticeReceipts().length)} />
+            <IpLabWorkbench
+              lessonReturn={lessonReturn}
+              onPracticeProgressChange={() => setPracticeProgressRevision((v) => v + 1)}
+              onReceiptSaved={() => setReceiptCount(listPracticeReceipts().length)}
+            />
           )}
           {activeTab === 'packet-lab' && <PacketLabWorkbench />}
           {activeTab === 'network-builder' && <NetworkBuilderWorkbench onOpenInCli={handleOpenBuilderInCli} />}
