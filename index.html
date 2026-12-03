@@ -8,8 +8,36 @@
       content="NetOps Academy — инженерная образовательная платформа: карта компетенций, маршруты профессий, редакционный учебник, практика и честное подтверждение знаний."
     />
     <title>NetOps Academy — Инженерная академия сетей и инфраструктуры</title>
+    <script>
+      (function () {
+        var keys = ['netops_theme_v1', 'netops-academy-theme-v2', 'netops_51_theme', 'netops_labs_theme'];
+        var theme = 'light';
+        try {
+          var params = new URLSearchParams(window.location.search);
+          var urlTheme = params.get('theme');
+          if (urlTheme === 'dark' || urlTheme === 'light') {
+            theme = urlTheme;
+            for (var i = 0; i < keys.length; i++) localStorage.setItem(keys[i], theme);
+            params.delete('theme');
+            var cleanSearch = params.toString();
+            var cleanUrl = window.location.pathname + (cleanSearch ? '?' + cleanSearch : '') + window.location.hash;
+            window.history.replaceState(null, '', cleanUrl);
+          } else {
+            for (var j = 0; j < keys.length; j++) {
+              var saved = localStorage.getItem(keys[j]);
+              if (saved === 'dark' || saved === 'light') {
+                theme = saved;
+                break;
+              }
+            }
+          }
+        } catch (e) {}
+        document.documentElement.dataset.theme = theme;
+      })();
+    </script>
     <script type="module" crossorigin src="/netops-academy-mirror/assets/index-CJ8avKaP.js"></script>
     <link rel="stylesheet" crossorigin href="/netops-academy-mirror/assets/index-CSHEXZuL.css">
+    <link rel="stylesheet" href="/netops-academy-mirror/assets/textbook-catalog.css">
   </head>
   <body>
     <div id="root"></div>

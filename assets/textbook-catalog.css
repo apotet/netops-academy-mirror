@@ -1,0 +1,773 @@
+/* ==========================================================================
+   NetOps Academy — Общее оглавление учебника (#textbook)
+   Editorial Design System: Playfair Display + Manrope + JetBrains Mono
+   60-30-10 discipline, zero-pill static metadata, single-elevation depth
+   ========================================================================== */
+
+.tb-page {
+  width: 100%;
+  max-width: 1240px;
+  margin-inline: auto;
+  padding: clamp(1.5rem, 3vw, 2.5rem) var(--gutter) clamp(3rem, 5vw, 4.5rem);
+}
+
+/* ---------- Editorial Header ---------- */
+
+.tb-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+  padding-bottom: 1.75rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.tb-hero-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.25rem;
+}
+
+.tb-kicker {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--text-subtle);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+}
+
+.tb-map-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 40px;
+  padding: 0.45rem 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 0.84rem;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: border-color 0.16s var(--ease-out), background-color 0.16s var(--ease-out);
+}
+
+.tb-map-back:hover {
+  border-color: var(--accent);
+  background: var(--surface-soft);
+}
+
+.tb-map-back:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.tb-hero-title {
+  font-family: var(--font-serif);
+  font-size: clamp(1.9rem, 3.4vw, 2.75rem);
+  font-weight: 700;
+  line-height: 1.14;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  text-wrap: balance;
+  max-width: 24ch;
+}
+
+.tb-hero-lead {
+  font-size: 1rem;
+  line-height: 1.65;
+  color: var(--text-muted);
+  max-width: 68ch;
+}
+
+/* ---------- Ready Now Quick-Access Strip ---------- */
+
+.tb-ready-strip {
+  margin-top: 0.35rem;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.tb-ready-link {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.45rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+  min-height: 82px;
+  transition: border-color 0.16s var(--ease-out), background-color 0.16s var(--ease-out), transform 0.16s var(--ease-out);
+}
+
+.tb-ready-link:hover {
+  border-color: var(--accent);
+  background: var(--surface-soft);
+  transform: translateY(-1px);
+}
+
+.tb-ready-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.tb-ready-link.is-primary {
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--border));
+  background: var(--accent-soft);
+}
+
+.tb-ready-link.is-primary:hover {
+  border-color: var(--accent);
+}
+
+.tb-ready-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: var(--text-subtle);
+  font-variant-numeric: tabular-nums;
+}
+
+.tb-ready-state {
+  color: var(--diagnostics);
+  font-weight: 600;
+}
+
+.tb-ready-title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.92rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--text);
+}
+
+.tb-ready-arrow {
+  color: var(--accent);
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+/* ---------- Filter & Jump Toolbar ---------- */
+
+.tb-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem 1.25rem;
+  padding: 1.25rem 0 0.5rem;
+}
+
+.tb-filter-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-soft);
+}
+
+.tb-filter-btn {
+  min-height: 36px;
+  padding: 0.4rem 0.85rem;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+  font-size: 0.84rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+  transition: background-color 0.16s var(--ease-out), color 0.16s var(--ease-out);
+}
+
+.tb-filter-btn:hover {
+  color: var(--text);
+}
+
+.tb-filter-btn[aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--text) 8%, transparent);
+}
+
+.tb-filter-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.tb-stage-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 1.1rem;
+}
+
+.tb-stage-jump {
+  background: transparent;
+  border: 0;
+  padding: 0.35rem 0;
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+  font-size: 0.84rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  border-bottom: 1px solid transparent;
+  transition: color 0.16s var(--ease-out), border-color 0.16s var(--ease-out);
+}
+
+.tb-stage-jump:hover {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
+.tb-stage-jump:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ---------- Stage Sections ---------- */
+
+.tb-stages {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(2rem, 3.5vw, 3rem);
+  margin-top: 1.5rem;
+}
+
+.tb-stage {
+  scroll-margin-top: 84px;
+}
+
+.tb-stage-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+  padding-bottom: 0.85rem;
+  margin-bottom: 1.25rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.tb-stage-heading-wrap {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.tb-stage-num {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.tb-stage-title {
+  font-family: var(--font-serif);
+  font-size: clamp(1.3rem, 2vw, 1.65rem);
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--text);
+}
+
+.tb-stage-meta {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--text-subtle);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Chapter Grid ---------- */
+
+.tb-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.15rem;
+  align-items: stretch;
+}
+
+.tb-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.25rem 1.35rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  transition: border-color 0.16s var(--ease-out);
+}
+
+.tb-card:hover {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+}
+
+.tb-card.is-wide {
+  grid-column: 1 / -1;
+}
+
+/* Highlighted "Инструменты NetOps" block (SYS-01) */
+.tb-card.is-tools {
+  background: var(--surface-soft);
+  border-color: color-mix(in srgb, var(--diagnostics) 36%, var(--border));
+}
+
+.tb-card.is-tools:hover {
+  border-color: var(--diagnostics);
+}
+
+/* Active Chapter Card (NET-05) */
+.tb-card.is-active-chapter {
+  border-color: color-mix(in srgb, var(--accent) 48%, var(--border));
+  background: var(--surface);
+}
+
+.tb-card-top {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.tb-card-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem 0.9rem;
+}
+
+.tb-card-meta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--text-subtle);
+  font-variant-numeric: tabular-nums;
+}
+
+.tb-code {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.tb-status {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.tb-status.is-ready {
+  color: var(--diagnostics);
+}
+
+.tb-status.is-wip {
+  color: var(--text-subtle);
+  font-weight: 500;
+}
+
+.tb-status.is-tools-label {
+  color: var(--diagnostics);
+}
+
+.tb-card-title {
+  font-family: var(--font-serif);
+  font-size: 1.24rem;
+  font-weight: 700;
+  line-height: 1.26;
+  color: var(--text);
+}
+
+.tb-card.is-active-chapter .tb-card-title,
+.tb-card.is-tools .tb-card-title {
+  font-size: clamp(1.32rem, 1.9vw, 1.52rem);
+}
+
+.tb-card-desc {
+  font-size: 0.92rem;
+  line-height: 1.58;
+  color: var(--text-muted);
+  max-width: 72ch;
+}
+
+/* ---------- Topic List for WIP Chapters ---------- */
+
+.tb-topics {
+  list-style: none;
+  padding: 0.75rem 0 0;
+  margin: 0;
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 0.42rem;
+}
+
+.tb-topic-item {
+  display: flex;
+  align-items: baseline;
+  gap: 0.55rem;
+  font-size: 0.87rem;
+  line-height: 1.48;
+  color: var(--text-muted);
+}
+
+.tb-topic-marker {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  color: var(--text-subtle);
+  flex-shrink: 0;
+}
+
+/* ---------- Paragraph List (NET-05 & SYS-01) ---------- */
+
+.tb-paragraphs {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--border-subtle);
+  margin-top: 0.25rem;
+}
+
+.tb-para-row {
+  display: grid;
+  grid-template-columns: 4.1rem minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0.35rem 0.9rem;
+  padding: 0.85rem 0.65rem;
+  border-bottom: 1px solid var(--border-subtle);
+  text-decoration: none;
+  color: var(--text);
+  transition: background-color 0.16s var(--ease-out);
+}
+
+.tb-para-row:last-child {
+  border-bottom: 0;
+}
+
+a.tb-para-row {
+  border-radius: var(--radius-sm);
+  margin-inline: -0.65rem;
+  padding-inline: 0.65rem;
+}
+
+a.tb-para-row:hover {
+  background: var(--accent-soft);
+}
+
+a.tb-para-row:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.tb-para-row.is-wip {
+  cursor: default;
+}
+
+.tb-para-code {
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.tb-para-row.is-wip .tb-para-code {
+  color: var(--text-subtle);
+}
+
+.tb-para-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.18rem;
+  min-width: 0;
+}
+
+.tb-para-title {
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--text);
+}
+
+.tb-para-row.is-wip .tb-para-title {
+  color: var(--text-muted);
+}
+
+.tb-para-summary {
+  font-size: 0.84rem;
+  line-height: 1.48;
+  color: var(--text-subtle);
+}
+
+.tb-para-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  white-space: nowrap;
+  justify-self: end;
+}
+
+.tb-para-open {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.tb-para-progress {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--diagnostics);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Card Footer Actions ---------- */
+
+.tb-card-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem 1rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.tb-actions-primary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.tb-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 40px;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-family: var(--font-sans);
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 0.16s var(--ease-out), border-color 0.16s var(--ease-out);
+}
+
+.tb-btn-primary:hover {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+.tb-btn-primary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.tb-btn-practice {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 40px;
+  padding: 0.5rem 0.95rem;
+  border: 1px solid color-mix(in srgb, var(--diagnostics) 45%, var(--border));
+  border-radius: var(--radius-sm);
+  background: var(--diagnostics-bg);
+  color: var(--diagnostics);
+  font-family: var(--font-sans);
+  font-size: 0.84rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: border-color 0.16s var(--ease-out), background-color 0.16s var(--ease-out);
+}
+
+.tb-btn-practice:hover {
+  border-color: var(--diagnostics);
+  background: color-mix(in srgb, var(--diagnostics-bg) 78%, var(--surface));
+}
+
+.tb-btn-practice:focus-visible {
+  outline: 2px solid var(--diagnostics);
+  outline-offset: 2px;
+}
+
+.tb-map-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 36px;
+  padding: 0.35rem 0.15rem;
+  border: 0;
+  background: transparent;
+  color: var(--text-subtle);
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.16s var(--ease-out);
+}
+
+.tb-map-link:hover {
+  color: var(--accent);
+}
+
+.tb-map-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.tb-wip-note {
+  font-size: 0.82rem;
+  color: var(--text-subtle);
+}
+
+.tb-empty {
+  padding: 2rem 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text-muted);
+  font-size: 0.94rem;
+  text-align: center;
+}
+
+/* ---------- Responsive (Tablet & Mobile 390px) ---------- */
+
+@media (max-width: 980px) {
+  .tb-ready-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .tb-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .tb-page {
+    padding-top: 1.25rem;
+    padding-bottom: 2.75rem;
+  }
+
+  .tb-ready-strip {
+    grid-template-columns: 1fr;
+    gap: 0.6rem;
+  }
+
+  .tb-ready-link {
+    min-height: 68px;
+    padding: 0.78rem 0.9rem;
+  }
+
+  .tb-filter-group {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .tb-filter-btn {
+    min-height: 40px;
+    padding: 0.45rem 0.6rem;
+    font-size: 0.81rem;
+    text-align: center;
+  }
+
+  .tb-stage-nav {
+    gap: 0.25rem 0.85rem;
+  }
+
+  .tb-card {
+    padding: 1.05rem 1rem;
+  }
+
+  .tb-para-row {
+    grid-template-columns: 3.4rem minmax(0, 1fr);
+    gap: 0.25rem 0.65rem;
+    padding: 0.8rem 0.45rem;
+  }
+
+  a.tb-para-row {
+    margin-inline: -0.45rem;
+    padding-inline: 0.45rem;
+  }
+
+  .tb-para-right {
+    grid-column: 2;
+    justify-self: start;
+    margin-top: 0.2rem;
+  }
+
+  .tb-card-footer {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .tb-actions-primary {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .tb-btn-primary,
+  .tb-btn-practice {
+    width: 100%;
+    justify-content: center;
+    min-height: 44px;
+    white-space: normal;
+    text-align: center;
+  }
+
+  .tb-map-link {
+    justify-content: flex-start;
+    min-height: 40px;
+  }
+
+  .tb-map-back {
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tb-ready-link,
+  .tb-card,
+  .tb-filter-btn,
+  .tb-btn-primary,
+  .tb-btn-practice,
+  .tb-map-back,
+  .tb-para-row {
+    transition: none;
+  }
+}

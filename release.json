@@ -1,12 +1,13 @@
 {
   "schemaVersion": 1,
-  "commit": "a93a04c0fd9262dc0ea44295aed779a100cc5f22",
-  "tree": "9832e314b7ff1b1e917f9bd0a926fa654cfdbf27",
+  "commit": "b4fd25c2652a7708f2c0405201c12cafc20efc4e",
+  "tree": "2e980bb6b9ce41bc99792b7f1e4c1c1ce04336d2",
   "base": "/netops-academy-mirror/",
-  "sourceDelta": "Only two Vite base path literals were substituted; Academy application sources unchanged.",
+  "sourceDelta": "Root textbook TOC (#textbook) populated 1-to-1 from #map (18 directions), NET-05 updated to 5 paragraphs, SYS-01 tools spotlight added, and netops_theme_v1 bidirectional theme sync wired.",
   "surface": "public test mirror, no course credit",
   "interactiveReview": true,
-  "manifestSha256": "7fc8cf1a7fbe7fc8c5abf13df4d4e21355e82a609fd4ba8c63e1c265389a3ae2",
+  "manifestSha256": "e3fa49d4595020e7653fefe72e07246e3feb23d44ab07091f763805aa36a3748",
   "scenarioCount": 12,
-  "reviewVersion": 3
+  "reviewVersion": 3,
+  "updatedAt": "2026-12-03T05:28:40.083Z"
 }
