@@ -52,7 +52,6 @@
       const selected = i + 1 === boundary;
       value.textContent = network ? '1' : '0';
       button.dataset.network = String(network);
-      button.dataset.boundary = selected ? 'after' : '';
       button.setAttribute('aria-pressed', String(selected));
       button.setAttribute('aria-label',
         `Маска ${maskValue}${anchor ? ', якорь' : ''}. Бит ${i + 1}, вес ${weights[i]}, ${network ? '1, сеть' : '0, хосты'}`);

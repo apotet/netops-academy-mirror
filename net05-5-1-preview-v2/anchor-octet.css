@@ -55,15 +55,6 @@ html[data-theme="dark"] .anchor-octet {
 .anchor-octet .anchor-octet-mask[data-anchor="true"] { color: var(--anchor-accent); font-weight: 700; }
 .anchor-octet .anchor-octet-weight { color: var(--anchor-secondary); font-size: .68rem; }
 .anchor-octet .anchor-octet-bit[data-network="true"] { background: var(--anchor-quiet); }
-.anchor-octet .anchor-octet-bit[data-boundary="after"]::after {
-  content: "";
-  position: absolute;
-  inset-block: -2px;
-  right: -3px;
-  width: 2px;
-  border-radius: 1px;
-  background: var(--anchor-accent);
-}
 .anchor-octet-output { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--anchor-rule); }
 .anchor-octet-stats {
   display: grid;
