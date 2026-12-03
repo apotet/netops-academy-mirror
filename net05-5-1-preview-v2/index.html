@@ -1872,6 +1872,43 @@
       white-space: normal;
       max-width: 100%;
     }
+    #workbench-51 #wbOctetSelector {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      width: min(100%, 470px);
+      box-sizing: border-box;
+      gap: 2px;
+      padding: 3px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: var(--ribbon-bg);
+    }
+    #workbench-51 #wbOctetSelector button {
+      min-width: 0;
+      padding: 5px 3px;
+      border-radius: 999px;
+      font-size: clamp(11px, 1.12vw, 13px);
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+    #workbench-51 #wbOctetSelector button span {
+      display: block;
+      font-size: .87em;
+    }
+    #workbench-51 .octet-box.is-working-octet {
+      border-color: var(--accent-border);
+      box-shadow: inset 0 0 0 1px var(--accent-border);
+    }
+    #workbench-51 .is-working-octet .octet-box-head { color: var(--accent); }
+    #workbench-51 .metric-cell, #workbench-51 .ruler-block { min-width: 0; }
+    #workbench-51 .wb-number { white-space: nowrap; }
+    #workbench-51 #mHosts {
+      font-size: clamp(12px, 1.03vw, 14px);
+      white-space: nowrap;
+      word-break: normal;
+    }
+    #workbench-51 #mRange { overflow-wrap: anywhere; }
+    #workbench-51 .ruler-block:disabled { cursor: default; }
     .trainer-controls { margin-top: 14px; }
     #trainerSteps { margin: 8px 0 0; padding-inline-start: 20px; }
     .trainer-breakdown { overflow-wrap: anywhere; }
@@ -3250,13 +3287,14 @@ show ip arp 192.168.10.140</pre>
       <section class="interactive-plate" id="workbench-51" aria-labelledby="wbTitle">
         <div class="plate-header">
           <p class="plate-kicker">Интерактивная схема 5.2А &middot; 32 бита и развёртка адресного блока</p>
-          <h2 class="plate-title" id="wbTitle">Граница сети и разбиение 256 адресов вживую</h2>
+          <h2 class="plate-title" id="wbTitle">Граница сети и разбиение адресного блока вживую</h2>
           <p class="plate-desc" id="wbDescription">
             Двигайте ползунок префикса или нажимайте на биты маски 4-го октета. Линейка и границы подсети обновляются сразу.
           </p>
-          <div class="octet-selector" id="wbOctetSelector" role="group" aria-label="Октет для расчёта" hidden>
-            <button type="button" class="preset-btn active" data-octet="3" aria-pressed="true">4-й октет (/24–/32)</button>
-            <button type="button" class="preset-btn" data-octet="2" aria-pressed="false">3-й октет (/16–/23)</button>
+          <div class="octet-selector" id="wbOctetSelector" role="group" aria-label="Диапазон префиксов">
+            <button type="button" class="preset-btn active" data-wb-scope="fourth" aria-pressed="true">4-й октет <span>(/24–/30)</span></button>
+            <button type="button" class="preset-btn" data-wb-scope="third" aria-pressed="false">3-й октет <span>(/16–/23)</span></button>
+            <button type="button" class="preset-btn" data-wb-scope="all" aria-pressed="false">Все <span>(/0–/32)</span></button>
           </div>
         </div>
 
@@ -5060,7 +5098,8 @@ show ip arp 192.168.10.140</pre>
       var wbState = {
         ipOctets: [192, 168, 10, 77],
         prefix: 26,
-        octet: 3,
+        scope: "fourth",
+        lessonMode: null,
         binaryOpen: false
       };
 
@@ -5088,10 +5127,16 @@ show ip arp 192.168.10.140</pre>
 
       var wbOctetSelector = document.getElementById("wbOctetSelector");
       var wbDescription = document.getElementById("wbDescription");
-      var wbOctetButtons = wbOctetSelector.querySelectorAll("[data-octet]");
+      var wbOctetButtons = wbOctetSelector.querySelectorAll("[data-wb-scope]");
+      var wbRangeLabel = mRange.previousElementSibling;
+      var wbCountLabel = mHosts.previousElementSibling;
+
+      function workbenchOctet(prefix) { return Math.min(3, Math.floor(prefix / 8)); }
+      function wbFormatNumber(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " "); }
+      function wbFormatHtml(n) { return '<span class="wb-number">' + wbFormatNumber(n) + '</span>'; }
 
       function workbenchBounds() {
-        return wbState.octet === 2 ? [16, 23] : [24, currentMode === "deep" ? 32 : 30];
+        return wbState.scope === "third" ? [16, 23] : wbState.scope === "all" ? [0, 32] : [24, 30];
       }
 
       function workbenchUsePreset(ip, prefix) {
@@ -5103,20 +5148,21 @@ show ip arp 192.168.10.140</pre>
       }
 
       function syncWorkbenchScope() {
-        if (currentMode !== "deep" && wbState.octet !== 3) {
-          wbState.octet = 3;
-          workbenchUsePreset("192.168.10.77", 26);
+        if (wbState.lessonMode !== currentMode) {
+          wbState.lessonMode = currentMode;
+          wbState.scope = currentMode === "deep" ? "all" : "fourth";
         }
         var bounds = workbenchBounds();
-        wbState.prefix = Math.max(bounds[0], Math.min(bounds[1], wbState.prefix));
+        if (wbState.prefix < bounds[0] || wbState.prefix > bounds[1]) {
+          if (wbState.scope === "third") workbenchUsePreset("172.16.45.10", 20);
+          else workbenchUsePreset("192.168.10.77", 26);
+        }
         wbPrefixSlider.min = bounds[0];
         wbPrefixSlider.max = bounds[1];
         wbPrefixSlider.value = String(wbState.prefix);
-        wbOctetSelector.hidden = currentMode !== "deep";
-        wbDescription.textContent = "Двигайте ползунок префикса или нажимайте на биты маски " +
-          (wbState.octet + 1) + "-го октета. Линейка и границы подсети обновляются сразу.";
+        wbDescription.textContent = "Выберите диапазон, затем меняйте префикс ползунком или нажимайте на биты маски. Рабочий октет и границы блока обновятся сразу.";
         for (var i = 0; i < wbOctetButtons.length; i++) {
-          var active = Number(wbOctetButtons[i].getAttribute("data-octet")) === wbState.octet;
+          var active = wbOctetButtons[i].dataset.wbScope === wbState.scope;
           wbOctetButtons[i].setAttribute("aria-pressed", String(active));
           wbOctetButtons[i].classList.toggle("active", active);
         }
@@ -5124,13 +5170,9 @@ show ip arp 192.168.10.140</pre>
       }
 
       wbOctetSelector.addEventListener("click", function (event) {
-        var button = event.target.closest("[data-octet]");
-        if (!button || currentMode !== "deep") return;
-        var octet = Number(button.getAttribute("data-octet"));
-        if (octet === wbState.octet) return;
-        wbState.octet = octet;
-        if (octet === 2) workbenchUsePreset("172.16.195.10", 18);
-        else workbenchUsePreset("192.168.10.77", 26);
+        var button = event.target.closest("[data-wb-scope]");
+        if (!button || button.dataset.wbScope === wbState.scope) return;
+        wbState.scope = button.dataset.wbScope;
         syncWorkbenchScope();
         renderWorkbench();
       });
@@ -5151,7 +5193,16 @@ show ip arp 192.168.10.140</pre>
       function renderPrefixChips() {
         var html = "";
         var bounds = workbenchBounds();
-        for (var p = bounds[0]; p <= bounds[1]; p++) {
+        var values = [];
+        if (wbState.scope === "all") {
+          values = [0, 8, 12, 16, 18, 20, 22, 24, 26, 28, 30, 31, 32];
+          if (!values.includes(wbState.prefix)) values.push(wbState.prefix);
+          values.sort(function (a, b) { return a - b; });
+        } else {
+          for (var n = bounds[0]; n <= bounds[1]; n++) values.push(n);
+        }
+        for (var index = 0; index < values.length; index++) {
+          var p = values[index];
           var active = p === wbState.prefix;
           html += '<button type="button" class="prefix-chip' + (active ? " active" : "") + '" data-p="' + p +
             '" aria-pressed="' + active + '">/' + p + '</button>';
@@ -5194,7 +5245,7 @@ show ip arp 192.168.10.140</pre>
         wbSliderLabel.textContent = "/" + wbState.prefix + " · " + octetsToStr(uint32ToOctets(prefixToMaskUint32(wbState.prefix)));
         renderPrefixChips();
         var ip = wbState.ipOctets;
-        var multicast = ip && ip[0] >= 224 && ip[0] <= 239;
+        var multicast = ip && wbState.prefix !== 0 && ip[0] >= 224 && ip[0] <= 239;
         wbResults.hidden = !ip || multicast;
         wbMulticastStatus.hidden = !multicast;
         wbMulticastStatus.textContent = multicast
@@ -5205,23 +5256,27 @@ show ip arp 192.168.10.140</pre>
 
         var ipValue = octetsToUint32(ip);
         var limitedBroadcast = ipValue === 0xffffffff;
-        var unspecified = ipValue === 0;
+        var unspecified = ipValue === 0 && wbState.prefix !== 0;
         var specialRole = limitedBroadcast ? "Limited broadcast" : unspecified ? "Неопределённый адрес" : "";
         var info = calcSubnet(ip, wbState.prefix);
-        var addressRole = specialRole || ordinarySubnetBoundary(info.ipInt, info);
-        var octet = wbState.octet;
+        var defaultRoute = info.prefix === 0;
+        var addressRole = specialRole || (defaultRoute ? "Маршрут по умолчанию" : ordinarySubnetBoundary(info.ipInt, info));
+        var octet = workbenchOctet(info.prefix);
         var bounds = workbenchBounds();
-        var octetName = octet === 2 ? "третьего" : "четвёртого";
+        var octetName = ["первого", "второго", "третьего", "четвёртого"][octet];
         var activeAddressLabel = (addressRole || "Введённый адрес") + " ." + info.ipOct[octet];
         wbAddressRole.hidden = !addressRole;
         wbAddressRole.textContent = limitedBroadcast
-          ? "255.255.255.255 — limited broadcast: рассылка только в пределах локального канала."
+          ? "255.255.255.255 — limited broadcast: рассылка только в пределах локального канала." +
+            (defaultRoute ? " Это роль введённого IP (0 рабочих хостов); выбранный префикс 0.0.0.0/0 — маршрут по умолчанию." : "")
           : unspecified ? "0.0.0.0 — Неопределённый адрес (RFC 1122 § 3.2.1.3). Это не адрес назначения узла."
+          : defaultRoute ? "0.0.0.0/0 — маршрут по умолчанию. Это не подсеть для назначения адресов."
           : addressRole ? octetsToStr(info.ipOct) + " — " + addressRole.toLowerCase() + ". Служебный адрес блока." : "";
 
         // 32-bit overview: keep IP digits separate from the aligned mask.
         wbBitGuide.textContent = "Маска: 1 — сеть, 0 — узел. /" + info.prefix +
-          ": сеть — " + info.prefix + ", узел — " + (32 - info.prefix) + " (число битов).";
+          ": сеть — " + info.prefix + ", узел — " + (32 - info.prefix) + " (число битов). " +
+          (info.prefix === 32 ? "Узловых битов нет: выделен последний октет." : "Рабочий октет: " + (octet + 1) + "-й.");
         var bitsHtml = "";
         for (var o = 0; o < 4; o++) {
           var octBin = toBin8(info.ipOct[o]);
@@ -5246,7 +5301,8 @@ show ip arp 192.168.10.140</pre>
             }
           }
           bitsHtml +=
-            '<div class="octet-box" role="group" aria-labelledby="wbOctetTitle' + o + '">' +
+            '<div class="octet-box' + (o === octet ? ' is-working-octet' : '') + '" data-wb-octet="' + (o + 1) +
+              '" role="group" aria-labelledby="wbOctetTitle' + o + '">' +
               '<div class="octet-box-head" id="wbOctetTitle' + o + '"><span>Октет ' + (o + 1) + '</span><span>' + info.ipOct[o] + ' / ' + info.maskOct[o] + '</span></div>' +
               '<div class="octet-bits-row"><span class="octet-row-label">IP</span>' + cells + '</div>' +
               '<div class="octet-bits-row"><span class="octet-row-label">Маска</span>' + maskCells + '</div>' +
@@ -5276,10 +5332,11 @@ show ip arp 192.168.10.140</pre>
         var rulerHtml = "";
 
         if (count <= 16) {
-          var cols = count === 1 ? 1 : (count === 2 ? 2 : 4);
+          var cols = count === 1 ? 1 : (count === 2 || info.usableHosts >= 10000000 ? 2 : 4);
           wbRulerTrack.style.gridTemplateColumns = "repeat(" + cols + ", minmax(0, 1fr))";
           wbRulerTitle.textContent = "Разбиение " + octetName + " октета (0–255): " + count + " " + pluralRu(count, "блок", "блока", "блоков") + " по " + step + " " + pluralRu(step, "значению", "значения", "значений");
-          wbRulerHint.textContent = specialRole ? "Линейка показывает границы блоков, а не назначение специального адреса." :
+          wbRulerHint.textContent = defaultRoute ? "Этот маршрут совпадает с любым IPv4-адресом. Более специфичный маршрут имеет приоритет."
+            : specialRole ? "Линейка показывает границы блоков, а не назначение специального адреса." :
             "Выберите блок, чтобы подставить его первый рабочий адрес";
 
           for (var blk = 0; blk < count; blk++) {
@@ -5288,9 +5345,9 @@ show ip arp 192.168.10.140</pre>
             var isActive = start === activeStart;
             var hostCount = info.usableHosts;
             rulerHtml +=
-              '<button type="button" class="ruler-block' + (isActive ? " active-block" : "") + '" data-jump-start="' + start + '">' +
+              '<button type="button" class="ruler-block' + (isActive ? " active-block" : "") + '" data-jump-start="' + start + '"' + (defaultRoute ? " disabled" : "") + '>' +
                 '<span class="ruler-block-range">.' + start + ' &mdash; .' + end + '</span>' +
-                '<span class="ruler-block-meta">' + (isActive ? activeAddressLabel : specialRole ? "Блок" : hostCount + " " + pluralRu(hostCount, "хост", "хоста", "хостов")) + '</span>' +
+                '<span class="ruler-block-meta">' + (isActive ? activeAddressLabel : specialRole ? "Блок" : wbFormatHtml(hostCount) + " " + pluralRu(hostCount, "хост", "хоста", "хостов")) + '</span>' +
               '</button>';
           }
         } else {
@@ -5310,7 +5367,7 @@ show ip arp 192.168.10.140</pre>
             var labelRange = step === 1 ? "." + s : "." + s + " &mdash; ." + e;
             var metaTxt = act
               ? activeAddressLabel
-              : (specialRole ? "Блок" : info.prefix === 31 ? "2 хоста (RFC 3021)" : (info.prefix === 32 ? "1 адрес узла" : info.usableHosts + " " + pluralRu(info.usableHosts, "хост", "хоста", "хостов")));
+              : (specialRole ? "Блок" : info.prefix === 31 ? "2 хоста (RFC 3021)" : (info.prefix === 32 ? "1 адрес узла" : wbFormatHtml(info.usableHosts) + " " + pluralRu(info.usableHosts, "хост", "хоста", "хостов")));
             rulerHtml +=
               '<button type="button" class="ruler-block' + (act ? " active-block" : "") + '" data-jump-start="' + s + '">' +
                 '<span class="ruler-block-range">' + labelRange + '</span>' +
@@ -5334,28 +5391,38 @@ show ip arp 192.168.10.140</pre>
             wbIpError.textContent = "";
             syncWbPresets();
             renderWorkbench();
-            wbRulerTrack.querySelector('[data-jump-start="' + newStart + '"]').focus({ preventScroll: true });
+            var nextBlock = wbRulerTrack.querySelector('[data-jump-start="' + newStart + '"]');
+            (wbResults.hidden || !nextBlock ? wbIpInput : nextBlock).focus({ preventScroll: true });
           });
         }
 
         // Metrics
-        mNetwork.textContent = octetsToStr(info.netOct);
-        mRange.textContent = specialRole
-          ? info.blockSize + " " + pluralRu(info.blockSize, "адрес", "адреса", "адресов") + " в блоке"
-          : info.rangeLabel;
-        mBroadcast.textContent = limitedBroadcast ? "limited broadcast" : info.bcastLabel;
-        mBroadcast.classList.toggle("no-broadcast", info.prefix >= 31);
-        mHosts.textContent = String(specialRole ? 0 : info.usableHosts);
+        mNetwork.previousElementSibling.textContent = defaultRoute ? "Префикс маршрута" : "Адрес сети";
+        mNetwork.textContent = defaultRoute ? "0.0.0.0/0" : octetsToStr(info.netOct);
+        wbRangeLabel.textContent = defaultRoute || specialRole ? "Размер блока" : "Диапазон хостов";
+        wbCountLabel.textContent = defaultRoute ? "Адресов в пространстве IPv4" : "Рабочих хостов";
+        if (defaultRoute || specialRole) {
+          mRange.innerHTML = wbFormatHtml(info.blockSize) + " " + pluralRu(info.blockSize, "адрес", "адреса", "адресов");
+        } else mRange.textContent = info.rangeLabel;
+        mBroadcast.textContent = defaultRoute ? "не применимо к маршруту" : limitedBroadcast ? "limited broadcast" : info.bcastLabel;
+        mBroadcast.classList.toggle("no-broadcast", info.prefix >= 31 || defaultRoute || limitedBroadcast);
+        mHosts.textContent = wbFormatNumber(defaultRoute ? info.blockSize : specialRole ? 0 : info.usableHosts);
 
         // Mental Math Explanation
         var extraBits = info.prefix - octet * 8;
         var lastMask = info.maskOct[octet];
         if (specialRole) {
-          wbMentalMath.textContent = "Битовый расчёт размера блока /" + info.prefix + ": " + info.blockSize + " " +
+          wbMentalMath.textContent = "Битовый расчёт размера блока /" + info.prefix + ": " + wbFormatNumber(info.blockSize) + " " +
             pluralRu(info.blockSize, "адрес", "адреса", "адресов") + ". " +
             (limitedBroadcast ? "255.255.255.255 — limited broadcast при любой маске."
               : "0.0.0.0 — неопределённый адрес. Не путайте его с маршрутом по умолчанию 0.0.0.0/0.") +
-            " Для этого специального адреса рабочих узлов: 0.";
+            " Для этого специального адреса рабочих узлов: 0." +
+            (defaultRoute ? " Префикс /0 обозначает маршрут по умолчанию. В первом октете шаг 256 − 0 = 256." :
+             info.prefix < 31 ? " Шаг в " + (octet + 1) + "-м октете: 256 − " + lastMask + " = " + step + "." : "");
+        } else if (defaultRoute) {
+          wbMentalMath.innerHTML = "<strong>0.0.0.0/0 — маршрут по умолчанию.</strong> В первом октете шаг <code>256 &minus; 0 = 256</code>. " +
+            "Маска не фиксирует ни одного бита: совпадают все " + wbFormatHtml(info.blockSize) + " IPv4-адресов. " +
+            "Это не обычная подсеть для хостов; подсетевой broadcast и правило «минус два» к маршруту не применяются.";
         } else if (info.prefix === 31) {
           wbMentalMath.innerHTML =
             "<strong>Особый случай RFC 3021 (/31):</strong> маска <code>255.255.255.254</code>, шаг <code>256 &minus; 254 = 2</code> адреса (<code>." +
@@ -5369,11 +5436,12 @@ show ip arp 192.168.10.140</pre>
         } else {
           wbMentalMath.innerHTML =
             "<strong>Расчёт в уме для " + octetsToStr(info.ipOct) + "/" + info.prefix + ":</strong> " +
-            "в " + (octet + 1) + "-й октет зашло <code>" + extraBits + "</code> " + (extraBits === 1 ? "бит" : (extraBits >= 2 && extraBits <= 4 ? "бита" : "битов")) +
+            "в " + (octet + 1) + "-й октет зашло <code>" + extraBits + "</code> " + pluralRu(extraBits, "бит", "бита", "битов") +
             " &rarr; маска <code>." + lastMask + "</code> &rarr; шаг блока <code>256 &minus; " + lastMask + " = " + step +
             "</code>. Число <code>" + info.ipOct[octet] + "</code> попадает в блок <code>" + info.netOct[octet] + "–" + info.bcastOct[octet] +
             "</code>. Адрес сети: <code>" + octetsToStr(info.netOct) + "</code>, broadcast: <code>" + info.bcastLabel +
-            "</code>, рабочих адресов: <code>" + info.usableHosts + "</code>.";
+            "</code>. Адресов в блоке: " + wbFormatHtml(info.blockSize) + ", рабочих адресов: " + wbFormatHtml(info.usableHosts) + "." +
+            (info.prefix < 8 ? " Это расчёт ёмкости блока; специальные диапазоны не становятся назначаемыми." : "");
         }
 
         // 32-bit binary AND readout
