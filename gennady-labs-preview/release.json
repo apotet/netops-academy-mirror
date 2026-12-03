@@ -1,12 +1,12 @@
 {
   "branch": "gennady-labs-src",
-  "commit": "2de194ccbeee3dd2f864b92196b5f90e848dbbf3",
-  "shortCommit": "2de194c",
+  "commit": "b58ab2304d6d50e9eb88ce46d4167a28825fcd18",
+  "shortCommit": "b58ab23",
   "sourceBranch": "gennady-labs-src",
-  "sourceCommit": "2de194ccbeee3dd2f864b92196b5f90e848dbbf3",
-  "sourceShortCommit": "2de194c",
-  "builtAt": "2026-12-03T07:22:59.713Z",
-  "notes": "Learning command examples are read-only. Removed insert/run shortcuts and auto-entry through the mobile Step key. Drill guidance, terminal help, simulation and grading remain unchanged.",
+  "sourceCommit": "b58ab2304d6d50e9eb88ce46d4167a28825fcd18",
+  "sourceShortCommit": "b58ab23",
+  "builtAt": "2026-12-03T08:15:48.335Z",
+  "notes": "Learning command examples are read-only. Removed insert/run shortcuts and auto-entry through the mobile Step key. Drill guidance, terminal help, simulation and grading remain unchanged. CLI: show running-config now prints explicit trunk VLAN lists for ports not yet in trunk mode.",
   "drillChecks": {
     "networkCli": 56,
     "linuxLab": 15,
