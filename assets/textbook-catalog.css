@@ -609,6 +609,32 @@ a.tb-para-row:focus-visible {
   font-variant-numeric: tabular-nums;
 }
 
+/* Compact § rows inside 2-column WIP/tool chapter cards */
+.tb-paragraphs.is-compact {
+  margin-top: 0.1rem;
+}
+
+.tb-para-row.is-compact {
+  grid-template-columns: 3.7rem minmax(0, 1fr) auto;
+  gap: 0.25rem 0.65rem;
+  padding: 0.56rem 0;
+}
+
+.tb-para-row.is-compact .tb-para-code {
+  font-size: 0.79rem;
+}
+
+.tb-para-row.is-compact .tb-para-title {
+  font-size: 0.87rem;
+  font-weight: 500;
+  line-height: 1.42;
+  color: var(--text);
+}
+
+.tb-para-row.is-compact .tb-status.is-wip {
+  font-size: 0.72rem;
+}
+
 /* ---------- Card Footer Actions ---------- */
 
 .tb-card-footer {
@@ -797,6 +823,11 @@ a.tb-para-row:focus-visible {
     padding: 1.05rem 1rem;
   }
 
+  .tb-para-row.is-compact {
+    grid-template-columns: 3.4rem minmax(0, 1fr);
+    gap: 0.2rem 0.55rem;
+    padding: 0.55rem 0;
+  }
   .tb-para-row {
     grid-template-columns: 3.4rem minmax(0, 1fr);
     gap: 0.25rem 0.65rem;

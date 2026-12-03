@@ -1,5 +1,5 @@
 // NetOps Academy — Общее оглавление раздела «Учебник» (#textbook)
-// 1-to-1 structural match with Competency Map (#map): 21 directions (19 in 4 stages + 2 crosscutting).
+// 1-to-1 structural match with Competency Map (#map): 21 directions with full § paragraph outlines.
 
 export const SHARED_THEME_KEYS = [
   'netops_theme_v1',
@@ -94,6 +94,14 @@ function readPracticeProgressSummary(paragraphKey) {
   }
 }
 
+function pluralParagraphs(count) {
+  const mod10 = count % 10;
+  const mod100 = count % 100;
+  if (mod10 === 1 && mod100 !== 11) return `${count} параграф`;
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return `${count} параграфа`;
+  return `${count} параграфов`;
+}
+
 const CHAPTER_CYCLE_STEPS = [
   { num: '01', label: 'Суть' },
   { num: '02', label: 'Вывод команды CLI с разбором' },
@@ -116,16 +124,33 @@ const TEXTBOOK_STAGES = [
         status: 'wip',
         level: 'Базовый',
         summary:
-          'L2 vs L3, ping, traceroute, ip neigh и встроенный параграф первого входа в CLI: режимы > / # / (config)#, running vs startup, wr, уровни привилегий 0–15, secret vs password, service password-encryption, SSH v2 и соответствие Cisco IOS ↔ Eltex MES.',
-        topics: [
-          'L2 против L3: границы локального сегмента, ping, traceroute и таблица соседей ip neigh',
-          'Первый вход в CLI: режимы > / # / (config)#, running-config vs startup-config и wr',
-          'Уровни привилегий 0–15, enable secret vs password, service password-encryption, SSH v2 и Cisco IOS ↔ Eltex MES',
+          'L2 vs L3, базовая диагностика пути и первый вход в сетевой CLI: режимы, running vs startup, уровни привилегий 0–15, SSH v2 и соответствие Cisco IOS ↔ Eltex MES.',
+        paragraphs: [
+          {
+            code: '§ 1.1',
+            title: 'Зачем нужны сети: L2 vs L3, коммутатор, роутер и шлюз',
+            status: 'wip',
+          },
+          {
+            code: '§ 1.2',
+            title: 'Базовая диагностика пути: ping, traceroute, ip neigh',
+            status: 'wip',
+          },
+          {
+            code: '§ 1.3',
+            title: 'Первый вход в сетевой CLI: режимы > / # / (config)#, running vs startup, wr',
+            status: 'wip',
+          },
+          {
+            code: '§ 1.4',
+            title: 'Уровни привилегий (0–15), secret vs password, SSH v2 и Cisco IOS ↔ Eltex MES',
+            status: 'wip',
+          },
         ],
         practiceLinks: [
           {
             label: 'Network CLI · Трек 1',
-            href: './?tab=network-cli#practice',
+            href: './?tab=network-cli&lab=1.1#practice',
           },
         ],
       },
@@ -137,11 +162,28 @@ const TEXTBOOK_STAGES = [
         status: 'wip',
         level: 'Базовый',
         summary:
-          'Витая пара, одномод и многомод (SM/MM), трансиверы SFP/QSFP, бюджет PoE (802.3af/at/bt), DOM/DDM и диагностика CRC-ошибок через ethtool и show interfaces transceiver.',
-        topics: [
-          'Витая пара и волокно SM/MM: выбор патч-кордов и оптических трансиверов SFP/QSFP',
-          'Расчёт бюджета мощности PoE (802.3af/at/bt) на коммутаторах доступа',
-          'Чтение DOM/DDM и поиск CRC-ошибок командами ethtool и show interfaces transceiver',
+          'Витая пара, одномод/многомод, SFP/QSFP, расчёт бюджета PoE (802.3af/at/bt), DOM/DDM и диагностика CRC-ошибок.',
+        paragraphs: [
+          {
+            code: '§ 2.1',
+            title: 'Медь (UTP/STP), категории, обжим и физические стандарты Ethernet',
+            status: 'wip',
+          },
+          {
+            code: '§ 2.2',
+            title: 'Оптика и трансиверы: одномод/многомод, SFP/QSFP',
+            status: 'wip',
+          },
+          {
+            code: '§ 2.3',
+            title: 'PoE (802.3af/at/bt): расчёт бюджета и кейс «камера не включается / перезагружается»',
+            status: 'wip',
+          },
+          {
+            code: '§ 2.4',
+            title: 'Диагностика линка: DOM/DDM, CRC-ошибки и флапающий порт (ethtool, show interfaces transceiver)',
+            status: 'wip',
+          },
         ],
       },
       {
@@ -154,34 +196,36 @@ const TEXTBOOK_STAGES = [
         featuredTools: true,
         toolsLabel: 'Инструменты NetOps · Доступно в Linux Lab',
         summary:
-          'Иерархия файловой системы FHS, права доступа rwx, sudo, процессы, службы systemd, пакеты apt/dnf, диски и LVM (lsblk, df -h vs df -i) — базовая опора для работы в консоли Linux с первого этапа.',
+          'Иерархия FHS, права доступа rwx, sudo/sudoers, процессы, службы systemd, логи journalctl, пакеты apt/dnf, диски, inodes и LVM — базовая опора для практики с первого этапа.',
         paragraphs: [
           {
             code: '§ 1.1',
-            title: 'Файловая система FHS, права rwx и sudo',
-            summary: 'Навигация, владельцы, биты прав доступа, безопасная работа от обычного пользователя через sudo.',
+            title: 'Файловая система FHS, навигация и первый паспорт узла',
             status: 'wip',
           },
           {
             code: '§ 1.2',
-            title: 'Процессы, службы systemd и пакеты apt/dnf',
-            summary: 'Диагностика процессов, управление юнитами systemctl, журналы journalctl и установка пакетов.',
+            title: 'Права доступа (rwx, octal), владельцы и настройка sudo / sudoers',
             status: 'wip',
           },
           {
             code: '§ 1.3',
-            title: 'Диски, LVM и диагностика заполнения (lsblk, df -h vs df -i)',
-            summary: 'Разметка блочных устройств, логические тома LVM и отличие нехватки места от исчерпания inodes.',
+            title: 'Процессы, службы systemd, логи journalctl и пакеты apt/dnf',
+            status: 'wip',
+          },
+          {
+            code: '§ 1.4',
+            title: 'Диски, разделы, переполнение inodes (df -h vs df -i) и расширение LVM',
             status: 'wip',
           },
         ],
         practiceLinks: [
           {
             label: 'Linux Lab · Треки 0–2',
-            href: './?tab=linux-lab#practice',
+            href: './?tab=linux-lab&lab=0.1#practice',
           },
         ],
-        practiceWipNote: 'Linux Lab · Трек 3 (диски и LVM) — в разработке',
+        practiceWipNote: 'Диски, LVM и sudoers — в разработке',
       },
     ],
   },
@@ -200,10 +244,22 @@ const TEXTBOOK_STAGES = [
         level: 'Базовый',
         summary:
           'Инкапсуляция, структура заголовков L2–L4, границы ответственности уровней и методичная послойная диагностика.',
-        topics: [
-          'Инкапсуляция заголовков Ethernet, 802.1Q, IP и TCP/UDP при прохождении хопов',
-          'Границы ответственности L2-коммутации и L3-маршрутизации',
-          'Послойная диагностика сетевых инцидентов от L1 до L7',
+        paragraphs: [
+          {
+            code: '§ 3.1',
+            title: 'Модели OSI и TCP/IP: инкапсуляция и разбор кадра/пакета',
+            status: 'wip',
+          },
+          {
+            code: '§ 3.2',
+            title: 'Заголовки L2–L4 и поля, которые реально нужны в диагностике',
+            status: 'wip',
+          },
+          {
+            code: '§ 3.3',
+            title: 'Послойный траблшутинг: как не гадать, на каком уровне сломалась связь',
+            status: 'wip',
+          },
         ],
         practiceLinks: [
           {
@@ -220,16 +276,38 @@ const TEXTBOOK_STAGES = [
         status: 'wip',
         level: 'Углублённый',
         summary:
-          'Таблица MAC, VLAN и 802.1Q trunk, STP/RSTP, LACP; разбор выводов show vlan, show interfaces trunk, show mac address-table, show spanning-tree, ловушка allowed vlan add и сопоставление Cisco IOS ↔ Eltex MES.',
-        topics: [
-          'VLAN, 802.1Q trunk и производственная ловушка switchport trunk allowed vlan add',
-          'Чтение show vlan, show interfaces trunk, show mac address-table и show spanning-tree',
-          'Защита от петель STP/RSTP, агрегация LACP и синтаксис Cisco IOS ↔ Eltex MES',
+          'Таблица MAC, VLAN и 802.1Q trunk, STP/RSTP, LACP, страховка reload in, ловушка allowed vlan add и сравнение Cisco IOS ↔ Eltex MES.',
+        paragraphs: [
+          {
+            code: '§ 4.1',
+            title: 'Таблица MAC-адресов, флудинг и поиск устройства на порту',
+            status: 'wip',
+          },
+          {
+            code: '§ 4.2',
+            title: 'VLAN и 802.1Q trunk: ловушка allowed vlan без add и сравнение Cisco IOS ↔ Eltex MES',
+            status: 'wip',
+          },
+          {
+            code: '§ 4.3',
+            title: 'Петли L2, STP/RSTP и внезапная смена root-коммутатора',
+            status: 'wip',
+          },
+          {
+            code: '§ 4.4',
+            title: 'Агрегация каналов (LACP): разбор «один линк не вошёл в агрегат»',
+            status: 'wip',
+          },
+          {
+            code: '§ 4.5',
+            title: 'Страховка перед удалённой правкой: reload in и потеря управления после смены VLAN',
+            status: 'wip',
+          },
         ],
         practiceLinks: [
           {
             label: 'Network CLI · Треки 2–4',
-            href: './?tab=network-cli#practice',
+            href: './?tab=network-cli&lab=2.1#practice',
           },
         ],
       },
@@ -274,8 +352,8 @@ const TEXTBOOK_STAGES = [
           },
           {
             code: '§ 5.5',
-            title: 'IPv6, EUI-64 и SLAAC',
-            summary: 'Сокращение адресов по RFC 5952, link-local FE80::/10, префиксы /64 и автонастройка хостов SLAAC.',
+            title: 'IPv6, EUI-64, SLAAC и кейс fe80:: без шлюза',
+            summary: 'Сокращение адресов по RFC 5952, link-local fe80::/10, префиксы /64 и автонастройка хостов SLAAC.',
             status: 'wip',
           },
         ],
@@ -286,7 +364,7 @@ const TEXTBOOK_STAGES = [
           },
           {
             label: 'Linux Lab · 4.4 (VLSM)',
-            href: './?tab=linux-lab#practice',
+            href: './?tab=linux-lab&lab=4.4#practice',
           },
         ],
       },
@@ -298,11 +376,28 @@ const TEXTBOOK_STAGES = [
         status: 'wip',
         level: 'Углублённый',
         summary:
-          'Рукопожатие TCP, окно перегрузки, ретрансмиссии, MTU/MSS, флаги соединений и живая диагностика через ss -ti и tcpdump.',
-        topics: [
-          'Рукопожатие TCP, окно перегрузки, ретрансмиссии и проблемы MTU/MSS',
-          'Различия TCP, UDP и QUIC под потерями и высокой задержкой',
-          'Чтение флагов SYN/ACK/FIN/RST и метрик сокетов командами ss -ti и tcpdump',
+          'Рукопожатие TCP, окно перегрузки, ретрансмиссии, UDP/QUIC, MTU/MSS и живая диагностика через ss -ti и tcpdump.',
+        paragraphs: [
+          {
+            code: '§ 6.1',
+            title: 'Рукопожатие TCP, состояния соединений и чтение флагов',
+            status: 'wip',
+          },
+          {
+            code: '§ 6.2',
+            title: 'Окно перегрузки, ретрансмиссии и диагностика через ss -ti',
+            status: 'wip',
+          },
+          {
+            code: '§ 6.3',
+            title: 'UDP и QUIC: когда отсутствие подтверждений быстрее и важнее',
+            status: 'wip',
+          },
+          {
+            code: '§ 6.4',
+            title: 'MTU, MSS и кейс «малый ping идёт, большие пакеты теряются» (tcpdump)',
+            status: 'wip',
+          },
         ],
       },
       {
@@ -313,16 +408,33 @@ const TEXTBOOK_STAGES = [
         status: 'wip',
         level: 'Углублённый',
         summary:
-          'Утилиты iproute2, маски VLSM на хосте, VLAN-подынтерфейсы (eth0.10/eth0.20), DNS (dig, /etc/resolv.conf), фаервол nftables/ufw и NAT (MASQUERADE).',
-        topics: [
-          'Настройка интерфейсов, масок VLSM и маршрутов через iproute2 (ip addr, ip route)',
-          'Тегированные VLAN-подынтерфейсы eth0.10/eth0.20 и диагностика DNS (dig, /etc/resolv.conf)',
-          'Фильтрация трафика nftables/ufw без самоблокировки SSH и настройка NAT (MASQUERADE)',
+          'Утилиты iproute2, расширение VLSM-масок на лету, VLAN-подынтерфейсы eth0.10/eth0.20, DNS (dig, /etc/resolv.conf), ufw/nftables и NAT MASQUERADE.',
+        paragraphs: [
+          {
+            code: '§ 2.1',
+            title: 'Сетевой стек iproute2 и расширение VLSM-масок на лету',
+            status: 'wip',
+          },
+          {
+            code: '§ 2.2',
+            title: 'VLAN 802.1Q в Linux: сабинтерфейсы eth0.10, eth0.20',
+            status: 'wip',
+          },
+          {
+            code: '§ 2.3',
+            title: 'Диагностика DNS (dig, /etc/resolv.conf) и перехват пакетов (tcpdump)',
+            status: 'wip',
+          },
+          {
+            code: '§ 2.4',
+            title: 'Периметр ufw/nftables (порядок allow → enable) и шлюз NAT MASQUERADE',
+            status: 'wip',
+          },
         ],
         practiceLinks: [
           {
             label: 'Linux Lab · 4.1–4.5 и 5.2',
-            href: './?tab=linux-lab#practice',
+            href: './?tab=linux-lab&lab=4.1#practice',
           },
         ],
         practiceWipNote: 'Linux Lab · 4.6, 5.1, 5.3 — в разработке',
@@ -343,16 +455,33 @@ const TEXTBOOK_STAGES = [
         status: 'wip',
         level: 'Углублённый',
         summary:
-          'Longest Prefix Match, статическая маршрутизация, OSPF, отказоустойчивость шлюза VRRP/HSRP, NAT/PAT и разбор выводов show ip route, show ip ospf neighbor, show standby brief.',
-        topics: [
-          'Выбор маршрута по Longest Prefix Match, метрике и AD (show ip route)',
-          'Соседство и области OSPF (show ip ospf neighbor), резервирование VRRP/HSRP (show standby brief)',
-          'Настройка и диагностика NAT/PAT и асимметричной маршрутизации',
+          'Longest Prefix Match, статическая маршрутизация, OSPF, отказоустойчивость шлюза VRRP/HSRP и NAT/PAT.',
+        paragraphs: [
+          {
+            code: '§ 7.1',
+            title: 'Longest Prefix Match, таблица маршрутизации и статика',
+            status: 'wip',
+          },
+          {
+            code: '§ 7.2',
+            title: 'OSPF: соседство (show ip ospf neighbor), области и DR/BDR',
+            status: 'wip',
+          },
+          {
+            code: '§ 7.3',
+            title: 'Отказоустойчивость шлюза: VRRP и HSRP (show standby brief)',
+            status: 'wip',
+          },
+          {
+            code: '§ 7.4',
+            title: 'NAT/PAT: путь пакета и диагностика трансляций',
+            status: 'wip',
+          },
         ],
         practiceLinks: [
           {
             label: 'Network CLI · Треки 5, 8, 9',
-            href: './?tab=network-cli#practice',
+            href: './?tab=network-cli&lab=5.1#practice',
           },
         ],
       },
@@ -364,11 +493,28 @@ const TEXTBOOK_STAGES = [
         status: 'wip',
         level: 'Архитектурный',
         summary:
-          'Автономные системы (AS), атрибуты BGP, резервирование провайдеров, IPsec и WireGuard Site-to-Site и архитектура SD-WAN.',
-        topics: [
-          'Автономные системы (AS), выбор пути и управление трафиком через атрибуты BGP',
-          'Построение туннелей IPsec и WireGuard Site-to-Site, валидация префиксов RPKI',
-          'Сравнение MPLS, IPsec и SD-WAN для филиальных сетей',
+          'Автономные системы (AS), атрибуты BGP, резервирование провайдеров, IPsec Site-to-Site, WireGuard и SD-WAN.',
+        paragraphs: [
+          {
+            code: '§ 8.1',
+            title: 'Автономные системы, eBGP vs iBGP и установление пиринга',
+            status: 'wip',
+          },
+          {
+            code: '§ 8.2',
+            title: 'Атрибуты BGP и управление входящим/исходящим трафиком',
+            status: 'wip',
+          },
+          {
+            code: '§ 8.3',
+            title: 'IPsec Site-to-Site (в т.ч. гибрид strongSwan ↔ Cisco ISR)',
+            status: 'wip',
+          },
+          {
+            code: '§ 8.4',
+            title: 'WireGuard и SD-WAN: архитектура туннелей и разбор падений',
+            status: 'wip',
+          },
         ],
       },
       {
@@ -379,11 +525,28 @@ const TEXTBOOK_STAGES = [
         status: 'wip',
         level: 'Углублённый',
         summary:
-          'Иерархия DNS и DHCP, синхронизация времени NTP, цепочки TLS-сертификатов и балансировка нагрузки L4/L7.',
-        topics: [
-          'Иерархия резолвинга DNS, DHCP Relay и синхронизация времени NTP',
-          'Проверка цепочек сертификатов TLS, SNI и диагностика HTTPS-соединений',
-          'Принципы балансировки нагрузки на уровнях L4 и L7',
+          'Иерархия DNS, DHCP (DORA) и Relay/Option 82, синхронизация времени NTP, цепочки TLS и L4/L7-балансировка.',
+        paragraphs: [
+          {
+            code: '§ 9.1',
+            title: 'Иерархия DNS, типы записей и поиск сбоев резолвинга',
+            status: 'wip',
+          },
+          {
+            code: '§ 9.2',
+            title: 'DHCP (DORA), Relay/Option 82 и диагностика неполучения адреса',
+            status: 'wip',
+          },
+          {
+            code: '§ 9.3',
+            title: 'Точное время NTP и последствия рассинхрона в проде',
+            status: 'wip',
+          },
+          {
+            code: '§ 9.4',
+            title: 'HTTP/TLS: цепочки сертификатов и L4/L7-балансировка',
+            status: 'wip',
+          },
         ],
       },
       {
@@ -394,11 +557,28 @@ const TEXTBOOK_STAGES = [
         status: 'wip',
         level: 'Углублённый',
         summary:
-          'Цепочка Nginx → Backend → БД, диагностика ошибок 502/504, Forward Proxy (Squid / SOCKS5) и туннели WireGuard Site-to-Site на Linux.',
-        topics: [
-          'Путь запроса Nginx → Backend → БД и локализация причин 502 Bad Gateway / 504 Timeout',
-          'Forward Proxy (Squid / SOCKS5), upstream-таймауты и заголовки проксирования',
-          'Построение и диагностика WireGuard Site-to-Site (wg show, AllowedIPs, MTU)',
+          'Nginx как Reverse Proxy, инциденты 502/504 (Nginx → Backend → БД), HTTPS/TLS, Forward Proxy (Squid/SOCKS5) и WireGuard Site-to-Site.',
+        paragraphs: [
+          {
+            code: '§ 3.1',
+            title: 'Nginx как Reverse Proxy: proxy_pass, Host и X-Real-IP',
+            status: 'wip',
+          },
+          {
+            code: '§ 3.2',
+            title: 'Инциденты 502 Bad Gateway и 504 Gateway Timeout (Nginx → Backend → БД)',
+            status: 'wip',
+          },
+          {
+            code: '§ 3.3',
+            title: 'HTTPS/TLS в Nginx и просроченные сертификаты',
+            status: 'wip',
+          },
+          {
+            code: '§ 3.4',
+            title: 'Forward Proxy (Squid/SOCKS5) и WireGuard Site-to-Site между офисами',
+            status: 'wip',
+          },
         ],
         practiceWipNote: 'Linux Lab · Треки 6–7 — в разработке',
       },
@@ -410,11 +590,23 @@ const TEXTBOOK_STAGES = [
         status: 'wip',
         level: 'Прикладной',
         summary:
-          'Радиопланирование Wi-Fi 6/7, каналы 2,4/5/6 ГГц, контроллеры, роуминг 802.11r/k/v и WPA3-Enterprise.',
-        topics: [
-          'Частотный план Wi-Fi 6/7 без взаимных помех каналов',
-          'Бесшовный роуминг 802.11r/k/v и авторизация 802.1X/RADIUS',
-          'Анализ RSSI/SNR и утилизации радиоэфира',
+          'Физика Wi-Fi 6/7, каналы и MIMO, бесшовный роуминг 802.11r/k/v и диагностика радиопомех.',
+        paragraphs: [
+          {
+            code: '§ 10.1',
+            title: 'Физика Wi-Fi 6/7: каналы, ширина полосы, MIMO и эфирное время',
+            status: 'wip',
+          },
+          {
+            code: '§ 10.2',
+            title: 'Бесшовный роуминг в корпоративной сети: 802.11r/k/v',
+            status: 'wip',
+          },
+          {
+            code: '§ 10.3',
+            title: 'Диагностика деградации Wi-Fi и радиопомех',
+            status: 'wip',
+          },
         ],
       },
       {
@@ -425,11 +617,23 @@ const TEXTBOOK_STAGES = [
         status: 'wip',
         level: 'Прикладной',
         summary:
-          'Сигнализация SIP, медиапотоки RTP/SRTP, Voice VLAN и приоритизация трафика QoS (DSCP).',
-        topics: [
-          'Разбор SIP-диалогов и диагностика односторонней слышимости RTP',
-          'Выделение Voice VLAN и маркировка трафика DSCP EF (QoS)',
-          'Прохождение RTP через NAT и контроль джиттера/потерь',
+          'Сигнализация SIP, медиапотоки RTP, маркировка QoS (DSCP) и диагностика потерь и джиттера.',
+        paragraphs: [
+          {
+            code: '§ 11.1',
+            title: 'Сигнализация SIP и медиапоток RTP: почему «звонок идёт, а голоса нет»',
+            status: 'wip',
+          },
+          {
+            code: '§ 11.2',
+            title: 'QoS на практике: маркировка DSCP, очереди и защита критичного трафика',
+            status: 'wip',
+          },
+          {
+            code: '§ 11.3',
+            title: 'Диагностика потерь и джиттера в голосе и видео',
+            status: 'wip',
+          },
         ],
       },
     ],
@@ -448,11 +652,23 @@ const TEXTBOOK_STAGES = [
         status: 'wip',
         level: 'Архитектурный',
         summary:
-          'Топологии Spine-Leaf и 3-tier, домены отказов, расчёт пропускной способности и инженерная документация HLD/LLD.',
-        topics: [
-          'Кампусные архитектуры и фабрики ЦОД (Spine-Leaf)',
-          'Резервирование N+1 и оценка доменов отказа',
-          'Подготовка HLD/LLD-спецификаций и плана миграции',
+          'Топологии Spine-Leaf и фабрики Clos, домены отказов, резервирование и документация HLD/LLD.',
+        paragraphs: [
+          {
+            code: '§ 1.1',
+            title: 'Архитектура кампуса и ЦОД: Spine-Leaf и фабрики Clos',
+            status: 'wip',
+          },
+          {
+            code: '§ 1.2',
+            title: 'Домены отказов, резервирование и планирование замены коммутатора',
+            status: 'wip',
+          },
+          {
+            code: '§ 1.3',
+            title: 'Инженерная документация HLD и LLD',
+            status: 'wip',
+          },
         ],
         practiceLinks: [
           {
@@ -469,11 +685,28 @@ const TEXTBOOK_STAGES = [
         status: 'wip',
         level: 'Архитектурный',
         summary:
-          'Изоляция namespaces и cgroups, Docker, docker-compose, контейнерные сети и прямой мост к сетевой модели Kubernetes.',
-        topics: [
-          'Примитивы ядра Linux: namespaces, cgroups, пары veth и Linux bridge',
-          'Docker и docker-compose: публикация портов, пользовательские сети и внутренний DNS',
-          'Мост к Kubernetes: Pod-сеть, Services, Ingress и траблшутинг трафика',
+          'Изоляция namespaces и cgroups, Docker в продакшне, docker-compose, сети контейнеров и мостик к Kubernetes.',
+        paragraphs: [
+          {
+            code: '§ 4.1',
+            title: 'Что под капотом контейнеров: namespaces и cgroups',
+            status: 'wip',
+          },
+          {
+            code: '§ 4.2',
+            title: 'Docker в продакшне: диагностика упавшего контейнера (logs, inspect, порты)',
+            status: 'wip',
+          },
+          {
+            code: '§ 4.3',
+            title: 'Связка сервисов в docker-compose и сети контейнеров',
+            status: 'wip',
+          },
+          {
+            code: '§ 4.4',
+            title: 'Мостик от Docker к Kubernetes: поды, сервисы и ingress',
+            status: 'wip',
+          },
         ],
         practiceWipNote: 'Linux Lab · Трек 8 — в разработке',
       },
@@ -485,11 +718,23 @@ const TEXTBOOK_STAGES = [
         status: 'wip',
         level: 'Архитектурный',
         summary:
-          'Мульти-VPC, пиринг, оверлеи VXLAN/EVPN, сетевая модель Kubernetes CNI и Security Groups.',
-        topics: [
-          'Мульти-VPC топологии, пиринг и гибридное подключение к ЦОД',
-          'Оверлеи VXLAN/EVPN и сетевая модель Kubernetes CNI',
-          'Управление Security Groups, NACL и облачными балансировщиками',
+          'Multi-VPC, таблицы маршрутизации и пиринг, оверлеи VXLAN/EVPN, сетевая модель Kubernetes CNI и Security Groups.',
+        paragraphs: [
+          {
+            code: '§ 1.1',
+            title: 'Multi-VPC, таблицы маршрутизации и пиринг',
+            status: 'wip',
+          },
+          {
+            code: '§ 1.2',
+            title: 'Оверлейные сети VXLAN / EVPN',
+            status: 'wip',
+          },
+          {
+            code: '§ 1.3',
+            title: 'Сетевая модель Kubernetes CNI и Security Groups',
+            status: 'wip',
+          },
         ],
         practiceLinks: [
           {
@@ -506,11 +751,28 @@ const TEXTBOOK_STAGES = [
         status: 'wip',
         level: 'Углублённый',
         summary:
-          'Git для конфигураций, Bash, Python (Netmiko/Nornir), Ansible, NetBox как Source of Truth и валидация изменений в CI/CD.',
-        topics: [
-          'Версионирование конфигураций в Git, скрипты Bash и Python (Netmiko/Nornir)',
-          'Автоматизация через Ansible и NetBox как единый Source of Truth',
-          'Пайплайны CI/CD: автоматические pre/post-checks и безопасный откат',
+          'Git для конфигов, Bash-конвейеры, Python (Netmiko/Nornir), Ansible, NetBox как Source of Truth и валидация в CI/CD.',
+        paragraphs: [
+          {
+            code: '§ 1.1',
+            title: 'Базовый Git для конфигов и безопасный откат сломанного деплоя',
+            status: 'wip',
+          },
+          {
+            code: '§ 1.2',
+            title: 'Bash-автоматизация и конвейеры разбора логов (grep | awk | sort | uniq -c)',
+            status: 'wip',
+          },
+          {
+            code: '§ 1.3',
+            title: 'Python (Netmiko/Nornir) и Ansible для массовых изменений',
+            status: 'wip',
+          },
+          {
+            code: '§ 1.4',
+            title: 'NetBox как Source of Truth и проверка изменений в CI/CD',
+            status: 'wip',
+          },
         ],
         practiceLinks: [
           {
@@ -528,11 +790,23 @@ const TEXTBOOK_STAGES = [
         status: 'wip',
         level: 'Прикладной',
         summary:
-          'Кольца MRP и HSR/PRP, точное время PTP (IEEE 1588), Modbus TCP, PROFINET и модель Пердью (IEC 62443).',
-        topics: [
-          'Выбор между RSTP, MRP и бесшовным HSR/PRP по времени восстановления',
-          'Протокол Modbus TCP и демилитаризованная зона IDMZ по модели Пердью (IEC 62443)',
-          'Детерминизм трафика и синхронизация точного времени PTP (IEEE 1588)',
+          'Кольца MRP, HSR, PRP (SCALANCE / Moxa), точное время PTP (IEEE 1588), Modbus TCP и модель Пердью (IEC 62443).',
+        paragraphs: [
+          {
+            code: '§ 1.1',
+            title: 'Промышленные кольца MRP, HSR, PRP и кейс «кольцо разомкнуто» (SCALANCE / Moxa)',
+            status: 'wip',
+          },
+          {
+            code: '§ 1.2',
+            title: 'Точное время PTP (IEEE 1588) и протокол Modbus TCP',
+            status: 'wip',
+          },
+          {
+            code: '§ 1.3',
+            title: 'Модель Пердью и сегментация по IEC 62443',
+            status: 'wip',
+          },
         ],
       },
     ],
@@ -552,20 +826,42 @@ const TEXTBOOK_STAGES = [
         level: 'Углублённый',
         crosscutting: true,
         summary:
-          'Port Security, DHCP Snooping, RBAC и кастомные уровни привилегий 2–14, aaa new-model, TACACS+/RADIUS, RSA 2048+ / scrypt, Linux hardening (sudoers, sshd_config, UFW allow → enable), NGFW, IPsec/WireGuard, 802.1X и Zero Trust.',
-        topics: [
-          'Защита L2 (Port Security, DHCP Snooping, DAI) и RBAC: привилегии 2–14, aaa new-model, TACACS+/RADIUS, RSA 2048+ / scrypt',
-          'Linux hardening: sudoers, sshd_config и безопасный порядок UFW (allow SSH → enable)',
-          'Зоны NGFW, IPsec/WireGuard, 802.1X и архитектура Zero Trust',
+          'Защита L2, RBAC и кастомные уровни привилегий 2–14, aaa new-model, TACACS+/RADIUS, RSA 2048+ / scrypt, Linux hardening, NGFW, IPsec/WireGuard, 802.1X и Zero Trust.',
+        paragraphs: [
+          {
+            code: '§ S.1',
+            title: 'Безопасность L2: Port Security, DHCP Snooping и защита от спуфинга',
+            status: 'wip',
+          },
+          {
+            code: '§ S.2',
+            title: 'RBAC и кастомные уровни привилегий (2–14), aaa new-model, TACACS+/RADIUS',
+            status: 'wip',
+          },
+          {
+            code: '§ S.3',
+            title: 'Криптография доступа: RSA 2048+, scrypt (type 9) и SSH-ключи',
+            status: 'wip',
+          },
+          {
+            code: '§ S.4',
+            title: 'Харденинг Linux: sudoers, sshd_config, UFW (allow → enable)',
+            status: 'wip',
+          },
+          {
+            code: '§ S.5',
+            title: 'Периметр и доступ: NGFW, IPsec/WireGuard, 802.1X и Zero Trust',
+            status: 'wip',
+          },
         ],
         practiceLinks: [
           {
             label: 'Network CLI · Треки 6, 10, 12',
-            href: './?tab=network-cli#practice',
+            href: './?tab=network-cli&lab=6.1#practice',
           },
           {
             label: 'Linux Lab · 5.2 (UFW)',
-            href: './?tab=linux-lab#practice',
+            href: './?tab=linux-lab&lab=5.2#practice',
           },
         ],
       },
@@ -578,11 +874,28 @@ const TEXTBOOK_STAGES = [
         level: 'Углублённый',
         crosscutting: true,
         summary:
-          'Непрерывная инженерная практика: проверка кабеля, ping, tcpdump/Wireshark, journalctl, SNMP, NetFlow, gNMI Telemetry и системное расследование инцидентов (RCA).',
-        topics: [
-          'Проверка кабеля и оптики, ping, tcpdump/Wireshark и системные логи journalctl',
-          'Наблюдаемость инфраструктуры: SNMP, NetFlow и потоковая телеметрия gNMI',
-          'Методичный поиск корневой причины (RCA) и контроль SLO',
+          'Поиск пропавшего участка VLAN, tcpdump/Wireshark и journalctl, SNMP/NetFlow/gNMI и расследование инцидентов (RCA).',
+        paragraphs: [
+          {
+            code: '§ O.1',
+            title: 'Поиск пропавшего участка VLAN и восстановление неизвестного тракта',
+            status: 'wip',
+          },
+          {
+            code: '§ O.2',
+            title: 'Сбор доказательств: tcpdump, Wireshark и логи journalctl',
+            status: 'wip',
+          },
+          {
+            code: '§ O.3',
+            title: 'Наблюдаемость: SNMP, NetFlow и gNMI',
+            status: 'wip',
+          },
+          {
+            code: '§ O.4',
+            title: 'Расследование инцидентов (RCA) и регламент замены оборудования',
+            status: 'wip',
+          },
         ],
         practiceLinks: [
           {
@@ -600,6 +913,10 @@ export function createTextbookCatalog(F, l) {
   const { useState, useMemo } = l;
 
   const ALL_CHAPTERS = TEXTBOOK_STAGES.flatMap((stage) => stage.chapters);
+  const TOTAL_PARAGRAPHS_COUNT = ALL_CHAPTERS.reduce(
+    (sum, ch) => sum + (Array.isArray(ch.paragraphs) ? ch.paragraphs.length : 0),
+    0
+  );
   const READY_CHAPTERS_COUNT = ALL_CHAPTERS.filter((ch) => ch.status === 'ready').length;
   const PRACTICE_CHAPTERS_COUNT = ALL_CHAPTERS.filter(
     (ch) => Array.isArray(ch.practiceLinks) && ch.practiceLinks.length > 0
@@ -644,12 +961,11 @@ export function createTextbookCatalog(F, l) {
         .filter(Boolean)
         .join(' ');
 
-      const readyParaCount = chapter.paragraphs
-        ? chapter.paragraphs.filter((p) => p.status === 'ready').length
-        : 0;
+      const paragraphs = Array.isArray(chapter.paragraphs) ? chapter.paragraphs : [];
+      const readyParaCount = paragraphs.filter((p) => p.status === 'ready').length;
 
       const statusText = chapter.featuredChapter
-        ? `${readyParaCount} из ${chapter.paragraphs.length} параграфов готовы`
+        ? `${readyParaCount} из ${paragraphs.length} параграфов готовы`
         : chapter.featuredTools
           ? chapter.toolsLabel
           : 'В разработке';
@@ -661,6 +977,7 @@ export function createTextbookCatalog(F, l) {
           : 'tb-status is-wip';
 
       const practiceLinks = Array.isArray(chapter.practiceLinks) ? chapter.practiceLinks : [];
+      const isCompactList = !chapter.featuredChapter;
 
       return jsxs(
         'article',
@@ -688,6 +1005,14 @@ export function createTextbookCatalog(F, l) {
                               ],
                             })
                           : null,
+                        paragraphs.length > 0
+                          ? jsxs(F.Fragment, {
+                              children: [
+                                jsx('span', { 'aria-hidden': 'true', children: '·' }),
+                                jsx('span', { children: pluralParagraphs(paragraphs.length) }),
+                              ],
+                            })
+                          : null,
                         chapter.crosscutting
                           ? jsxs(F.Fragment, {
                               children: [
@@ -706,16 +1031,23 @@ export function createTextbookCatalog(F, l) {
               ],
             }),
 
-            // Paragraphs list (NET-05 live + planned; SYS-01 planned outline)
-            chapter.paragraphs
+            // Full § paragraph outline for every chapter
+            paragraphs.length > 0
               ? jsx('div', {
-                  className: 'tb-paragraphs',
+                  className: isCompactList ? 'tb-paragraphs is-compact' : 'tb-paragraphs',
                   role: 'list',
                   'aria-label': `Параграфы главы ${chapter.code}`,
-                  children: chapter.paragraphs.map((para) => {
+                  children: paragraphs.map((para) => {
                     const isReady = para.status === 'ready' && Boolean(para.href);
                     const paraProgress =
                       para.progressKey === 'net05-5.2' ? progress52 : null;
+                    const rowClass = [
+                      'tb-para-row',
+                      isReady ? 'is-ready' : 'is-wip',
+                      isCompactList ? 'is-compact' : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' ');
                     const inner = [
                       jsx('span', { className: 'tb-para-code', children: para.code }, 'code'),
                       jsxs(
@@ -724,7 +1056,12 @@ export function createTextbookCatalog(F, l) {
                           className: 'tb-para-body',
                           children: [
                             jsx('span', { className: 'tb-para-title', children: para.title }),
-                            jsx('span', { className: 'tb-para-summary', children: para.summary }),
+                            para.summary
+                              ? jsx('span', {
+                                  className: 'tb-para-summary',
+                                  children: para.summary,
+                                })
+                              : null,
                           ],
                         },
                         'body'
@@ -760,49 +1097,24 @@ export function createTextbookCatalog(F, l) {
                       return jsx(
                         'a',
                         {
-                          className: 'tb-para-row is-ready',
+                          className: rowClass,
                           role: 'listitem',
                           href: withThemeParam(para.href, theme),
                           children: inner,
                         },
-                        para.code
+                        `${chapter.id}-${para.code}`
                       );
                     }
                     return jsx(
                       'div',
                       {
-                        className: 'tb-para-row is-wip',
+                        className: rowClass,
                         role: 'listitem',
                         children: inner,
                       },
-                      para.code
+                      `${chapter.id}-${para.code}`
                     );
                   }),
-                })
-              : null,
-
-            // Concise planned scope list for chapters without paragraph breakdown
-            !chapter.paragraphs && chapter.topics
-              ? jsx('ul', {
-                  className: 'tb-topics',
-                  'aria-label': `План тем ${chapter.code}`,
-                  children: chapter.topics.map((topic, idx) =>
-                    jsxs(
-                      'li',
-                      {
-                        className: 'tb-topic-item',
-                        children: [
-                          jsx('span', {
-                            className: 'tb-topic-marker',
-                            'aria-hidden': 'true',
-                            children: '—',
-                          }),
-                          jsx('span', { children: topic }),
-                        ],
-                      },
-                      idx
-                    )
-                  ),
                 })
               : null,
 
@@ -865,7 +1177,7 @@ export function createTextbookCatalog(F, l) {
 
     return jsxs('div', {
       className: 'tb-page',
-      'data-textbook-catalog': 'v2',
+      'data-textbook-catalog': 'v3',
       children: [
         jsxs('header', {
           className: 'tb-hero',
@@ -875,8 +1187,7 @@ export function createTextbookCatalog(F, l) {
               children: [
                 jsx('span', {
                   className: 'tb-kicker',
-                  children:
-                    'Учебник NetOps Academy · 21 направление · 4 этапа и 2 сквозные дисциплины',
+                  children: `Учебник NetOps Academy · 21 направление · ${pluralParagraphs(TOTAL_PARAGRAPHS_COUNT)} · 4 этапа и 2 сквозные дисциплины`,
                 }),
                 jsx('button', {
                   type: 'button',
@@ -893,7 +1204,7 @@ export function createTextbookCatalog(F, l) {
             jsx('p', {
               className: 'tb-hero-lead',
               children:
-                'Единая структура из 21 направления, синхронная с картой компетенций без перенумерации. Готовые параграфы открываются в редакционном формате, а рабочие тренажёры Studio доступны напрямую из карточек соответствующих глав.',
+                'Единая структура из 21 направления с полным оглавлением параграфов, синхронная с картой компетенций. Готовые параграфы открываются в редакционном формате, а рабочие тренажёры Studio доступны напрямую из карточек соответствующих глав.',
             }),
 
             // Unified chapter cycle banner in editorial style

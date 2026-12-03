@@ -49360,6 +49360,13 @@ var pd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 		revision: 1,
 		isSandbox: !0
 	}, ...lc] : lc, [e]), [o, s] = (0, x.useState)(() => {
+		try {
+			let t = new URLSearchParams(window.location.search).get("lab")?.trim();
+			if (t) {
+				let n = a.find((e) => e.scenario.id === t || e.scenario.title.startsWith(t + " ") || e.scenario.title.startsWith(t + "·"));
+				if (n) return n.scenario.id;
+			}
+		} catch {}
 		let e = Je();
 		return e && a.some((t) => t.scenario.id === e) ? e : a[0].scenario.id;
 	}), [c, l] = (0, x.useState)(!1), [u, d] = (0, x.useState)("all"), [f, p] = (0, x.useState)(() => new Set(gt().filter((e) => e.outcome === "passed").map((e) => e.scenario.id))), m = Zu(), h = ql(), [g, _] = (0, x.useState)("terminal"), [v, y] = (0, x.useState)(""), [b, ee] = (0, x.useState)(null);
@@ -51581,6 +51588,13 @@ function Sd(e, t) {
 }
 var Cd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: n, mobileStudioProps: r }) => {
 	let [i, a] = (0, x.useState)(() => {
+		try {
+			let e = new URLSearchParams(window.location.search).get("lab")?.trim();
+			if (e) {
+				let t = Pl.find((t) => t.id === e || t.code === e);
+				if (t) return t.id;
+			}
+		} catch {}
 		let e = it();
 		return e && Pl.some((t) => t.id === e) ? e : Pl[0].id;
 	}), o = (0, x.useMemo)(() => Pl.find((e) => e.id === i) ?? Pl[0], [i]), s = Zu(), c = ql(), [l, u] = (0, x.useState)("terminal"), [d, f] = (0, x.useState)(!1), p = t ?? d, m = (0, x.useCallback)((e) => {
@@ -57215,7 +57229,7 @@ var Ff = ({ embedded: e = !1, onRequestThemeToggle: t }) => {
 		let i = t !== n;
 		if (i && p(null), e || i) try {
 			let n = new URL(window.location.href);
-			i && (n.searchParams.delete("from"), n.searchParams.delete("goal")), e && (t === "hub" ? n.searchParams.delete("tab") : n.searchParams.set("tab", t), n.hash = "#practice"), window.history.replaceState(null, "", `${n.pathname}${n.search}${n.hash}`);
+			i && (n.searchParams.delete("from"), n.searchParams.delete("goal"), n.searchParams.delete("lab")), e && (t === "hub" ? n.searchParams.delete("tab") : n.searchParams.set("tab", t), n.hash = "#practice"), window.history.replaceState(null, "", `${n.pathname}${n.search}${n.hash}`);
 		} catch {}
 	}
 	function ee(e) {
