@@ -49548,16 +49548,20 @@ var sd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 				})]
 			}),
 			t && /* @__PURE__ */ (0, $.jsxs)("div", {
-				className: "flex items-center justify-between gap-2 shrink-0 px-2.5 py-1 bg-[#10192b] border-b border-slate-800",
-				children: [Rn(), /* @__PURE__ */ (0, $.jsxs)("button", {
-					type: "button",
-					onClick: () => {
-						Rt(), Ft.current?.focus();
-					},
-					"aria-label": "Очистить экран консоли",
-					className: "inline-flex items-center gap-1 shrink-0 px-2 py-1 text-[11px] font-medium rounded bg-slate-800 text-slate-300 hover:text-white",
-					children: [/* @__PURE__ */ (0, $.jsx)(de, { className: "w-3 h-3" }), "Очистить"]
-				})]
+				className: "flex flex-wrap items-center justify-between gap-x-2 gap-y-1 shrink-0 px-2.5 py-1 bg-[#10192b] border-b border-slate-800",
+				children: [
+					Rn(),
+					Cn("dark"),
+					/* @__PURE__ */ (0, $.jsxs)("button", {
+						type: "button",
+						onClick: () => {
+							Rt(), Ft.current?.focus();
+						},
+						"aria-label": "Очистить экран консоли",
+						className: "inline-flex items-center gap-1 shrink-0 px-2 py-1 text-[11px] font-medium rounded bg-slate-800 text-slate-300 hover:text-white",
+						children: [/* @__PURE__ */ (0, $.jsx)(de, { className: "w-3 h-3" }), "Очистить"]
+					})
+				]
 			}),
 			S && /* @__PURE__ */ (0, $.jsx)("div", {
 				className: "shrink-0 px-2.5 py-1 bg-[#10192b] border-b border-slate-800",
@@ -49666,6 +49670,39 @@ var sd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 					Ft.current?.focus();
 				}
 			}),
+			xn && /* @__PURE__ */ (0, $.jsx)("aside", {
+				"aria-label": "Подсказка в консоли",
+				className: "shrink-0 min-w-0 max-h-24 overflow-y-auto border-t border-slate-800 bg-[#10192b] px-2.5 py-1.5 text-xs text-slate-200",
+				children: /* @__PURE__ */ (0, $.jsx)("div", {
+					"aria-live": "polite",
+					children: I.allDone ? /* @__PURE__ */ (0, $.jsx)("p", { children: "Все шаги выполнены." }) : /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [/* @__PURE__ */ (0, $.jsxs)("p", {
+						className: "break-words",
+						children: [
+							/* @__PURE__ */ (0, $.jsxs)("strong", {
+								className: "text-sky-300",
+								children: [
+									"Шаг ",
+									I.activeStepIndex + 1,
+									"/",
+									I.totalSteps
+								]
+							}),
+							" · ",
+							I.activeStepInstruction
+						]
+					}), I.needsDeviceSwitch ? /* @__PURE__ */ (0, $.jsxs)("p", {
+						className: "mt-0.5 break-words",
+						children: [
+							"Нужная консоль: ",
+							I.targetDeviceHostname ?? I.targetDeviceId,
+							"."
+						]
+					}) : I.nextCommand && /* @__PURE__ */ (0, $.jsx)("code", {
+						className: "mt-0.5 block whitespace-pre-wrap break-words text-sky-200",
+						children: I.nextCommand
+					})] })
+				})
+			}),
 			/* @__PURE__ */ (0, $.jsxs)("form", {
 				onSubmit: (e) => {
 					e.preventDefault(), pn(Ct);
@@ -49756,8 +49793,8 @@ var sd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 				number: I.activeStepIndex + 1,
 				total: I.totalSteps,
 				label: I.activeStepInstruction,
-				command: i ? void 0 : t,
-				actions: i && n ? /* @__PURE__ */ (0, $.jsxs)("button", {
+				command: xn && !i ? t : void 0,
+				actions: xn && i && n ? /* @__PURE__ */ (0, $.jsxs)("button", {
 					type: "button",
 					className: Nl,
 					onClick: () => cn(n),

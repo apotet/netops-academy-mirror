@@ -1,12 +1,12 @@
 {
   "branch": "gennady-labs-src",
-  "commit": "54058a75bc084aabdb477c7dfac8ef148406bcab",
-  "shortCommit": "54058a7",
+  "commit": "1d962aadf789c4a4283f44b4d752836d1891d196",
+  "shortCommit": "1d962aa",
   "sourceBranch": "gennady-labs-src",
-  "sourceCommit": "54058a75bc084aabdb477c7dfac8ef148406bcab",
-  "sourceShortCommit": "54058a7",
-  "builtAt": "2026-12-03T08:36:16.931Z",
-  "notes": "Learning command examples are read-only. Removed insert/run shortcuts and auto-entry through the mobile Step key. Drill guidance, terminal help, simulation and grading remain unchanged. CLI: isolated Eltex MES pilot in 1.1, 2.1 and 2.2; separate vendor adapter and unchanged Cisco/Linux engines.",
+  "sourceCommit": "1d962aadf789c4a4283f44b4d752836d1891d196",
+  "sourceShortCommit": "1d962aa",
+  "builtAt": "2026-12-03T08:50:45.753Z",
+  "notes": "Learning command examples are read-only. Removed insert/run shortcuts and auto-entry through the mobile Step key. Drill guidance, terminal help, simulation and grading remain unchanged. CLI: isolated Eltex MES pilot in 1.1, 2.1 and 2.2; separate vendor adapter and unchanged Cisco/Linux engines. Learn hints are visible beside the terminal input without inserting commands.",
   "drillChecks": {
     "networkCli": 56,
     "linuxLab": 15,
