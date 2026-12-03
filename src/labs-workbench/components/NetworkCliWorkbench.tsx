@@ -5,7 +5,6 @@ import {
   CheckCircle2,
   ChevronDown,
   Circle,
-  CornerDownLeft,
   Eraser,
   Layers,
   Lightbulb,
@@ -39,7 +38,6 @@ import {
   computeHostInterfaceCarrier,
   createCiscoLabEngine,
   getDeviceRunningConfig,
-  getScenarioQuickCommands,
   getSpanningTreeSnapshot,
   hasUnsavedChanges,
   traceNetworkPath,
@@ -1118,10 +1116,6 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
     ], hostId);
   }
 
-  const quickCommands = isLinuxNode
-    ? ['ip -br a', 'ip r', 'cat /etc/hosts', `ping ${allLinuxHosts.find((h) => h.id !== selectedDevice?.id)?.interfaces.eth0?.ipv4?.address ?? '10.10.10.11'}`]
-    : getScenarioQuickCommands(activeBundle.scenario);
-
   const passedCount = goalResults.filter((g) => g.passed).length;
   const displayedPassedCount =
     training.mode === 'exam' ? (training.verdict?.passedCount ?? 0) : passedCount;
@@ -1142,14 +1136,6 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
   // The command coach belongs to Learn. Drill only renders outcome milestones.
   const showDynamicCommandHint = hasGoals && training.mode === 'learn' && dynamicHintsEnabled;
   const showConceptualStepHint = showDynamicCommandHint;
-  const showQuickCommandStrip = training.mode === 'learn' && dynamicHintsEnabled;
-
-  function insertSuggestedCommand(cmd: string) {
-    if (terminalLocked) return;
-    setInput(cmd);
-    inputRef.current?.focus();
-  }
-
   function renderDynamicHintToggle(surface: 'light' | 'dark') {
     if (!hasGoals || training.mode !== 'learn') return null;
     const isOn = dynamicHintsEnabled;
@@ -1494,24 +1480,6 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
                                           (или {dynamicHint.alternativeCommand})
                                         </span>
                                       )}
-                                    </div>
-                                    <div className="flex items-center gap-1.5 shrink-0">
-                                      <button
-                                        type="button"
-                                        onClick={() => insertSuggestedCommand(dynamicHint.nextCommand!)}
-                                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-800 text-sky-300 hover:bg-slate-700 hover:text-white text-[11px] font-medium whitespace-nowrap transition-colors"
-                                      >
-                                        <CornerDownLeft className="w-3 h-3" />
-                                        Вставить
-                                      </button>
-                                      <button
-                                        type="button"
-                                        onClick={() => runCommandLine(dynamicHint.nextCommand!)}
-                                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-sky-600 text-white hover:bg-sky-500 text-[11px] font-medium whitespace-nowrap transition-colors"
-                                      >
-                                        <Play className="w-3 h-3" />
-                                        Выполнить
-                                      </button>
                                     </div>
                                   </div>
                                   <div className="text-[11px] text-slate-500 dark:text-slate-400">
@@ -2304,28 +2272,10 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
       )}
       {!mobileMode && training.mode === 'exam' && <ExamNoticeLine phase={training.examPhase} />}
 
-      {!mobileMode && showQuickCommandStrip && (
-        <div className="shrink-0 px-3 py-2 bg-[#0f1727] border-t border-slate-800/90 flex items-center gap-1.5 overflow-x-auto">
-          {quickCommands.map((cmd) => (
-            <button
-              key={cmd}
-              type="button"
-              disabled={training.isExamLocked}
-              onClick={() => runCommandLine(cmd)}
-              className="px-2 py-1 text-[11px] font-mono rounded bg-slate-800/90 text-slate-300 hover:text-white hover:bg-slate-700 whitespace-nowrap shrink-0 transition-colors disabled:opacity-40"
-            >
-              {cmd}
-            </button>
-          ))}
-        </div>
-      )}
-
       {mobileMode && (
         <MobileTerminalQuickKeys
           disabled={terminalLocked}
           showHelpKey={!isLinuxNode}
-          showStepKey={!isDrill}
-          stepDisabled={training.mode === 'exam' || !showDynamicCommandHint || dynamicHint.allDone}
           onTab={() => {
             if (isLinuxNode && currentLinuxState) {
               const comp = completeLinuxInput(currentLinuxState, input);
@@ -2368,13 +2318,6 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
               setInput(history[nextIdx]);
             }
             inputRef.current?.focus();
-          }}
-          onStep={() => {
-            if (dynamicHint.needsDeviceSwitch && dynamicHint.targetDeviceId) {
-              handleSelectNode(dynamicHint.targetDeviceId);
-            } else if (dynamicHint.nextCommand) {
-              insertSuggestedCommand(dynamicHint.nextCommand);
-            }
           }}
         />
       )}
@@ -2510,11 +2453,6 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
             <button type="button" className={taskButton} onClick={() => handleSelectNode(targetDeviceId)}>
               Перейти на {targetDeviceHostname}
             </button>
-          ) : nextCommand ? (
-            <div className="flex shrink-0 gap-1">
-              <button type="button" className={taskButton} onClick={() => insertSuggestedCommand(nextCommand)}>Вставить</button>
-              <button type="button" className={taskButton} onClick={() => runCommandLine(nextCommand)}>Выполнить</button>
-            </div>
           ) : undefined,
         } : undefined}
         stepsComplete={dynamicHint.allDone && dynamicHint.totalSteps > 0}
@@ -2864,8 +2802,6 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
                 detail={showDynamicCommandHint ? dynamicHint.activeStepReason : undefined}
                 note={showDynamicCommandHint ? dynamicHint.lastErrorAdvice : undefined}
                 command={showDynamicCommandHint && !dynamicHint.needsDeviceSwitch ? dynamicHint.nextCommand ?? undefined : undefined}
-                onInsert={() => { if (dynamicHint.nextCommand) insertSuggestedCommand(dynamicHint.nextCommand); }}
-                onRun={() => { if (dynamicHint.nextCommand) runCommandLine(dynamicHint.nextCommand); }}
                 action={showDynamicCommandHint && dynamicHint.needsDeviceSwitch && dynamicHint.targetDeviceId && (
                   <button type="button" className={taskButton} onClick={() => handleSelectNode(dynamicHint.targetDeviceId!)}>
                     Перейти на {dynamicHint.targetDeviceHostname}

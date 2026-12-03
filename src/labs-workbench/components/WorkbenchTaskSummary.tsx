@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { ChevronDown, CornerDownLeft, Play } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 
 interface GoalStatus {
   readonly id: string;
@@ -92,13 +92,11 @@ export function WorkbenchTaskSummary({
 }
 
 export function TaskSteps({
-  steps, active, command, onInsert, onRun, action, detail, note,
+  steps, active, command, action, detail, note,
 }: {
   steps: readonly { id: string; instruction: string; completed: boolean }[];
   active?: string;
   command?: string;
-  onInsert?: () => void;
-  onRun?: () => void;
   action?: ReactNode;
   detail?: string;
   note?: string;
@@ -112,11 +110,7 @@ export function TaskSteps({
           {current ? `Шаг ${steps.indexOf(current) + 1}/${steps.length} · ${current.instruction}` : 'Все шаги выполнены'}
         </p>
         {command && (
-          <>
-            <code title={command} className="max-w-full truncate rounded bg-[#ede7da] px-1.5 py-1 text-[11px] dark:bg-slate-800">{command}</code>
-            <button type="button" className={taskButton} onClick={onInsert}><CornerDownLeft size={12} /> Вставить</button>
-            <button type="button" className={taskButton} onClick={onRun}><Play size={12} /> Выполнить</button>
-          </>
+          <code title={command} className="max-w-full truncate rounded bg-[#ede7da] px-1.5 py-1 text-[11px] dark:bg-slate-800">{command}</code>
         )}
         {action}
       </div>

@@ -384,9 +384,9 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
     [activeConsole]
   );
 
-  const switchActiveConsole = useCallback((nextConsole: ConsoleDeviceId, nextInput = '') => {
+  const switchActiveConsole = useCallback((nextConsole: ConsoleDeviceId) => {
     setActiveConsole(nextConsole);
-    setInput(nextInput);
+    setInput('');
     setHistIdxByDevice((prev) => ({ ...prev, [nextConsole]: -1 }));
   }, []);
 
@@ -833,11 +833,6 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
   }
 
   const passedCount = goalResults.filter((g) => g.passed).length;
-  const activeQuickCommands =
-    activeConsole === 'switch'
-      ? ['enable', 'conf t', 'int fa0/1', 'switchport access vlan 10', 'show vlan brief']
-      : scenario.suggestedCommands;
-
   const displayedLinuxGoals =
     training.mode === 'exam'
       ? !training.showLiveGoalStatus
@@ -1465,29 +1460,11 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
         <ExamNoticeLine phase={training.examPhase} hideLockIcon />
       )}
 
-      {!mobileMode && !isDrill && training.showQuickCommands && (
-        <div className="shrink-0 px-3 py-2 bg-[#0f1727] border-t border-slate-800 flex items-center gap-1.5 overflow-x-auto">
-          {activeQuickCommands.map((cmd) => (
-            <button
-              key={cmd}
-              type="button"
-              disabled={training.isExamLocked}
-              onClick={() => runLine(cmd)}
-              className="px-2 py-1 text-[11px] font-mono rounded bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white whitespace-nowrap shrink-0 disabled:opacity-40"
-            >
-              {cmd}
-            </button>
-          ))}
-        </div>
-      )}
-
       {/* Compact Single Quick-Key Row on Mobile */}
       {mobileMode && (
         <MobileTerminalQuickKeys
           disabled={terminalLocked}
           showHelpKey={activeConsole === 'switch'}
-          showStepKey={!isDrill}
-          stepDisabled={isDrill || training.mode === 'exam' || !training.showQuickCommands}
           onTab={() => {
             if (activeConsole === 'switch') {
               const comp = switchEngineRef.current.complete(input);
@@ -1530,14 +1507,6 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
               setInput(activeCommandHistory[idx]);
             }
             inputRef.current?.focus();
-          }}
-          onStep={() => {
-            if (isDrill) return;
-            const suggested = activeQuickCommands[0];
-            if (suggested) {
-              setInput(suggested);
-              inputRef.current?.focus();
-            }
           }}
         />
       )}
@@ -1676,18 +1645,6 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
           total: missionSteps.length,
           label: missionStep.console === 'switch' ? `SW1 · ${missionStep.instruction}` : missionStep.instruction,
           command: missionCommand,
-          actions: missionCommand && (
-            <div className="flex shrink-0 gap-1">
-              <button type="button" className={taskButton} onClick={() => {
-                switchActiveConsole(missionStep.console, missionCommand);
-                inputRef.current?.focus();
-              }}>Вставить</button>
-              <button type="button" className={taskButton} onClick={() => {
-                switchActiveConsole(missionStep.console);
-                runLine(missionCommand, missionStep.console);
-              }}>Выполнить</button>
-            </div>
-          ),
         } : undefined}
         stepsComplete={missionSteps.length > 0 && !missionStep}
         goals={training.mode === 'exam' ? [] : displayedLinuxGoals}
@@ -2132,16 +2089,6 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
                     steps={taskSteps}
                     active={activeStep?.id}
                     command={stepCommand}
-                    onInsert={() => {
-                      if (!stepCommand || !activeStep) return;
-                      switchActiveConsole(activeStep.console, stepCommand);
-                      inputRef.current?.focus();
-                    }}
-                    onRun={() => {
-                      if (!stepCommand || !activeStep) return;
-                      switchActiveConsole(activeStep.console);
-                      runLine(stepCommand, activeStep.console);
-                    }}
                   />
                 )}
                 {renderTaskBrief(true)}
