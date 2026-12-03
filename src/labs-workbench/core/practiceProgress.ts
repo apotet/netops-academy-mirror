@@ -67,7 +67,7 @@ export function saveParagraphPracticeProgress(
   target = DEFAULT_PRACTICE_GOAL
 ): PracticeProgressEntry {
   const safeTarget = Math.max(1, Math.min(20, Math.floor(target)));
-  const safeSolved = Math.max(0, Math.floor(solved));
+  const safeSolved = Math.min(safeTarget, Math.max(0, Math.floor(solved)));
   const entry: PracticeProgressEntry = {
     solved: safeSolved,
     target: safeTarget,
@@ -90,13 +90,24 @@ export function saveParagraphPracticeProgress(
 
 export function buildLessonReturnUrlWithPractice(
   baseHref: string,
-  progress: PracticeProgressEntry | null
+  progress: PracticeProgressEntry | null,
+  options?: {
+    readonly paragraph?: string;
+    readonly theme?: 'light' | 'dark';
+  }
 ): string {
-  if (!progress || !progress.completed) return baseHref;
   try {
     const url = new URL(baseHref);
-    url.searchParams.set('practice', 'done');
-    url.searchParams.set('solved', String(progress.solved));
+    if (options?.theme === 'dark' || options?.theme === 'light') {
+      url.searchParams.set('theme', options.theme);
+    }
+    if (progress && progress.completed) {
+      url.searchParams.set('practice', 'done');
+      url.searchParams.set('solved', String(progress.target));
+      if (options?.paragraph === '5.2' || url.searchParams.get('section') === '5.2') {
+        url.hash = 'practice-52';
+      }
+    }
     return url.href;
   } catch {
     return baseHref;

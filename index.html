@@ -21,11 +21,24 @@
     <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=JetBrains+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,500;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet">
     <script>
       try {
-        var savedTheme = localStorage.getItem('netops_labs_theme');
-        if (savedTheme === 'dark') {
+        var p = new URLSearchParams(window.location.search);
+        var qTheme = p.get('theme');
+        var resolvedTheme =
+          qTheme === 'dark' || qTheme === 'light'
+            ? qTheme
+            : localStorage.getItem('netops_theme_v1') ||
+              localStorage.getItem('netops_labs_theme') ||
+              localStorage.getItem('netops_51_theme') ||
+              'light';
+        if (resolvedTheme === 'dark') {
           document.documentElement.classList.add('dark');
         } else {
           document.documentElement.classList.remove('dark');
+        }
+        if (qTheme === 'dark' || qTheme === 'light') {
+          localStorage.setItem('netops_theme_v1', resolvedTheme);
+          localStorage.setItem('netops_labs_theme', resolvedTheme);
+          localStorage.setItem('netops_51_theme', resolvedTheme);
         }
       } catch (e) {}
     </script>

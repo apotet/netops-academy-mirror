@@ -75,12 +75,14 @@ const CIDR_TABLE_PREFIXES = [
 
 interface IpLabWorkbenchProps {
   lessonReturn?: LessonReturnTarget | null;
+  currentTheme?: 'light' | 'dark';
   onPracticeProgressChange?: () => void;
   onReceiptSaved?: () => void;
 }
 
 export const IpLabWorkbench: React.FC<IpLabWorkbenchProps> = ({
   lessonReturn,
+  currentTheme,
   onPracticeProgressChange,
   onReceiptSaved,
 }) => {
@@ -271,7 +273,10 @@ export const IpLabWorkbench: React.FC<IpLabWorkbenchProps> = ({
 
   const missionReturnHref =
     lessonReturn && missionProgress
-      ? buildLessonReturnUrlWithPractice(lessonReturn.href, missionProgress)
+      ? buildLessonReturnUrlWithPractice(lessonReturn.href, missionProgress, {
+          paragraph: lessonReturn.paragraph,
+          theme: currentTheme,
+        })
       : lessonReturn?.href ?? '';
   const missionPercent = missionProgress
     ? Math.min(100, Math.round((missionProgress.solved / Math.max(1, missionProgress.target)) * 100))
@@ -285,43 +290,44 @@ export const IpLabWorkbench: React.FC<IpLabWorkbenchProps> = ({
       className="space-y-5"
       style={{ fontFamily: "'Manrope', 'Plus Jakarta Sans', system-ui, sans-serif" }}
     >
-      {/* Lesson Practice Mission Banner (shown when arriving from ?from=net05-5.x) */}
+      {/* Lesson Practice Mission Banner (compact 1-2 lines on 390px, full editorial strip on desktop) */}
       {lessonReturn && missionParagraphId && missionProgress && (
         <div
           data-practice-mission="true"
           data-practice-completed={missionProgress.completed ? 'true' : 'false'}
-          className={`rounded-[10px] border px-4 py-3.5 sm:px-5 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 transition-colors ${
+          className={`rounded-[10px] border px-3 py-2 sm:px-5 sm:py-3.5 flex items-center justify-between gap-2.5 sm:gap-4 transition-colors ${
             missionProgress.completed
               ? 'bg-[#eef5f0] dark:bg-[#13251d] border-[#c6dacb] dark:border-[#264837]'
               : 'bg-[#fffdf9] dark:bg-[#141d2c] border-[#c7d4ec] dark:border-[#2f466b]'
           }`}
         >
-          <div className="space-y-1.5 min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2 text-xs">
+          <div className="space-y-1 sm:space-y-1.5 min-w-0 flex-1">
+            <div className="flex items-center gap-1.5 sm:gap-2 text-xs min-w-0">
               <span
-                className={`font-semibold ${
+                className={`font-semibold truncate ${
                   missionProgress.completed
                     ? 'text-[#1f5135] dark:text-[#8fd1a8]'
                     : 'text-[#1e3a8a] dark:text-[#8cb4f0]'
                 }`}
               >
-                Практика к {missionParagraphLabel}
+                <span className="hidden sm:inline">Практика к </span>
+                {missionParagraphLabel}
               </span>
               <span aria-hidden="true" className="text-[#a8a29e] dark:text-[#475569]">
                 ·
               </span>
-              <span className="font-mono tabular-nums font-semibold text-[#1c1917] dark:text-[#ede9e0]">
-                {missionProgress.solved} / {missionProgress.target}
+              <span className="font-mono tabular-nums font-semibold text-[#1c1917] dark:text-[#ede9e0] whitespace-nowrap">
+                {missionProgress.solved}/{missionProgress.target}
               </span>
               {missionProgress.completed && (
-                <span className="inline-flex items-center gap-1 text-[#1f5135] dark:text-[#8fd1a8] font-semibold">
-                  <CheckCircle2 className="w-3.5 h-3.5" />
-                  Выполнено
+                <span className="inline-flex items-center gap-1 text-[#1f5135] dark:text-[#8fd1a8] font-semibold whitespace-nowrap">
+                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                  <span className="hidden sm:inline">Выполнено</span>
                 </span>
               )}
             </div>
 
-            <div className="w-full max-w-md h-1.5 rounded-full bg-[#e6dfd1] dark:bg-[#1f2c40] overflow-hidden">
+            <div className="w-full max-w-[160px] sm:max-w-md h-1 sm:h-1.5 rounded-full bg-[#e6dfd1] dark:bg-[#1f2c40] overflow-hidden">
               <div
                 className={`h-full rounded-full transition-all duration-300 ${
                   missionProgress.completed
@@ -332,18 +338,18 @@ export const IpLabWorkbench: React.FC<IpLabWorkbenchProps> = ({
               />
             </div>
 
-            <p className="text-xs text-[#57534e] dark:text-[#a5b1c4] leading-relaxed">
+            <p className="hidden sm:block text-xs text-[#57534e] dark:text-[#a5b1c4] leading-relaxed">
               {missionProgress.completed
                 ? `Цель практики для ${missionParagraphLabel} закрыта — результат сохранён и передаётся при возврате в учебник.`
                 : `Решите ещё ${formatTasksRemaining(missionRemaining)} в тренажёре IPv4, чтобы засчитать практику к ${missionParagraphLabel}.`}
             </p>
           </div>
 
-          <div className="shrink-0 flex items-center gap-2">
+          <div className="shrink-0 flex items-center">
             <a
               href={missionReturnHref}
               data-practice-return-cta="true"
-              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md text-xs font-semibold whitespace-nowrap transition-colors ${
+              className={`inline-flex items-center gap-1 px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-md text-xs font-semibold whitespace-nowrap transition-colors ${
                 missionProgress.completed
                   ? 'bg-[#1f5135] hover:bg-[#18412a] dark:bg-[#1f6a42] dark:hover:bg-[#185535] text-white shadow-xs'
                   : 'border border-[#c7d4ec] dark:border-[#2f466b] bg-[#ecf0fa] dark:bg-[#19263c] text-[#1e3a8a] dark:text-[#8cb4f0] hover:bg-[#dfe7f7] dark:hover:bg-[#223350]'
@@ -351,7 +357,8 @@ export const IpLabWorkbench: React.FC<IpLabWorkbenchProps> = ({
             >
               {missionProgress.completed ? (
                 <>
-                  <span>Вернуться в {missionParagraphLabel} с результатом</span>
+                  <span className="sm:hidden">В {missionParagraphLabel}</span>
+                  <span className="hidden sm:inline">Вернуться в {missionParagraphLabel} с результатом</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </>
               ) : (

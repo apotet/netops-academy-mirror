@@ -73,12 +73,18 @@ export const LabsStudioApp: React.FC = () => {
   const [lessonReturn] = useState<LessonReturnTarget | null>(resolveLessonReturnTarget);
   const [practiceProgressRevision, setPracticeProgressRevision] = useState<number>(0);
 
+  const currentTheme: 'light' | 'dark' = isDark ? 'dark' : 'light';
+
   const effectiveLessonReturn: LessonReturnTarget | null = (() => {
     void practiceProgressRevision;
     if (!lessonReturn) return null;
-    if (!lessonReturn.fromId) return lessonReturn;
-    const progress = readParagraphPracticeProgress(lessonReturn.fromId);
-    const enrichedHref = buildLessonReturnUrlWithPractice(lessonReturn.href, progress);
+    const progress = lessonReturn.fromId
+      ? readParagraphPracticeProgress(lessonReturn.fromId)
+      : null;
+    const enrichedHref = buildLessonReturnUrlWithPractice(lessonReturn.href, progress, {
+      paragraph: lessonReturn.paragraph,
+      theme: currentTheme,
+    });
     if (enrichedHref === lessonReturn.href) return lessonReturn;
     return {
       ...lessonReturn,
@@ -89,9 +95,12 @@ export const LabsStudioApp: React.FC = () => {
   const isConsoleLab = activeTab === 'network-cli' || activeTab === 'linux-lab';
 
   useEffect(() => {
+    const nextTheme = isDark ? 'dark' : 'light';
     document.documentElement.classList.toggle('dark', isDark);
     try {
-      window.localStorage.setItem('netops_labs_theme', isDark ? 'dark' : 'light');
+      window.localStorage.setItem('netops_labs_theme', nextTheme);
+      window.localStorage.setItem('netops_theme_v1', nextTheme);
+      window.localStorage.setItem('netops_51_theme', nextTheme);
     } catch {
       // ignore storage errors
     }
@@ -243,6 +252,7 @@ export const LabsStudioApp: React.FC = () => {
           {activeTab === 'ip-lab' && (
             <IpLabWorkbench
               lessonReturn={lessonReturn}
+              currentTheme={currentTheme}
               onPracticeProgressChange={() => setPracticeProgressRevision((v) => v + 1)}
               onReceiptSaved={() => setReceiptCount(listPracticeReceipts().length)}
             />
