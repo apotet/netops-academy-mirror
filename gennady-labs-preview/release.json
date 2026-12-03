@@ -1,12 +1,12 @@
 {
   "branch": "fix/eltex-topology-syslog",
-  "commit": "6b277967a01e7c71f9cff457087726f17a615385",
-  "shortCommit": "6b27796",
+  "commit": "2f4aa294bf7790bc1a1ec83342999d41db528f8f",
+  "shortCommit": "2f4aa29",
   "sourceBranch": "fix/eltex-topology-syslog",
-  "sourceCommit": "6b277967a01e7c71f9cff457087726f17a615385",
-  "sourceShortCommit": "6b27796",
-  "builtAt": "2026-12-03T09:41:38.559Z",
-  "notes": "Learning command examples are read-only. Removed insert/run shortcuts and auto-entry through the mobile Step key. Drill guidance, terminal help, simulation and grading remain unchanged. CLI: isolated Eltex MES pilot in 1.1, 2.1 and 2.2; separate vendor adapter and unchanged Cisco/Linux engines. Learn hints are visible beside the terminal input without inserting commands. Eltex MES pilot uses the Cisco lab topology in 1.1, 2.1 and 2.2, with Eltex ports. Cisco live logs are unavailable in Eltex.",
+  "sourceCommit": "2f4aa294bf7790bc1a1ec83342999d41db528f8f",
+  "sourceShortCommit": "2f4aa29",
+  "builtAt": "2026-12-03T09:54:23.808Z",
+  "notes": "Learning command examples are read-only. Removed insert/run shortcuts and auto-entry through the mobile Step key. Drill guidance, terminal help, simulation and grading remain unchanged. CLI: isolated Eltex MES pilot in 1.1, 2.1 and 2.2; separate vendor adapter and unchanged Cisco/Linux engines. Learn hints are visible beside the terminal input without inserting commands. Eltex 2.2 evaluates tagged VLAN membership separately from the native VLAN.",
   "drillChecks": {
     "networkCli": 56,
     "linuxLab": 15,
