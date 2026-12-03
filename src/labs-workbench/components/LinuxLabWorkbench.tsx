@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   CheckCircle2,
+  ChevronDown,
   Circle,
   Eraser,
   FolderTree,
@@ -22,14 +23,16 @@ import {
   formatModeSymbolic,
   isLinuxInterfaceOperUp,
   LINUX_SCENARIO_CATALOG,
+  LINUX_TRACKS,
   type LinuxHostState,
+  type LinuxTrackId,
 } from '../engines/linuxEngine';
 import { buildLinuxScenarioTopology } from '../engines/ciscoBridge';
 import { LabEngine } from '../../cli-lab/engine/LabEngine';
 import { ciscoIosProfile } from '../../cli-lab/vendors/cisco-ios/profile';
 import { ciscoIosCommands } from '../../cli-lab/vendors/cisco-ios/commands';
 import type { NetworkState } from '../../cli-lab/engine/types';
-import { createAttemptId, measureJsonStateBudget, savePracticeReceipt } from '../core/labCoreContract';
+import { createAttemptId, listPracticeReceipts, measureJsonStateBudget, savePracticeReceipt } from '../core/labCoreContract';
 import {
   clearLinuxSession,
   loadActiveLinuxScenarioId,
@@ -230,6 +233,11 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
   const [attemptId, setAttemptId] = useState(() => createAttemptId('linux'));
   const [resetIndex, setResetIndex] = useState(0);
   const [receiptMsg, setReceiptMsg] = useState<string | null>(null);
+  const [catalogOpen, setCatalogOpen] = useState(false);
+  const [activeTrackFilter, setActiveTrackFilter] = useState<'all' | LinuxTrackId>('all');
+  const [completedIds, setCompletedIds] = useState<Set<string>>(
+    () => new Set(listPracticeReceipts().filter((r) => r.outcome === 'passed').map((r) => r.scenario.id))
+  );
   const [bottomTab, setBottomTab] = useState<LinuxBottomTabId>('vfs');
   const [inspectorSubTab, setInspectorSubTab] = useState<'vfs' | 'net' | 'services' | 'core'>('vfs');
 
@@ -419,6 +427,12 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
       if (check.observation.passed) {
         const saved = savePracticeReceipt(check.observation);
         if (saved.ok) {
+          setCompletedIds((prev) => {
+            if (prev.has(scenario.id)) return prev;
+            const nextSet = new Set(prev);
+            nextSet.add(scenario.id);
+            return nextSet;
+          });
           setReceiptMsg('Все цели выполнены · локальная квитанция записана (credit: none)');
           onReceiptSaved();
         }
@@ -662,10 +676,27 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
   const displayedLinuxPassed =
     training.mode === 'exam' ? (training.verdict?.passedCount ?? 0) : passedCount;
 
+  const completedLinuxCount = useMemo(
+    () => LINUX_SCENARIO_CATALOG.filter((s) => completedIds.has(s.id)).length,
+    [completedIds]
+  );
+
+  const visibleTracks = useMemo(
+    () => (activeTrackFilter === 'all' ? LINUX_TRACKS : LINUX_TRACKS.filter((t) => t.id === activeTrackFilter)),
+    [activeTrackFilter]
+  );
+
   const renderScenarioSelect = (compactSelect = false) => (
     <select
       value={scenarioId}
-      onChange={(e) => setScenarioId(e.target.value)}
+      onChange={(e) => {
+        const nextId = e.target.value;
+        setScenarioId(nextId);
+        const picked = LINUX_SCENARIO_CATALOG.find((item) => item.id === nextId);
+        if (picked && activeTrackFilter !== 'all' && picked.trackId !== activeTrackFilter) {
+          setActiveTrackFilter(picked.trackId);
+        }
+      }}
       aria-label="Выбор сценария Linux"
       className={`${
         compactSelect
@@ -673,11 +704,19 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
           : 'w-full min-w-0 max-w-full sm:w-auto sm:max-w-[440px] px-3 py-1.5 text-sm'
       } truncate rounded-md border border-[#cfc6b4] dark:border-slate-700 bg-[#fcfaf4] dark:bg-slate-900 font-medium text-stone-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a] dark:focus:ring-sky-500`}
     >
-      {LINUX_SCENARIO_CATALOG.map((item) => (
-        <option key={item.id} value={item.id}>
-          {item.title}
-        </option>
-      ))}
+      {visibleTracks.map((track) => {
+        const items = LINUX_SCENARIO_CATALOG.filter((s) => s.trackId === track.id);
+        if (!items.length) return null;
+        return (
+          <optgroup key={track.id} label={track.title}>
+            {items.map((item) => (
+              <option key={item.id} value={item.id}>
+                {completedIds.has(item.id) ? `✓ ${item.title}` : item.title}
+              </option>
+            ))}
+          </optgroup>
+        );
+      })}
     </select>
   );
 
@@ -1450,6 +1489,51 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
     const mobileDrawerContent = (
       <div className="space-y-4">
         <div className="space-y-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-semibold text-stone-700 dark:text-slate-300">Треки Linux</span>
+            <span className="font-mono tabular-nums text-[11px] text-stone-500 dark:text-slate-400">
+              {completedLinuxCount}/{LINUX_SCENARIO_CATALOG.length}
+            </span>
+          </div>
+          <div className="flex flex-wrap gap-1">
+            <button
+              type="button"
+              onClick={() => setActiveTrackFilter('all')}
+              className={`px-2 py-1 text-[11px] font-medium rounded border ${
+                activeTrackFilter === 'all'
+                  ? 'bg-[#1e3a8a] dark:bg-sky-600 text-white border-[#1e3a8a]'
+                  : 'bg-[#f3eee2] dark:bg-slate-900 text-stone-700 dark:text-slate-300 border-[#dfd8c8] dark:border-slate-800'
+              }`}
+            >
+              Все ({LINUX_SCENARIO_CATALOG.length})
+            </button>
+            {LINUX_TRACKS.map((track) => {
+              const trackItems = LINUX_SCENARIO_CATALOG.filter((s) => s.trackId === track.id);
+              if (!trackItems.length) return null;
+              return (
+                <button
+                  key={track.id}
+                  type="button"
+                  onClick={() => {
+                    setActiveTrackFilter(track.id);
+                    if (!trackItems.some((item) => item.id === scenarioId)) {
+                      setScenarioId(trackItems[0].id);
+                    }
+                  }}
+                  className={`px-2 py-1 text-[11px] font-medium rounded border ${
+                    activeTrackFilter === track.id
+                      ? 'bg-[#1e3a8a] dark:bg-sky-600 text-white border-[#1e3a8a]'
+                      : 'bg-[#f3eee2] dark:bg-slate-900 text-stone-700 dark:text-slate-300 border-[#dfd8c8] dark:border-slate-800'
+                  }`}
+                >
+                  {track.shortLabel}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="space-y-1.5">
           <label className="block font-semibold text-stone-700 dark:text-slate-300">
             Сценарий Linux
           </label>
@@ -1567,13 +1651,28 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
       {/* Header Controls */}
       <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#dfd8c8] dark:border-slate-800">
         <div className="flex flex-wrap items-center gap-3 min-w-0 w-full sm:w-auto">
+          <button
+            type="button"
+            aria-expanded={catalogOpen}
+            aria-controls="linux-track-catalog"
+            onClick={() => setCatalogOpen((open) => !open)}
+            className={taskButton}
+          >
+            Каталог треков ({LINUX_SCENARIO_CATALOG.length})
+            <ChevronDown
+              size={13}
+              aria-hidden="true"
+              className={`motion-safe:transition-transform ${catalogOpen ? 'rotate-180' : ''}`}
+            />
+          </button>
           <label className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2 text-sm text-stone-600 dark:text-slate-300 w-full sm:w-auto min-w-0">
-            <span className="font-medium whitespace-nowrap">Сценарий Linux</span>
+            <span className="font-medium whitespace-nowrap">Сценарий</span>
             {renderScenarioSelect(false)}
           </label>
           <div className="flex items-center gap-2 text-xs text-stone-500 dark:text-slate-400">
+            <span>Сложность {scenario.difficulty}/3</span>
+            <span aria-hidden="true">·</span>
             <span>{scenario.subtitle}</span>
-
           </div>
         </div>
 
@@ -1602,6 +1701,136 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
             <RotateCcw className="w-3.5 h-3.5" />
             Сбросить хост
           </button>
+        </div>
+      </div>
+
+      {/* Collapsible 5-Track Catalog Panel (matching Network CLI) */}
+      <div
+        id="linux-track-catalog"
+        aria-hidden={!catalogOpen}
+        inert={!catalogOpen}
+        className={`grid -mt-4 motion-safe:transition-[grid-template-rows,opacity] motion-safe:duration-200 ${
+          catalogOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+        }`}
+      >
+        <div className="overflow-hidden">
+          <div className="pt-3 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div
+                role="group"
+                aria-label="Треки обучения Linux Lab"
+                className="flex flex-wrap items-center gap-1 max-w-full pb-0.5"
+              >
+                <button
+                  type="button"
+                  onClick={() => setActiveTrackFilter('all')}
+                  className={`px-2.5 py-1 text-xs font-medium rounded-md border whitespace-nowrap transition-colors ${
+                    activeTrackFilter === 'all'
+                      ? 'bg-[#1e3a8a] dark:bg-sky-600 text-white border-[#1e3a8a] dark:border-sky-600'
+                      : 'bg-[#fcfaf4] dark:bg-slate-900 text-stone-600 dark:text-slate-300 border-[#dfd8c8] dark:border-slate-800 hover:bg-[#ede7da] dark:hover:bg-slate-800'
+                  }`}
+                >
+                  Все ({LINUX_SCENARIO_CATALOG.length})
+                </button>
+                {LINUX_TRACKS.map((track) => {
+                  const trackItems = LINUX_SCENARIO_CATALOG.filter((s) => s.trackId === track.id);
+                  if (!trackItems.length) return null;
+                  const trackDone = trackItems.filter((s) => completedIds.has(s.id)).length;
+                  const isSelected = activeTrackFilter === track.id;
+                  return (
+                    <button
+                      key={track.id}
+                      type="button"
+                      title={track.description}
+                      onClick={() => {
+                        setActiveTrackFilter(track.id);
+                        if (!trackItems.some((item) => item.id === scenarioId)) {
+                          setScenarioId(trackItems[0].id);
+                        }
+                      }}
+                      className={`px-2.5 py-1 text-xs font-medium rounded-md border whitespace-nowrap transition-colors ${
+                        isSelected
+                          ? 'bg-[#1e3a8a] dark:bg-sky-600 text-white border-[#1e3a8a] dark:border-sky-600'
+                          : 'bg-[#fcfaf4] dark:bg-slate-900 text-stone-600 dark:text-slate-300 border-[#dfd8c8] dark:border-slate-800 hover:bg-[#ede7da] dark:hover:bg-slate-800'
+                      }`}
+                    >
+                      {track.shortLabel}
+                      <span className="ml-1 font-mono tabular-nums text-[10.5px] opacity-75">
+                        {trackDone}/{trackItems.length}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="text-xs font-mono tabular-nums text-stone-500 dark:text-slate-400 whitespace-nowrap">
+                Прогресс Linux Lab:{' '}
+                <strong className="text-stone-900 dark:text-slate-100">
+                  {completedLinuxCount}/{LINUX_SCENARIO_CATALOG.length}
+                </strong>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2 pb-1">
+              {visibleTracks.map((track) => {
+                const trackItems = LINUX_SCENARIO_CATALOG.filter((s) => s.trackId === track.id);
+                if (!trackItems.length) return null;
+                return (
+                  <div
+                    key={track.id}
+                    className="rounded-md border border-[#dfd8c8] dark:border-slate-800 bg-[#fcfaf4] dark:bg-slate-900/80 p-2.5 space-y-1.5"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-stone-900 dark:text-slate-100">
+                        {track.title}
+                      </span>
+                      <span className="font-mono tabular-nums text-[11px] text-stone-500 dark:text-slate-400">
+                        {trackItems.filter((s) => completedIds.has(s.id)).length}/{trackItems.length}
+                      </span>
+                    </div>
+                    <div className="space-y-1">
+                      {trackItems.map((item) => {
+                        const isActive = item.id === scenarioId;
+                        const isDone = completedIds.has(item.id);
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => {
+                              setScenarioId(item.id);
+                              setCatalogOpen(false);
+                            }}
+                            className={`w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded text-left text-xs transition-colors ${
+                              isActive
+                                ? 'bg-[#1e3a8a] dark:bg-sky-600 text-white font-medium'
+                                : 'hover:bg-[#ede7da] dark:hover:bg-slate-800 text-stone-700 dark:text-slate-200'
+                            }`}
+                          >
+                            <span className="truncate">{item.title}</span>
+                            {isDone ? (
+                              <CheckCircle2
+                                className={`w-3.5 h-3.5 shrink-0 ${
+                                  isActive ? 'text-emerald-200' : 'text-emerald-600 dark:text-emerald-400'
+                                }`}
+                              />
+                            ) : (
+                              <span
+                                className={`font-mono text-[10px] shrink-0 ${
+                                  isActive ? 'text-sky-100' : 'text-stone-400 dark:text-slate-500'
+                                }`}
+                              >
+                                {item.goals.length} ц.
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
         </div>
       </div>
 

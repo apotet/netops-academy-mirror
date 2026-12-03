@@ -4,7 +4,14 @@ import { build } from 'esbuild';
 const bundle = await build({
   stdin: {
     contents: `
-      export { LINUX_SCENARIO_CATALOG, executeLinuxCommand } from './src/labs-workbench/engines/linuxEngine.ts';
+      export {
+        LINUX_LAB_ADAPTER_REF,
+        LINUX_SCENARIO_CATALOG,
+        LINUX_TRACKS,
+        buildLinuxSnapshot,
+        executeLinuxCommand,
+      } from './src/labs-workbench/engines/linuxEngine.ts';
+      export { measureJsonStateBudget } from './src/labs-workbench/core/labCoreContract.ts';
       export { buildLinuxTaskSteps } from './src/labs-workbench/components/linuxTaskSteps.ts';
       export { LabEngine } from './src/cli-lab/engine/LabEngine.ts';
       export { ciscoIosCommands } from './src/cli-lab/vendors/cisco-ios/commands.ts';
@@ -18,9 +25,20 @@ const bundle = await build({
   format: 'esm',
   write: false,
 });
-const { LINUX_SCENARIO_CATALOG, executeLinuxCommand, buildLinuxTaskSteps, LabEngine, ciscoIosCommands, ciscoIosProfile } =
-  await import('data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].contents).toString('base64'));
+const {
+  LINUX_LAB_ADAPTER_REF,
+  LINUX_SCENARIO_CATALOG,
+  LINUX_TRACKS,
+  buildLinuxSnapshot,
+  executeLinuxCommand,
+  measureJsonStateBudget,
+  buildLinuxTaskSteps,
+  LabEngine,
+  ciscoIosCommands,
+  ciscoIosProfile,
+} = await import('data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].contents).toString('base64'));
 
+// 1. Existing iproute2 network stack checks
 const routing = LINUX_SCENARIO_CATALOG.find(({ id }) => id === 'linux-net-interface-routing');
 {
   let state = routing.initialState();
@@ -58,6 +76,100 @@ const routing = LINUX_SCENARIO_CATALOG.find(({ id }) => id === 'linux-net-interf
 }
 console.log('PASS: route replace, add conflict, and targeted IPv4 replace/delete');
 
+// 2. POSIX VFS adapter v2 extensions: cp, mv, rm, head, tail, echo >>, ls dotfiles, find -name, grep flags
+{
+  const introFiles = LINUX_SCENARIO_CATALOG.find(({ id }) => id === 'linux-intro-mkdir-echo');
+  let state = introFiles.initialState();
+  const run = (command) => {
+    const out = executeLinuxCommand(state, command);
+    assert.equal(out.result.exitCode, 0, `${command}: ${out.result.stderr.join('; ')}`);
+    state = out.nextState;
+    return out.result;
+  };
+  const fail = (command) => {
+    const out = executeLinuxCommand(state, command);
+    assert.notEqual(out.result.exitCode, 0, `Expected failure for: ${command}`);
+    return out.result;
+  };
+
+  run('mkdir -p work/sub');
+  run('touch work/sub/data.txt');
+  run('echo "line1" > work/sub/data.txt');
+  run('echo "line2" >> work/sub/data.txt');
+  run('echo "line3" >> work/sub/data.txt');
+  run('echo "line4" >> work/sub/data.txt');
+  assert.equal(state.vfs['/home/student/work/sub/data.txt'].content, 'line1\nline2\nline3\nline4');
+
+  // head & tail standalone + piped
+  assert.deepEqual(run('head -n 2 work/sub/data.txt').stdout, ['line1', 'line2']);
+  assert.deepEqual(run('tail -n 2 work/sub/data.txt').stdout, ['line3', 'line4']);
+  assert.deepEqual(run('cat work/sub/data.txt | head -n 1').stdout, ['line1']);
+  assert.deepEqual(run('cat work/sub/data.txt | tail -n 1').stdout, ['line4']);
+
+  // cp file & cp -r dir
+  run('cp work/sub/data.txt work/copy.txt');
+  assert.equal(state.vfs['/home/student/work/copy.txt'].content, 'line1\nline2\nline3\nline4');
+  fail('cp work work-backup');
+  run('cp -r work work-backup');
+  assert.equal(state.vfs['/home/student/work-backup/sub/data.txt'].content, 'line1\nline2\nline3\nline4');
+
+  // mv file & mv dir
+  run('mv work/copy.txt work/renamed.txt');
+  assert(!state.vfs['/home/student/work/copy.txt']);
+  assert.equal(state.vfs['/home/student/work/renamed.txt'].content, 'line1\nline2\nline3\nline4');
+  run('mv work-backup archive-work');
+  assert(!state.vfs['/home/student/work-backup']);
+  assert.equal(state.vfs['/home/student/archive-work/sub/data.txt'].content, 'line1\nline2\nline3\nline4');
+
+  // rm file & rm -r dir & safety guards
+  run('rm work/renamed.txt');
+  assert(!state.vfs['/home/student/work/renamed.txt']);
+  fail('rm archive-work');
+  fail('rm -rf /');
+  run('rm -r archive-work');
+  assert(!state.vfs['/home/student/archive-work']);
+  assert(!state.vfs['/home/student/archive-work/sub/data.txt']);
+  run('rm -rf does-not-exist');
+
+  // ls hides dotfiles unless -a is passed
+  const cdHidden = LINUX_SCENARIO_CATALOG.find(({ id }) => id === 'linux-intro-cd-hidden');
+  let hState = cdHidden.initialState();
+  hState = executeLinuxCommand(hState, 'cd workspace').nextState;
+  const plainLs = executeLinuxCommand(hState, 'ls').result.stdout.join(' ');
+  assert(!plainLs.includes('.env.hint'), 'Plain ls must hide dotfiles');
+  const allLs = executeLinuxCommand(hState, 'ls -la').result.stdout.join('\n');
+  assert(allLs.includes('.env.hint'), 'ls -la must reveal hidden dotfiles');
+
+  // pipe cat | grep also satisfies 0.3 log reading + ERROR filtering
+  const findGrep = LINUX_SCENARIO_CATALOG.find(({ id }) => id === 'linux-intro-find-grep');
+  let fgState = findGrep.initialState();
+  fgState = executeLinuxCommand(fgState, 'find /var/log -name "*.log"').nextState;
+  const piped = executeLinuxCommand(fgState, 'cat /var/log/netops/app-incident.log | grep ERROR');
+  assert.equal(piped.result.exitCode, 0);
+  assert.equal(piped.result.stdout.length, 2);
+  fgState = piped.nextState;
+  assert(findGrep.goals.every((g) => g.check(fgState)), '0.3 must pass with piped cat | grep ERROR');
+}
+console.log('PASS: POSIX VFS commands (cp, mv, rm, head, tail, echo >>, ls -la dotfiles, find -name, grep/pipe)');
+
+// 3. Track catalog integrity & preserved scenarioRef contracts
+assert.equal(LINUX_LAB_ADAPTER_REF.id, 'netops-posix-vfs-net-adapter');
+assert.equal(LINUX_LAB_ADAPTER_REF.revision, 2);
+assert.equal(LINUX_TRACKS.length, 5);
+assert.equal(LINUX_SCENARIO_CATALOG.length, 11);
+
+const preservedRefs = [
+  'linux-foundations-inventory@1',
+  'linux-lab-report-console@1',
+  'linux-systemd-service-incident@1',
+  'linux-net-interface-routing@1',
+  'linux-cross-topology-vlan@1',
+];
+const actualRefs = new Set(LINUX_SCENARIO_CATALOG.map((s) => `${s.id}@${s.revision}`));
+for (const ref of preservedRefs) {
+  assert(actualRefs.has(ref), `Preserved scenarioRef missing: ${ref}`);
+}
+
 function makeLinkedSwitch() {
   return new LabEngine(ciscoIosProfile, ciscoIosCommands, {
     activeDeviceId: 'sw1',
@@ -76,7 +188,6 @@ function makeLinkedSwitch() {
   });
 }
 
-assert.equal(LINUX_SCENARIO_CATALOG.length, 5);
 for (const scenario of LINUX_SCENARIO_CATALOG) {
   let state = scenario.initialState();
   const sw = scenario.linkedSwitchScenario ? makeLinkedSwitch() : undefined;
@@ -99,11 +210,14 @@ for (const scenario of LINUX_SCENARIO_CATALOG) {
           return { ok, detail: 'SW1 access VLAN 10' };
         }),
       });
-      assert.equal(result.exitCode, 0, `${scenario.id}: ${step.command}`);
+      assert.equal(result.exitCode, 0, `${scenario.id}: ${step.command}: ${result.stderr.join('; ')}`);
       state = nextState;
     }
   }
   assert(passes < 20, scenario.id);
   assert(scenario.goals.every((goal) => goal.check(state)), scenario.id);
+  const snap = buildLinuxSnapshot(scenario, state, 'test-attempt', 0);
+  const budget = measureJsonStateBudget(snap.state);
+  assert(budget.withinCoreLimit, `Snapshot budget exceeded for ${scenario.id}`);
 }
-console.log('PASS: 5/5 Linux Lab scenarios using task hints');
+console.log('PASS: 11/11 Linux Lab scenarios across 5 tracks using task hints + snapshot budgets OK');

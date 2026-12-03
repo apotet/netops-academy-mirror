@@ -144,8 +144,67 @@ export interface LinuxHostState {
   flags: {
     readFiles: string[];
     successfulPings: string[];
+    ranCommands?: string[];
+    visitedDirs?: string[];
+    listedAllDirs?: string[];
+    findPaths?: string[];
+    matchedGreps?: string[];
+    inspectedPaths?: string[];
   };
 }
+
+export type LinuxTrackId =
+  | 'track-0-first-steps'
+  | 'track-1-permissions'
+  | 'track-2-services'
+  | 'track-3-networking'
+  | 'track-4-cross-topology';
+
+export interface LinuxTrackMeta {
+  readonly id: LinuxTrackId;
+  readonly code: string;
+  readonly shortLabel: string;
+  readonly title: string;
+  readonly description: string;
+}
+
+export const LINUX_TRACKS: readonly LinuxTrackMeta[] = [
+  {
+    id: 'track-0-first-steps',
+    code: 'Трек 0',
+    shortLabel: 'Трек 0 · Первые шаги',
+    title: 'Трек 0 · Первые шаги (с нуля)',
+    description: 'Ориентация в терминале, переходы cd, скрытые файлы, поиск find/grep и создание файлов.',
+  },
+  {
+    id: 'track-1-permissions',
+    code: 'Трек 1',
+    shortLabel: 'Трек 1 · Права и владельцы',
+    title: 'Трек 1 · Права и владельцы',
+    description: 'Базовые права rwx и octal на файлы, передача владельца chown и бит прохода каталога (+x).',
+  },
+  {
+    id: 'track-2-services',
+    code: 'Трек 2',
+    shortLabel: 'Трек 2 · Сервисы и логи',
+    title: 'Трек 2 · Процессы, логи и сервисы',
+    description: 'Диагностика systemd-юнитов, сокетов ss и прав конфигурационных файлов.',
+  },
+  {
+    id: 'track-3-networking',
+    code: 'Трек 3',
+    shortLabel: 'Трек 3 · Сеть в Linux',
+    title: 'Трек 3 · Сеть в Linux (NetOps)',
+    description: 'Интерфейсы ip link/addr, маршрутизация ip route и проверка связности ping.',
+  },
+  {
+    id: 'track-4-cross-topology',
+    code: 'Трек 4',
+    shortLabel: 'Трек 4 · Linux + Cisco',
+    title: 'Трек 4 · Кросс-топология Linux + Cisco',
+    description: 'Сквозная диагностика хоста Linux и коммутатора Cisco SW1 в общей топологии.',
+  },
+] as const;
 
 export interface LinuxGoalSpec {
   readonly id: string;
@@ -156,6 +215,8 @@ export interface LinuxGoalSpec {
 export interface LinuxScenarioSpec {
   readonly id: string;
   readonly revision: number;
+  readonly code: string;
+  readonly trackId: LinuxTrackId;
   readonly title: string;
   readonly subtitle: string;
   readonly difficulty: 1 | 2 | 3;
@@ -312,6 +373,9 @@ export const LINUX_COMMANDS_CATALOG = [
   'find',
   'chmod',
   'chown',
+  'cp',
+  'mv',
+  'rm',
   'touch',
   'mkdir',
   'echo',
@@ -327,6 +391,45 @@ export const LINUX_COMMANDS_CATALOG = [
   'clear',
   'help',
 ] as const;
+
+function parseHeadTailArgs(args: string[], defaultCount = 10): { count: number; pathArg?: string; error?: string } {
+  let count = defaultCount;
+  let pathArg: string | undefined;
+  for (let i = 0; i < args.length; i += 1) {
+    const token = args[i];
+    if (token === '-n') {
+      const val = args[i + 1];
+      i += 1;
+      if (val === undefined || !/^\d+$/.test(val)) {
+        return { count, error: `некорректное число строк '${val ?? ''}'` };
+      }
+      count = Number(val);
+    } else if (/^-n\d+$/.test(token)) {
+      count = Number(token.slice(2));
+    } else if (/^-\d+$/.test(token)) {
+      count = Number(token.slice(1));
+    } else if (!token.startsWith('-') && !pathArg) {
+      pathArg = token;
+    }
+  }
+  return { count, pathArg };
+}
+
+function globToRegExp(glob: string): RegExp {
+  const escaped = glob.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.');
+  return new RegExp(`^${escaped}$`);
+}
+
+function pushUniqueFlag(
+  flags: LinuxHostState['flags'],
+  key: 'ranCommands' | 'visitedDirs' | 'listedAllDirs' | 'findPaths' | 'matchedGreps' | 'inspectedPaths',
+  value: string
+): boolean {
+  const existing = flags[key];
+  if (existing && existing.includes(value)) return false;
+  flags[key] = existing ? [...existing, value] : [value];
+  return true;
+}
 
 export function completeLinuxInput(state: LinuxHostState, line: string): { line: string; options: string[] } {
   const trimmedStart = line.trimStart();
@@ -397,25 +500,29 @@ export function executeLinuxCommand(
     case 'help':
       stdout = [
         'Доступные команды учебного Linux-хоста (детерминированная VFS + сетевой стек):',
-        '  Файлы и права:  pwd, cd <dir>, ls [-la] [path], stat <path>, cat <file>, grep <pat> <file>, find [path]',
-        '                  chmod <0740|u+x> <path>, chown <user[:group]> <path>, touch <file>, mkdir <dir>, echo "..." > <file>',
+        '  Файлы и поиск:  pwd, cd <dir>, ls [-la] [path], stat <path>, cat/head/tail [-n N] <file>, grep [-in] <pat> <file>, find [path] [-name <glob>]',
+        '  Изменение ФС:   mkdir [-p] <dir>, touch <file>, cp [-r] <src> <dst>, mv <src> <dst>, rm [-rf] <path>, echo "..." >|>> <file>',
+        '  Права доступа:  chmod <0600|0740|u+r|u+x> <path>, chown <user[:group]> <path>',
         '  Сеть и сервисы: ip addr | ip a | ip link set <if> up|down | ip addr add|replace|del <cidr> dev <if>',
         '                  ip route | ip r | ip route add|replace default via <gw> dev <if> | ping <ip>',
         '                  ss -tulpn | ps aux | systemctl status|start|restart <service>',
-        '  Прочее:         id, whoami, hostname, uname -a, clear, поддержка конвейера `| grep <text>`',
+        '  Прочее:         id, whoami, hostname, uname -a, clear, конвейер `| grep <text>`, `| head -n N`, `| tail -n N`',
       ];
       break;
 
     case 'pwd':
       stdout = [next.cwd];
+      if (pushUniqueFlag(next.flags, 'ranCommands', 'pwd')) mutated = true;
       break;
 
     case 'whoami':
       stdout = [next.user];
+      if (pushUniqueFlag(next.flags, 'ranCommands', 'whoami')) mutated = true;
       break;
 
     case 'hostname':
       stdout = [next.hostname];
+      if (pushUniqueFlag(next.flags, 'ranCommands', 'hostname')) mutated = true;
       break;
 
     case 'uname':
@@ -427,7 +534,9 @@ export function executeLinuxCommand(
       break;
 
     case 'cd': {
-      const target = normalizePath(next.cwd, args[0] ?? '/lab');
+      const homeFallback = next.vfs[`/home/${next.user}`] ? `/home/${next.user}` : next.vfs['/lab'] ? '/lab' : '/';
+      const rawDest = args[0] ?? homeFallback;
+      const target = normalizePath(next.cwd, rawDest);
       const travErr = checkTraversal(next, target);
       if (travErr) {
         fail(`cd: ${travErr}`);
@@ -439,13 +548,22 @@ export function executeLinuxCommand(
       else if (!hasPerm(next, node, 1)) fail(`cd: ${args[0]}: Permission denied (каталог ${target} требует бит +x, текущий режим ${node.mode})`);
       else {
         next.cwd = target;
+        pushUniqueFlag(next.flags, 'ranCommands', 'cd');
+        pushUniqueFlag(next.flags, 'visitedDirs', target);
+        if (rawDest.split('/').includes('..')) {
+          pushUniqueFlag(next.flags, 'ranCommands', 'cd-up');
+        }
+        if (rawDest.startsWith('/')) {
+          pushUniqueFlag(next.flags, 'ranCommands', 'cd-abs');
+        }
         mutated = true;
       }
       break;
     }
 
     case 'ls': {
-      const longMode = args.some((a) => a.startsWith('-') && (a.includes('l') || a.includes('a')));
+      const showAll = args.some((a) => a.startsWith('-') && a.includes('a'));
+      const longMode = args.some((a) => a.startsWith('-') && a.includes('l'));
       const pathArg = args.find((a) => !a.startsWith('-'));
       const target = normalizePath(next.cwd, pathArg ?? '.');
       const travErr = checkTraversal(next, target);
@@ -464,20 +582,44 @@ export function executeLinuxCommand(
             ? `${formatModeSymbolic(node)} 1 ${node.owner.padEnd(8)} ${node.group.padEnd(8)} ${String(node.content?.length ?? 0).padStart(5)} ${baseName(target)}`
             : baseName(target),
         ];
+        if (pushUniqueFlag(next.flags, 'ranCommands', 'ls')) mutated = true;
+        if (longMode && pushUniqueFlag(next.flags, 'inspectedPaths', target)) mutated = true;
         break;
       }
       if (!hasPerm(next, node, 4)) {
         fail(`ls: cannot open directory '${pathArg ?? target}': Permission denied (нет бита +r)`);
         break;
       }
-      const children = Object.keys(next.vfs)
+      const allChildren = Object.keys(next.vfs)
         .filter((p) => p !== '/' && parentPath(p) === target)
         .sort();
-      if (!children.length) {
-        stdout = ['(пустой каталог)'];
+      const children = showAll ? allChildren : allChildren.filter((p) => !baseName(p).startsWith('.'));
+
+      if (pushUniqueFlag(next.flags, 'ranCommands', 'ls')) mutated = true;
+      if (showAll) {
+        if (pushUniqueFlag(next.flags, 'ranCommands', 'ls-a')) mutated = true;
+        if (pushUniqueFlag(next.flags, 'listedAllDirs', target)) mutated = true;
+      }
+      if (longMode) {
+        if (pushUniqueFlag(next.flags, 'inspectedPaths', target)) mutated = true;
+        for (const childPath of children) {
+          if (pushUniqueFlag(next.flags, 'inspectedPaths', childPath)) mutated = true;
+        }
+      }
+
+      if (!children.length && !showAll) {
+        stdout = ['(нет видимых файлов; для скрытых используйте ls -la)'];
       } else if (longMode) {
+        const parentNode = next.vfs[parentPath(target)] ?? node;
+        const dotRows = showAll
+          ? [
+              `${formatModeSymbolic(node)}  1 ${node.owner.padEnd(8)} ${node.group.padEnd(8)}  4096  .`,
+              `${formatModeSymbolic(parentNode)}  1 ${parentNode.owner.padEnd(8)} ${parentNode.group.padEnd(8)}  4096  ..`,
+            ]
+          : [];
         stdout = [
-          `total ${children.length * 4}`,
+          `total ${(children.length + dotRows.length) * 4}`,
+          ...dotRows,
           ...children.map((childPath) => {
             const c = next.vfs[childPath];
             const size = c.kind === 'dir' ? 4096 : (c.content?.length ?? 0);
@@ -485,7 +627,8 @@ export function executeLinuxCommand(
           }),
         ];
       } else {
-        stdout = [children.map((p) => baseName(p)).join('  ')];
+        const names = showAll ? ['.', '..', ...children.map((p) => baseName(p))] : children.map((p) => baseName(p));
+        stdout = [names.join('  ')];
       }
       break;
     }
@@ -511,13 +654,27 @@ export function executeLinuxCommand(
         `  Type: ${node.kind === 'dir' ? 'directory' : 'regular file'}`,
         `Access: (${node.mode}/${formatModeSymbolic(node)})  Uid: (${node.owner})   Gid: (${node.group})`,
       ];
+      if (pushUniqueFlag(next.flags, 'ranCommands', 'stat')) mutated = true;
+      if (pushUniqueFlag(next.flags, 'inspectedPaths', target)) mutated = true;
       break;
     }
 
     case 'cat':
     case 'head':
     case 'tail': {
-      const pathArg = args.find((a) => !a.startsWith('-'));
+      let lineCount = 10;
+      let pathArg: string | undefined;
+      if (cmd === 'head' || cmd === 'tail') {
+        const parsed = parseHeadTailArgs(args, 10);
+        if (parsed.error) {
+          fail(`${cmd}: ${parsed.error}`);
+          break;
+        }
+        lineCount = parsed.count;
+        pathArg = parsed.pathArg;
+      } else {
+        pathArg = args.find((a) => !a.startsWith('-'));
+      }
       if (!pathArg) {
         fail(`${cmd}: укажите путь к файлу`);
         break;
@@ -525,7 +682,7 @@ export function executeLinuxCommand(
       const target = normalizePath(next.cwd, pathArg);
       const travErr = checkTraversal(next, target);
       if (travErr) {
-        fail(`${cmd}: ${args[0]}: ${travErr}`);
+        fail(`${cmd}: ${pathArg}: ${travErr}`);
         break;
       }
       const node = next.vfs[target];
@@ -542,21 +699,46 @@ export function executeLinuxCommand(
         break;
       }
       const lines = (node.content ?? '').split('\n');
-      stdout = cmd === 'head' ? lines.slice(0, 10) : cmd === 'tail' ? lines.slice(-10) : lines;
+      stdout =
+        cmd === 'head'
+          ? lineCount === 0
+            ? []
+            : lines.slice(0, lineCount)
+          : cmd === 'tail'
+          ? lineCount === 0
+            ? []
+            : lines.slice(-lineCount)
+          : lines;
       if (!next.flags.readFiles.includes(target)) {
         next.flags.readFiles.push(target);
         mutated = true;
       }
+      if (pushUniqueFlag(next.flags, 'ranCommands', cmd)) mutated = true;
       break;
     }
 
     case 'grep': {
-      if (args.length < 2) {
-        fail('grep: использование: grep <строка> <файл>');
+      let showLineNum = false;
+      let countOnly = false;
+      let invert = false;
+      const positional: string[] = [];
+      for (const a of args) {
+        if (a.startsWith('-') && a.length > 1) {
+          if (a.includes('n')) showLineNum = true;
+          if (a.includes('c')) countOnly = true;
+          if (a.includes('v')) invert = true;
+          // -i is accepted; matching is case-insensitive by default for ergonomics
+        } else {
+          positional.push(a);
+        }
+      }
+      if (positional.length < 2) {
+        fail('grep: использование: grep [-in] <строка> <файл>');
         break;
       }
-      const pattern = args[0].toLowerCase();
-      const target = normalizePath(next.cwd, args[1]);
+      const rawPattern = positional[0];
+      const pattern = rawPattern.toLowerCase();
+      const target = normalizePath(next.cwd, positional[1]);
       const travErr = checkTraversal(next, target);
       if (travErr) {
         fail(`grep: ${travErr}`);
@@ -564,34 +746,87 @@ export function executeLinuxCommand(
       }
       const node = next.vfs[target];
       if (!node || node.kind !== 'file') {
-        fail(`grep: ${args[1]}: файл не найден`);
+        fail(`grep: ${positional[1]}: файл не найден`);
         break;
       }
       if (!hasPerm(next, node, 4)) {
-        fail(`grep: ${args[1]}: Permission denied`);
+        fail(`grep: ${positional[1]}: Permission denied`);
         break;
       }
-      const matched = (node.content ?? '').split('\n').filter((l) => l.toLowerCase().includes(pattern));
-      if (!matched.length) exitCode = 1;
-      stdout = matched;
+      const allLines = (node.content ?? '').split('\n');
+      const matched: string[] = [];
+      allLines.forEach((line, idx) => {
+        const hit = line.toLowerCase().includes(pattern);
+        if (invert ? !hit : hit) {
+          matched.push(showLineNum ? `${idx + 1}:${line}` : line);
+        }
+      });
+      if (!next.flags.readFiles.includes(target)) {
+        next.flags.readFiles.push(target);
+        mutated = true;
+      }
+      if (!matched.length) {
+        exitCode = 1;
+        stdout = countOnly ? ['0'] : [];
+      } else {
+        stdout = countOnly ? [String(matched.length)] : matched;
+        if (pushUniqueFlag(next.flags, 'ranCommands', 'grep')) mutated = true;
+        if (pushUniqueFlag(next.flags, 'matchedGreps', pattern)) mutated = true;
+      }
       break;
     }
 
     case 'find': {
-      const target = normalizePath(next.cwd, args[0] ?? '.');
-      if (!next.vfs[target]) {
-        fail(`find: '${args[0]}': No such file or directory`);
+      let startArg = '.';
+      let nameGlob: string | undefined;
+      let typeFilter: 'f' | 'd' | undefined;
+      let i = 0;
+      if (args[0] && !args[0].startsWith('-')) {
+        startArg = args[0];
+        i = 1;
+      }
+      for (; i < args.length; i += 1) {
+        if (args[i] === '-name' && args[i + 1]) {
+          nameGlob = args[i + 1];
+          i += 1;
+        } else if (args[i] === '-type' && (args[i + 1] === 'f' || args[i + 1] === 'd')) {
+          typeFilter = args[i + 1] as 'f' | 'd';
+          i += 1;
+        }
+      }
+      const target = normalizePath(next.cwd, startArg);
+      const travErr = checkTraversal(next, target);
+      if (travErr) {
+        fail(`find: ${travErr}`);
         break;
       }
-      stdout = Object.keys(next.vfs)
+      if (!next.vfs[target]) {
+        fail(`find: '${startArg}': No such file or directory`);
+        break;
+      }
+      const nameRx = nameGlob ? globToRegExp(nameGlob) : null;
+      const results = Object.keys(next.vfs)
         .filter((p) => p === target || p.startsWith(target === '/' ? '/' : target + '/'))
+        .filter((p) => {
+          const n = next.vfs[p];
+          if (typeFilter === 'f' && n.kind !== 'file') return false;
+          if (typeFilter === 'd' && n.kind !== 'dir') return false;
+          if (nameRx && !nameRx.test(baseName(p))) return false;
+          return true;
+        })
         .sort();
+      stdout = results;
+      if (pushUniqueFlag(next.flags, 'ranCommands', 'find')) mutated = true;
+      if (pushUniqueFlag(next.flags, 'findPaths', target)) mutated = true;
+      for (const hit of results) {
+        if (pushUniqueFlag(next.flags, 'findPaths', `find-hit:${hit}`)) mutated = true;
+      }
       break;
     }
 
     case 'chmod': {
       if (args.length < 2) {
-        fail('chmod: использование: chmod <режим, напр. 0740 или u+x> <путь>');
+        fail('chmod: использование: chmod <режим, напр. 0600, 0740 или u+r/u+x> <путь>');
         break;
       }
       const modeArg = args[0];
@@ -617,10 +852,11 @@ export function executeLinuxCommand(
         nextMode = applySymbolicChmod(node.mode, modeArg);
       }
       if (!nextMode) {
-        fail(`chmod: некорректный режим '${modeArg}' (ожидается 0740/750 или u+x/g-w)`);
+        fail(`chmod: некорректный режим '${modeArg}' (ожидается 0600/0740/750 или u+r/u+x/g-w)`);
         break;
       }
       node.mode = nextMode;
+      pushUniqueFlag(next.flags, 'ranCommands', 'chmod');
       mutated = true;
       stdout = [`Права ${target} изменены: ${node.mode} (${formatModeSymbolic(node)})`];
       break;
@@ -632,31 +868,311 @@ export function executeLinuxCommand(
         break;
       }
       const [newOwner, newGroup] = args[0].split(':');
+      if (!newOwner && !newGroup) {
+        fail(`chown: некорректный владелец '${args[0]}'`);
+        break;
+      }
       const target = normalizePath(next.cwd, args[1]);
+      const travErr = checkTraversal(next, target);
+      if (travErr) {
+        fail(`chown: ${travErr}`);
+        break;
+      }
       const node = next.vfs[target];
       if (!node) {
         fail(`chown: cannot access '${args[1]}': No such file or directory`);
         break;
       }
+      if (next.user !== 'root') {
+        fail(`chown: changing ownership of '${args[1]}': Operation not permitted (требуются права root)`);
+        break;
+      }
       if (newOwner) node.owner = newOwner;
       if (newGroup) node.group = newGroup;
+      pushUniqueFlag(next.flags, 'ranCommands', 'chown');
       mutated = true;
       stdout = [`Владелец ${target}: ${node.owner}:${node.group}`];
       break;
     }
 
+    case 'cp': {
+      let recursive = false;
+      const positional: string[] = [];
+      for (const a of args) {
+        if (a.startsWith('-') && a.length > 1) {
+          if (a.includes('r') || a.includes('R') || a.includes('a')) recursive = true;
+        } else {
+          positional.push(a);
+        }
+      }
+      if (positional.length < 2) {
+        fail('cp: использование: cp [-r] <источник> <назначение>');
+        break;
+      }
+      const src = normalizePath(next.cwd, positional[0]);
+      const rawDst = normalizePath(next.cwd, positional[1]);
+      const srcTrav = checkTraversal(next, src);
+      if (srcTrav) {
+        fail(`cp: ${srcTrav}`);
+        break;
+      }
+      const srcNode = next.vfs[src];
+      if (!srcNode) {
+        fail(`cp: cannot stat '${positional[0]}': No such file or directory`);
+        break;
+      }
+      if (srcNode.kind === 'dir' && !recursive) {
+        fail(`cp: -r not specified; omitting directory '${positional[0]}'`);
+        break;
+      }
+      if (!hasPerm(next, srcNode, 4)) {
+        fail(`cp: cannot open '${positional[0]}' for reading: Permission denied`);
+        break;
+      }
+      const dstTrav = checkTraversal(next, rawDst);
+      if (dstTrav) {
+        fail(`cp: ${dstTrav}`);
+        break;
+      }
+      const existingDst = next.vfs[rawDst];
+      const finalDst =
+        existingDst?.kind === 'dir'
+          ? rawDst === '/'
+            ? '/' + baseName(src)
+            : `${rawDst}/${baseName(src)}`
+          : rawDst;
+      if (finalDst === src || finalDst.startsWith(src + '/')) {
+        fail(`cp: cannot copy '${positional[0]}' into itself ('${finalDst}')`);
+        break;
+      }
+      const dstParentPath = parentPath(finalDst);
+      const dstParent = next.vfs[dstParentPath];
+      if (!dstParent || dstParent.kind !== 'dir') {
+        fail(`cp: cannot create '${positional[1]}': No such file or directory`);
+        break;
+      }
+      if (!hasPerm(next, dstParent, 2) || !hasPerm(next, dstParent, 1)) {
+        fail(`cp: cannot create '${finalDst}': Permission denied`);
+        break;
+      }
+      const owner = next.user;
+      const group = next.groups[0] ?? next.user;
+      if (srcNode.kind === 'file') {
+        next.vfs[finalDst] = {
+          kind: 'file',
+          owner,
+          group,
+          mode: srcNode.mode,
+          content: srcNode.content ?? '',
+        };
+      } else {
+        const prefix = src === '/' ? '/' : src + '/';
+        const subtree = Object.keys(next.vfs)
+          .filter((p) => p === src || p.startsWith(prefix))
+          .sort();
+        for (const p of subtree) {
+          const rel = p === src ? '' : p.slice(src.length);
+          const targetPath = finalDst + rel;
+          const orig = next.vfs[p];
+          next.vfs[targetPath] = {
+            kind: orig.kind,
+            owner,
+            group,
+            mode: orig.mode,
+            ...(orig.kind === 'file' ? { content: orig.content ?? '' } : {}),
+          };
+        }
+      }
+      pushUniqueFlag(next.flags, 'ranCommands', 'cp');
+      mutated = true;
+      break;
+    }
+
+    case 'mv': {
+      const positional = args.filter((a) => !a.startsWith('-'));
+      if (positional.length < 2) {
+        fail('mv: использование: mv <источник> <назначение>');
+        break;
+      }
+      const src = normalizePath(next.cwd, positional[0]);
+      const rawDst = normalizePath(next.cwd, positional[1]);
+      if (src === '/') {
+        fail(`mv: cannot move '/'`);
+        break;
+      }
+      const srcTrav = checkTraversal(next, src);
+      if (srcTrav) {
+        fail(`mv: ${srcTrav}`);
+        break;
+      }
+      const srcNode = next.vfs[src];
+      if (!srcNode) {
+        fail(`mv: cannot stat '${positional[0]}': No such file or directory`);
+        break;
+      }
+      const srcParent = next.vfs[parentPath(src)];
+      if (!srcParent || !hasPerm(next, srcParent, 2) || !hasPerm(next, srcParent, 1)) {
+        fail(`mv: cannot move '${positional[0]}': Permission denied`);
+        break;
+      }
+      const dstTrav = checkTraversal(next, rawDst);
+      if (dstTrav) {
+        fail(`mv: ${dstTrav}`);
+        break;
+      }
+      const existingDst = next.vfs[rawDst];
+      const finalDst =
+        existingDst?.kind === 'dir'
+          ? rawDst === '/'
+            ? '/' + baseName(src)
+            : `${rawDst}/${baseName(src)}`
+          : rawDst;
+      if (finalDst === src) {
+        break;
+      }
+      if (finalDst.startsWith(src + '/')) {
+        fail(`mv: cannot move '${positional[0]}' to a subdirectory of itself ('${finalDst}')`);
+        break;
+      }
+      const dstParent = next.vfs[parentPath(finalDst)];
+      if (!dstParent || dstParent.kind !== 'dir') {
+        fail(`mv: cannot move to '${positional[1]}': No such file or directory`);
+        break;
+      }
+      if (!hasPerm(next, dstParent, 2) || !hasPerm(next, dstParent, 1)) {
+        fail(`mv: cannot move to '${finalDst}': Permission denied`);
+        break;
+      }
+      const prefix = src + '/';
+      const toMove = Object.keys(next.vfs)
+        .filter((p) => p === src || p.startsWith(prefix))
+        .sort();
+      const movedEntries: [string, VfsNode][] = toMove.map((p) => [
+        finalDst + (p === src ? '' : p.slice(src.length)),
+        next.vfs[p],
+      ]);
+      for (const p of toMove) delete next.vfs[p];
+      for (const [newPath, nodeCopy] of movedEntries) next.vfs[newPath] = nodeCopy;
+      if (next.cwd === src || next.cwd.startsWith(prefix)) {
+        next.cwd = finalDst + next.cwd.slice(src.length);
+      }
+      pushUniqueFlag(next.flags, 'ranCommands', 'mv');
+      mutated = true;
+      break;
+    }
+
+    case 'rm': {
+      let recursive = false;
+      let force = false;
+      const targets: string[] = [];
+      for (const a of args) {
+        if (a.startsWith('-') && a.length > 1) {
+          if (a.includes('r') || a.includes('R')) recursive = true;
+          if (a.includes('f')) force = true;
+        } else {
+          targets.push(a);
+        }
+      }
+      if (!targets.length) {
+        fail('rm: использование: rm [-rf] <путь>');
+        break;
+      }
+      for (const rawTarget of targets) {
+        const target = normalizePath(next.cwd, rawTarget);
+        if (target === '/') {
+          fail(`rm: отказ в удалении корневого каталога '/'`);
+          break;
+        }
+        const travErr = checkTraversal(next, target);
+        if (travErr) {
+          fail(`rm: ${travErr}`);
+          break;
+        }
+        const node = next.vfs[target];
+        if (!node) {
+          if (!force) {
+            fail(`rm: cannot remove '${rawTarget}': No such file or directory`);
+            break;
+          }
+          continue;
+        }
+        const pNode = next.vfs[parentPath(target)];
+        if (!pNode || !hasPerm(next, pNode, 2) || !hasPerm(next, pNode, 1)) {
+          fail(`rm: cannot remove '${rawTarget}': Permission denied`);
+          break;
+        }
+        if (node.kind === 'dir' && !recursive) {
+          fail(`rm: cannot remove '${rawTarget}': Is a directory (используйте rm -r)`);
+          break;
+        }
+        const prefix = target + '/';
+        for (const p of Object.keys(next.vfs)) {
+          if (p === target || p.startsWith(prefix)) {
+            delete next.vfs[p];
+          }
+        }
+        if (next.cwd === target || next.cwd.startsWith(prefix)) {
+          next.cwd = parentPath(target);
+        }
+        mutated = true;
+      }
+      if (exitCode === 0) {
+        pushUniqueFlag(next.flags, 'ranCommands', 'rm');
+      }
+      break;
+    }
+
     case 'mkdir': {
-      if (!args[0]) {
+      const parents = args.some((a) => a === '-p');
+      const dirArg = args.find((a) => !a.startsWith('-'));
+      if (!dirArg) {
         fail('mkdir: укажите имя каталога');
         break;
       }
-      const target = normalizePath(next.cwd, args[0]);
+      const target = normalizePath(next.cwd, dirArg);
       if (next.vfs[target]) {
-        fail(`mkdir: cannot create directory '${args[0]}': File exists`);
+        if (!parents) {
+          fail(`mkdir: cannot create directory '${dirArg}': File exists`);
+        }
         break;
       }
-      next.vfs[target] = { kind: 'dir', owner: next.user, group: next.groups[0] ?? next.user, mode: '0755' };
-      mutated = true;
+      if (parents) {
+        const segments = target.split('/').filter(Boolean);
+        let cur = '';
+        for (const seg of segments) {
+          const prev = cur || '/';
+          cur += '/' + seg;
+          if (!next.vfs[cur]) {
+            const prevNode = next.vfs[prev];
+            if (!prevNode || prevNode.kind !== 'dir' || !hasPerm(next, prevNode, 2) || !hasPerm(next, prevNode, 1)) {
+              fail(`mkdir: cannot create directory '${cur}': Permission denied`);
+              break;
+            }
+            next.vfs[cur] = { kind: 'dir', owner: next.user, group: next.groups[0] ?? next.user, mode: '0755' };
+            mutated = true;
+          }
+        }
+      } else {
+        const travErr = checkTraversal(next, target);
+        if (travErr) {
+          fail(`mkdir: ${travErr}`);
+          break;
+        }
+        const pNode = next.vfs[parentPath(target)];
+        if (!pNode || pNode.kind !== 'dir') {
+          fail(`mkdir: cannot create directory '${dirArg}': No such file or directory`);
+          break;
+        }
+        if (!hasPerm(next, pNode, 2) || !hasPerm(next, pNode, 1)) {
+          fail(`mkdir: cannot create directory '${dirArg}': Permission denied`);
+          break;
+        }
+        next.vfs[target] = { kind: 'dir', owner: next.user, group: next.groups[0] ?? next.user, mode: '0755' };
+        mutated = true;
+      }
+      if (exitCode === 0) {
+        pushUniqueFlag(next.flags, 'ranCommands', 'mkdir');
+      }
       break;
     }
 
@@ -666,10 +1182,25 @@ export function executeLinuxCommand(
         break;
       }
       const target = normalizePath(next.cwd, args[0]);
+      const travErr = checkTraversal(next, target);
+      if (travErr) {
+        fail(`touch: ${travErr}`);
+        break;
+      }
       if (!next.vfs[target]) {
+        const pNode = next.vfs[parentPath(target)];
+        if (!pNode || pNode.kind !== 'dir') {
+          fail(`touch: cannot touch '${args[0]}': No such file or directory`);
+          break;
+        }
+        if (!hasPerm(next, pNode, 2) || !hasPerm(next, pNode, 1)) {
+          fail(`touch: cannot touch '${args[0]}': Permission denied`);
+          break;
+        }
         next.vfs[target] = { kind: 'file', owner: next.user, group: next.groups[0] ?? next.user, mode: '0644', content: '' };
         mutated = true;
       }
+      pushUniqueFlag(next.flags, 'ranCommands', 'touch');
       break;
     }
 
@@ -678,10 +1209,31 @@ export function executeLinuxCommand(
       if (redirIdx >= 0 && args[redirIdx + 1]) {
         const text = args.slice(0, redirIdx).join(' ');
         const target = normalizePath(next.cwd, args[redirIdx + 1]);
+        const travErr = checkTraversal(next, target);
+        if (travErr) {
+          fail(`echo: ${travErr}`);
+          break;
+        }
         const existing = next.vfs[target];
         if (existing && existing.kind === 'dir') {
           fail(`echo: ${args[redirIdx + 1]}: Is a directory`);
           break;
+        }
+        if (existing) {
+          if (!hasPerm(next, existing, 2)) {
+            fail(`echo: ${args[redirIdx + 1]}: Permission denied`);
+            break;
+          }
+        } else {
+          const pNode = next.vfs[parentPath(target)];
+          if (!pNode || pNode.kind !== 'dir') {
+            fail(`echo: ${args[redirIdx + 1]}: No such file or directory`);
+            break;
+          }
+          if (!hasPerm(next, pNode, 2) || !hasPerm(next, pNode, 1)) {
+            fail(`echo: ${args[redirIdx + 1]}: Permission denied`);
+            break;
+          }
         }
         next.vfs[target] = {
           kind: 'file',
@@ -690,6 +1242,7 @@ export function executeLinuxCommand(
           mode: existing?.mode ?? '0644',
           content: args[redirIdx] === '>>' && existing?.content ? `${existing.content}\n${text}` : text,
         };
+        pushUniqueFlag(next.flags, 'ranCommands', args[redirIdx] === '>>' ? 'echo-append' : 'echo-write');
         mutated = true;
       } else {
         stdout = [args.join(' ')];
@@ -1031,17 +1584,55 @@ export function executeLinuxCommand(
       fail(`${cmd}: command not found (введите help для списка команд)`);
   }
 
-  // Apply simple pipe filters (`| grep <text>`, `| head`, `| tail`)
+  // Apply simple pipe filters (`| grep [-in] <text>`, `| head [-n N]`, `| tail [-n N]`)
   if (pipeParts.length > 1 && exitCode === 0) {
     for (let i = 1; i < pipeParts.length; i += 1) {
-      const pTokens = pipeParts[i].split(/\s+/);
-      if (pTokens[0] === 'grep' && pTokens[1]) {
-        const q = pTokens[1].replace(/^['"]|['"]$/g, '').toLowerCase();
-        stdout = stdout.filter((l) => l.toLowerCase().includes(q));
+      const pTokens =
+        pipeParts[i].match(/"[^"]*"|'[^']*'|\S+/g)?.map((t) => t.replace(/^['"]|['"]$/g, '')) ?? [];
+      if (pTokens[0] === 'grep') {
+        const pArgs = pTokens.slice(1);
+        let showLineNum = false;
+        let countOnly = false;
+        let invert = false;
+        const pos: string[] = [];
+        for (const a of pArgs) {
+          if (a.startsWith('-') && a.length > 1) {
+            if (a.includes('n')) showLineNum = true;
+            if (a.includes('c')) countOnly = true;
+            if (a.includes('v')) invert = true;
+          } else {
+            pos.push(a);
+          }
+        }
+        const q = pos[0]?.toLowerCase();
+        if (q) {
+          const matched: string[] = [];
+          stdout.forEach((line, idx) => {
+            const hit = line.toLowerCase().includes(q);
+            if (invert ? !hit : hit) {
+              matched.push(showLineNum ? `${idx + 1}:${line}` : line);
+            }
+          });
+          stdout = countOnly ? [String(matched.length)] : matched;
+          if (matched.length > 0) {
+            if (pushUniqueFlag(next.flags, 'ranCommands', 'grep')) mutated = true;
+            if (pushUniqueFlag(next.flags, 'matchedGreps', q)) mutated = true;
+          }
+        }
       } else if (pTokens[0] === 'head') {
-        stdout = stdout.slice(0, 8);
+        const parsed = parseHeadTailArgs(pTokens.slice(1), 10);
+        if (parsed.error) {
+          fail(`head: ${parsed.error}`);
+          break;
+        }
+        stdout = parsed.count === 0 ? [] : stdout.slice(0, parsed.count);
       } else if (pTokens[0] === 'tail') {
-        stdout = stdout.slice(-8);
+        const parsed = parseHeadTailArgs(pTokens.slice(1), 10);
+        if (parsed.error) {
+          fail(`tail: ${parsed.error}`);
+          break;
+        }
+        stdout = parsed.count === 0 ? [] : stdout.slice(-parsed.count);
       }
     }
   }
@@ -1054,12 +1645,324 @@ export function executeLinuxCommand(
 
 const NODE_PASSPORT_CONTENT = 'HOSTNAME=training-node\nASSET_ID=NETOPS-042\nROLE=Учебный сервер';
 
+const APP_INCIDENT_LOG_CONTENT = [
+  '2026-04-01 09:10:02 INFO  netops-agent boot completed',
+  '2026-04-01 09:11:15 INFO  polling switch SW-EDGE-01 (10.20.0.2)',
+  '2026-04-01 09:12:40 WARN  high latency detected on uplink eth0 (148ms)',
+  '2026-04-01 09:14:22 ERROR uplink eth0 timeout to gateway 10.20.0.1',
+  '2026-04-01 09:14:28 WARN  retrying telemetry batch #412',
+  '2026-04-01 09:14:35 ERROR retry limit exceeded for collector 10.99.0.5',
+  '2026-04-01 09:15:00 INFO  fallback buffer saved locally',
+].join('\n');
+
 export const LINUX_SCENARIO_CATALOG: readonly LinuxScenarioSpec[] = [
+  // =========================================================================
+  // Трек 0 · Первые шаги (с нуля): 0.1–0.5
+  // =========================================================================
+  {
+    id: 'linux-intro-whoami-pwd',
+    revision: 1,
+    code: '0.1',
+    trackId: 'track-0-first-steps',
+    title: '0.1 · Где я и кто я',
+    subtitle: 'Трек 0 · whoami · hostname · pwd · ls',
+    difficulty: 1,
+    description:
+      'Вы впервые подключились к Linux-серверу. Перед любыми действиями инженер проверяет контекст сеанса: под каким пользователем выполнен вход (whoami), имя хоста (hostname), текущий каталог (pwd) и список файлов рядом (ls).',
+    hint: 'Выполните по очереди: whoami → hostname → pwd → ls',
+    suggestedCommands: ['whoami', 'hostname', 'pwd', 'ls', 'ls -la'],
+    initialState: () => ({
+      hostname: 'starter-01',
+      user: 'student',
+      groups: ['student'],
+      cwd: '/home/student',
+      vfs: {
+        '/': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+        '/home': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+        '/home/student': { kind: 'dir', owner: 'student', group: 'student', mode: '0750' },
+        '/home/student/welcome.txt': {
+          kind: 'file',
+          owner: 'student',
+          group: 'student',
+          mode: '0644',
+          content: 'Добро пожаловать на starter-01!\nНачните с whoami, hostname, pwd и ls.',
+        },
+        '/home/student/notes': { kind: 'dir', owner: 'student', group: 'student', mode: '0755' },
+        '/home/student/notes/cheatsheet.txt': {
+          kind: 'file',
+          owner: 'student',
+          group: 'student',
+          mode: '0644',
+          content: 'whoami — текущий пользователь\nhostname — имя узла\npwd — текущий каталог\nls — список файлов',
+        },
+      },
+      interfaces: [
+        { name: 'lo', mac: '00:00:00:00:00:00', adminUp: true, ipv4: { address: '127.0.0.1', prefix: 8 }, mtu: 65536 },
+      ],
+      routes: [],
+      services: [],
+      logs: [],
+      flags: { readFiles: [], successfulPings: [] },
+    }),
+    goals: [
+      {
+        id: 'intro-whoami',
+        label: 'Проверено имя текущего пользователя (whoami)',
+        check: (s) => (s.flags.ranCommands ?? []).includes('whoami'),
+      },
+      {
+        id: 'intro-hostname',
+        label: 'Проверено имя хоста (hostname)',
+        check: (s) => (s.flags.ranCommands ?? []).includes('hostname'),
+      },
+      {
+        id: 'intro-pwd',
+        label: 'Определён текущий рабочий каталог (pwd)',
+        check: (s) => (s.flags.ranCommands ?? []).includes('pwd'),
+      },
+      {
+        id: 'intro-ls',
+        label: 'Просмотрен список файлов в каталоге (ls)',
+        check: (s) => (s.flags.ranCommands ?? []).includes('ls'),
+      },
+    ],
+  },
+  {
+    id: 'linux-intro-cd-hidden',
+    revision: 1,
+    code: '0.2',
+    trackId: 'track-0-first-steps',
+    title: '0.2 · Переход по каталогам и скрытые файлы',
+    subtitle: 'Трек 0 · cd · cd .. · ls -la · cat',
+    difficulty: 1,
+    description:
+      'Освойте перемещение по каталогам (относительный путь, абсолютный путь и возврат cd ..). Перейдите в рабочий каталог workspace, покажите скрытые файлы командой ls -la, найдите и прочитайте .env.hint через cat, затем вернитесь на уровень выше (cd ..).',
+    hint: 'Выполните: cd workspace → ls -la → cat .env.hint → cd .. (работает и абсолютный путь: cd /home/student/workspace)',
+    suggestedCommands: ['ls', 'cd workspace', 'ls -la', 'cat .env.hint', 'cd ..', 'pwd'],
+    initialState: () => ({
+      hostname: 'starter-02',
+      user: 'student',
+      groups: ['student'],
+      cwd: '/home/student',
+      vfs: {
+        '/': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+        '/home': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+        '/home/student': { kind: 'dir', owner: 'student', group: 'student', mode: '0750' },
+        '/home/student/workspace': { kind: 'dir', owner: 'student', group: 'student', mode: '0755' },
+        '/home/student/workspace/README.txt': {
+          kind: 'file',
+          owner: 'student',
+          group: 'student',
+          mode: '0644',
+          content: 'В этом каталоге лежит скрытый файл с точкой в начале имени. Обычный ls его скрывает — выполните ls -la.',
+        },
+        '/home/student/workspace/.env.hint': {
+          kind: 'file',
+          owner: 'student',
+          group: 'student',
+          mode: '0640',
+          content: 'LAB_ENV=staging\nDOTFILE_RULE=names_starting_with_dot_are_hidden\nNEXT_STEP=cd ..',
+        },
+        '/home/student/archive': { kind: 'dir', owner: 'student', group: 'student', mode: '0755' },
+        '/home/student/archive/old.txt': {
+          kind: 'file',
+          owner: 'student',
+          group: 'student',
+          mode: '0644',
+          content: 'Старая запись — нужный файл находится в /home/student/workspace.',
+        },
+      },
+      interfaces: [
+        { name: 'lo', mac: '00:00:00:00:00:00', adminUp: true, ipv4: { address: '127.0.0.1', prefix: 8 }, mtu: 65536 },
+      ],
+      routes: [],
+      services: [],
+      logs: [],
+      flags: { readFiles: [], successfulPings: [] },
+    }),
+    goals: [
+      {
+        id: 'cd-into-workspace',
+        label: 'Выполнен переход в каталог /home/student/workspace (cd)',
+        check: (s) => (s.flags.visitedDirs ?? []).includes('/home/student/workspace'),
+      },
+      {
+        id: 'ls-hidden-workspace',
+        label: 'Скрытые файлы раскрыты в workspace командой ls -la (или ls -a)',
+        check: (s) => (s.flags.listedAllDirs ?? []).includes('/home/student/workspace'),
+      },
+      {
+        id: 'read-env-hint',
+        label: 'Прочитан скрытый файл /home/student/workspace/.env.hint (cat)',
+        check: (s) => s.flags.readFiles.includes('/home/student/workspace/.env.hint'),
+      },
+      {
+        id: 'cd-parent-return',
+        label: 'Освоен возврат на уровень выше (cd .. → /home/student)',
+        check: (s) => (s.flags.ranCommands ?? []).includes('cd-up') && s.cwd === '/home/student',
+      },
+    ],
+  },
+  {
+    id: 'linux-intro-find-grep',
+    revision: 1,
+    code: '0.3',
+    trackId: 'track-0-first-steps',
+    title: '0.3 · Чтение и поиск в файлах',
+    subtitle: 'Трек 0 · find · cat/head/tail · grep · пайп |',
+    difficulty: 1,
+    description:
+      'В каталоге /var/log лежит журнал инцидента с ошибками подключения. Найдите нужный .log-файл командой find, прочитайте его и отфильтруйте строки с ERROR через grep или конвейер cat ... | grep ERROR.',
+    hint: 'Выполните: find /var/log -name "*.log" → grep ERROR /var/log/netops/app-incident.log (или cat /var/log/netops/app-incident.log | grep ERROR)',
+    suggestedCommands: [
+      'find /var/log -name "*.log"',
+      'head -n 4 /var/log/netops/app-incident.log',
+      'grep ERROR /var/log/netops/app-incident.log',
+      'cat /var/log/netops/app-incident.log | grep ERROR',
+    ],
+    initialState: () => ({
+      hostname: 'log-node-01',
+      user: 'student',
+      groups: ['student'],
+      cwd: '/home/student',
+      vfs: {
+        '/': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+        '/home': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+        '/home/student': { kind: 'dir', owner: 'student', group: 'student', mode: '0750' },
+        '/var': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+        '/var/log': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+        '/var/log/netops': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+        '/var/log/netops/health.log': {
+          kind: 'file',
+          owner: 'root',
+          group: 'root',
+          mode: '0644',
+          content: '2026-04-01 08:00:01 INFO  systemd started\n2026-04-01 08:05:10 INFO  disk check ok',
+        },
+        '/var/log/netops/app-incident.log': {
+          kind: 'file',
+          owner: 'root',
+          group: 'root',
+          mode: '0644',
+          content: APP_INCIDENT_LOG_CONTENT,
+        },
+        '/var/log/netops/archive': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+        '/var/log/netops/archive/notes.txt': {
+          kind: 'file',
+          owner: 'root',
+          group: 'root',
+          mode: '0644',
+          content: 'INFO  archived shift log',
+        },
+      },
+      interfaces: [
+        { name: 'lo', mac: '00:00:00:00:00:00', adminUp: true, ipv4: { address: '127.0.0.1', prefix: 8 }, mtu: 65536 },
+      ],
+      routes: [],
+      services: [],
+      logs: [],
+      flags: { readFiles: [], successfulPings: [] },
+    }),
+    goals: [
+      {
+        id: 'find-incident-log',
+        label: 'Найден файл /var/log/netops/app-incident.log через find',
+        check: (s) => (s.flags.findPaths ?? []).includes('find-hit:/var/log/netops/app-incident.log'),
+      },
+      {
+        id: 'read-incident-log',
+        label: 'Журнал /var/log/netops/app-incident.log прочитан',
+        check: (s) => s.flags.readFiles.includes('/var/log/netops/app-incident.log'),
+      },
+      {
+        id: 'grep-error-lines',
+        label: 'Отфильтрованы строки с ERROR (grep или cat ... | grep)',
+        check: (s) => (s.flags.matchedGreps ?? []).includes('error'),
+      },
+    ],
+  },
+  {
+    id: 'linux-intro-mkdir-echo',
+    revision: 1,
+    code: '0.4',
+    trackId: 'track-0-first-steps',
+    title: '0.4 · Создание папок и файлов',
+    subtitle: 'Трек 0 · mkdir · touch · echo > · echo >>',
+    difficulty: 1,
+    description:
+      'Подготовка к задаче «Паспорт узла»: создайте в домашнем каталоге папку shift (mkdir), пустой файл shift/log.txt (touch), запишите в него первую строку SHIFT=DAY оператором > и допишите вторую строку STATUS=READY оператором >>, не стирая первую.',
+    hint: 'Выполните: mkdir shift → touch shift/log.txt → echo "SHIFT=DAY" > shift/log.txt → echo "STATUS=READY" >> shift/log.txt',
+    suggestedCommands: [
+      'mkdir shift',
+      'touch shift/log.txt',
+      'echo "SHIFT=DAY" > shift/log.txt',
+      'echo "STATUS=READY" >> shift/log.txt',
+      'cat shift/log.txt',
+    ],
+    initialState: () => ({
+      hostname: 'starter-04',
+      user: 'student',
+      groups: ['student'],
+      cwd: '/home/student',
+      vfs: {
+        '/': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+        '/home': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+        '/home/student': { kind: 'dir', owner: 'student', group: 'student', mode: '0750' },
+        '/home/student/README.txt': {
+          kind: 'file',
+          owner: 'student',
+          group: 'student',
+          mode: '0644',
+          content: 'Задание:\n1) mkdir shift\n2) touch shift/log.txt\n3) echo "SHIFT=DAY" > shift/log.txt\n4) echo "STATUS=READY" >> shift/log.txt',
+        },
+      },
+      interfaces: [
+        { name: 'lo', mac: '00:00:00:00:00:00', adminUp: true, ipv4: { address: '127.0.0.1', prefix: 8 }, mtu: 65536 },
+      ],
+      routes: [],
+      services: [],
+      logs: [],
+      flags: { readFiles: [], successfulPings: [] },
+    }),
+    goals: [
+      {
+        id: 'mkdir-shift-dir',
+        label: 'Создан каталог /home/student/shift (mkdir)',
+        check: (s) => s.vfs['/home/student/shift']?.kind === 'dir',
+      },
+      {
+        id: 'touch-shift-log',
+        label: 'Создан файл /home/student/shift/log.txt (touch)',
+        check: (s) => s.vfs['/home/student/shift/log.txt']?.kind === 'file',
+      },
+      {
+        id: 'echo-first-line',
+        label: 'Записана первая строка SHIFT=DAY (echo "..." >)',
+        check: (s) => {
+          const lines = (s.vfs['/home/student/shift/log.txt']?.content ?? '').split('\n').map((l) => l.trim());
+          return lines.includes('SHIFT=DAY');
+        },
+      },
+      {
+        id: 'echo-append-line',
+        label: 'Дописана вторая строка STATUS=READY без перезаписи первой (>>)',
+        check: (s) => {
+          const lines = (s.vfs['/home/student/shift/log.txt']?.content ?? '')
+            .split('\n')
+            .map((l) => l.trim())
+            .filter(Boolean);
+          return lines.includes('SHIFT=DAY') && lines.includes('STATUS=READY') && lines.length >= 2;
+        },
+      },
+    ],
+  },
   {
     id: 'linux-foundations-inventory',
     revision: 1,
-    title: 'Первый вход в Linux: паспорт узла',
-    subtitle: 'Стажёр · навигация, чтение файлов и перенаправление вывода',
+    code: '0.5',
+    trackId: 'track-0-first-steps',
+    title: '0.5 · Первый вход в Linux: паспорт узла',
+    subtitle: 'Трек 0 · навигация, чтение файлов и перенаправление вывода',
     difficulty: 1,
     description:
       'Вы приняли смену на учебном сервере. Найдите и прочитайте паспорт узла в каталоге inbox. Сохраните только значение ASSET_ID в /home/learner/handover/asset-id.txt одной строкой. Оставьте содержимое паспорта без изменений.',
@@ -1122,11 +2025,172 @@ export const LINUX_SCENARIO_CATALOG: readonly LinuxScenarioSpec[] = [
       },
     ],
   },
+
+  // =========================================================================
+  // Трек 1 · Права и владельцы: 1.1–1.3
+  // =========================================================================
+  {
+    id: 'linux-perm-file-chmod',
+    revision: 1,
+    code: '1.1',
+    trackId: 'track-1-permissions',
+    title: '1.1 · Базовые права на файл (rwx и octal)',
+    subtitle: 'Трек 1 · stat · ls -la · chmod 0600 · chmod u+r',
+    difficulty: 1,
+    description:
+      'Разберём биты rwx и восьмеричную запись на обычных файлах до перехода к каталогам. Приватный ключ .ssh/id_netops открыт слишком широко (0664 — SSH требует 0600), а файл deploy.env лишился бита чтения для владельца (0200). Проверьте права через stat или ls -la, задайте ключу 0600, верните чтение deploy.env (chmod u+r deploy.env) и прочитайте его.',
+    hint: 'Выполните: stat .ssh/id_netops → chmod 0600 .ssh/id_netops → chmod u+r deploy.env → cat deploy.env',
+    suggestedCommands: [
+      'ls -la',
+      'stat .ssh/id_netops',
+      'chmod 0600 .ssh/id_netops',
+      'stat deploy.env',
+      'chmod u+r deploy.env',
+      'cat deploy.env',
+    ],
+    initialState: () => ({
+      hostname: 'sec-host-01',
+      user: 'student',
+      groups: ['student', 'netops'],
+      cwd: '/home/student',
+      vfs: {
+        '/': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+        '/home': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+        '/home/student': { kind: 'dir', owner: 'student', group: 'student', mode: '0750' },
+        '/home/student/.ssh': { kind: 'dir', owner: 'student', group: 'student', mode: '0700' },
+        '/home/student/.ssh/id_netops': {
+          kind: 'file',
+          owner: 'student',
+          group: 'student',
+          mode: '0664',
+          content: '-----BEGIN OPENSSH PRIVATE KEY-----\nNETOPS-TRAINING-DEMO-KEY\n-----END OPENSSH PRIVATE KEY-----',
+        },
+        '/home/student/deploy.env': {
+          kind: 'file',
+          owner: 'student',
+          group: 'student',
+          mode: '0200',
+          content: 'DEPLOY_TARGET=edge-gw-01\nSSH_KEY_MODE=0600\nSTATUS=PERMISSIONS_OK',
+        },
+      },
+      interfaces: [
+        { name: 'lo', mac: '00:00:00:00:00:00', adminUp: true, ipv4: { address: '127.0.0.1', prefix: 8 }, mtu: 65536 },
+      ],
+      routes: [],
+      services: [],
+      logs: [],
+      flags: { readFiles: [], successfulPings: [] },
+    }),
+    goals: [
+      {
+        id: 'inspect-key-perms',
+        label: 'Проверены текущие права ключа .ssh/id_netops (stat или ls -la)',
+        check: (s) => (s.flags.inspectedPaths ?? []).includes('/home/student/.ssh/id_netops'),
+      },
+      {
+        id: 'key-mode-0600',
+        label: 'Приватному ключу .ssh/id_netops задан режим 0600 (rw-------)',
+        check: (s) => s.vfs['/home/student/.ssh/id_netops']?.mode === '0600',
+      },
+      {
+        id: 'deploy-env-readable',
+        label: 'Файлу deploy.env добавлено право чтения владельца (chmod u+r)',
+        check: (s) => {
+          const mode = s.vfs['/home/student/deploy.env']?.mode ?? '0000';
+          return (parseInt(mode, 8) & 0o400) !== 0;
+        },
+      },
+      {
+        id: 'deploy-env-read',
+        label: 'Файл deploy.env успешно прочитан (cat deploy.env)',
+        check: (s) => s.flags.readFiles.includes('/home/student/deploy.env'),
+      },
+    ],
+  },
+  {
+    id: 'linux-perm-chown-owner',
+    revision: 1,
+    code: '1.2',
+    trackId: 'track-1-permissions',
+    title: '1.2 · Владелец и группа (chown)',
+    subtitle: 'Трек 1 · ls -la · stat · chown user:group',
+    difficulty: 1,
+    description:
+      'Конфигурация коллектора /etc/netops/collector.conf и буфер /var/lib/netops/metrics.db созданы под root:root, поэтому сервисная учётная запись netops не может ими владеть. Проверьте владельцев через ls -la или stat и передайте оба файла пользователю и группе netops:netops командой chown.',
+    hint: 'Выполните: ls -la /etc/netops → chown netops:netops /etc/netops/collector.conf → chown netops:netops /var/lib/netops/metrics.db',
+    suggestedCommands: [
+      'ls -la /etc/netops',
+      'stat /etc/netops/collector.conf',
+      'chown netops:netops /etc/netops/collector.conf',
+      'ls -la /var/lib/netops',
+      'chown netops:netops /var/lib/netops/metrics.db',
+    ],
+    initialState: () => ({
+      hostname: 'collector-01',
+      user: 'root',
+      groups: ['root'],
+      cwd: '/etc/netops',
+      vfs: {
+        '/': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+        '/etc': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+        '/etc/netops': { kind: 'dir', owner: 'root', group: 'netops', mode: '0750' },
+        '/etc/netops/collector.conf': {
+          kind: 'file',
+          owner: 'root',
+          group: 'root',
+          mode: '0640',
+          content: 'SERVICE_USER=netops\nSERVICE_GROUP=netops\nPOLL_INTERVAL=30s',
+        },
+        '/var': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+        '/var/lib': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+        '/var/lib/netops': { kind: 'dir', owner: 'netops', group: 'netops', mode: '0750' },
+        '/var/lib/netops/metrics.db': {
+          kind: 'file',
+          owner: 'root',
+          group: 'root',
+          mode: '0640',
+          content: '# metrics buffer initialized by root',
+        },
+      },
+      interfaces: [
+        { name: 'lo', mac: '00:00:00:00:00:00', adminUp: true, ipv4: { address: '127.0.0.1', prefix: 8 }, mtu: 65536 },
+      ],
+      routes: [],
+      services: [],
+      logs: [],
+      flags: { readFiles: [], successfulPings: [] },
+    }),
+    goals: [
+      {
+        id: 'inspect-collector-owner',
+        label: 'Проверен текущий владелец /etc/netops/collector.conf (ls -la или stat)',
+        check: (s) => (s.flags.inspectedPaths ?? []).includes('/etc/netops/collector.conf'),
+      },
+      {
+        id: 'chown-collector-conf',
+        label: 'Файл /etc/netops/collector.conf передан netops:netops (chown)',
+        check: (s) => {
+          const n = s.vfs['/etc/netops/collector.conf'];
+          return n?.owner === 'netops' && n?.group === 'netops';
+        },
+      },
+      {
+        id: 'chown-metrics-db',
+        label: 'Файл /var/lib/netops/metrics.db передан netops:netops (chown)',
+        check: (s) => {
+          const n = s.vfs['/var/lib/netops/metrics.db'];
+          return n?.owner === 'netops' && n?.group === 'netops';
+        },
+      },
+    ],
+  },
   {
     id: 'linux-lab-report-console',
     revision: 1,
-    title: 'Права доступа и бит прохода каталога (+x)',
-    subtitle: 'Совместим с PR #19 · POSIX VFS',
+    code: '1.3',
+    trackId: 'track-1-permissions',
+    title: '1.3 · Права доступа и бит прохода каталога (+x)',
+    subtitle: 'Трек 1 · Совместим с PR #19 · POSIX VFS',
     difficulty: 1,
     compatNote: 'Сохраняет канонический scenario.id = linux-lab-report-console из PR #19, но работает поверх полноценной VFS.',
     description:
@@ -1179,77 +2243,17 @@ export const LINUX_SCENARIO_CATALOG: readonly LinuxScenarioSpec[] = [
       },
     ],
   },
-  {
-    id: 'linux-net-interface-routing',
-    revision: 1,
-    title: 'Восстановление сетевого стека: интерфейс, маска и шлюз',
-    subtitle: 'ip link · ip addr · ip route · ping',
-    difficulty: 2,
-    description:
-      'Сервер app-01 потерял связь со шлюзом 10.10.20.1 и внешним мониторингом 10.99.0.5. Интерфейс eth0 выключен и имеет неверную маску /28 вместо /24, а маршрут по умолчанию отсутствует. Поднимите интерфейс, замените неверный IPv4-префикс, настройте маршрут по умолчанию и проверьте ping. В iproute2 команда ip route add не перезаписывает существующий default. Для замены используйте ip route replace. Симулятор хранит один IPv4-адрес на интерфейс. На реальном хосте сверяйте адреса после ip addr replace и, если старый префикс остался, удаляйте только его через ip addr del. При удалённой работе сначала обеспечьте резервный доступ.',
-    hint: 'Выполните: ip link set eth0 up → ip addr replace 10.10.20.15/24 dev eth0 → ip route replace default via 10.10.20.1 dev eth0 → ping 10.99.0.5',
-    suggestedCommands: ['ip -br a', 'ip r', 'ip link set eth0 up', 'ip addr replace 10.10.20.15/24 dev eth0', 'ip route replace default via 10.10.20.1 dev eth0', 'ping 10.99.0.5'],
-    peerTargets: {
-      '10.10.20.1': { label: 'Gateway GW-20', subnet: '10.10.20.0/24' },
-      '10.99.0.5': { label: 'Zabbix Collector', subnet: '10.10.20.0/24', requiresGateway: true, gatewayIp: '10.10.20.1' },
-    },
-    initialState: () => ({
-      hostname: 'app-01',
-      user: 'root',
-      groups: ['root'],
-      cwd: '/etc/network',
-      vfs: {
-        '/': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
-        '/etc': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
-        '/etc/network': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
-        '/etc/network/target.txt': {
-          kind: 'file',
-          owner: 'root',
-          group: 'root',
-          mode: '0644',
-          content: 'Целевая схема VLAN 20:\n  IP хоста: 10.10.20.15/24\n  Шлюз:     10.10.20.1\n  Мониторинг: 10.99.0.5',
-        },
-      },
-      interfaces: [
-        { name: 'lo', mac: '00:00:00:00:00:00', adminUp: true, ipv4: { address: '127.0.0.1', prefix: 8 }, mtu: 65536 },
-        { name: 'eth0', mac: '02:42:0a:0a:14:0f', adminUp: false, ipv4: { address: '10.10.20.15', prefix: 28 }, mtu: 1500 },
-      ],
-      routes: [{ destination: '10.10.20.0/28', dev: 'eth0', scope: 'link' }],
-      services: [{ name: 'sshd', description: 'OpenSSH Daemon', status: 'active', port: 22, proto: 'tcp' }],
-      logs: ['eth0: link administratively down'],
-      flags: { readFiles: [], successfulPings: [] },
-    }),
-    goals: [
-      {
-        id: 'eth0-up',
-        label: 'Интерфейс eth0 переведён в состояние UP',
-        check: (s) => Boolean(s.interfaces.find((i) => i.name === 'eth0')?.adminUp),
-      },
-      {
-        id: 'eth0-cidr-24',
-        label: 'Назначен адрес 10.10.20.15/24 на eth0',
-        check: (s) => {
-          const i = s.interfaces.find((x) => x.name === 'eth0');
-          return i?.ipv4?.address === '10.10.20.15' && i?.ipv4?.prefix === 24;
-        },
-      },
-      {
-        id: 'default-route',
-        label: 'Настроен default route через 10.10.20.1',
-        check: (s) => s.routes.some((r) => r.destination === 'default' && r.gateway === '10.10.20.1'),
-      },
-      {
-        id: 'ping-monitoring',
-        label: 'Подтверждена связность ping 10.99.0.5',
-        check: (s) => s.flags.successfulPings.includes('10.99.0.5'),
-      },
-    ],
-  },
+
+  // =========================================================================
+  // Трек 2 · Процессы, логи и сервисы: 2.3 (2.1–2.2 планируются на Этапе 2)
+  // =========================================================================
   {
     id: 'linux-systemd-service-incident',
     revision: 1,
-    title: 'Инцидент сервиса: systemd, права конфига и сокет :8080',
-    subtitle: 'systemctl · ss -tulpn · chmod · логи',
+    code: '2.3',
+    trackId: 'track-2-services',
+    title: '2.3 · Инцидент сервиса: systemd, права конфига и сокет :8080',
+    subtitle: 'Трек 2 · systemctl · ss -tulpn · chmod · логи',
     difficulty: 2,
     description:
       'API-сервис netops-api упал после обновления: порт 8080 не слушается. Проверьте статус через systemctl и сокеты через ss -tulpn, найдите причину в правах файла /etc/netops/api.conf (слишком открытые права 0666 вместо 0640), исправьте права и запустите сервис.',
@@ -1318,11 +2322,89 @@ export const LINUX_SCENARIO_CATALOG: readonly LinuxScenarioSpec[] = [
       },
     ],
   },
+
+  // =========================================================================
+  // Трек 3 · Сеть в Linux (NetOps): 3.3 (3.1–3.2 планируются на Этапе 2)
+  // =========================================================================
+  {
+    id: 'linux-net-interface-routing',
+    revision: 1,
+    code: '3.3',
+    trackId: 'track-3-networking',
+    title: '3.3 · Восстановление сетевого стека: интерфейс, маска и шлюз',
+    subtitle: 'Трек 3 · ip link · ip addr · ip route · ping',
+    difficulty: 2,
+    description:
+      'Сервер app-01 потерял связь со шлюзом 10.10.20.1 и внешним мониторингом 10.99.0.5. Интерфейс eth0 выключен и имеет неверную маску /28 вместо /24, а маршрут по умолчанию отсутствует. Поднимите интерфейс, замените неверный IPv4-префикс, настройте маршрут по умолчанию и проверьте ping. В iproute2 команда ip route add не перезаписывает существующий default. Для замены используйте ip route replace. Симулятор хранит один IPv4-адрес на интерфейс. На реальном хосте сверяйте адреса после ip addr replace и, если старый префикс остался, удаляйте только его через ip addr del. При удалённой работе сначала обеспечьте резервный доступ.',
+    hint: 'Выполните: ip link set eth0 up → ip addr replace 10.10.20.15/24 dev eth0 → ip route replace default via 10.10.20.1 dev eth0 → ping 10.99.0.5',
+    suggestedCommands: ['ip -br a', 'ip r', 'ip link set eth0 up', 'ip addr replace 10.10.20.15/24 dev eth0', 'ip route replace default via 10.10.20.1 dev eth0', 'ping 10.99.0.5'],
+    peerTargets: {
+      '10.10.20.1': { label: 'Gateway GW-20', subnet: '10.10.20.0/24' },
+      '10.99.0.5': { label: 'Zabbix Collector', subnet: '10.10.20.0/24', requiresGateway: true, gatewayIp: '10.10.20.1' },
+    },
+    initialState: () => ({
+      hostname: 'app-01',
+      user: 'root',
+      groups: ['root'],
+      cwd: '/etc/network',
+      vfs: {
+        '/': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+        '/etc': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+        '/etc/network': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+        '/etc/network/target.txt': {
+          kind: 'file',
+          owner: 'root',
+          group: 'root',
+          mode: '0644',
+          content: 'Целевая схема VLAN 20:\n  IP хоста: 10.10.20.15/24\n  Шлюз:     10.10.20.1\n  Мониторинг: 10.99.0.5',
+        },
+      },
+      interfaces: [
+        { name: 'lo', mac: '00:00:00:00:00:00', adminUp: true, ipv4: { address: '127.0.0.1', prefix: 8 }, mtu: 65536 },
+        { name: 'eth0', mac: '02:42:0a:0a:14:0f', adminUp: false, ipv4: { address: '10.10.20.15', prefix: 28 }, mtu: 1500 },
+      ],
+      routes: [{ destination: '10.10.20.0/28', dev: 'eth0', scope: 'link' }],
+      services: [{ name: 'sshd', description: 'OpenSSH Daemon', status: 'active', port: 22, proto: 'tcp' }],
+      logs: ['eth0: link administratively down'],
+      flags: { readFiles: [], successfulPings: [] },
+    }),
+    goals: [
+      {
+        id: 'eth0-up',
+        label: 'Интерфейс eth0 переведён в состояние UP',
+        check: (s) => Boolean(s.interfaces.find((i) => i.name === 'eth0')?.adminUp),
+      },
+      {
+        id: 'eth0-cidr-24',
+        label: 'Назначен адрес 10.10.20.15/24 на eth0',
+        check: (s) => {
+          const i = s.interfaces.find((x) => x.name === 'eth0');
+          return i?.ipv4?.address === '10.10.20.15' && i?.ipv4?.prefix === 24;
+        },
+      },
+      {
+        id: 'default-route',
+        label: 'Настроен default route через 10.10.20.1',
+        check: (s) => s.routes.some((r) => r.destination === 'default' && r.gateway === '10.10.20.1'),
+      },
+      {
+        id: 'ping-monitoring',
+        label: 'Подтверждена связность ping 10.99.0.5',
+        check: (s) => s.flags.successfulPings.includes('10.99.0.5'),
+      },
+    ],
+  },
+
+  // =========================================================================
+  // Трек 4 · Кросс-топология Linux + Cisco: 4.1
+  // =========================================================================
   {
     id: 'linux-cross-topology-vlan',
     revision: 1,
-    title: 'Сквозная диагностика: Linux-хост + Cisco SW1 в общей топологии',
-    subtitle: 'Межлабораторный мост · Linux + Switch L2',
+    code: '4.1',
+    trackId: 'track-4-cross-topology',
+    title: '4.1 · Сквозная диагностика: Linux-хост + Cisco SW1 в общей топологии',
+    subtitle: 'Трек 4 · Межлабораторный мост · Linux + Switch L2',
     difficulty: 3,
     linkedSwitchScenario: true,
     description:
