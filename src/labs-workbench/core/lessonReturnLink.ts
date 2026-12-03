@@ -10,7 +10,6 @@ export interface LessonReturnTarget {
   readonly goal?: number;
 }
 
-const STORAGE_KEY = 'netops_labs_lesson_return_v1';
 const DEFAULT_NET05_LESSON_URL =
   'https://apotet.github.io/netops-academy-mirror/net05-5-1-preview-v2/';
 
@@ -106,58 +105,12 @@ function buildSys01Target(
   };
 }
 
-function readStoredReturnTarget(): LessonReturnTarget | null {
-  if (typeof window === 'undefined') return null;
-  try {
-    const raw = window.sessionStorage.getItem(STORAGE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as Partial<LessonReturnTarget> | null;
-    if (!parsed || typeof parsed.href !== 'string' || typeof parsed.label !== 'string') {
-      return null;
-    }
-    const safeUrl = parseSafeHttpUrl(parsed.href);
-    if (!safeUrl) return null;
-    const paragraph = typeof parsed.paragraph === 'string' ? parsed.paragraph : undefined;
-    const fromId =
-      typeof parsed.fromId === 'string'
-        ? parsed.fromId
-        : paragraph
-        ? `net05-${paragraph}`
-        : undefined;
-    const goal =
-      typeof parsed.goal === 'number' && Number.isFinite(parsed.goal) && parsed.goal >= 1
-        ? Math.min(20, Math.floor(parsed.goal))
-        : fromId
-        ? DEFAULT_PRACTICE_GOAL
-        : undefined;
-    return {
-      href: safeUrl.href,
-      label: parsed.label,
-      title: typeof parsed.title === 'string' ? parsed.title : parsed.label,
-      source: parsed.source === 'referrer' ? 'referrer' : 'from-param',
-      paragraph,
-      fromId,
-      goal,
-    };
-  } catch {
-    return null;
-  }
-}
-
-function writeStoredReturnTarget(target: LessonReturnTarget): void {
-  if (typeof window === 'undefined') return;
-  try {
-    window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(target));
-  } catch {
-    // Ignore storage unavailability in private/sandboxed browsing contexts.
-  }
-}
-
 export function resolveLessonReturnTarget(): LessonReturnTarget | null {
   if (typeof window === 'undefined') return null;
 
   const currentHref = window.location.href;
-  const safeReferrer = parseSafeHttpUrl(document.referrer);
+  const referrer = parseSafeHttpUrl(document.referrer);
+  const safeReferrer = referrer?.origin === window.location.origin && isTextbookUrl(referrer) ? referrer : null;
   const params = new URLSearchParams(window.location.search);
   const rawFrom = params.get('from')?.trim() ?? '';
   const goal = parsePracticeGoal(params.get('goal'), DEFAULT_PRACTICE_GOAL);
@@ -166,45 +119,37 @@ export function resolveLessonReturnTarget(): LessonReturnTarget | null {
     const net05Match = NET05_FROM_PATTERN.exec(rawFrom);
     if (net05Match) {
       const target = buildNet05Target(net05Match[1], goal, currentHref, safeReferrer);
-      writeStoredReturnTarget(target);
       return target;
     }
 
     const sys01Match = SYS01_FROM_PATTERN.exec(rawFrom);
     if (sys01Match) {
       const target = buildSys01Target(sys01Match[1], goal, currentHref);
-      writeStoredReturnTarget(target);
       return target;
     }
 
-    if (SAFE_GENERIC_FROM_PATTERN.test(rawFrom)) {
-      const href =
-        safeReferrer && isTextbookUrl(safeReferrer)
-          ? safeReferrer.href
-          : resolveNet05LessonBase(currentHref, null);
+    if (safeReferrer && SAFE_GENERIC_FROM_PATTERN.test(rawFrom)) {
       const target: LessonReturnTarget = {
-        href,
+        href: safeReferrer.href,
         label: '← К уроку',
         title: 'Вернуться к уроку',
         source: 'from-param',
         fromId: rawFrom,
         goal,
       };
-      writeStoredReturnTarget(target);
       return target;
     }
   }
 
-  if (safeReferrer && isTextbookUrl(safeReferrer)) {
-    const target: LessonReturnTarget = {
+  if (safeReferrer) {
+    const paragraph = new URLSearchParams(safeReferrer.search).get('section');
+    return {
       href: safeReferrer.href,
-      label: '← Учебник',
-      title: 'Вернуться в учебник',
+      label: paragraph && NET05_FROM_PATTERN.test('net05-' + paragraph) ? `← К § ${paragraph}` : '← К уроку',
+      title: 'Вернуться к открытому уроку',
       source: 'referrer',
     };
-    writeStoredReturnTarget(target);
-    return target;
   }
 
-  return readStoredReturnTarget();
+  return null;
 }

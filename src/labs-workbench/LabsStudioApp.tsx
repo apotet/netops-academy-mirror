@@ -39,7 +39,6 @@ const LAB_ITEMS: readonly (LabNavItem<Exclude<StudioTab, 'hub'>> & { readonly sh
   {
     id: 'ip-lab',
     label: 'IP Lab',
-    navSubtitle: 'Подсети',
     accent: true,
     shortMeta: 'Тренажёр и разбор IPv4 / IPv6 · 14 режимов, калькулятор 32 бит, 8 бит октета и RFC 5952',
   },
