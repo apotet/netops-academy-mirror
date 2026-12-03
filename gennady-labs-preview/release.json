@@ -1,12 +1,12 @@
 {
   "branch": "gennady-labs-src",
-  "commit": "556ddb448ed8c94300508eb227378e503f6a02fd",
-  "shortCommit": "556ddb4",
+  "commit": "2de194ccbeee3dd2f864b92196b5f90e848dbbf3",
+  "shortCommit": "2de194c",
   "sourceBranch": "gennady-labs-src",
-  "sourceCommit": "556ddb448ed8c94300508eb227378e503f6a02fd",
-  "sourceShortCommit": "556ddb4",
-  "builtAt": "2026-12-03T07:15:14.284Z",
-  "notes": "Drill: live goals without ready-made commands in 71 graded scenarios; six two-level hints; reference after finishing. No changes to simulation engines or goal evaluators.",
+  "sourceCommit": "2de194ccbeee3dd2f864b92196b5f90e848dbbf3",
+  "sourceShortCommit": "2de194c",
+  "builtAt": "2026-12-03T07:22:59.713Z",
+  "notes": "Learning command examples are read-only. Removed insert/run shortcuts and auto-entry through the mobile Step key. Drill guidance, terminal help, simulation and grading remain unchanged.",
   "drillChecks": {
     "networkCli": 56,
     "linuxLab": 15,
