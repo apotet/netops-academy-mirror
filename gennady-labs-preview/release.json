@@ -1,23 +1,23 @@
 {
-  "stage": "network-cli-stage-3-plus-ip-lab",
-  "version": "2026.12.ip-lab.1-receipt-fix",
-  "builtAt": "2026-12-02T11:35:13.885Z",
-  "sourceBranch": "fix/ip-lab-ipv6-receipt-preview",
-  "sourceCommit": "1243b7f079d964d56528d89548cac26867d06c68",
-  "sourceTree": "c6f31edad54fd89359da91ebc7887261ce6493b3",
+  "stage": "net05-studio-integration-step-2",
+  "version": "2026.12.net05-step2.1",
+  "builtAt": "2026-12-03T00:08:33.000Z",
+  "sourceBranch": "gennady-labs-src",
+  "sourceCommit": "9c8473ade97e8ca5d585f20205bebfa4685eee02",
+  "sourceTree": "18fa17d84ba0bcff2554274f1de2f0f2203b3fee",
   "cliScenarios": 56,
   "linuxScenarios": 5,
   "ipLabModes": 14,
   "highlights": [
-    "Restored full gennady-labs-src layout, LabNavigation, interactive topology canvas, and Network CLI stages 1-3.",
-    "Surgically added IP Lab (IPv4 & IPv6 trainers, 32-bit calculator, 8-bit octet, CIDR table, RFC 5952 inspector) without altering other labs.",
-    "IPv6 practice reports the actual outcome of saving its local receipt"
+    "Added persistent back-to-lesson button (← К § 5.1–5.5 / ← К уроку / ← Учебник) from ?from= and textbook referrer via sessionStorage.",
+    "Explicitly labeled IP Lab as 'IP Lab · Подсети' in Studio navigation while keeping desktop navigation strictly single-line.",
+    "Preserved all 56/56 Network CLI scenarios (through 7f3d44b) and 5/5 Linux Lab scenarios."
   ],
   "checks": {
     "typecheck": "pass",
     "build": "pass",
     "linuxLab": "5/5",
     "cliScenarioAutoSolve": "56/56",
-    "ipv6ReceiptStatus": "pass: 10/10 and 7/10 with success/failure, 6/10 without write"
+    "chromiumStep2": "pass: 390px/1440px light+dark, § 5.1/5.2/5.3 round-trip, referrer fallback"
   }
 }
