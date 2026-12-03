@@ -88,4 +88,21 @@ function fixture(scenario) {
   assert.equal(passed(), true);
   assert.match(run('show interfaces switchport gigabitethernet 1/0/1'), /\b20\b/);
 }
-console.log('PASS Eltex pilot: 3/3 positive; unsaved/declined, missing VLAN, wrong syntax, down port and lost VLAN negatives pass.');
+for (const native of [10, 20, 99]) {
+  const { engine, run, passed, device } = fixture(trunk);
+  run('enable', 'configure', 'vlan database', 'vlan 20,99', 'exit', 'interface gi1/0/1',
+    'switchport mode trunk', 'switchport trunk allowed vlan add 20', 'no shutdown');
+  assert.equal(passed(), true, 'default native VLAN is a positive control');
+  run('switchport trunk native vlan ' + native, 'end');
+  const before = structuredClone(engine.getState());
+  const vlanRow = id => run('show vlan').split('\n').find(row => new RegExp('^' + id + '\\s').test(row));
+  assert.match(vlanRow(native), /-\s+gi1\/0\/1\s+Active/);
+  assert.equal(passed(), native === 99, 'grade the tagged list, not native VLAN ' + native);
+  assert.deepEqual(engine.getState(), before, 'checking cannot change device state');
+  assert.equal(device().interfaces[port].switchport.nativeVlan, native);
+  if (native === 99) {
+    assert.match(vlanRow(10), /gi1\/0\/1\s+-\s+Active/);
+    assert.match(vlanRow(20), /gi1\/0\/1\s+-\s+Active/);
+  }
+}
+console.log('PASS Eltex pilot: 3/3 positive; unsaved/declined, missing VLAN, wrong syntax, down port, lost VLAN and native VLAN cases pass.');

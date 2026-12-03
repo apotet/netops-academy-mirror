@@ -7,6 +7,35 @@ const UPLINK = 'GigabitEthernet1/0/1';
 const SELECT_UPLINK = 'interface gigabitethernet 1/0/1';
 const INSPECT_UPLINK = 'show interfaces switchport gigabitethernet 1/0/1';
 
+const TRUNK_PILOT_ID = 'cisco-trunk-basic-eltex';
+
+/** Present tagged membership to the shared grader without changing the device or its configuration. */
+export function projectEltexPilotGoalState(scenario: Scenario, state: NetworkState): NetworkState {
+  if (scenario.vendor !== 'eltex-mes' || scenario.id !== TRUNK_PILOT_ID) return state;
+  const device = state.devices[DEVICE];
+  const port = device?.interfaces[UPLINK];
+  const switchport = port?.switchport;
+  const allowed = switchport?.trunkAllowed;
+  const nativeVlan = switchport?.nativeVlan ?? 1;
+  if (!device || !port || !switchport || !allowed?.includes(nativeVlan)) return state;
+  return {
+    ...state,
+    devices: {
+      ...state.devices,
+      [DEVICE]: {
+        ...device,
+        interfaces: {
+          ...device.interfaces,
+          [UPLINK]: {
+            ...port,
+            switchport: { ...switchport, trunkAllowed: allowed.filter((id) => id !== nativeVlan) },
+          },
+        },
+      },
+    },
+  };
+}
+
 export const ELTEX_TRUNK_DRILL_HINTS: readonly [string, string] = [
   'На MES1 сопоставьте таблицу VLAN с состоянием аплинка gi1/0/1. Новый сегмент не должен вытеснить уже работающий.',
   'VLAN 10 и 20 должны существовать. На gi1/0/1 проверьте режим trunk, список тегированных VLAN 10 и 20 и административное состояние порта.',
@@ -152,7 +181,7 @@ function trunkScenario(): ReturnType<typeof modesScenario> {
   return {
     title: '2.2 · Trunk 802.1Q на Eltex MES',
     brief: 'На gi1/0/1 сохраните VLAN 10 и добавьте VLAN 20 в список тегированных VLAN. Порт должен работать в режиме trunk и быть административно включён.',
-    description: 'VLAN 10 уже создана и есть в списке тегированных VLAN порта gi1/0/1 на MES1. Подготовьте аплинк для нового сегмента: на коммутаторе должны существовать обе VLAN, а на порту в режиме trunk должны остаться только тегированные VLAN 10 и 20. Native VLAN не входит в эту проверку. Порт должен быть административно включён.',
+    description: 'VLAN 10 уже создана и есть в списке тегированных VLAN порта gi1/0/1 на MES1. Подготовьте аплинк для нового сегмента: на коммутаторе должны существовать обе VLAN, а на порту в режиме trunk должны остаться только тегированные VLAN 10 и 20. Native VLAN не учитывается как тегированная; ею не должна быть VLAN 10 или 20. Порт должен быть административно включён.',
     initialState: initialState('trunk'),
     steps: [
       ...beginSteps(),

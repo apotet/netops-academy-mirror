@@ -22,7 +22,7 @@ import {
 } from 'lucide-react';
 import type { NetworkState, Scenario, SyslogEntry } from '../../cli-lab/engine/types';
 import { createEltexLabEngine, formatEltexRunningConfig, isEltexSavePending } from '../../cli-lab/vendors/eltex-mes';
-import { getEltexPilotScenario, ELTEX_TRUNK_DRILL_HINTS } from '../engines/eltexPilotScenarios';
+import { getEltexPilotScenario, projectEltexPilotGoalState, ELTEX_TRUNK_DRILL_HINTS } from '../engines/eltexPilotScenarios';
 import { findDirectIpv4Link } from '../../cli-lab/engine/DirectIpv4Reachability';
 import { describeGoalCriterion } from '../../cli-lab/engine/GoalEvaluator';
 import {
@@ -220,6 +220,9 @@ function projectLiveCarrierToLinuxHost(
     }),
   };
 }
+
+const advanceWorkbenchStepProgress = (scenario: Scenario, state: NetworkState, completed: ReadonlySet<string>) =>
+  advanceDynamicStepProgress(scenario, projectEltexPilotGoalState(scenario, state), completed);
 
 const isEltexScenario = (scenario: Scenario) => scenario.vendor === 'eltex-mes';
 const createWorkbenchEngine = (scenario: Scenario) =>
@@ -444,7 +447,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
     });
   }, []);
   const [completedStepIds, setCompletedStepIds] = useState<Set<string>>(() =>
-    advanceDynamicStepProgress(activeBundle.scenario, initialBoot.netState, new Set())
+    advanceWorkbenchStepProgress(activeBundle.scenario, initialBoot.netState, new Set())
   );
   const [lastCommandError, setLastCommandError] = useState<LastCommandError | null>(null);
   const [receiptStatus, setReceiptStatus] = useState<string | null>(null);
@@ -498,7 +501,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
     setLiveLogsEnabled(nextBoot.defaultLive);
     setNetState(nextBoot.netState);
     setSelectedNodeId(nextBoot.selectedNodeId);
-    setCompletedStepIds(advanceDynamicStepProgress(activeBundle.scenario, nextBoot.netState, new Set()));
+    setCompletedStepIds(advanceWorkbenchStepProgress(activeBundle.scenario, nextBoot.netState, new Set()));
     setLastCommandError(null);
     setAttemptId(createAttemptId('cli'));
     setResetIndex(0);
@@ -557,7 +560,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
       liveLogTickRef.current = 0;
       setNetState(st);
       setSelectedNodeId(st.activeDeviceId);
-      setCompletedStepIds(advanceDynamicStepProgress(activeBundle.scenario, st, new Set()));
+      setCompletedStepIds(advanceWorkbenchStepProgress(activeBundle.scenario, st, new Set()));
       setLastCommandError(null);
       setResetIndex((r) => r + 1);
       setActiveTrace(null);
@@ -819,7 +822,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
       engineRef.current.selectDevice(nodeId);
       const st = engineRef.current.getState();
       setNetState(st);
-      setCompletedStepIds((prev) => advanceDynamicStepProgress(activeBundle.scenario, st, prev));
+      setCompletedStepIds((prev) => advanceWorkbenchStepProgress(activeBundle.scenario, st, prev));
     }
     const welcome: TerminalLine = {
       id: ++lineIdRef.current,
@@ -898,7 +901,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
     }
     setNetState(updated);
     persistCliNow(updated, selectedNodeId, hostShellsRef.current);
-    setCompletedStepIds((prev) => advanceDynamicStepProgress(activeBundle.scenario, updated, prev));
+    setCompletedStepIds((prev) => advanceWorkbenchStepProgress(activeBundle.scenario, updated, prev));
     appendLines([
       {
         kind: 'info',
@@ -1041,7 +1044,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
 
     setNetState(updated);
     persistCliNow(updated, selectedNodeId, hostShellsRef.current);
-    setCompletedStepIds((prev) => advanceDynamicStepProgress(activeBundle.scenario, updated, prev));
+    setCompletedStepIds((prev) => advanceWorkbenchStepProgress(activeBundle.scenario, updated, prev));
 
     if (res.error) {
       setLastCommandError({

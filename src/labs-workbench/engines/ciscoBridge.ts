@@ -4,6 +4,7 @@
  * into the NetOps Academy Lab Core lifecycle & Unified Topology projection.
  */
 
+import { projectEltexPilotGoalState } from './eltexPilotScenarios';
 import { LabEngine } from '../../cli-lab/engine/LabEngine';
 import { deriveSpanningTree, isStpLinkForwarding, type SpanningTreeResult } from '../../cli-lab/engine/SpanningTree';
 import { deriveVlanForwarding } from '../../cli-lab/engine/VlanForwarding';
@@ -1368,7 +1369,7 @@ export function buildCliObservation(
   attemptId: string,
   resetIndex: number
 ): { observation: LabObservation; results: GoalCheckResult[] } {
-  const { allPassed, results } = evaluateGoals(state, scenario.goals);
+  const { allPassed, results } = evaluateGoals(projectEltexPilotGoalState(scenario, state), scenario.goals);
   const goalIds = results
     .map((r, idx) => (r.passed ? `goal-${idx + 1}-${r.predicate.type.replace(/[^a-z0-9]/gi, '-')}` : null))
     .filter((id): id is string => id !== null);
