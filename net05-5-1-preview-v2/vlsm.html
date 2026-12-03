@@ -6,7 +6,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,500;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="vlsm.css"><script defer src="vlsm.js"></script>
+<link rel="stylesheet" href="vlsm.css"><script defer src="vlsm.js?v=6ffe5a6012"></script>
 </head><body>
   <header class="topbar">
     <div class="topbar-inner">
@@ -196,6 +196,9 @@ L  10.20.4.225/32 is directly connected, GigabitEthernet0/3</pre>
 </section>
 </main>
 <aside class="rail-right" aria-label="Заметки на полях">
-  <div class="margin-block"><p class="rail-heading">Заметки на полях</p><p class="margin-note-title" id="note-title">Граница важнее свободного места</p><p class="margin-note-body" id="note-copy">У /26 шаг 64: .0, .64, .128, .192. Блок не может начаться между этими отметками.</p></div>
-  <div class="margin-block"><p class="rail-heading">Короткий словарь</p><p class="glossary-item"><strong>VLSM</strong> · разные длины масок в одном пуле.</p><p class="glossary-item"><strong>Суммаризация</strong> · один маршрут вместо нескольких, если их можно объединить без захвата чужих блоков.</p></div>
+  <div class="margin-block" id="marginNotesBlock">
+    <p class="rail-heading">Заметки на полях</p>
+    <div class="margin-note"><p class="margin-note-title">Сначала размер, потом граница</p><p class="margin-note-body">Подберите маску по потребности. Затем проверьте, где блок может начаться целиком.</p></div>
+  </div>
+  <div class="margin-block" id="marginGlossaryBlock"></div>
 </aside></div></body></html>

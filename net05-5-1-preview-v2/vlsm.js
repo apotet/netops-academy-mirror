@@ -39,8 +39,8 @@
     save(modeKey, deep ? 'deep' : 'basic');
   };
   applyMode(read(modeKey));
-  $('btnModeBasic').addEventListener('click', () => applyMode('basic'));
-  $('btnModeDeep').addEventListener('click', () => applyMode('deep'));
+  $('btnModeBasic').addEventListener('click', () => { applyMode('basic'); queueReadingNotes(); });
+  $('btnModeDeep').addEventListener('click', () => { applyMode('deep'); queueReadingNotes(); });
 
   const tones = [
     'var(--accent)', 'var(--ink-secondary)', 'var(--border-strong)', 'var(--stone-ink)',
@@ -196,31 +196,107 @@
   if (!read(practiceKey)) status.textContent = 'Практика § 5.3 не выполнена';
 
 
-  const notes = [
-    ['vlsm-steps', 'Граница важнее свободного места', 'У /26 шаг 64: .0, .64, .128, .192. Блок не может начаться между этими отметками.'],
-    ['workbench-53', 'Резерв меняет размер блока', 'Запас добавляют к потребности в хостах, а размер блока округляют вверх до степени двойки.'],
-    ['vlsm-summary', 'Смежность ещё не выравнивание', 'Проверьте первый адрес: он должен быть началом суммарного блока.'],
-    ['practice-53', 'Проверяйте весь диапазон', 'Свободный первый адрес не означает, что весь блок до broadcast свободен.'],
-  ];
-  const updateNote = () => {
-    let note = notes[0];
-    for (const candidate of notes) {
-      if ($(candidate[0]).getBoundingClientRect().top <= Math.min(280, innerHeight / 3)) note = candidate;
+  const boundary = ['Сначала размер, потом граница', 'Подберите маску по потребности. Затем проверьте, где блок может начаться целиком.'];
+  const freeRange = ['Проверяйте весь блок', 'Свободного первого адреса мало: до конца новой подсети не должно быть занятых адресов.'];
+  const sections = [
+    {
+      id: 'vlsm-steps',
+      notes: [boundary, ['Для /26 шаг равен 64', 'Допустимые начала в последнем октете: .0, .64, .128 и .192.']],
+      terms: [
+        ['VLSM', 'Разные длины масок для подсетей одного пула.'],
+        ['FLSM', 'Одинаковая длина маски у всех выделенных подсетей.'],
+        ['P2P', 'Канал с двумя концами. В подходящем IPv4-сегменте /31 оба адреса назначаются интерфейсам.'],
+      ],
+    },
+    {
+      id: 'workbench-53',
+      notes: [boundary, ['Резерв меняет размер блока', 'Сначала добавьте запас к числу хостов, потом выберите маску. Сравните, сколько адресов осталось в пуле.']],
+      terms: [
+        ['Пул адресов', 'Исходный диапазон, из которого нарезаются подсети.'],
+        ['Свободный остаток', 'Адреса, ещё не вошедшие ни в одну подсеть. Остаток не обязательно образует один блок CIDR.'],
+      ],
+    },
+    {
+      id: 'vlsm-summary',
+      notes: [['Смежность ещё не выравнивание', 'Первый адрес должен быть началом суммарного блока. Поэтому сети с третьим октетом 10–13 не сворачиваются в один /22.']],
+      terms: [['Суммаризация', 'Один маршрут охватывает несколько более мелких префиксов. Проверьте, какие ещё адреса он охватывает.']],
+      deepTerms: [['Null0', 'Интерфейс отбрасывания. Для адресов с более конкретным маршрутом выбирается этот маршрут, а не суммарный в Null0.']],
+    },
+    {
+      id: 'vlsm-cli',
+      notes: [['Сверьте маску, а не только IP', 'Краткий список интерфейсов IOS не показывает маску. Сверьте её с маршрутом и выделенным диапазоном.']],
+      terms: [
+        ['C и L в Cisco IOS', 'C — подключённая подсеть; L — локальный маршрут /32 к адресу интерфейса.'],
+        ['dev и src в Linux', 'dev — выходной интерфейс; src — предпочтительный источник для трафика самого узла.'],
+      ],
+    },
+    {
+      id: 'vlsm-incident',
+      notes: [freeRange, ['Сравните старые и новые границы', 'Расширяя подсеть, вы можете захватить соседний сегмент, даже если IP самого интерфейса не меняется.']],
+      terms: [['Перекрытие (overlap)', 'Два блока содержат хотя бы один общий адрес.']],
+    },
+    {
+      id: 'practice-53',
+      notes: [freeRange],
+      terms: [['Выровненная граница', 'Адрес сети, кратный размеру её блока. Если участок занят, проверьте следующую такую границу.']],
+    },
+  ].map(section => ({ ...section, el: $(section.id) }));
+  const desktopRail = matchMedia('(width > 1200px) and (height > 420px)');
+  let readingFrame = 0, lastNoteKey = '';
+  function renderRail(id, title, entries, termList) {
+    const block = $(id);
+    const heading = document.createElement('p');
+    heading.className = 'rail-heading';
+    heading.textContent = title;
+    block.replaceChildren(heading);
+    for (const [label, body] of entries) {
+      if (termList) {
+        const entry = document.createElement('p'), strong = document.createElement('strong');
+        entry.className = 'glossary-item';
+        strong.textContent = label;
+        entry.append(strong, ' — ' + body);
+        block.append(entry);
+      } else {
+        const entry = document.createElement('div'), labelEl = document.createElement('p'), bodyEl = document.createElement('p');
+        entry.className = 'margin-note';
+        labelEl.className = 'margin-note-title';
+        bodyEl.className = 'margin-note-body';
+        labelEl.textContent = label;
+        bodyEl.textContent = body;
+        entry.append(labelEl, bodyEl);
+        block.append(entry);
+      }
     }
-    if ($('note-title').textContent !== note[1]) {
-      $('note-title').textContent = note[1];
-      $('note-copy').textContent = note[2];
+  }
+  function updateReadingNotes() {
+    const line = Math.min(200, Math.max(100, innerHeight * 0.26));
+    let active = sections[0];
+    for (const candidate of sections) {
+      if (!candidate.el.getClientRects().length) continue;
+      if (candidate.el.getBoundingClientRect().top > line) break;
+      active = candidate;
     }
     for (const link of $('outlineList').querySelectorAll('a')) {
-      const active = link.hash === '#' + note[0];
-      if (active) link.setAttribute('aria-current', 'location');
+      if (link.hash === '#' + active.id) link.setAttribute('aria-current', 'location');
       else link.removeAttribute('aria-current');
     }
-  };
-  let queued = false;
-  window.addEventListener('scroll', () => {
-    if (!queued) requestAnimationFrame(() => { queued = false; updateNote(); });
-    queued = true;
-  }, { passive: true });
-  updateNote();
+
+    const contextual = desktopRail.matches;
+    const deep = $('btnModeDeep').getAttribute('aria-pressed') === 'true';
+    const key = contextual ? active.id + ':' + deep : 'overview';
+    if (key === lastNoteKey) return;
+    lastNoteKey = key;
+    const label = contextual ? ' · ' + active.el.querySelector('.section-index').textContent.trim() : '';
+    renderRail('marginNotesBlock', 'Заметки на полях' + label, contextual ? active.notes : [boundary], false);
+    renderRail('marginGlossaryBlock', contextual ? 'Термины текущего пункта' + label : 'Ключевые термины',
+      contextual ? [...active.terms, ...(deep ? active.deepTerms ?? [] : [])] : [sections[0].terms[0], sections[2].terms[0]], true);
+  }
+  function queueReadingNotes() {
+    if (readingFrame) return;
+    readingFrame = requestAnimationFrame(() => { readingFrame = 0; updateReadingNotes(); });
+  }
+  window.addEventListener('scroll', queueReadingNotes, { passive: true });
+  for (const name of ['resize', 'hashchange', 'load', 'pageshow']) window.addEventListener(name, queueReadingNotes);
+  document.querySelectorAll('details.vlsm-details').forEach(node => node.addEventListener('toggle', queueReadingNotes));
+  updateReadingNotes();
 })();
