@@ -3,7 +3,7 @@
   "version": "2026.12.net05-step2.1",
   "builtAt": "2026-12-03T00:08:33.000Z",
   "sourceBranch": "gennady-labs-src",
-  "sourceCommit": "9c8473ade97e8ca5d585f20205bebfa4685eee02",
+  "sourceCommit": "5238eb0",
   "sourceTree": "18fa17d84ba0bcff2554274f1de2f0f2203b3fee",
   "cliScenarios": 56,
   "linuxScenarios": 5,
@@ -19,5 +19,7 @@
     "linuxLab": "5/5",
     "cliScenarioAutoSolve": "56/56",
     "chromiumStep2": "pass: 390px/1440px light+dark, § 5.1/5.2/5.3 round-trip, referrer fallback"
-  }
+  },
+  "updatedAt": "2026-12-03T01:19:08.013Z",
+  "notes": "Linux Lab Stage 1: 5-track catalog, 11/11 Linux scenarios (6 new intro labs 0.1-0.4 & 1.1-1.2), POSIX VFS cp/mv/rm/head/tail/>> + Network CLI 56/56 + IP Lab"
 }
