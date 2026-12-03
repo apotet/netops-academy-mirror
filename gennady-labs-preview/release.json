@@ -1,10 +1,16 @@
 {
   "branch": "gennady-labs-src",
-  "commit": "289c5b8a1e03c18f73dc8168ac1ce62c12e4518a",
-  "shortCommit": "289c5b8",
+  "commit": "556ddb448ed8c94300508eb227378e503f6a02fd",
+  "shortCommit": "556ddb4",
   "sourceBranch": "gennady-labs-src",
-  "sourceCommit": "289c5b8a1e03c18f73dc8168ac1ce62c12e4518a",
-  "sourceShortCommit": "289c5b8",
-  "builtAt": "2026-12-03T06:43:58.695Z",
-  "notes": "Network CLI console UI: per-device buffers, history, and local clear on Cisco and Linux nodes. Chromium 390/1440 light and dark; Linux Lab 15/15, Network CLI 56/56."
+  "sourceCommit": "556ddb448ed8c94300508eb227378e503f6a02fd",
+  "sourceShortCommit": "556ddb4",
+  "builtAt": "2026-12-03T07:15:14.284Z",
+  "notes": "Drill: live goals without ready-made commands in 71 graded scenarios; six two-level hints; reference after finishing. No changes to simulation engines or goal evaluators.",
+  "drillChecks": {
+    "networkCli": 56,
+    "linuxLab": 15,
+    "linuxNegative": 9,
+    "pilotLabs": 6
+  }
 }
