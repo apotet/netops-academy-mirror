@@ -152,11 +152,104 @@ console.log('PASS: route replace, add conflict, and targeted IPv4 replace/delete
 }
 console.log('PASS: POSIX VFS commands (cp, mv, rm, head, tail, echo >>, ls -la dotfiles, find -name, grep/pipe)');
 
-// 3. Track catalog integrity & preserved scenarioRef contracts
+// 3. Explicit PASS & FAIL checks for Stage 2 labs (2.1, 2.2, 3.1, 3.2)
+{
+  const checkPassed = (sc, s) => sc.goals.every((g) => g.check(s));
+
+  // 2.1 · Процессы, порты и статус сервиса
+  const s21 = LINUX_SCENARIO_CATALOG.find(({ id }) => id === 'linux-svc-ps-ss-start');
+  {
+    let st = s21.initialState();
+    // FAIL: starting unknown service fails, and starting without inspection doesn't complete all goals
+    const bad = executeLinuxCommand(st, 'systemctl start ghost-svc');
+    assert.notEqual(bad.result.exitCode, 0, '2.1 FAIL: unknown service must fail');
+    st = executeLinuxCommand(st, 'systemctl start node-exporter').nextState;
+    assert(!checkPassed(s21, st), '2.1 FAIL: starting without ps/ss/status must not pass all goals');
+    // PASS: inspect ps, ss, systemctl status -> port 9100 active
+    st = executeLinuxCommand(st, 'ps aux').nextState;
+    const ssOut = executeLinuxCommand(st, 'ss -tulpn');
+    st = ssOut.nextState;
+    assert(ssOut.result.stdout.join('\n').includes(':9100'), '2.1 PASS: ss -tulpn must show :9100');
+    st = executeLinuxCommand(st, 'systemctl status node-exporter').nextState;
+    assert(checkPassed(s21, st), '2.1 PASS: all 4 goals must pass');
+  }
+
+  // 2.2 · Диагностика сервиса по логам
+  const s22 = LINUX_SCENARIO_CATALOG.find(({ id }) => id === 'linux-svc-log-diagnose');
+  {
+    let st = s22.initialState();
+    // FAIL: restarting before creating /var/lib/netops-worker must fail and keep service failed
+    const premature = executeLinuxCommand(st, 'systemctl restart netops-worker');
+    assert.notEqual(premature.result.exitCode, 0, '2.2 FAIL: restart without runtime dir must fail');
+    assert.equal(
+      premature.nextState.services.find((svc) => svc.name === 'netops-worker').status,
+      'failed',
+      '2.2 FAIL: service stays failed'
+    );
+    assert(!checkPassed(s22, premature.nextState), '2.2 FAIL: goals remain incomplete');
+    // PASS: read tail + grep ERROR + mkdir + restart
+    st = executeLinuxCommand(st, 'tail -n 5 /var/log/netops/worker.log').nextState;
+    const grepRes = executeLinuxCommand(st, 'grep ERROR /var/log/netops/worker.log');
+    assert.equal(grepRes.result.exitCode, 0);
+    st = grepRes.nextState;
+    st = executeLinuxCommand(st, 'mkdir /var/lib/netops-worker').nextState;
+    const okRestart = executeLinuxCommand(st, 'systemctl restart netops-worker');
+    assert.equal(okRestart.result.exitCode, 0, '2.2 PASS: restart after mkdir must succeed');
+    st = okRestart.nextState;
+    assert(checkPassed(s22, st), '2.2 PASS: all 4 goals must pass');
+  }
+
+  // 3.1 · Осмотр сети без изменений
+  const s31 = LINUX_SCENARIO_CATALOG.find(({ id }) => id === 'linux-net-readonly-inspect');
+  {
+    let st = s31.initialState();
+    // FAIL: pinging unreachable IP fails and doesn't pass
+    const badPing = executeLinuxCommand(st, 'ping 10.99.99.99', { peerTargets: s31.peerTargets });
+    assert.notEqual(badPing.result.exitCode, 0, '3.1 FAIL: unreachable host must fail ping');
+    assert(!checkPassed(s31, badPing.nextState), '3.1 FAIL: goals incomplete without ip a / ip r / gw ping');
+    // PASS: ip a + ip r + ping 10.20.0.1
+    st = executeLinuxCommand(st, 'ip a').nextState;
+    st = executeLinuxCommand(st, 'ip r').nextState;
+    const gwPing = executeLinuxCommand(st, 'ping 10.20.0.1', { peerTargets: s31.peerTargets });
+    assert.equal(gwPing.result.exitCode, 0, '3.1 PASS: ping 10.20.0.1 must succeed');
+    st = gwPing.nextState;
+    assert(checkPassed(s31, st), '3.1 PASS: all 3 goals must pass');
+  }
+
+  // 3.2 · Поднятие интерфейса и настройка IP
+  const s32 = LINUX_SCENARIO_CATALOG.find(({ id }) => id === 'linux-net-link-ip-gw');
+  {
+    let st = s32.initialState();
+    // FAIL 1: ping while eth0 DOWN
+    const downPing = executeLinuxCommand(st, 'ping 10.20.0.1', { peerTargets: s32.peerTargets });
+    assert.notEqual(downPing.result.exitCode, 0, '3.2 FAIL: ping while eth0 DOWN must fail');
+    // FAIL 2: bring eth0 UP but keep wrong /28 mask -> ping to 10.20.0.1 still outside 10.20.0.16/28!
+    st = executeLinuxCommand(st, 'ip link set eth0 up').nextState;
+    const wrongMaskPing = executeLinuxCommand(st, 'ping 10.20.0.1', { peerTargets: s32.peerTargets });
+    assert.notEqual(wrongMaskPing.result.exitCode, 0, '3.2 FAIL: ping with wrong /28 mask must fail');
+    assert(!checkPassed(s32, st), '3.2 FAIL: wrong mask must not pass');
+    // PASS: replace with /24 and ping gateway
+    st = executeLinuxCommand(st, 'ip addr replace 10.20.0.25/24 dev eth0').nextState;
+    const okPing = executeLinuxCommand(st, 'ping 10.20.0.1', { peerTargets: s32.peerTargets });
+    assert.equal(okPing.result.exitCode, 0, '3.2 PASS: ping 10.20.0.1 after /24 replace must succeed');
+    st = okPing.nextState;
+    assert(checkPassed(s32, st), '3.2 PASS: all 3 goals must pass');
+  }
+}
+console.log('PASS: Stage 2 PASS & FAIL checks for 2.1, 2.2, 3.1, 3.2');
+
+// 4. Track catalog integrity & preserved scenarioRef contracts
 assert.equal(LINUX_LAB_ADAPTER_REF.id, 'netops-posix-vfs-net-adapter');
 assert.equal(LINUX_LAB_ADAPTER_REF.revision, 2);
 assert.equal(LINUX_TRACKS.length, 5);
-assert.equal(LINUX_SCENARIO_CATALOG.length, 11);
+assert.equal(LINUX_SCENARIO_CATALOG.length, 15);
+for (const s of LINUX_SCENARIO_CATALOG) {
+  const visibleBrief = s.brief ?? s.description;
+  assert(
+    visibleBrief.length <= 180,
+    `Visible brief too long (${visibleBrief.length} chars) for ${s.code} ${s.id}`
+  );
+}
 
 const preservedRefs = [
   'linux-foundations-inventory@1',
@@ -220,4 +313,4 @@ for (const scenario of LINUX_SCENARIO_CATALOG) {
   const budget = measureJsonStateBudget(snap.state);
   assert(budget.withinCoreLimit, `Snapshot budget exceeded for ${scenario.id}`);
 }
-console.log('PASS: 11/11 Linux Lab scenarios across 5 tracks using task hints + snapshot budgets OK');
+console.log('PASS: 15/15 Linux Lab scenarios across 5 tracks (incl. PASS/FAIL for 2.1, 2.2, 3.1, 3.2) + snapshot budgets OK');

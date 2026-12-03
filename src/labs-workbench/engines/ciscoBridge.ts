@@ -1109,7 +1109,40 @@ export function buildLinuxScenarioTopology(
     };
   }
 
-  if (scenario.id === 'linux-systemd-service-incident') {
+  if (scenario.id === 'linux-net-readonly-inspect' || scenario.id === 'linux-net-link-ip-gw') {
+    const gw20: DeviceState = {
+      id: 'gw-20',
+      hostname: 'GW-20',
+      vendor: 'cisco-ios',
+      privilege: 15,
+      modeCtx: { mode: 'privileged' },
+      interfaces: {
+        'GigabitEthernet0/0': {
+          name: 'GigabitEthernet0/0',
+          adminUp: true,
+          ipv4: { address: '10.20.0.1', mask: '255.255.255.0', prefix: 24 },
+        },
+      },
+      vlans: {},
+      routes: [],
+    };
+    return {
+      activeDeviceId: 'linux-host',
+      devices: {
+        'linux-host': hostDevice,
+        'gw-20': gw20,
+      },
+      links: [
+        { a: 'linux-host', aIf: nicName, b: 'gw-20', bIf: 'GigabitEthernet0/0', up: cableUp },
+      ],
+    };
+  }
+
+  if (
+    scenario.id === 'linux-systemd-service-incident' ||
+    scenario.id === 'linux-svc-ps-ss-start' ||
+    scenario.id === 'linux-svc-log-diagnose'
+  ) {
     const lbDevice: DeviceState = {
       id: 'lb-gw',
       hostname: 'LB-GW',
@@ -1120,7 +1153,7 @@ export function buildLinuxScenarioTopology(
         'GigabitEthernet0/0': {
           name: 'GigabitEthernet0/0',
           adminUp: true,
-          ipv4: { address: '10.30.0.1', mask: '255.255.255.0', prefix: 24 },
+          ipv4: { address: '172.18.0.1', mask: '255.255.255.0', prefix: 24 },
         },
       },
       vlans: {},

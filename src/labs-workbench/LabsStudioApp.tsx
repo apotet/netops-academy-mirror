@@ -29,7 +29,7 @@ type StudioTab =
 
 const LAB_ITEMS: readonly (LabNavItem<StudioTab> & { readonly shortMeta: string })[] = [
   { id: 'network-cli', label: 'Network CLI', shortMeta: '56 сценариев (Full-Stack + Capstone CCIE Boss-Fight) + полигон · 442 команды Cisco' },
-  { id: 'linux-lab', label: 'Linux Lab', shortMeta: '11 сценариев (5 треков) · POSIX VFS + ip/route/ss/systemd' },
+  { id: 'linux-lab', label: 'Linux Lab', shortMeta: '15 сценариев (5 треков) · POSIX VFS + ip/route/ss/systemd' },
   {
     id: 'ip-lab',
     label: 'IP Lab',

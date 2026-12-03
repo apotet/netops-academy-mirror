@@ -128,6 +128,7 @@ export interface LinuxService {
   proto?: 'tcp' | 'udp';
   configPath?: string;
   requiredConfigMode?: string;
+  requiredDir?: string;
   errorHint?: string;
 }
 
@@ -220,6 +221,7 @@ export interface LinuxScenarioSpec {
   readonly title: string;
   readonly subtitle: string;
   readonly difficulty: 1 | 2 | 3;
+  readonly brief?: string;
   readonly description: string;
   readonly hint: string;
   readonly compatNote?: string;
@@ -1303,6 +1305,7 @@ export function executeLinuxCommand(
               i.ipv4 ? `${i.ipv4.address}/${i.ipv4.prefix}` : ''
             }`;
           });
+          if (pushUniqueFlag(next.flags, 'ranCommands', 'ip-addr')) mutated = true;
           break;
         }
         stdout = next.interfaces.flatMap((i, idx) => {
@@ -1313,6 +1316,7 @@ export function executeLinuxCommand(
             ...(i.ipv4 ? [`    inet ${i.ipv4.address}/${i.ipv4.prefix} scope global ${i.name}`] : []),
           ];
         });
+        if (pushUniqueFlag(next.flags, 'ranCommands', 'ip-addr')) mutated = true;
       } else if (sub === 'link') {
         if (args[1] === 'set' && args[2] && (args[3] === 'up' || args[3] === 'down')) {
           const iface = next.interfaces.find((i) => i.name === args[2]);
@@ -1372,6 +1376,7 @@ export function executeLinuxCommand(
                   : `${r.destination} dev ${r.dev} proto kernel scope ${r.scope ?? 'link'}`
               )
             : ['(таблица маршрутизации пуста)'];
+          if (pushUniqueFlag(next.flags, 'ranCommands', 'ip-route')) mutated = true;
         }
       } else {
         fail('ip: используйте ip addr | ip link set eth0 up | ip addr add <ip/mask> dev eth0 | ip route');
@@ -1523,6 +1528,7 @@ export function executeLinuxCommand(
         ),
       ];
       if (!listening.length) stdout.push('(нет активных прослушивающих сокетов)');
+      if (pushUniqueFlag(next.flags, 'ranCommands', 'ss')) mutated = true;
       break;
     }
 
@@ -1534,6 +1540,7 @@ export function executeLinuxCommand(
           .filter((s) => s.status === 'active')
           .map((s, i) => `netops    ${1040 + i * 17}  0.1  0.6 Ssl  /usr/bin/${s.name}`),
       ];
+      if (pushUniqueFlag(next.flags, 'ranCommands', 'ps')) mutated = true;
       break;
     }
 
@@ -1556,7 +1563,19 @@ export function executeLinuxCommand(
           ...(svc.port ? [`   Socket: ${svc.proto ?? 'tcp'}:${svc.port}`] : []),
           ...(svc.status !== 'active' && svc.errorHint ? [`   Hint: ${svc.errorHint}`] : []),
         ];
+        if (pushUniqueFlag(next.flags, 'ranCommands', 'systemctl-status')) mutated = true;
+        if (pushUniqueFlag(next.flags, 'ranCommands', `systemctl-status:${svc.name}`)) mutated = true;
       } else if (action === 'start' || action === 'restart') {
+        if (svc.requiredDir) {
+          const dirNode = next.vfs[svc.requiredDir];
+          if (!dirNode || dirNode.kind !== 'dir') {
+            svc.status = 'failed';
+            fail(
+              `Job for ${svc.name}.service failed: отсутствует рабочий каталог ${svc.requiredDir} (проверьте логи сервиса).`
+            );
+            break;
+          }
+        }
         if (svc.configPath && svc.requiredConfigMode) {
           const cfg = next.vfs[svc.configPath];
           if (!cfg || cfg.mode !== svc.requiredConfigMode) {
@@ -1568,6 +1587,10 @@ export function executeLinuxCommand(
           }
         }
         svc.status = 'active';
+        pushUniqueFlag(next.flags, 'ranCommands', `systemctl-start:${svc.name}`);
+        if (action === 'restart') {
+          pushUniqueFlag(next.flags, 'ranCommands', `systemctl-restart:${svc.name}`);
+        }
         mutated = true;
         stdout = [`Сервис ${svc.name}.service успешно запущен (${svc.port ? `слушает :${svc.port}` : 'active'}).`];
       } else if (action === 'stop') {
@@ -1668,7 +1691,7 @@ export const LINUX_SCENARIO_CATALOG: readonly LinuxScenarioSpec[] = [
     subtitle: 'Трек 0 · whoami · hostname · pwd · ls',
     difficulty: 1,
     description:
-      'Вы впервые подключились к Linux-серверу. Перед любыми действиями инженер проверяет контекст сеанса: под каким пользователем выполнен вход (whoami), имя хоста (hostname), текущий каталог (pwd) и список файлов рядом (ls).',
+      'Проверьте контекст сеанса на новом Linux-сервере: текущего пользователя (whoami), имя хоста (hostname), рабочий каталог (pwd) и список файлов (ls).',
     hint: 'Выполните по очереди: whoami → hostname → pwd → ls',
     suggestedCommands: ['whoami', 'hostname', 'pwd', 'ls', 'ls -la'],
     initialState: () => ({
@@ -1736,7 +1759,7 @@ export const LINUX_SCENARIO_CATALOG: readonly LinuxScenarioSpec[] = [
     subtitle: 'Трек 0 · cd · cd .. · ls -la · cat',
     difficulty: 1,
     description:
-      'Освойте перемещение по каталогам (относительный путь, абсолютный путь и возврат cd ..). Перейдите в рабочий каталог workspace, покажите скрытые файлы командой ls -la, найдите и прочитайте .env.hint через cat, затем вернитесь на уровень выше (cd ..).',
+      'Перейдите в каталог workspace (cd), раскройте скрытые файлы (ls -la), прочитайте .env.hint через cat и вернитесь на уровень выше (cd ..).',
     hint: 'Выполните: cd workspace → ls -la → cat .env.hint → cd .. (работает и абсолютный путь: cd /home/student/workspace)',
     suggestedCommands: ['ls', 'cd workspace', 'ls -la', 'cat .env.hint', 'cd ..', 'pwd'],
     initialState: () => ({
@@ -1812,7 +1835,7 @@ export const LINUX_SCENARIO_CATALOG: readonly LinuxScenarioSpec[] = [
     subtitle: 'Трек 0 · find · cat/head/tail · grep · пайп |',
     difficulty: 1,
     description:
-      'В каталоге /var/log лежит журнал инцидента с ошибками подключения. Найдите нужный .log-файл командой find, прочитайте его и отфильтруйте строки с ERROR через grep или конвейер cat ... | grep ERROR.',
+      'Найдите журнал инцидента в /var/log через find, прочитайте его и отфильтруйте строки с ERROR командой grep или пайпом cat ... | grep ERROR.',
     hint: 'Выполните: find /var/log -name "*.log" → grep ERROR /var/log/netops/app-incident.log (или cat /var/log/netops/app-incident.log | grep ERROR)',
     suggestedCommands: [
       'find /var/log -name "*.log"',
@@ -1890,7 +1913,7 @@ export const LINUX_SCENARIO_CATALOG: readonly LinuxScenarioSpec[] = [
     subtitle: 'Трек 0 · mkdir · touch · echo > · echo >>',
     difficulty: 1,
     description:
-      'Подготовка к задаче «Паспорт узла»: создайте в домашнем каталоге папку shift (mkdir), пустой файл shift/log.txt (touch), запишите в него первую строку SHIFT=DAY оператором > и допишите вторую строку STATUS=READY оператором >>, не стирая первую.',
+      'Создайте папку shift (mkdir) и файл shift/log.txt (touch), запишите в него SHIFT=DAY оператором > и допишите STATUS=READY оператором >>.',
     hint: 'Выполните: mkdir shift → touch shift/log.txt → echo "SHIFT=DAY" > shift/log.txt → echo "STATUS=READY" >> shift/log.txt',
     suggestedCommands: [
       'mkdir shift',
@@ -1964,6 +1987,8 @@ export const LINUX_SCENARIO_CATALOG: readonly LinuxScenarioSpec[] = [
     title: '0.5 · Первый вход в Linux: паспорт узла',
     subtitle: 'Трек 0 · навигация, чтение файлов и перенаправление вывода',
     difficulty: 1,
+    brief:
+      'Прочитайте паспорт узла в /home/learner/inbox/node-passport.txt и запишите только ASSET_ID в /home/learner/handover/asset-id.txt.',
     description:
       'Вы приняли смену на учебном сервере. Найдите и прочитайте паспорт узла в каталоге inbox. Сохраните только значение ASSET_ID в /home/learner/handover/asset-id.txt одной строкой. Оставьте содержимое паспорта без изменений.',
     hint: 'Проверьте ls -l /home/learner/inbox, прочитайте cat /home/learner/inbox/node-passport.txt и запишите код: echo NETOPS-042 > /home/learner/handover/asset-id.txt',
@@ -2038,7 +2063,7 @@ export const LINUX_SCENARIO_CATALOG: readonly LinuxScenarioSpec[] = [
     subtitle: 'Трек 1 · stat · ls -la · chmod 0600 · chmod u+r',
     difficulty: 1,
     description:
-      'Разберём биты rwx и восьмеричную запись на обычных файлах до перехода к каталогам. Приватный ключ .ssh/id_netops открыт слишком широко (0664 — SSH требует 0600), а файл deploy.env лишился бита чтения для владельца (0200). Проверьте права через stat или ls -la, задайте ключу 0600, верните чтение deploy.env (chmod u+r deploy.env) и прочитайте его.',
+      'Проверьте права ключа .ssh/id_netops (сейчас 0664, нужно 0600) через stat или ls -la, задайте ключу 0600, верните чтение deploy.env (chmod u+r) и прочитайте его.',
     hint: 'Выполните: stat .ssh/id_netops → chmod 0600 .ssh/id_netops → chmod u+r deploy.env → cat deploy.env',
     suggestedCommands: [
       'ls -la',
@@ -2116,7 +2141,7 @@ export const LINUX_SCENARIO_CATALOG: readonly LinuxScenarioSpec[] = [
     subtitle: 'Трек 1 · ls -la · stat · chown user:group',
     difficulty: 1,
     description:
-      'Конфигурация коллектора /etc/netops/collector.conf и буфер /var/lib/netops/metrics.db созданы под root:root, поэтому сервисная учётная запись netops не может ими владеть. Проверьте владельцев через ls -la или stat и передайте оба файла пользователю и группе netops:netops командой chown.',
+      'Проверьте владельца /etc/netops/collector.conf (ls -la или stat) и передайте collector.conf и /var/lib/netops/metrics.db от root:root к netops:netops (chown).',
     hint: 'Выполните: ls -la /etc/netops → chown netops:netops /etc/netops/collector.conf → chown netops:netops /var/lib/netops/metrics.db',
     suggestedCommands: [
       'ls -la /etc/netops',
@@ -2193,6 +2218,8 @@ export const LINUX_SCENARIO_CATALOG: readonly LinuxScenarioSpec[] = [
     subtitle: 'Трек 1 · Совместим с PR #19 · POSIX VFS',
     difficulty: 1,
     compatNote: 'Сохраняет канонический scenario.id = linux-lab-report-console из PR #19, но работает поверх полноценной VFS.',
+    brief:
+      'Добавьте только бит прохода (+x) владельцу каталога /lab/reports (0640 → 0740) и прочитайте /lab/reports/daily.txt.',
     description:
       'Из каталога /lab попробуйте прочитать файл reports/daily.txt. Каталог reports имеет режим 0640 (нет бита +x для прохода). Добавьте только право прохода владельцу (0740), не меняя права группы и остальных, затем прочитайте отчёт.',
     hint: 'Проверьте ls -la и stat reports. Выполните chmod 0740 reports (или chmod u+x reports), затем cat reports/daily.txt.',
@@ -2245,8 +2272,193 @@ export const LINUX_SCENARIO_CATALOG: readonly LinuxScenarioSpec[] = [
   },
 
   // =========================================================================
-  // Трек 2 · Процессы, логи и сервисы: 2.3 (2.1–2.2 планируются на Этапе 2)
+  // Трек 2 · Процессы, логи и сервисы: 2.1–2.3
   // =========================================================================
+  {
+    id: 'linux-svc-ps-ss-start',
+    revision: 1,
+    code: '2.1',
+    trackId: 'track-2-services',
+    title: '2.1 · Процессы, порты и статус сервиса',
+    subtitle: 'Трек 2 · ps aux · ss -tulpn · systemctl status/start',
+    difficulty: 1,
+    description:
+      'Проверьте процессы (ps aux), открытые порты (ss -tulpn) и статус node-exporter (systemctl status), запустите сервис и убедитесь, что порт :9100 начал слушаться.',
+    hint: 'Выполните: ps aux → ss -tulpn → systemctl status node-exporter → systemctl start node-exporter → ss -tulpn',
+    suggestedCommands: [
+      'ps aux',
+      'ss -tulpn',
+      'systemctl status node-exporter',
+      'systemctl start node-exporter',
+    ],
+    initialState: () => ({
+      hostname: 'mon-node-01',
+      user: 'root',
+      groups: ['root', 'netops'],
+      cwd: '/root',
+      vfs: {
+        '/': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+        '/root': { kind: 'dir', owner: 'root', group: 'root', mode: '0700' },
+        '/root/README.txt': {
+          kind: 'file',
+          owner: 'root',
+          group: 'root',
+          mode: '0644',
+          content: 'Чек-лист смены:\n1) ps aux\n2) ss -tulpn\n3) systemctl status node-exporter\n4) systemctl start node-exporter',
+        },
+        '/etc': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+        '/etc/netops': { kind: 'dir', owner: 'root', group: 'netops', mode: '0750' },
+        '/etc/netops/node-exporter.conf': {
+          kind: 'file',
+          owner: 'root',
+          group: 'netops',
+          mode: '0644',
+          content: 'LISTEN_PORT=9100\nMETRICS_PATH=/metrics',
+        },
+      },
+      interfaces: [
+        { name: 'lo', mac: '00:00:00:00:00:00', adminUp: true, ipv4: { address: '127.0.0.1', prefix: 8 }, mtu: 65536 },
+        { name: 'eth0', mac: '02:42:ac:12:00:15', adminUp: true, ipv4: { address: '172.18.0.15', prefix: 24 }, mtu: 1500 },
+      ],
+      routes: [
+        { destination: 'default', gateway: '172.18.0.1', dev: 'eth0' },
+        { destination: '172.18.0.0/24', dev: 'eth0', scope: 'link' },
+      ],
+      services: [
+        { name: 'sshd', description: 'OpenSSH Daemon', status: 'active', port: 22, proto: 'tcp' },
+        {
+          name: 'node-exporter',
+          description: 'Prometheus Node Exporter',
+          status: 'inactive',
+          port: 9100,
+          proto: 'tcp',
+          errorHint: 'Сервис остановлен — запустите его командой systemctl start node-exporter',
+        },
+      ],
+      logs: ['systemd: node-exporter.service is inactive (dead).'],
+      flags: { readFiles: [], successfulPings: [] },
+    }),
+    goals: [
+      {
+        id: 'svc-check-ps',
+        label: 'Просмотрен список процессов (ps aux)',
+        check: (s) => (s.flags.ranCommands ?? []).includes('ps'),
+      },
+      {
+        id: 'svc-check-ss',
+        label: 'Проверены открытые сокеты (ss -tulpn)',
+        check: (s) => (s.flags.ranCommands ?? []).includes('ss'),
+      },
+      {
+        id: 'svc-check-status',
+        label: 'Проверен статус node-exporter (systemctl status)',
+        check: (s) => (s.flags.ranCommands ?? []).includes('systemctl-status:node-exporter'),
+      },
+      {
+        id: 'svc-exporter-active',
+        label: 'Сервис node-exporter запущен и слушает TCP :9100',
+        check: (s) => s.services.find((svc) => svc.name === 'node-exporter')?.status === 'active',
+      },
+    ],
+  },
+  {
+    id: 'linux-svc-log-diagnose',
+    revision: 1,
+    code: '2.2',
+    trackId: 'track-2-services',
+    title: '2.2 · Диагностика сервиса по логам',
+    subtitle: 'Трек 2 · tail -n · grep ERROR · mkdir · systemctl restart',
+    difficulty: 1,
+    description:
+      'Сервис netops-worker упал при старте. Найдите ошибку в /var/log/netops/worker.log (tail -n / grep ERROR), создайте недостающий каталог и перезапустите сервис.',
+    hint: 'Выполните: tail -n 5 /var/log/netops/worker.log → grep ERROR /var/log/netops/worker.log → mkdir /var/lib/netops-worker → systemctl restart netops-worker',
+    suggestedCommands: [
+      'tail -n 5 /var/log/netops/worker.log',
+      'grep ERROR /var/log/netops/worker.log',
+      'mkdir /var/lib/netops-worker',
+      'systemctl restart netops-worker',
+      'ss -tulpn',
+    ],
+    initialState: () => ({
+      hostname: 'worker-01',
+      user: 'root',
+      groups: ['root', 'netops'],
+      cwd: '/var/log/netops',
+      vfs: {
+        '/': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+        '/etc': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+        '/etc/netops': { kind: 'dir', owner: 'root', group: 'netops', mode: '0750' },
+        '/etc/netops/worker.conf': {
+          kind: 'file',
+          owner: 'root',
+          group: 'netops',
+          mode: '0640',
+          content: 'DATA_DIR=/var/lib/netops-worker\nLISTEN_PORT=9200',
+        },
+        '/var': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+        '/var/lib': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+        '/var/log': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+        '/var/log/netops': { kind: 'dir', owner: 'root', group: 'netops', mode: '0755' },
+        '/var/log/netops/worker.log': {
+          kind: 'file',
+          owner: 'root',
+          group: 'netops',
+          mode: '0644',
+          content: [
+            '2026-04-02 10:00:01 INFO  starting netops-worker v2.1',
+            '2026-04-02 10:00:01 INFO  loading config /etc/netops/worker.conf',
+            '2026-04-02 10:00:02 WARN  spool directory check failed',
+            '2026-04-02 10:00:02 ERROR missing runtime directory /var/lib/netops-worker',
+            '2026-04-02 10:00:02 ERROR worker exited with code 1 (create /var/lib/netops-worker and restart)',
+          ].join('\n'),
+        },
+      },
+      interfaces: [
+        { name: 'lo', mac: '00:00:00:00:00:00', adminUp: true, ipv4: { address: '127.0.0.1', prefix: 8 }, mtu: 65536 },
+        { name: 'eth0', mac: '02:42:ac:12:00:18', adminUp: true, ipv4: { address: '172.18.0.18', prefix: 24 }, mtu: 1500 },
+      ],
+      routes: [
+        { destination: 'default', gateway: '172.18.0.1', dev: 'eth0' },
+        { destination: '172.18.0.0/24', dev: 'eth0', scope: 'link' },
+      ],
+      services: [
+        { name: 'sshd', description: 'OpenSSH Daemon', status: 'active', port: 22, proto: 'tcp' },
+        {
+          name: 'netops-worker',
+          description: 'NetOps Telemetry Worker',
+          status: 'failed',
+          port: 9200,
+          proto: 'tcp',
+          requiredDir: '/var/lib/netops-worker',
+          errorHint: 'См. /var/log/netops/worker.log (tail -n 5 или grep ERROR)',
+        },
+      ],
+      logs: ['systemd: netops-worker.service entered failed state.'],
+      flags: { readFiles: [], successfulPings: [] },
+    }),
+    goals: [
+      {
+        id: 'log-worker-read',
+        label: 'Изучен журнал /var/log/netops/worker.log (tail, cat или grep)',
+        check: (s) => s.flags.readFiles.includes('/var/log/netops/worker.log'),
+      },
+      {
+        id: 'log-error-found',
+        label: 'Отфильтрованы строки ERROR в логе (grep ERROR)',
+        check: (s) => (s.flags.matchedGreps ?? []).includes('error'),
+      },
+      {
+        id: 'worker-dir-created',
+        label: 'Создан рабочий каталог /var/lib/netops-worker (mkdir)',
+        check: (s) => s.vfs['/var/lib/netops-worker']?.kind === 'dir',
+      },
+      {
+        id: 'worker-service-active',
+        label: 'Сервис netops-worker перезапущен и слушает TCP :9200',
+        check: (s) => s.services.find((svc) => svc.name === 'netops-worker')?.status === 'active',
+      },
+    ],
+  },
   {
     id: 'linux-systemd-service-incident',
     revision: 1,
@@ -2255,6 +2467,8 @@ export const LINUX_SCENARIO_CATALOG: readonly LinuxScenarioSpec[] = [
     title: '2.3 · Инцидент сервиса: systemd, права конфига и сокет :8080',
     subtitle: 'Трек 2 · systemctl · ss -tulpn · chmod · логи',
     difficulty: 2,
+    brief:
+      'Сервис netops-api упал и не слушает TCP :8080. Исправьте права /etc/netops/api.conf (0666 → 0640) и запустите сервис.',
     description:
       'API-сервис netops-api упал после обновления: порт 8080 не слушается. Проверьте статус через systemctl и сокеты через ss -tulpn, найдите причину в правах файла /etc/netops/api.conf (слишком открытые права 0666 вместо 0640), исправьте права и запустите сервис.',
     hint: 'systemctl status netops-api → ls -la /etc/netops → chmod 0640 /etc/netops/api.conf → systemctl start netops-api → ss -tulpn',
@@ -2324,8 +2538,137 @@ export const LINUX_SCENARIO_CATALOG: readonly LinuxScenarioSpec[] = [
   },
 
   // =========================================================================
-  // Трек 3 · Сеть в Linux (NetOps): 3.3 (3.1–3.2 планируются на Этапе 2)
+  // Трек 3 · Сеть в Linux (NetOps): 3.1–3.3
   // =========================================================================
+  {
+    id: 'linux-net-readonly-inspect',
+    revision: 1,
+    code: '3.1',
+    trackId: 'track-3-networking',
+    title: '3.1 · Осмотр сети без изменений',
+    subtitle: 'Трек 3 · ip a · ip r · ping (read-only)',
+    difficulty: 1,
+    description:
+      'Осмотрите рабочую сеть без внесения правок: проверьте интерфейсы и IP (ip a), таблицу маршрутизации (ip r) и доступность шлюза 10.20.0.1 командой ping.',
+    hint: 'Выполните по очереди: ip a → ip r → ping 10.20.0.1',
+    suggestedCommands: ['ip a', 'ip -br a', 'ip r', 'ping 10.20.0.1'],
+    peerTargets: {
+      '10.20.0.1': { label: 'Gateway GW-20', subnet: '10.20.0.0/24' },
+    },
+    initialState: () => ({
+      hostname: 'net-probe-01',
+      user: 'student',
+      groups: ['student'],
+      cwd: '/home/student',
+      vfs: {
+        '/': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+        '/home': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+        '/home/student': { kind: 'dir', owner: 'student', group: 'student', mode: '0750' },
+        '/home/student/net-checklist.txt': {
+          kind: 'file',
+          owner: 'student',
+          group: 'student',
+          mode: '0644',
+          content: 'Диагностика без правок:\n1) ip a — адрес и состояние интерфейса\n2) ip r — таблица маршрутов и шлюз\n3) ping 10.20.0.1 — связность до шлюза',
+        },
+      },
+      interfaces: [
+        { name: 'lo', mac: '00:00:00:00:00:00', adminUp: true, ipv4: { address: '127.0.0.1', prefix: 8 }, mtu: 65536 },
+        { name: 'eth0', mac: '02:42:0a:14:00:0c', adminUp: true, ipv4: { address: '10.20.0.12', prefix: 24 }, mtu: 1500 },
+      ],
+      routes: [
+        { destination: 'default', gateway: '10.20.0.1', dev: 'eth0' },
+        { destination: '10.20.0.0/24', dev: 'eth0', scope: 'link' },
+      ],
+      services: [{ name: 'sshd', description: 'OpenSSH Daemon', status: 'active', port: 22, proto: 'tcp' }],
+      logs: ['kernel: eth0 link up 1000Mbps full-duplex'],
+      flags: { readFiles: [], successfulPings: [] },
+    }),
+    goals: [
+      {
+        id: 'net-inspect-addr',
+        label: 'Проверены сетевые интерфейсы и IPv4-адрес (ip a / ip addr)',
+        check: (s) => (s.flags.ranCommands ?? []).includes('ip-addr'),
+      },
+      {
+        id: 'net-inspect-route',
+        label: 'Проверена таблица маршрутизации (ip r / ip route)',
+        check: (s) => (s.flags.ranCommands ?? []).includes('ip-route'),
+      },
+      {
+        id: 'net-ping-gw-ok',
+        label: 'Подтверждена доступность шлюза 10.20.0.1 (ping 10.20.0.1)',
+        check: (s) => s.flags.successfulPings.includes('10.20.0.1'),
+      },
+    ],
+  },
+  {
+    id: 'linux-net-link-ip-gw',
+    revision: 1,
+    code: '3.2',
+    trackId: 'track-3-networking',
+    title: '3.2 · Поднятие интерфейса и настройка IP',
+    subtitle: 'Трек 3 · ip link set up · ip addr replace · ping',
+    difficulty: 1,
+    description:
+      'Интерфейс eth0 выключен и имеет неверную маску /28. Поднимите eth0 (ip link set eth0 up), замените адрес на 10.20.0.25/24 и проверьте ping до шлюза 10.20.0.1.',
+    hint: 'Выполните: ip link set eth0 up → ip addr replace 10.20.0.25/24 dev eth0 → ping 10.20.0.1',
+    suggestedCommands: [
+      'ip -br a',
+      'ip link set eth0 up',
+      'ip addr replace 10.20.0.25/24 dev eth0',
+      'ping 10.20.0.1',
+    ],
+    peerTargets: {
+      '10.20.0.1': { label: 'Gateway GW-20', subnet: '10.20.0.0/24' },
+    },
+    initialState: () => ({
+      hostname: 'edge-host-01',
+      user: 'root',
+      groups: ['root'],
+      cwd: '/etc/network',
+      vfs: {
+        '/': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+        '/etc': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+        '/etc/network': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+        '/etc/network/target.txt': {
+          kind: 'file',
+          owner: 'root',
+          group: 'root',
+          mode: '0644',
+          content: 'Целевые параметры eth0:\n  IPv4/маска: 10.20.0.25/24\n  Шлюз LAN:   10.20.0.1',
+        },
+      },
+      interfaces: [
+        { name: 'lo', mac: '00:00:00:00:00:00', adminUp: true, ipv4: { address: '127.0.0.1', prefix: 8 }, mtu: 65536 },
+        { name: 'eth0', mac: '02:42:0a:14:00:19', adminUp: false, ipv4: { address: '10.20.0.25', prefix: 28 }, mtu: 1500 },
+      ],
+      routes: [{ destination: '10.20.0.16/28', dev: 'eth0', scope: 'link' }],
+      services: [{ name: 'sshd', description: 'OpenSSH Daemon', status: 'active', port: 22, proto: 'tcp' }],
+      logs: ['eth0: link administratively down'],
+      flags: { readFiles: [], successfulPings: [] },
+    }),
+    goals: [
+      {
+        id: 'link32-eth0-up',
+        label: 'Интерфейс eth0 переведён в состояние UP (ip link set eth0 up)',
+        check: (s) => Boolean(s.interfaces.find((i) => i.name === 'eth0')?.adminUp),
+      },
+      {
+        id: 'link32-cidr-24',
+        label: 'Назначен адрес 10.20.0.25/24 на eth0 (ip addr replace)',
+        check: (s) => {
+          const i = s.interfaces.find((x) => x.name === 'eth0');
+          return i?.ipv4?.address === '10.20.0.25' && i?.ipv4?.prefix === 24;
+        },
+      },
+      {
+        id: 'link32-ping-gw',
+        label: 'Подтверждена связность со шлюзом 10.20.0.1 (ping 10.20.0.1)',
+        check: (s) => s.flags.successfulPings.includes('10.20.0.1'),
+      },
+    ],
+  },
   {
     id: 'linux-net-interface-routing',
     revision: 1,
@@ -2334,6 +2677,8 @@ export const LINUX_SCENARIO_CATALOG: readonly LinuxScenarioSpec[] = [
     title: '3.3 · Восстановление сетевого стека: интерфейс, маска и шлюз',
     subtitle: 'Трек 3 · ip link · ip addr · ip route · ping',
     difficulty: 2,
+    brief:
+      'Поднимите eth0, замените маску на 10.10.20.15/24, добавьте default route через 10.10.20.1 и проверьте ping 10.99.0.5.',
     description:
       'Сервер app-01 потерял связь со шлюзом 10.10.20.1 и внешним мониторингом 10.99.0.5. Интерфейс eth0 выключен и имеет неверную маску /28 вместо /24, а маршрут по умолчанию отсутствует. Поднимите интерфейс, замените неверный IPv4-префикс, настройте маршрут по умолчанию и проверьте ping. В iproute2 команда ip route add не перезаписывает существующий default. Для замены используйте ip route replace. Симулятор хранит один IPv4-адрес на интерфейс. На реальном хосте сверяйте адреса после ip addr replace и, если старый префикс остался, удаляйте только его через ip addr del. При удалённой работе сначала обеспечьте резервный доступ.',
     hint: 'Выполните: ip link set eth0 up → ip addr replace 10.10.20.15/24 dev eth0 → ip route replace default via 10.10.20.1 dev eth0 → ping 10.99.0.5',
@@ -2407,6 +2752,8 @@ export const LINUX_SCENARIO_CATALOG: readonly LinuxScenarioSpec[] = [
     subtitle: 'Трек 4 · Межлабораторный мост · Linux + Switch L2',
     difficulty: 3,
     linkedSwitchScenario: true,
+    brief:
+      'Поднимите eth0 на app-01, переведите порт Fa0/1 на Cisco SW1 в access VLAN 10 и проверьте сквозной ping 10.10.10.20.',
     description:
       'Два Linux-хоста (app-01 и db-01) подключены к Cisco-коммутатору SW1. На app-01 интерфейс eth0 выключен, а на SW1 порт Fa0/1 находится в VLAN 1 вместо VLAN 10. Исправьте Linux-хост в терминале И переключитесь на вкладку SW1 (CLI), чтобы поднять VLAN 10 — затем проверьте сквозной ping 10.10.10.20!',
     hint: '1) На app-01: ip link set eth0 up. 2) Нажмите «Консоль SW1 (Cisco IOS)»: en → conf t → vlan 10 → int fa0/1 → switchport mode access → switchport access vlan 10 → no sh. 3) Вернитесь на app-01: ping 10.10.10.20.',

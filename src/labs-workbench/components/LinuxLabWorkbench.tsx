@@ -118,8 +118,15 @@ function createCrossTopologySwitchEngine(initialOverride?: NetworkState): LabEng
 
 function getDefaultPingTarget(scenarioId: string): string {
   if (scenarioId === 'linux-cross-topology-vlan') return '10.10.10.20';
-  if (scenarioId === 'linux-net-interface-routing') return '172.16.50.10';
-  if (scenarioId === 'linux-systemd-service-incident') return '10.30.0.1';
+  if (scenarioId === 'linux-net-interface-routing') return '10.99.0.5';
+  if (scenarioId === 'linux-net-readonly-inspect' || scenarioId === 'linux-net-link-ip-gw') return '10.20.0.1';
+  if (
+    scenarioId === 'linux-systemd-service-incident' ||
+    scenarioId === 'linux-svc-ps-ss-start' ||
+    scenarioId === 'linux-svc-log-diagnose'
+  ) {
+    return '172.18.0.1';
+  }
   return '127.0.0.1';
 }
 
@@ -235,11 +242,37 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
   const [receiptMsg, setReceiptMsg] = useState<string | null>(null);
   const [catalogOpen, setCatalogOpen] = useState(false);
   const [activeTrackFilter, setActiveTrackFilter] = useState<'all' | LinuxTrackId>('all');
+  const catalogScrollRef = useRef<HTMLDivElement | null>(null);
+  const [catalogHasMoreBelow, setCatalogHasMoreBelow] = useState(false);
   const [completedIds, setCompletedIds] = useState<Set<string>>(
     () => new Set(listPracticeReceipts().filter((r) => r.outcome === 'passed').map((r) => r.scenario.id))
   );
   const [bottomTab, setBottomTab] = useState<LinuxBottomTabId>('vfs');
   const [inspectorSubTab, setInspectorSubTab] = useState<'vfs' | 'net' | 'services' | 'core'>('vfs');
+
+  const updateCatalogScrollCue = useCallback(() => {
+    const el = catalogScrollRef.current;
+    if (!el) {
+      setCatalogHasMoreBelow(false);
+      return;
+    }
+    setCatalogHasMoreBelow(el.scrollHeight - el.scrollTop - el.clientHeight > 6);
+  }, []);
+
+  useEffect(() => {
+    if (!catalogOpen) {
+      setCatalogHasMoreBelow(false);
+      return;
+    }
+    const id = window.requestAnimationFrame(updateCatalogScrollCue);
+    const timer = window.setTimeout(updateCatalogScrollCue, 240);
+    window.addEventListener('resize', updateCatalogScrollCue);
+    return () => {
+      window.cancelAnimationFrame(id);
+      window.clearTimeout(timer);
+      window.removeEventListener('resize', updateCatalogScrollCue);
+    };
+  }, [catalogOpen, activeTrackFilter, updateCatalogScrollCue]);
 
   // Cross-topology live Cisco SW1 bridge
   const switchEngineRef = useRef(initialBoot.switchEngine);
@@ -966,30 +999,38 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
   const renderInspectorDetail = (tab: 'vfs' | 'net' | 'services' | 'core') => {
     if (tab === 'vfs') {
       return (
-        <table className="w-full text-left border-collapse font-mono text-[11px]">
-          <thead>
-            <tr className="border-b border-[#dfd8c8] dark:border-slate-800 text-stone-500">
-              <th className="py-1 pr-2">Путь</th>
-              <th className="py-1 pr-2">Права</th>
-              <th className="py-1 pr-2">Octal</th>
-              <th className="py-1">Владелец</th>
-            </tr>
-          </thead>
-          <tbody>
-            {Object.entries(effectiveHostState.vfs)
-              .sort(([a], [b]) => a.localeCompare(b))
-              .map(([path, node]) => (
-                <tr key={path} className="border-b border-[#ece5d7] dark:border-slate-800/60">
-                  <td className="py-1.5 pr-2 font-medium text-stone-900 dark:text-slate-100">{path}</td>
-                  <td className="py-1.5 pr-2 text-sky-700 dark:text-sky-400">{formatModeSymbolic(node)}</td>
-                  <td className="py-1.5 pr-2 tabular-nums text-slate-700 dark:text-slate-300">{node.mode}</td>
-                  <td className="py-1.5 text-slate-500 dark:text-slate-400">
-                    {node.owner}:{node.group}
-                  </td>
-                </tr>
-              ))}
-          </tbody>
-        </table>
+        <div className="w-full overflow-x-auto">
+          <table className="w-full text-left border-collapse font-mono text-[11px]">
+            <thead>
+              <tr className="border-b border-[#dfd8c8] dark:border-slate-800 text-stone-500">
+                <th className="py-1 pr-2 text-left">Путь</th>
+                <th className="py-1 pr-2 whitespace-nowrap text-left">Права</th>
+                <th className="py-1 pr-2 whitespace-nowrap text-left">Octal</th>
+                <th className="py-1 whitespace-nowrap text-right">Владелец</th>
+              </tr>
+            </thead>
+            <tbody>
+              {Object.entries(effectiveHostState.vfs)
+                .sort(([a], [b]) => a.localeCompare(b))
+                .map(([path, node]) => (
+                  <tr key={path} className="border-b border-[#ece5d7] dark:border-slate-800/60 align-top">
+                    <td className="py-1.5 pr-2 font-medium text-stone-900 dark:text-slate-100 break-all">
+                      {path}
+                    </td>
+                    <td className="py-1.5 pr-2 whitespace-nowrap text-sky-700 dark:text-sky-400">
+                      {formatModeSymbolic(node)}
+                    </td>
+                    <td className="py-1.5 pr-2 whitespace-nowrap tabular-nums text-slate-700 dark:text-slate-300">
+                      {node.mode}
+                    </td>
+                    <td className="py-1.5 whitespace-nowrap text-right text-slate-500 dark:text-slate-400">
+                      {node.owner}:{node.group}
+                    </td>
+                  </tr>
+                ))}
+            </tbody>
+          </table>
+        </div>
       );
     }
 
@@ -1771,64 +1812,82 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2 pb-1">
-              {visibleTracks.map((track) => {
-                const trackItems = LINUX_SCENARIO_CATALOG.filter((s) => s.trackId === track.id);
-                if (!trackItems.length) return null;
-                return (
-                  <div
-                    key={track.id}
-                    className="rounded-md border border-[#dfd8c8] dark:border-slate-800 bg-[#fcfaf4] dark:bg-slate-900/80 p-2.5 space-y-1.5"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-semibold text-stone-900 dark:text-slate-100">
-                        {track.title}
-                      </span>
-                      <span className="font-mono tabular-nums text-[11px] text-stone-500 dark:text-slate-400">
-                        {trackItems.filter((s) => completedIds.has(s.id)).length}/{trackItems.length}
-                      </span>
+            <div className="relative">
+              <div
+                ref={catalogScrollRef}
+                onScroll={updateCatalogScrollCue}
+                className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2 max-h-[min(64vh,520px)] overflow-y-auto pr-1 pb-2"
+              >
+                {visibleTracks.map((track) => {
+                  const trackItems = LINUX_SCENARIO_CATALOG.filter((s) => s.trackId === track.id);
+                  if (!trackItems.length) return null;
+                  return (
+                    <div
+                      key={track.id}
+                      className="rounded-md border border-[#dfd8c8] dark:border-slate-800 bg-[#fcfaf4] dark:bg-slate-900/80 p-2.5 space-y-1.5"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-stone-900 dark:text-slate-100">
+                          {track.title}
+                        </span>
+                        <span className="font-mono tabular-nums text-[11px] text-stone-500 dark:text-slate-400">
+                          {trackItems.filter((s) => completedIds.has(s.id)).length}/{trackItems.length}
+                        </span>
+                      </div>
+                      <div className="space-y-0.5">
+                        {trackItems.map((item) => {
+                          const isActive = item.id === scenarioId;
+                          const isDone = completedIds.has(item.id);
+                          return (
+                            <button
+                              key={item.id}
+                              type="button"
+                              onClick={() => {
+                                setScenarioId(item.id);
+                                setCatalogOpen(false);
+                              }}
+                              className={`w-full flex items-center justify-between gap-2 px-2 py-1 rounded text-left text-xs transition-colors ${
+                                isActive
+                                  ? 'bg-[#1e3a8a] dark:bg-sky-600 text-white font-medium'
+                                  : 'hover:bg-[#ede7da] dark:hover:bg-slate-800 text-stone-700 dark:text-slate-200'
+                              }`}
+                            >
+                              <span className="truncate">{item.title}</span>
+                              {isDone ? (
+                                <CheckCircle2
+                                  className={`w-3.5 h-3.5 shrink-0 ${
+                                    isActive ? 'text-emerald-200' : 'text-emerald-600 dark:text-emerald-400'
+                                  }`}
+                                />
+                              ) : (
+                                <span
+                                  className={`font-mono text-[10px] shrink-0 ${
+                                    isActive ? 'text-sky-100' : 'text-stone-400 dark:text-slate-500'
+                                  }`}
+                                >
+                                  {item.goals.length} ц.
+                                </span>
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
-                    <div className="space-y-1">
-                      {trackItems.map((item) => {
-                        const isActive = item.id === scenarioId;
-                        const isDone = completedIds.has(item.id);
-                        return (
-                          <button
-                            key={item.id}
-                            type="button"
-                            onClick={() => {
-                              setScenarioId(item.id);
-                              setCatalogOpen(false);
-                            }}
-                            className={`w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded text-left text-xs transition-colors ${
-                              isActive
-                                ? 'bg-[#1e3a8a] dark:bg-sky-600 text-white font-medium'
-                                : 'hover:bg-[#ede7da] dark:hover:bg-slate-800 text-stone-700 dark:text-slate-200'
-                            }`}
-                          >
-                            <span className="truncate">{item.title}</span>
-                            {isDone ? (
-                              <CheckCircle2
-                                className={`w-3.5 h-3.5 shrink-0 ${
-                                  isActive ? 'text-emerald-200' : 'text-emerald-600 dark:text-emerald-400'
-                                }`}
-                              />
-                            ) : (
-                              <span
-                                className={`font-mono text-[10px] shrink-0 ${
-                                  isActive ? 'text-sky-100' : 'text-stone-400 dark:text-slate-500'
-                                }`}
-                              >
-                                {item.goals.length} ц.
-                              </span>
-                            )}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                );
-              })}
+                  );
+                })}
+              </div>
+              {catalogHasMoreBelow && (
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 bottom-0 pt-6 pb-1.5 bg-gradient-to-t from-[#f6f1e6] via-[#f6f1e6]/95 to-transparent dark:from-slate-950 dark:via-slate-950/95 text-center text-[11px] font-medium text-stone-700 dark:text-slate-200"
+                >
+                  ↓ Прокрутите каталог вниз — ниже остальные треки
+                </div>
+              )}
+            </div>
+            <div className="flex items-center justify-between gap-2 pt-1 pb-2 border-b border-[#dfd8c8] dark:border-slate-800 text-[11px] text-stone-500 dark:text-slate-400">
+              <span>Показано треков: {visibleTracks.length} из {LINUX_TRACKS.length}</span>
+              <span className="font-mono tabular-nums">Всего сценариев: {LINUX_SCENARIO_CATALOG.length}</span>
             </div>
           </div>
         </div>
@@ -1842,28 +1901,43 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
       }`}>
         {/* LEFT STAGE: Primary Full-Height Linux / SW1 Console */}
         <div className="flex flex-col gap-3 min-w-0">
-          <WorkbenchTaskSummary key={scenario.id} id="linux-lab-tasks" description={scenario.compatNote ? `${scenario.description} ${scenario.compatNote}` : scenario.description}
-            goals={displayedLinuxGoals} showStatus={training.showLiveGoalStatus} passedCount={displayedLinuxPassed}>
-            {training.mode === 'learn' && (
-              <TaskSteps
-                steps={taskSteps}
-                active={activeStep?.id}
-                command={stepCommand}
-                onInsert={() => {
-                  if (!stepCommand || !activeStep) return;
-                  setActiveConsole(activeStep.console);
-                  setInput(stepCommand);
-                  inputRef.current?.focus();
-                }}
-                onRun={() => {
-                  if (!stepCommand || !activeStep) return;
-                  setActiveConsole(activeStep.console);
-                  runLine(stepCommand, activeStep.console);
-                }}
-              />
-            )}
-            {renderTaskBrief(true)}
-          </WorkbenchTaskSummary>
+          {(() => {
+            const taskDescription = scenario.compatNote
+              ? `${scenario.description} ${scenario.compatNote}`
+              : scenario.description;
+            const taskBrief = scenario.brief ?? taskDescription;
+            return (
+              <WorkbenchTaskSummary
+                key={scenario.id}
+                id="linux-lab-tasks"
+                brief={taskBrief}
+                description={taskDescription}
+                goals={displayedLinuxGoals}
+                showStatus={training.showLiveGoalStatus}
+                passedCount={displayedLinuxPassed}
+              >
+                {training.mode === 'learn' && (
+                  <TaskSteps
+                    steps={taskSteps}
+                    active={activeStep?.id}
+                    command={stepCommand}
+                    onInsert={() => {
+                      if (!stepCommand || !activeStep) return;
+                      setActiveConsole(activeStep.console);
+                      setInput(stepCommand);
+                      inputRef.current?.focus();
+                    }}
+                    onRun={() => {
+                      if (!stepCommand || !activeStep) return;
+                      setActiveConsole(activeStep.console);
+                      runLine(stepCommand, activeStep.console);
+                    }}
+                  />
+                )}
+                {renderTaskBrief(true)}
+              </WorkbenchTaskSummary>
+            );
+          })()}
           {renderTerminalPane(false, false)}
         </div>
 
