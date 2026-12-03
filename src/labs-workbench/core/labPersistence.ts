@@ -183,6 +183,15 @@ export function loadCliSession(scenario: Scenario, editable = false): PersistedC
         if (address?.address === '198.51.100.2' && address.prefix === 30) address.address = '203.0.113.2';
       }
     }
+    if (!editable && scenario.vendor === 'eltex-mes' && parsed.netState.links.length === 0 &&
+      !Object.values(parsed.netState.devices).some((device) => device.vendor === 'linux-host')) {
+      // Older Eltex pilot sessions had only the MES device. Restore the authored
+      // host wiring without losing the learner's running or startup configuration.
+      for (const host of Object.values(scenario.initialState.devices)) {
+        if (host.vendor === 'linux-host') parsed.netState.devices[host.id] = structuredClone(host);
+      }
+      parsed.netState.links = structuredClone(scenario.initialState.links);
+    }
     // Validate that all baseline scenario devices still exist in persisted state
     if (!editable && Object.keys(scenario.initialState.devices).some((id) => !parsed.netState.devices[id])) {
       return null;

@@ -37,7 +37,8 @@ function attachment(state: NetworkState, id: string): Attachment | null {
   const link = links[0];
   const switchId = link.a === id ? link.b : link.a;
   const switchPort = link.a === id ? link.bIf : link.aIf;
-  if (state.devices[switchId]?.vendor !== 'cisco-ios') return null;
+  const vendor = state.devices[switchId]?.vendor;
+  if (vendor !== 'cisco-ios' && vendor !== 'eltex-mes') return null;
   return { host, switchId, switchPort, ip: nic.ipv4! };
 }
 

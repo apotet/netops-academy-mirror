@@ -4,18 +4,40 @@ import { build } from 'esbuild';
 
 const compiled = await build({
   stdin: { contents: `
-    export { CLI_SCENARIO_CATALOG, buildCliObservation } from './src/labs-workbench/engines/ciscoBridge.ts';
+    export { CLI_SCENARIO_CATALOG, buildCliObservation, createCiscoLabEngine, computeHostInterfaceCarrier } from './src/labs-workbench/engines/ciscoBridge.ts';
     export { getEltexPilotScenario } from './src/labs-workbench/engines/eltexPilotScenarios.ts';
+    export { computeTopologyLayout } from './src/cli-lab/components/topologyLayout.ts';
+    export { checkHostIpv4Reachability } from './src/cli-lab/engine/HostIpv4Reachability.ts';
     export { createEltexLabEngine } from './src/cli-lab/vendors/eltex-mes/index.ts';
   `, resolveDir: process.cwd(), sourcefile: 'eltex-pilot-entry.ts', loader: 'ts' },
   bundle: true, platform: 'node', format: 'esm', write: false, logLevel: 'silent',
 });
-const { CLI_SCENARIO_CATALOG, getEltexPilotScenario, createEltexLabEngine, buildCliObservation } =
+const { CLI_SCENARIO_CATALOG, getEltexPilotScenario, createEltexLabEngine, buildCliObservation, createCiscoLabEngine, computeTopologyLayout, computeHostInterfaceCarrier, checkHostIpv4Reachability } =
   await import('data:text/javascript;base64,' + Buffer.from(compiled.outputFiles[0].contents).toString('base64'));
 const variants = CLI_SCENARIO_CATALOG.flatMap(({ scenario }) => getEltexPilotScenario(scenario) ?? []);
 assert.deepEqual(variants.map(({ id }) => id), ['cisco-ios-modes-basic-eltex', 'cisco-vlan-access-basic-eltex', 'cisco-trunk-basic-eltex']);
 const [modes, access, trunk] = variants;
 const port = 'GigabitEthernet1/0/1';
+const mapToCisco = name => name.replace(/^GigabitEthernet1\/0\//, 'FastEthernet0/');
+for (const [variant, expectedHosts] of [[modes, []], [access, ['pc1', 'pc2']], [trunk, ['pc1']]]) {
+  const { scenario } = CLI_SCENARIO_CATALOG.find(({ scenario }) => variant.id === scenario.id + '-eltex');
+  const ios = createCiscoLabEngine(scenario).getState();
+  const mes = createEltexLabEngine(variant).getState();
+  const hostIds = state => Object.keys(state.devices).filter(id => state.devices[id].vendor === 'linux-host');
+  const positions = state => computeTopologyLayout(state).nodes.map(({ id, kind, x, y }) => ({ id, kind, x, y }));
+  assert.deepEqual(hostIds(mes), expectedHosts, variant.id);
+  assert.deepEqual(positions(mes), positions(ios), variant.id);
+  for (const id of expectedHosts) assert.deepEqual(mes.devices[id].interfaces, ios.devices[id].interfaces);
+  assert.deepEqual(mes.links.map(link => ({
+    ...link, aIf: mapToCisco(link.aIf), bIf: mapToCisco(link.bIf),
+  })), ios.links, variant.id);
+  for (const link of mes.links) {
+    assert.ok(mes.devices[link.a]?.interfaces[link.aIf]);
+    assert.ok(mes.devices[link.b]?.interfaces[link.bIf]);
+  }
+}
+assert.equal(trunk.initialState.links[0].bIf, 'GigabitEthernet1/0/2', 'Keep the gi1/0/1 trunk uplink free');
+
 function fixture(scenario) {
   const engine = createEltexLabEngine(scenario);
   const run = (...lines) => lines.map(line => {
@@ -54,7 +76,8 @@ function fixture(scenario) {
     'eltex-mes-engine-adapter');
 }
 {
-  const { run, reject, passed, device } = fixture(access);
+  const { engine, run, reject, passed, device } = fixture(access);
+  assert.equal(computeHostInterfaceCarrier(engine.getState(), 'pc1'), false);
   run('enable', 'configure');
   reject('vlan 10');
   run('interface gi1/0/1', 'switchport mode access', 'no shutdown');
@@ -64,6 +87,10 @@ function fixture(scenario) {
     'interface gigabitethernet 1/0/1', 'switchport access vlan 10', 'end');
   assert.equal(passed(), true);
   assert.equal(device().interfaces[port].switchport.accessVlan, 10);
+  assert.equal(computeHostInterfaceCarrier(engine.getState(), 'pc1'), true);
+  assert.equal(checkHostIpv4Reachability(engine.getState(), 'pc1', 'pc2').reachable, false);
+  run('configure', 'interface gi1/0/2', 'switchport mode access', 'switchport access vlan 10', 'no shutdown', 'end');
+  assert.equal(checkHostIpv4Reachability(engine.getState(), 'pc1', 'pc2').reachable, true);
   assert.match(run('show vlan'), /Users/);
   assert.match(run('show interfaces status'), /gi1\/0\/1/i);
 }

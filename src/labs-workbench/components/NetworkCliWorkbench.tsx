@@ -267,7 +267,7 @@ function bootstrapCliSession(
   freshStart = false,
 ): BootstrappedCliSession {
   const fresh = createWorkbenchEngine(bundle.scenario);
-  const defaultLive = Boolean(bundle.scenario.liveLogsDefault);
+  const defaultLive = bundle.scenario.vendor === 'cisco-ios' && Boolean(bundle.scenario.liveLogsDefault);
   const saved = freshStart ? undefined : loadCliSession(bundle.scenario, bundle.isSandbox);
 
   let st: NetworkState;
@@ -722,7 +722,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
 
   // Periodic live diagnostic syslog & active debug ticker (runs every 6s when Live Logs ON)
   useEffect(() => {
-    if (!liveLogsEnabled || terminalLocked || isLinuxNode) return;
+    if (activeBundle.scenario.vendor !== 'cisco-ios' || !liveLogsEnabled || terminalLocked || isLinuxNode) return;
     const timer = window.setInterval(() => {
       const curState = engineRef.current.getState();
       const devId = curState.activeDeviceId;
@@ -750,7 +750,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
   }, [liveLogsEnabled, terminalLocked, isLinuxNode, activeBundle.scenario, appendLines]);
 
   const handleToggleLiveLogs = useCallback(() => {
-    if (drill.finished) return;
+    if (activeBundle.scenario.vendor !== 'cisco-ios' || drill.finished) return;
     setLiveLogsEnabled((prev) => {
       const next = !prev;
       if (next) {
@@ -1254,7 +1254,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
   }
 
   function handleQuickMonitorToggle() {
-    if (training.isExamLocked || isLinuxNode || !selectedDevice) return;
+    if (training.isExamLocked || selectedDevice?.vendor !== 'cisco-ios') return;
     const isMonOn = Boolean(selectedDevice.syslogRuntime?.terminalMonitor);
     const mode = selectedDevice.modeCtx.mode;
     if (mode === 'exec' || mode === 'privileged') {
@@ -1298,6 +1298,9 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
 
   function renderLiveLogsControls() {
     if (isLinuxNode) return null;
+    if (eltexActive) {
+      return <span className="shrink-0 text-[11px] text-slate-400">Живые логи: недоступны в пилоте Eltex</span>;
+    }
     const isMonOn = Boolean(selectedDevice?.syslogRuntime?.terminalMonitor);
     const activeDebugCount = selectedDevice?.syslogRuntime?.activeDebugs.length ?? 0;
 
@@ -1963,7 +1966,12 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
         </div>
       )}
 
-      {tab === 'logs' && selectedDevice && (
+      {tab === 'logs' && eltexActive && (
+        <p className="text-sm text-slate-500 dark:text-slate-400">
+          В пилоте Eltex MES генерация живых логов и просмотр буфера пока не реализованы.
+        </p>
+      )}
+      {tab === 'logs' && selectedDevice && !eltexActive && (
         <div className="space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-600 dark:text-slate-300">
@@ -2297,8 +2305,9 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
       )}
 
       {eltexPilot && (
-        <div className="shrink-0 px-2.5 py-1 bg-[#10192b] border-b border-slate-800">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 shrink-0 px-2.5 py-1 bg-[#10192b] border-b border-slate-800">
           {renderVendorSwitch()}
+          {mobileMode && eltexActive && renderLiveLogsControls()}
         </div>
       )}
 
