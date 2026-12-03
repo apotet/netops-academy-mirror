@@ -507,6 +507,7 @@ interface MobileTerminalQuickKeysProps {
   readonly onStep: () => void;
   readonly showHelpKey?: boolean;
   readonly stepDisabled?: boolean;
+  readonly showStepKey?: boolean;
   readonly disabled?: boolean;
 }
 
@@ -518,6 +519,7 @@ export const MobileTerminalQuickKeys: React.FC<MobileTerminalQuickKeysProps> = (
   onStep,
   showHelpKey = true,
   stepDisabled = false,
+  showStepKey = true,
   disabled = false,
 }) => (
   <div className="shrink-0 flex items-center gap-1.5 px-2 py-1 bg-[#0e1729] border-t border-slate-800 overflow-x-auto no-scrollbar">
@@ -561,14 +563,16 @@ export const MobileTerminalQuickKeys: React.FC<MobileTerminalQuickKeysProps> = (
     >
       ↓
     </button>
-    <button
-      type="button"
-      disabled={disabled || stepDisabled}
-      onMouseDown={(e) => e.preventDefault()}
-      onClick={onStep}
-      className="ml-auto px-3 py-1 min-h-[28px] text-xs font-medium rounded bg-sky-700 text-white active:bg-sky-600 whitespace-nowrap disabled:opacity-40"
-    >
-      Шаг
-    </button>
+    {showStepKey && (
+      <button
+        type="button"
+        disabled={disabled || stepDisabled}
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={onStep}
+        className="ml-auto px-3 py-1 min-h-[28px] text-xs font-medium rounded bg-sky-700 text-white active:bg-sky-600 whitespace-nowrap disabled:opacity-40"
+      >
+        Шаг
+      </button>
+    )}
   </div>
 );

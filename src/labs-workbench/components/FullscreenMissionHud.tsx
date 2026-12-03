@@ -102,7 +102,7 @@ export function FullscreenMissionHud({
               </div>
             ) : <p>Для этого сценария нет целей проверки</p>)}
           </div>
-          {mode === 'drill' && (
+          {mode === 'drill' && step && (
             <button type="button" className={`${taskButton} ml-auto`} aria-expanded={view === 'step'}
               onClick={() => setView(view === 'step' ? 'task' : 'step')}>
               {view === 'step' ? 'Скрыть этап' : 'Показать этап'}

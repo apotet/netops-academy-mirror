@@ -74,7 +74,6 @@ import { TaskSteps, WorkbenchInspector, WorkbenchTaskSummary, WorkbenchTaskCondi
 import { useDesktopTopologySize } from './useDesktopTopologySize';
 import { TopologyCanvas, type TopologyOverlayMode } from './TopologyCanvas';
 import {
-  DrillRescueControls,
   ExamControlBar,
   ExamNoticeLine,
   ExamVerdictPanel,
@@ -84,6 +83,7 @@ import {
 } from './TrainingModeSystem';
 import { ConsoleCockpitOverlay, type CockpitDockTab } from './ConsoleCockpitOverlay';
 import { FullscreenMissionHud } from './FullscreenMissionHud';
+import { DrillGuidance, drillBrief, drillGoalLabel, useDrillGuidance } from './DrillGuidance';
 import {
   MobileLabShell,
   MobileTerminalQuickKeys,
@@ -616,6 +616,10 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
     onExamPassed: () => recordReceiptNow(engineRef.current.getState()),
   });
 
+  const isDrill = training.mode === 'drill';
+  const drill = useDrillGuidance(isDrill, activeBundle.scenario.id, resetIndex, observation.passed);
+  const terminalLocked = training.isExamLocked || drill.finished;
+
   const persistCliNow = useCallback(
     (
       nextNetState: NetworkState,
@@ -662,10 +666,10 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
     }
     return goalResults.map((g, idx) => ({
       id: `goal-${idx}`,
-      label: g.detail,
+      label: isDrill ? drillGoalLabel('goal-' + idx, g.detail) : g.detail,
       passed: g.passed,
     }));
-  }, [training.mode, training.showLiveGoalStatus, training.verdict, staticGoalCriteria, goalResults]);
+  }, [training.mode, training.showLiveGoalStatus, training.verdict, staticGoalCriteria, goalResults, isDrill]);
 
   const selectedDevice = netState.devices[selectedNodeId] ?? netState.devices[netState.activeDeviceId];
   const isLinuxNode = selectedDevice?.vendor === 'linux-host';
@@ -673,7 +677,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
 
   // Periodic live diagnostic syslog & active debug ticker (runs every 6s when Live Logs ON)
   useEffect(() => {
-    if (!liveLogsEnabled || training.isExamLocked || isLinuxNode) return;
+    if (!liveLogsEnabled || terminalLocked || isLinuxNode) return;
     const timer = window.setInterval(() => {
       const curState = engineRef.current.getState();
       const devId = curState.activeDeviceId;
@@ -698,9 +702,10 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
       }
     }, 6000);
     return () => window.clearInterval(timer);
-  }, [liveLogsEnabled, training.isExamLocked, isLinuxNode, activeBundle.scenario, appendLines]);
+  }, [liveLogsEnabled, terminalLocked, isLinuxNode, activeBundle.scenario, appendLines]);
 
   const handleToggleLiveLogs = useCallback(() => {
+    if (drill.finished) return;
     setLiveLogsEnabled((prev) => {
       const next = !prev;
       if (next) {
@@ -711,20 +716,22 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
         appendLines([
           {
             kind: 'syslog-info',
-            text: '● Живые логи: ВКЛ · буфер Cisco Syslog активен. Введите "terminal monitor" для вывода в консоль или "show logging" для просмотра буфера.',
+            text: isDrill ? '● Живые логи: ВКЛ · буфер Cisco Syslog активен.'
+              : '● Живые логи: ВКЛ · буфер Cisco Syslog активен. Введите "terminal monitor" для вывода в консоль или "show logging" для просмотра буфера.',
           },
         ]);
       } else {
         appendLines([
           {
             kind: 'info',
-            text: 'Живые логи: ВЫКЛ · фоновая генерация syslog приостановлена (накопленный буфер доступен в "show logging").',
+            text: isDrill ? 'Живые логи: ВЫКЛ · фоновая генерация приостановлена, накопленный буфер сохранён.'
+              : 'Живые логи: ВЫКЛ · фоновая генерация syslog приостановлена (накопленный буфер доступен в "show logging").',
           },
         ]);
       }
       return next;
     });
-  }, [activeBundle.scenario, appendLines]);
+  }, [activeBundle.scenario, appendLines, selectedNodeId, drill.finished, isDrill]);
 
   const currentLinuxState = useMemo(() => {
     if (!isLinuxNode || !selectedDevice) return null;
@@ -782,7 +789,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
   }
 
   function handleTopologyEdit(next: NetworkState, select?: string) {
-    if (!activeBundle.isSandbox || training.mode === 'exam') return;
+    if (!activeBundle.isSandbox || training.mode === 'exam' || drill.finished) return;
     const engine = engineRef.current;
     const previous = engine.getState().devices;
     engine.setState(next);
@@ -818,7 +825,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
   }
 
   function handleToggleLink(linkIndex: number) {
-    if (training.isExamLocked) return;
+    if (terminalLocked) return;
     const link = netState.links[linkIndex];
     if (!link) return;
     const nextUp = !link.up;
@@ -877,7 +884,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
   }
 
   function runCommandLine(raw: string) {
-    if (training.isExamLocked || training.checkExamExpiredBeforeCommand()) return;
+    if (terminalLocked || training.checkExamExpiredBeforeCommand()) return;
     const trimmed = raw.trim();
     if (!trimmed) return;
 
@@ -1021,7 +1028,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
   }
 
   function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
-    if (training.isExamLocked) return;
+    if (terminalLocked) return;
 
     if (e.ctrlKey && e.key.toLowerCase() === 'l') {
       e.preventDefault();
@@ -1111,17 +1118,6 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
     ], hostId);
   }
 
-  function handleRequestDrillHelp() {
-    const willRevealHint = training.drillRescueLevel === 0;
-    training.requestDrillHint();
-    if (willRevealHint) {
-      if (isFullscreen) {
-        setDockOpen(true);
-        setCockpitDockTab('tasks');
-      }
-    }
-  }
-
   const quickCommands = isLinuxNode
     ? ['ip -br a', 'ip r', 'cat /etc/hosts', `ping ${allLinuxHosts.find((h) => h.id !== selectedDevice?.id)?.interfaces.eth0?.ipv4?.address ?? '10.10.10.11'}`]
     : getScenarioQuickCommands(activeBundle.scenario);
@@ -1143,38 +1139,21 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
     [activeBundle.scenario, netState, selectedNodeId, completedStepIds, lastCommandError]
   );
 
-  // Dynamic hint visibility strictly respects training mode + user toggle
-  const showDynamicCommandHint =
-    hasGoals &&
-    ((training.mode === 'learn' && dynamicHintsEnabled) ||
-      (training.mode === 'drill' && training.drillRescueLevel >= 2));
-  const showConceptualStepHint =
-    hasGoals &&
-    ((training.mode === 'learn' && dynamicHintsEnabled) ||
-      (training.mode === 'drill' && training.drillRescueLevel >= 1));
-  const showQuickCommandStrip =
-    training.mode === 'learn' ? dynamicHintsEnabled : training.showQuickCommands;
+  // The command coach belongs to Learn. Drill only renders outcome milestones.
+  const showDynamicCommandHint = hasGoals && training.mode === 'learn' && dynamicHintsEnabled;
+  const showConceptualStepHint = showDynamicCommandHint;
+  const showQuickCommandStrip = training.mode === 'learn' && dynamicHintsEnabled;
 
   function insertSuggestedCommand(cmd: string) {
-    if (training.isExamLocked) return;
+    if (terminalLocked) return;
     setInput(cmd);
     inputRef.current?.focus();
   }
 
   function renderDynamicHintToggle(surface: 'light' | 'dark') {
-    if (!hasGoals || training.mode === 'exam') return null;
-
-    const isOn =
-      training.mode === 'learn' ? dynamicHintsEnabled : training.drillRescueLevel >= 2;
-    const handleToggle = () => {
-      if (training.mode === 'learn') {
-        toggleDynamicHints();
-      } else if (training.drillRescueLevel >= 2) {
-        training.hideDrillHelp();
-      } else {
-        handleRequestDrillHelp();
-      }
-    };
+    if (!hasGoals || training.mode !== 'learn') return null;
+    const isOn = dynamicHintsEnabled;
+    const handleToggle = toggleDynamicHints;
 
     if (surface === 'dark') {
       return (
@@ -1286,9 +1265,11 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
           role="switch"
           aria-checked={liveLogsEnabled}
           onClick={handleToggleLiveLogs}
+          disabled={drill.finished}
           title={
             liveLogsEnabled
               ? 'Отключить динамическую генерацию живых логов Cisco Syslog'
+              : isDrill ? 'Включить динамическую генерацию живых логов Cisco Syslog'
               : 'Включить динамический режим: живые логи событий, сбоев и debug (terminal monitor / show logging)'
           }
           className={`inline-flex items-center gap-1.5 px-2 py-0.5 text-[11px] font-medium rounded border whitespace-nowrap shrink-0 transition-colors ${
@@ -1305,7 +1286,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
           <span>Живые логи: {liveLogsEnabled ? 'ВКЛ' : 'ВЫКЛ'}</span>
         </button>
 
-        {liveLogsEnabled && training.mode !== 'exam' && (
+        {liveLogsEnabled && training.mode === 'learn' && (
           <button
             type="button"
             onClick={handleQuickMonitorToggle}
@@ -1375,8 +1356,9 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
     );
   };
 
-  const taskDescription = activeBundle.scenario.description;
-  const taskBrief = activeBundle.scenario.brief ?? taskDescription;
+  const rawBrief = activeBundle.scenario.brief ?? activeBundle.scenario.description;
+  const taskBrief = isDrill ? drillBrief(rawBrief) : rawBrief;
+  const taskDescription = isDrill ? taskBrief : activeBundle.scenario.description;
 
   // Shared Tasks, Hints & Goals Panel Content
   const renderTasksAndGoals = (summary = false) => (
@@ -1391,16 +1373,6 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
           verdict={training.verdict}
           onRetry={training.restartExam}
           onReviewInLearn={() => training.switchMode('learn')}
-        />
-      )}
-
-      {/* Drill Rescue Controls inside Tasks Dock as well */}
-      {training.mode === 'drill' && (
-        <DrillRescueControls
-          rescueLevel={training.drillRescueLevel}
-          rescueCount={training.drillRescueCount}
-          onRequestHelp={handleRequestDrillHelp}
-          onHideHelp={training.hideDrillHelp}
         />
       )}
 
@@ -1425,21 +1397,13 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
         </div>
       )}
 
-      {/* Dynamic Step-by-step Walkthrough & Context-Aware Command Coach:
-          - Never dumps all hints at once: shows live diagnosis & exact next command ONLY for the active stuck step.
-          - Learn: toggleable ON/OFF via «Подсказки команд».
-          - Drill: hidden at level 0; conceptual nudge at level 1; exact dynamic command at level 2.
-          - Exam: completely hidden. */}
-      {(!summary || training.mode === 'drill') && training.mode !== 'exam' &&
-        dynamicHint.steps.length > 0 &&
-        (training.mode === 'learn' || training.drillRescueLevel >= 1) && (
+      {/* Dynamic step-by-step walkthrough (Learn only). */}
+      {!summary && training.mode === 'learn' && dynamicHint.steps.length > 0 && (
           <div className="space-y-2.5 pt-1">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <span className="font-semibold text-stone-800 dark:text-slate-200">
-                  {training.mode === 'drill'
-                    ? 'Текущий этап (подсказка)'
-                    : 'Пошаговый маршрут'}
+                  Пошаговый маршрут
                 </span>
                 <span className="font-mono tabular-nums text-[11px] text-stone-500 dark:text-slate-400">
                   {dynamicHint.completedSteps}/{dynamicHint.totalSteps}
@@ -1665,7 +1629,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
           </div>
         </div>
 
-        {allLinuxHosts.length >= 2 && (() => {
+        {!isDrill && allLinuxHosts.length >= 2 && (() => {
           const first = allLinuxHosts[0];
           const firstSubnet = Object.values(first.interfaces)[0]?.ipv4?.address?.split('.').slice(0, 3).join('.');
           const peer =
@@ -1717,7 +1681,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
       </div>
 
       {/* Inline «Ping из PC» diagnostic panel when a PC / Linux host is selected */}
-      {isLinuxNode && selectedDevice && (
+      {!isDrill && isLinuxNode && selectedDevice && (
         <div className="px-3.5 py-2.5 rounded-lg bg-[#fcfaf4] dark:bg-slate-900/90 border border-emerald-300/70 dark:border-emerald-800/70 text-xs space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 font-semibold text-stone-900 dark:text-slate-100">
@@ -2317,97 +2281,28 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
             {entry.kind === 'info' && <div className="text-slate-400 text-[11.5px]">{entry.text}</div>}
             {entry.kind === 'syslog-err' && <div className="text-rose-400 text-[11.5px]">{entry.text}</div>}
             {entry.kind === 'syslog-warn' && <div className="text-amber-300 text-[11.5px]">{entry.text}</div>}
-            {entry.kind === 'syslog-info' && <div className="text-cyan-300 text-[11.5px]">{entry.text}</div>}
+            {entry.kind === 'syslog-info' && <div className="text-cyan-300 text-[11.5px]">{
+              isDrill && entry.text.startsWith('● Динамический режим Live Syslog')
+                ? '● Динамический режим Live Syslog активен.'
+                : entry.text
+            }</div>}
             {entry.kind === 'syslog-debug' && <div className="text-violet-300 text-[11.5px]">{entry.text}</div>}
           </div>
         ))}
         <div ref={outputEndRef} />
       </div>
 
-      {/* Mode-Aware Bottom Helper Bar:
-          - Drill: Progressive Rescue Bar (and Quick Commands ONLY when unlocked at Level 2)
-          - Exam: Strict Locked Notice (ZERO Quick Commands)
-          - Learn: Quick Template Commands Bar */}
-      {!mobileMode && training.mode === 'drill' && (
-        <DrillRescueControls
-          rescueLevel={training.drillRescueLevel}
-          rescueCount={training.drillRescueCount}
-          onRequestHelp={handleRequestDrillHelp}
-          onHideHelp={training.hideDrillHelp}
-          darkSurface
+      {isDrill && hasGoals && (
+        <DrillGuidance
+          key={activeBundle.scenario.id + ':' + resetIndex}
+          scenarioId={activeBundle.scenario.id}
+          finished={drill.finished}
+          onFinish={drill.finish}
+          onRestart={handleResetClick}
+          reference={(activeBundle.scenario.steps ?? []).map((step) => step.hint ?? '')}
         />
       )}
-
       {!mobileMode && training.mode === 'exam' && <ExamNoticeLine phase={training.examPhase} />}
-
-      {/* Command coach for drill in the regular desktop console. */}
-      {!mobileMode && !fullHeight && training.mode === 'drill' && showDynamicCommandHint && !dynamicHint.allDone && !training.isExamLocked && (
-        <div className="shrink-0 px-3.5 py-2.5 bg-[#0d182b] border-t border-sky-900/60 space-y-1.5">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-            <div className="flex items-center gap-1.5 text-sky-300 min-w-0">
-              <Lightbulb className="w-3.5 h-3.5 text-sky-400 shrink-0" />
-              <span className="font-mono tabular-nums font-semibold whitespace-nowrap">
-                Этап {dynamicHint.activeStepIndex + 1}/{dynamicHint.totalSteps}
-              </span>
-              <span className="text-slate-500" aria-hidden="true">·</span>
-              <span className="text-slate-200 truncate">{dynamicHint.activeStepReason}</span>
-            </div>
-          </div>
-
-          {dynamicHint.lastErrorAdvice && (
-            <div className="flex items-start gap-1.5 text-[11px] text-amber-300">
-              <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-              <span>{dynamicHint.lastErrorAdvice}</span>
-            </div>
-          )}
-
-          {dynamicHint.needsDeviceSwitch && dynamicHint.targetDeviceId ? (
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-[11px] text-slate-300">
-                Переключите консоль на устройство{' '}
-                <strong className="font-mono text-white">{dynamicHint.targetDeviceHostname}</strong>
-              </span>
-              <button
-                type="button"
-                onClick={() => handleSelectNode(dynamicHint.targetDeviceId!)}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-sky-600 text-white text-[11px] font-medium hover:bg-sky-500 whitespace-nowrap transition-colors"
-              >
-                Перейти на {dynamicHint.targetDeviceHostname}
-              </button>
-            </div>
-          ) : dynamicHint.nextCommand ? (
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="font-mono text-[11.5px] min-w-0">
-                <span className="text-slate-400 mr-1.5">Введите:</span>
-                <span className="text-emerald-300 font-semibold">{dynamicHint.nextCommand}</span>
-                {dynamicHint.alternativeCommand && (
-                  <span className="text-slate-400 ml-2">
-                    (коротко: {dynamicHint.alternativeCommand})
-                  </span>
-                )}
-              </div>
-              <div className="flex items-center gap-1.5 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => insertSuggestedCommand(dynamicHint.nextCommand!)}
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-800 text-sky-300 hover:bg-slate-700 hover:text-white text-[11px] font-medium whitespace-nowrap transition-colors"
-                >
-                  <CornerDownLeft className="w-3 h-3" />
-                  Вставить
-                </button>
-                <button
-                  type="button"
-                  onClick={() => runCommandLine(dynamicHint.nextCommand!)}
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-sky-600 text-white hover:bg-sky-500 text-[11px] font-medium whitespace-nowrap transition-colors"
-                >
-                  <Play className="w-3 h-3" />
-                  Выполнить
-                </button>
-              </div>
-            </div>
-          ) : null}
-        </div>
-      )}
 
       {!mobileMode && showQuickCommandStrip && (
         <div className="shrink-0 px-3 py-2 bg-[#0f1727] border-t border-slate-800/90 flex items-center gap-1.5 overflow-x-auto">
@@ -2427,8 +2322,9 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
 
       {mobileMode && (
         <MobileTerminalQuickKeys
-          disabled={training.isExamLocked}
+          disabled={terminalLocked}
           showHelpKey={!isLinuxNode}
+          showStepKey={!isDrill}
           stepDisabled={training.mode === 'exam' || !showDynamicCommandHint || dynamicHint.allDone}
           onTab={() => {
             if (isLinuxNode && currentLinuxState) {
@@ -2500,7 +2396,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
           ref={inputRef}
           type="text"
           value={input}
-          disabled={training.isExamLocked}
+          disabled={terminalLocked}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={handleKeyDown}
           onFocus={() => {
@@ -2512,7 +2408,9 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
           placeholder={
             training.isExamLocked
               ? 'Попытка зафиксирована — нажмите «Новая попытка» или «Обучение»'
-              : mobileMode
+              : drill.finished
+              ? 'Попытка завершена. Начните заново для новой отработки.'
+              : isDrill || mobileMode
               ? 'введите команду...'
               : isLinuxNode
               ? 'ip -br a, ping 10.10.10.12, help'
@@ -2526,7 +2424,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
           aria-label="Строка ввода команды терминала"
           className="flex-1 min-w-0 bg-transparent text-white font-mono text-[16px] leading-tight md:text-[13px] placeholder:text-slate-500 focus:outline-none disabled:opacity-50"
         />
-        {!mobileMode && !isLinuxNode && !training.isExamLocked && (
+        {!mobileMode && !isLinuxNode && !terminalLocked && (
           <button
             type="button"
             onClick={() => {
@@ -2545,7 +2443,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
         )}
         <button
           type="submit"
-          disabled={training.isExamLocked}
+          disabled={terminalLocked}
           onMouseDown={(e) => {
             if (mobileMode) e.preventDefault();
           }}
@@ -2603,7 +2501,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
         brief={taskBrief}
         description={taskDescription}
         mode={training.mode}
-        step={training.mode !== 'exam' && !dynamicHint.allDone && dynamicHint.activeStepIndex >= 0 ? {
+        step={training.mode === 'learn' && !dynamicHint.allDone && dynamicHint.activeStepIndex >= 0 ? {
           number: dynamicHint.activeStepIndex + 1,
           total: dynamicHint.totalSteps,
           label: dynamicHint.activeStepInstruction,
@@ -2766,6 +2664,16 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
             <section id="network-cli-tasks" aria-label="Задание и цели"
               className="max-h-[40%] shrink-0 overflow-y-auto border-b border-[#dfd8c8] px-3 py-1.5 text-xs dark:border-slate-800">
               <WorkbenchTaskCondition key={selectedId} brief={taskBrief} description={taskDescription} />
+              {isDrill && displayedGoals.length > 0 && (
+                <details className="mt-1">
+                  <summary className="cursor-pointer font-semibold">Вехи: {displayedPassedCount}/{displayedGoals.length}</summary>
+                  <ul className="space-y-1 py-1">
+                    {displayedGoals.map((goal) => (
+                      <li key={goal.id}>{goal.passed ? '✓' : '○'} {goal.label}</li>
+                    ))}
+                  </ul>
+                </details>
+              )}
             </section>
             {renderTerminalPane(true, true)}
           </>

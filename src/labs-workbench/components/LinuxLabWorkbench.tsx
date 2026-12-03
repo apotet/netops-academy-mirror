@@ -41,11 +41,11 @@ import {
   saveLinuxSession,
 } from '../core/labPersistence';
 import { buildLinuxTaskSteps } from './linuxTaskSteps';
+import { DrillGuidance, drillBrief, drillGoalLabel, useDrillGuidance } from './DrillGuidance';
 import { TaskSteps, WorkbenchInspector, WorkbenchTaskSummary, taskButton } from './WorkbenchTaskSummary';
 import { useDesktopTopologySize } from './useDesktopTopologySize';
 import { TopologyCanvas, type TopologyOverlayMode } from './TopologyCanvas';
 import {
-  DrillRescueControls,
   ExamControlBar,
   ExamNoticeLine,
   ExamVerdictPanel,
@@ -79,6 +79,22 @@ const LINUX_DOCK_TABS: readonly CockpitDockTab[] = [
   { id: 'topology', label: 'Топология' },
   { id: 'system', label: 'Файлы и система' },
 ];
+
+// Preserve the required outcome and concrete inputs without telling the learner what to type.
+const LINUX_DRILL_BRIEFS: Readonly<Record<string, string>> = {
+  'linux-intro-whoami-pwd': 'Определите текущего пользователя, имя хоста и рабочий каталог. Просмотрите список файлов.',
+  'linux-intro-cd-hidden': 'Перейдите в workspace, просмотрите в нём скрытые файлы, прочитайте .env.hint и вернитесь в родительский каталог.',
+  'linux-intro-find-grep': 'Найдите журнал инцидента в /var/log, прочитайте его и выделите строки с ERROR.',
+  'linux-intro-mkdir-echo': 'Создайте каталог shift и файл shift/log.txt. Запишите первой строкой SHIFT=DAY, второй — STATUS=READY.',
+  'linux-perm-file-chmod': 'Проверьте текущие права .ssh/id_netops и установите 0600. Дайте владельцу deploy.env право чтения без лишних прав (режим 0600) и прочитайте файл.',
+  'linux-perm-chown-owner': 'Проверьте текущего владельца /etc/netops/collector.conf. Для этого файла и /var/lib/netops/metrics.db установите владельца и группу netops.',
+  'linux-svc-ps-ss-start': 'Просмотрите процессы и проверьте состояние node-exporter. Запустите сервис и убедитесь, что он слушает TCP-порт 9100.',
+  'linux-svc-log-diagnose': 'Сервис netops-worker не запускается. Прочитайте /var/log/netops/worker.log и выделите строки ERROR. Устраните причину сбоя и восстановите работу сервиса.',
+  'linux-net-readonly-inspect': 'Проверьте интерфейсы, IPv4-адрес, маршруты и доступность шлюза 10.20.0.1. Конфигурацию не меняйте.',
+  'linux-net-link-ip-gw': 'Интерфейс eth0 выключен и настроен с неверной маской. Включите его, назначьте 10.20.0.25/24 и проверьте доступность шлюза 10.20.0.1.',
+  'linux-net-interface-routing': 'На app-01 включите eth0 с адресом 10.10.20.25/24. Настройте на нём маршрут по умолчанию через 10.10.20.1. Подтвердите доступность сервера мониторинга 10.99.0.5.',
+  'linux-cross-topology-vlan': 'На app-01 включите eth0. На SW1 назначьте порту Fa0/1 режим access и VLAN 10. С app-01 проверьте доступность db-01 (10.10.10.20).',
+};
 
 function createCrossTopologySwitchEngine(initialOverride?: NetworkState): LabEngine {
   const initial: NetworkState = initialOverride
@@ -628,6 +644,14 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
     onExamPassed: () => recordReceiptNow(effectiveHostStateRef.current),
   });
 
+  const isDrill = training.mode === 'drill';
+  const drill = useDrillGuidance(isDrill, scenario.id, resetIndex, observation.passed);
+  const terminalLocked = training.isExamLocked || (isDrill && drill.finished);
+  const drillTitle = (title: string) => isDrill ? drillBrief(title) : title;
+  const drillCondition = isDrill
+    ? drillBrief(LINUX_DRILL_BRIEFS[scenario.id] ?? scenario.brief ?? 'Выполните цели сценария.')
+    : '';
+
   const persistLinuxNow = useCallback(
     (nextHost: LinuxHostState, nextSwitch: NetworkState, nextConsole: 'linux' | 'switch') => {
       if (training.mode !== 'learn') return;
@@ -656,17 +680,10 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
   function handleResetClick() {
     if (training.mode === 'exam') {
       training.restartExam();
+    } else if (isDrill) {
+      resetHostCore('Новая попытка: хост сброшен, консоли и история команд очищены.');
     } else {
       resetHostCore();
-    }
-  }
-
-  function handleRequestDrillHelp() {
-    const willRevealHint = training.drillRescueLevel === 0;
-    training.requestDrillHint();
-    if (willRevealHint && isFullscreen) {
-      setDockOpen(true);
-      setDockTab('tasks');
     }
   }
 
@@ -675,7 +692,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
   }
 
   function runLine(raw: string, forceConsole?: ConsoleDeviceId) {
-    if (training.isExamLocked || training.checkExamExpiredBeforeCommand()) return;
+    if (terminalLocked || training.checkExamExpiredBeforeCommand()) return;
     const trimmed = raw.trim();
     if (!trimmed) return;
     const targetConsole = forceConsole ?? activeConsole;
@@ -765,6 +782,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
   }
 
   function handleQuickPing() {
+    if (isDrill) return;
     const ip = pingTarget.trim() || getDefaultPingTarget(scenario.id);
     if (!pingTarget.trim()) {
       setPingTarget(ip);
@@ -775,7 +793,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
   }
 
   function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
-    if (training.isExamLocked) return;
+    if (terminalLocked) return;
 
     if (e.ctrlKey && e.key.toLowerCase() === 'l') {
       e.preventDefault();
@@ -827,6 +845,8 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
         : training.verdict
         ? training.verdict.goals
         : scenario.goals.map((g) => ({ id: g.id, label: g.label, passed: false }))
+      : isDrill
+      ? goalResults.map((g) => ({ ...g, label: drillGoalLabel(g.id, g.label) }))
       : goalResults;
 
   const displayedLinuxPassed =
@@ -867,7 +887,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
           <optgroup key={track.id} label={track.title}>
             {items.map((item) => (
               <option key={item.id} value={item.id}>
-                {completedIds.has(item.id) ? `✓ ${item.title}` : item.title}
+                {completedIds.has(item.id) ? `✓ ${drillTitle(item.title)}` : drillTitle(item.title)}
               </option>
             ))}
           </optgroup>
@@ -941,8 +961,8 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
           />
         </div>
 
-        {/* Inline Ping from Linux Host bar */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#ece5d7] dark:border-slate-800 text-xs">
+        {/* Learning and Check keep the existing topology ping control. */}
+        {!isDrill && <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#ece5d7] dark:border-slate-800 text-xs">
           <div className="flex items-center gap-1.5 min-w-0">
             <Wifi className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400 shrink-0" />
             <span className="font-mono text-[11px] font-semibold text-stone-800 dark:text-slate-200 whitespace-nowrap">
@@ -974,7 +994,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
               Ping из PC
             </button>
           </div>
-        </div>
+        </div>}
 
         {/* Selected Cable Inspector with L1 Break / Restore */}
         {selectedLink && (
@@ -1001,7 +1021,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
             {isHostCableSelected && (
               <button
                 type="button"
-                disabled={training.isExamLocked}
+                disabled={terminalLocked}
                 onClick={() => {
                   const next = !cableUp;
                   setCableUp(next);
@@ -1030,16 +1050,16 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
     );
   };
 
-  // Shared Task Brief, Hints, Rescue Controls & Goals Panel (NO padlocks, NO countdown timer)
+  // Shared task brief and live goal status (NO padlocks, NO countdown timer).
   const renderTaskBrief = (summary = false) => (
     <div className="space-y-3 text-xs">
       {!summary && (
         <>
-          <div className="font-semibold text-sm text-stone-900 dark:text-slate-100">{scenario.title}</div>
-          <p className="text-stone-600 dark:text-slate-300 leading-relaxed">{scenario.description}</p>
+          <div className="font-semibold text-sm text-stone-900 dark:text-slate-100">{drillTitle(scenario.title)}</div>
+          <p className="text-stone-600 dark:text-slate-300 leading-relaxed">{isDrill ? drillCondition : scenario.description}</p>
         </>
       )}
-      {!summary && scenario.compatNote && (
+      {!summary && !isDrill && scenario.compatNote && (
         <p className="text-[11px] text-stone-500 dark:text-slate-400">{scenario.compatNote}</p>
       )}
 
@@ -1052,16 +1072,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
         />
       )}
 
-      {training.mode === 'drill' && (
-        <DrillRescueControls
-          rescueLevel={training.drillRescueLevel}
-          rescueCount={training.drillRescueCount}
-          onRequestHelp={handleRequestDrillHelp}
-          onHideHelp={training.hideDrillHelp}
-        />
-      )}
-
-      {training.showStepHints && (!summary || training.mode === 'drill') && (
+      {!isDrill && training.showStepHints && !summary && (
         <div className="text-[11px] text-stone-500 dark:text-slate-400 pt-2 border-t border-[#ece5d7] dark:border-slate-800">
           Подсказка: <span className="font-mono text-stone-700 dark:text-slate-300">{scenario.hint}</span>
         </div>
@@ -1426,20 +1437,27 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
             )}
             {entry.kind === 'stdout' && <div className="text-slate-200">{entry.text}</div>}
             {entry.kind === 'stderr' && <div className="text-rose-300">{entry.text}</div>}
-            {entry.kind === 'info' && <div className="text-slate-400 text-[11.5px]">{entry.text}</div>}
+            {entry.kind === 'info' && (
+              <div className="text-slate-400 text-[11.5px]">
+                {isDrill
+                  ? entry.text.replace(scenario.title, drillTitle(scenario.title)).replace(/ · Введите help для списка команд, Tab для дополнения\.$| Введите (?:enable, conf t или|enable или) \? для справки\.$/u, '')
+                  : entry.text}
+              </div>
+            )}
           </div>
         ))}
         <div ref={endRef} />
       </div>
 
       {/* Mode-Aware Bottom Helper Bar (Desktop / Fullscreen) */}
-      {!mobileMode && training.mode === 'drill' && (
-        <DrillRescueControls
-          rescueLevel={training.drillRescueLevel}
-          rescueCount={training.drillRescueCount}
-          onRequestHelp={handleRequestDrillHelp}
-          onHideHelp={training.hideDrillHelp}
-          darkSurface
+      {isDrill && (
+        <DrillGuidance
+          key={`${scenario.id}:${resetIndex}`}
+          scenarioId={scenario.id}
+          finished={drill.finished}
+          onFinish={drill.finish}
+          onRestart={handleResetClick}
+          reference={[scenario.hint]}
         />
       )}
 
@@ -1447,7 +1465,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
         <ExamNoticeLine phase={training.examPhase} hideLockIcon />
       )}
 
-      {!mobileMode && training.showQuickCommands && (
+      {!mobileMode && !isDrill && training.showQuickCommands && (
         <div className="shrink-0 px-3 py-2 bg-[#0f1727] border-t border-slate-800 flex items-center gap-1.5 overflow-x-auto">
           {activeQuickCommands.map((cmd) => (
             <button
@@ -1466,9 +1484,10 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
       {/* Compact Single Quick-Key Row on Mobile */}
       {mobileMode && (
         <MobileTerminalQuickKeys
-          disabled={training.isExamLocked}
+          disabled={terminalLocked}
           showHelpKey={activeConsole === 'switch'}
-          stepDisabled={training.mode === 'exam' || !training.showQuickCommands}
+          showStepKey={!isDrill}
+          stepDisabled={isDrill || training.mode === 'exam' || !training.showQuickCommands}
           onTab={() => {
             if (activeConsole === 'switch') {
               const comp = switchEngineRef.current.complete(input);
@@ -1513,6 +1532,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
             inputRef.current?.focus();
           }}
           onStep={() => {
+            if (isDrill) return;
             const suggested = activeQuickCommands[0];
             if (suggested) {
               setInput(suggested);
@@ -1545,7 +1565,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
           ref={inputRef}
           type="text"
           value={input}
-          disabled={training.isExamLocked}
+          disabled={terminalLocked}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={handleKeyDown}
           onFocus={() => {
@@ -1557,7 +1577,9 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
           placeholder={
             training.isExamLocked
               ? 'Попытка зафиксирована — нажмите «Новая попытка» или «Обучение»'
-              : mobileMode
+              : terminalLocked
+              ? 'Попытка завершена. Начните новую попытку.'
+              : isDrill || mobileMode
               ? 'введите команду...'
               : activeConsole === 'switch'
               ? 'enable, conf t, show vlan brief...'
@@ -1577,7 +1599,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
         />
         <button
           type="submit"
-          disabled={training.isExamLocked}
+          disabled={terminalLocked}
           onMouseDown={(e) => {
             if (mobileMode) e.preventDefault();
           }}
@@ -1637,16 +1659,17 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
         ? LINUX_SCENARIO_CATALOG[nextLinuxIdx]
         : null;
 
-    const missionSteps = training.mode === 'exam' ? [] : buildLinuxTaskSteps(
+    const missionSteps = training.mode === 'learn' ? buildLinuxTaskSteps(
       goalResults, scenario.linkedSwitchScenario ? switchState.devices.sw1 : undefined
-    );
+    ) : [];
     const missionStep = missionSteps.find((step) => !step.completed);
     const missionCommand = missionStep?.command;
 
     const missionStrip = (
       <FullscreenMissionHud
         key={`${scenario.id}:${training.mode}`}
-        description={scenario.description}
+        description={isDrill ? drillCondition : scenario.description}
+        brief={isDrill ? drillCondition : undefined}
         mode={training.mode}
         step={missionStep ? {
           number: missionSteps.indexOf(missionStep) + 1,
@@ -1667,7 +1690,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
           ),
         } : undefined}
         stepsComplete={missionSteps.length > 0 && !missionStep}
-        goals={training.mode === 'exam' ? [] : goalResults}
+        goals={training.mode === 'exam' ? [] : displayedLinuxGoals}
         onNextScenario={nextLinuxScenario ? () => setScenarioId(nextLinuxScenario.id) : undefined}
       />
     );
@@ -1793,7 +1816,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
 
     return (
       <MobileLabShell
-        scenarioTitle={scenario.title}
+        scenarioTitle={drillTitle(scenario.title)}
         deviceTabs={mobileDeviceTabs}
         activeDeviceId={activeConsole}
         onSelectDevice={(id) => {
@@ -1899,7 +1922,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
           <div className="flex items-center gap-2 text-xs text-stone-500 dark:text-slate-400">
             <span>Сложность {scenario.difficulty}/3</span>
             <span aria-hidden="true">·</span>
-            <span>{scenario.subtitle}</span>
+            {!isDrill && <span>{scenario.subtitle}</span>}
           </div>
         </div>
 
@@ -1968,7 +1991,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
                     <button
                       key={track.id}
                       type="button"
-                      title={track.description}
+                      title={isDrill ? undefined : track.description}
                       onClick={() => {
                         setActiveTrackFilter(track.id);
                         if (!trackItems.some((item) => item.id === scenarioId)) {
@@ -2038,7 +2061,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
                                   : 'hover:bg-[#ede7da] dark:hover:bg-slate-800 text-stone-700 dark:text-slate-200'
                               }`}
                             >
-                              <span className="truncate">{item.title}</span>
+                              <span className="truncate">{drillTitle(item.title)}</span>
                               {isDone ? (
                                 <CheckCircle2
                                   className={`w-3.5 h-3.5 shrink-0 ${
@@ -2088,10 +2111,12 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
         {/* LEFT STAGE: Primary Full-Height Linux / SW1 Console */}
         <div className="flex flex-col gap-3 min-w-0">
           {(() => {
-            const taskDescription = scenario.compatNote
+            const taskDescription = isDrill
+              ? drillCondition
+              : scenario.compatNote
               ? `${scenario.description} ${scenario.compatNote}`
               : scenario.description;
-            const taskBrief = scenario.brief ?? taskDescription;
+            const taskBrief = isDrill ? drillCondition : scenario.brief ?? taskDescription;
             return (
               <WorkbenchTaskSummary
                 key={scenario.id}
