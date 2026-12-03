@@ -27,21 +27,16 @@ html[data-theme="dark"] .anchor-octet {
 .anchor-octet :is(.plate-desc, .anchor-octet-reason) { margin: 0; }
 .anchor-octet .plate-header { margin-bottom: 12px; }
 .anchor-octet .anchor-octet-key { margin: 8px 0 12px; line-height: 1.5; }
-.anchor-octet :is(.anchor-octet-presets, .anchor-octet-controls) { display: flex; flex-wrap: wrap; gap: 8px; }
-.anchor-octet :is(.preset-btn, .anchor-octet-bit) {
-  min-height: 44px;
+.anchor-octet .anchor-octet-bit {
+  min-height: 64px;
   min-width: 0;
   border: 1px solid var(--anchor-rule);
   border-radius: 5px;
   background: var(--anchor-paper);
   color: var(--anchor-ink);
 }
-.anchor-octet .preset-btn { padding: 6px 10px; white-space: normal; }
-.anchor-octet .preset-btn code { color: inherit; background: transparent; padding: 0; }
-.anchor-octet button:not(:disabled):hover,
-.anchor-octet .preset-btn[aria-pressed="true"] { border-color: var(--anchor-accent); color: var(--anchor-accent); }
+.anchor-octet button:hover { border-color: var(--anchor-secondary); }
 .anchor-octet button:focus-visible { outline-color: var(--anchor-accent); }
-.anchor-octet button:disabled { opacity: .5; cursor: default; }
 .anchor-octet-bits {
   display: grid;
   grid-template-columns: repeat(8, minmax(0, 1fr));
@@ -56,19 +51,19 @@ html[data-theme="dark"] .anchor-octet {
   padding: 4px 0;
   gap: 3px;
 }
+.anchor-octet .anchor-octet-mask { font-size: clamp(.67rem, 3.2vw, .89rem); font-weight: 500; }
+.anchor-octet .anchor-octet-mask[data-anchor="true"] { color: var(--anchor-accent); font-weight: 700; }
 .anchor-octet .anchor-octet-weight { color: var(--anchor-secondary); font-size: .68rem; }
 .anchor-octet .anchor-octet-bit[data-network="true"] { background: var(--anchor-quiet); }
-.anchor-octet .anchor-octet-bit[data-boundary="after"]::after,
-.anchor-octet .anchor-octet-bit[data-boundary="before"]::before {
+.anchor-octet .anchor-octet-bit[data-boundary="after"]::after {
   content: "";
   position: absolute;
   inset-block: -2px;
+  right: -3px;
   width: 2px;
   border-radius: 1px;
   background: var(--anchor-accent);
 }
-.anchor-octet .anchor-octet-bit[data-boundary="after"]::after { right: -3px; }
-.anchor-octet .anchor-octet-bit[data-boundary="before"]::before { left: -3px; }
 .anchor-octet-output { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--anchor-rule); }
 .anchor-octet-stats {
   display: grid;
@@ -82,5 +77,3 @@ html[data-theme="dark"] .anchor-octet {
 @media (max-width: 460px) {
   .anchor-octet-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 }
-
-.anchor-octet .preset-btn.is-edge { opacity: .5; cursor: default; }

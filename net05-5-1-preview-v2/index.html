@@ -1,6 +1,11 @@
 <!doctype html>
 <html lang="ru">
 <head>
+  <script>
+    if (new URLSearchParams(location.search).get("section") === "5.3") {
+      location.replace("./vlsm.html" + location.search + location.hash);
+    }
+  </script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>§ 5.1 IP-адрес, маска и 8 бит · NetOps Academy</title>
@@ -2509,18 +2514,9 @@
           <span>§ 5.2 &nbsp;Расчёт подсети: шаг, хосты и broadcast</span>
           <span class="toc-time">7 мин</span>
         </a>
-        <a class="chapter-toc-item" href="#preview-other" data-chapter-preview="§ 5.3 Нарезка под задачу (VLSM) и суммаризация">
-          <span>§ 5.3 &nbsp;Нарезка под задачу (VLSM) и суммаризация</span>
-          <span class="toc-time">8 мин · далее</span>
-        </a>
-        <a class="chapter-toc-item" href="#preview-other" data-chapter-preview="§ 5.4 Частные и специальные адреса IPv4">
-          <span>§ 5.4 &nbsp;Частные и специальные адреса IPv4</span>
-          <span class="toc-time">6 мин · далее</span>
-        </a>
-        <a class="chapter-toc-item" href="#preview-other" data-chapter-preview="§ 5.5 IPv6, EUI-64 и SLAAC">
-          <span>§ 5.5 &nbsp;IPv6, EUI-64 и SLAAC</span>
-          <span class="toc-time">8 мин · далее</span>
-        </a>
+        <a class="chapter-toc-item" href="./?section=5.3"><span>§ 5.3 &nbsp;Нарезка под задачу (VLSM)</span><span class="toc-time">Готов</span></a>
+        <div class="chapter-toc-item"><span>§ 5.4 &nbsp;Частные и специальные адреса IPv4</span><span class="toc-time">В разработке</span></div>
+        <div class="chapter-toc-item"><span>§ 5.5 &nbsp;IPv6, EUI-64 и SLAAC</span><span class="toc-time">В разработке</span></div>
       </nav>
       <p class="preview-notice" id="chapterPreviewNotice"></p>
 
@@ -3514,23 +3510,20 @@ show ip arp 192.168.10.140</pre>
       <section class="mental-anchors" id="mental-anchors" aria-labelledby="mental-anchors-title" hidden>
         <p class="section-index">Приём для расчёта</p>
         <h2 id="mental-anchors-title">Счёт в уме: два якоря <code>192</code> и <code>240</code></h2>
-        <p>Запомните две пары: <strong>192 → шаг 64</strong> и <strong>240 → шаг 16</strong>. Добавили сетевой бит справа — шаг вдвое меньше. Убрали один — шаг вдвое больше.</p>
+        <p>Не нужно зубрить все девять значений октета маски или каждый раз складывать веса с нуля. Для быстрого счёта держите в голове две пары:</p>
+        <ul class="anchor-transfer">
+          <li><strong><code>192</code> → шаг 64:</strong> два сетевых бита, <code>11000000</code>, <code>/26</code>.</li>
+          <li><strong><code>240</code> → шаг 16:</strong> четыре сетевых бита, ровно пол-октета, <code>11110000</code>, <code>/28</code>.</li>
+        </ul>
+        <p>Добавили сетевой бит справа: шаг вдвое меньше. Убрали один: шаг вдвое больше.</p>
         <div class="interactive-plate anchor-octet" id="anchor-octet" aria-labelledby="anchor-octet-title" hidden>
           <div class="plate-header">
             <p class="plate-kicker">Интерактивная схема 5.2Б · Четвёртый октет маски</p>
             <h3 class="plate-title" id="anchor-octet-title">От якоря к соседней маске</h3>
-            <p class="plate-desc">Выберите якорь и сдвиньте границу на один бит. Сетевые единицы всегда идут подряд слева; здесь нельзя включить бит отдельно, как в октете IP-адреса.</p>
+            <p class="plate-desc">В верхнем ряду значения октета маски. Запомните <strong>192</strong> и <strong>240</strong>. Нажмите на любую позицию, чтобы передвинуть границу.</p>
           </div>
-          <div class="preset-row anchor-octet-presets" role="group" aria-label="Якоря для расчёта">
-            <button type="button" class="preset-btn" data-anchor-jump="2" aria-pressed="true"><code>192</code> · шаг <code>64</code></button>
-            <button type="button" class="preset-btn" data-anchor-jump="4" aria-pressed="false"><code>240</code> · шаг <code>16</code></button>
-          </div>
-          <div class="anchor-octet-bits" role="group" aria-label="Граница сети в восьми битах"></div>
-          <p class="plate-desc anchor-octet-key">Слева от черты <strong>1 · сеть</strong>, справа <strong>0 · хосты</strong>. Числа над битами показывают их вес.</p>
-          <div class="anchor-octet-controls" role="group" aria-label="Сдвинуть границу на один бит">
-            <button type="button" class="preset-btn" data-anchor-delta="-1">← Убрать бит</button>
-            <button type="button" class="preset-btn" data-anchor-delta="1">Добавить бит →</button>
-          </div>
+          <div class="anchor-octet-bits" role="group" aria-label="Октет маски, веса и состояния восьми битов"></div>
+          <p class="plate-desc anchor-octet-key">Сверху значение маски, мелким ниже вес бита. Слева от черты <strong>1 · сеть</strong>, справа <strong>0 · хосты</strong>.</p>
           <div role="status" aria-atomic="true" class="anchor-octet-output">
             <dl class="anchor-octet-stats">
               <div><dt>Префикс</dt><dd data-anchor-value="prefix"></dd></div>
@@ -3538,28 +3531,11 @@ show ip arp 192.168.10.140</pre>
               <div><dt>Шаг блока</dt><dd data-anchor-value="step"></dd></div>
               <div><dt data-anchor-value="hosts-label">Хостов</dt><dd data-anchor-value="hosts"></dd></div>
             </dl>
+            <p class="anchor-octet-reason"><strong>От якоря:</strong> <span data-anchor-value="from-anchor"></span></p>
             <p class="anchor-octet-reason" data-anchor-value="reason"></p>
           </div>
         </div>
-        <div class="anchors-grid">
-          <div class="editorial-note anchor-note">
-            <h3>Якорь <code>192</code> · 2 сетевых бита</h3>
-            <ul>
-              <li>Бит назад: <code>128</code>, <code>/25</code> · шаг <strong>128</strong> · 126 хостов</li>
-              <li><strong>Якорь: <code>192</code>, <code>/26</code> · шаг 64 · 62 хоста</strong></li>
-              <li>Бит вперёд: <code>224</code>, <code>/27</code> · шаг <strong>32</strong> · 30 хостов</li>
-            </ul>
-          </div>
-          <div class="editorial-note anchor-note">
-            <h3>Якорь <code>240</code> · 4 сетевых бита</h3>
-            <ul>
-              <li>Бит назад: <code>224</code>, <code>/27</code> · шаг <strong>32</strong> · 30 хостов</li>
-              <li><strong>Якорь: <code>240</code>, <code>/28</code> · шаг 16 · 14 хостов</strong></li>
-              <li>Вперёд: <code>248</code>, <code>/29</code> · шаг <strong>8</strong> · 6 хостов</li>
-              <li>Ещё бит: <code>252</code>, <code>/30</code> · шаг <strong>4</strong> · 2 хоста</li>
-            </ul>
-          </div>
-        </div>
+        <p><strong>Как это запомнить.</strong> Видите <code>240</code> и сразу знаете: пол-октета, шаг <code>16</code>. Нужен ещё бит для <code>/29</code>? Прибавьте его вес <code>8</code>: <code>240 + 8 = 248</code>. Нужен на один бит меньше, <code>/27</code>? Отнимите вес крайней единицы <code>16</code>: <code>240 − 16 = 224</code>. Тот же <code>224</code> получается от первого якоря: <code>192 + 32</code>.</p>
         <p class="anchor-footnote"><strong>Последние два бита.</strong> У октета <code>254</code> (<code>/31</code>) остался один бит хоста: обычный расчёт <code>2¹ − 2 = 0</code> не даёт рабочих адресов. На канале «точка — точка» <a href="https://www.rfc-editor.org/rfc/rfc3021" target="_blank" rel="noopener">RFC 3021</a> разрешает оба адреса. Октет <code>255</code> (<code>/32</code>) фиксирует один конкретный адрес: диапазона и broadcast подсети нет. Правило «минус два» к <code>/32</code> не применяют.</p>
         <h3>Прыжок в третий октет</h3>
         <p>Шаг тот же, но теперь каждое число третьего октета включает все 256 значений четвёртого. Для обычной подсети: <strong>хосты = шаг × 256 − 2</strong>.</p>
@@ -3765,7 +3741,11 @@ show ip arp 192.168.10.140</pre>
         back.className = "btn-secondary";
         back.href = "./";
         back.textContent = "← К § 5.1: IP-адрес, маска и 8 бит";
-        practiceCta52.after(back);
+        var forward = document.createElement("a");
+        forward.className = "btn-secondary";
+        forward.href = "./?section=5.3";
+        forward.textContent = "§ 5.3: Нарезка под задачу (VLSM) →";
+        practiceCta52.after(back, forward);
       } else {
         document.getElementById("quizContainer").removeAttribute("role");
         document.getElementById("quizContainer").removeAttribute("aria-labelledby");
