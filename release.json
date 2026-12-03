@@ -6,12 +6,12 @@
   "sourceDelta": "Integrated full NetOps Studio (Network CLI 56, Linux Lab 15, IP Lab, Packet/Builder/Code/Cloud Lab) with isometric tile hub into root #practice; migrated #textbook and net05-5-1-preview-v2 practice links to #practice; kept /gennady-labs-preview/ live.",
   "surface": "public test mirror, no course credit",
   "interactiveReview": true,
-  "manifestSha256": "e4b4554eef8b059009209f40397b91b56f3251ceb3e84cd49bd485bbac3e9c0b",
+  "manifestSha256": "34ba21d0f2e5465cb477046d5d6c268b8d070dd48a89773d974668a5bc80ae9a",
   "scenarioCount": 12,
   "reviewVersion": 3,
-  "updatedAt": "2026-12-03T08:15:48.335Z",
+  "updatedAt": "2026-12-03T08:24:20.752Z",
   "studioSourceBranch": "gennady-labs-src",
-  "studioSourceCommit": "b58ab2304d6d50e9eb88ce46d4167a28825fcd18",
+  "studioSourceCommit": "d9977a7c002da8b3e27f2810ffd7676a17c86c2f",
   "studioDrill": {
     "networkCli": 56,
     "linuxLab": 15,
@@ -20,5 +20,5 @@
     "notes": "Live milestones; six two-level conceptual hints; command examples after attempt completion only."
   },
   "studioManualInput": true,
-  "studioConfigDisplay": "Explicit trunk VLAN lists are included even before trunk mode is set."
+  "studioConfigDisplay": "Shows preconfigured and empty allowed-VLAN lists, with accurate native VLAN verification in lab 2.6."
 }
