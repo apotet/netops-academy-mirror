@@ -146,7 +146,7 @@ export const TEXTBOOK_STAGES = [
           },
         ],
         practice: {
-          label: 'Практика доступна · Linux Lab (15 лаб)',
+          label: 'Практика доступна · Linux Lab (18 лаб)',
           href: './?tab=linux-lab#practice',
         },
       },
@@ -808,13 +808,13 @@ export function createTextbookCatalog(F, l) {
                       className: 'tb-ready-meta',
                       children: [
                         jsx('span', { children: 'SYS-01 · Инструменты NetOps' }),
-                        jsx('span', { className: 'tb-ready-state', children: '15 лаб' }),
+                        jsx('span', { className: 'tb-ready-state', children: '18 лаб' }),
                       ],
                     }),
                     jsxs('span', {
                       className: 'tb-ready-title',
                       children: [
-                        jsx('span', { children: 'Linux Lab · 5 треков' }),
+                        jsx('span', { children: 'Linux Lab · 6 треков' }),
                         jsx('span', {
                           className: 'tb-ready-arrow',
                           'aria-hidden': 'true',
