@@ -2439,6 +2439,8 @@
     }
     #bitsMiniResult { color: var(--ok-ink); }
   </style>
+  <link rel="stylesheet" href="./anchor-octet.css">
+  <script defer src="./anchor-octet.js"></script>
 </head>
 <body>
   <!-- TOP CHROME -->
@@ -3513,6 +3515,32 @@ show ip arp 192.168.10.140</pre>
         <p class="section-index">Приём для расчёта</p>
         <h2 id="mental-anchors-title">Счёт в уме: два якоря <code>192</code> и <code>240</code></h2>
         <p>Запомните две пары: <strong>192 → шаг 64</strong> и <strong>240 → шаг 16</strong>. Добавили сетевой бит справа — шаг вдвое меньше. Убрали один — шаг вдвое больше.</p>
+        <div class="interactive-plate anchor-octet" id="anchor-octet" aria-labelledby="anchor-octet-title" hidden>
+          <div class="plate-header">
+            <p class="plate-kicker">Интерактивная схема 5.2Б · Четвёртый октет маски</p>
+            <h3 class="plate-title" id="anchor-octet-title">От якоря к соседней маске</h3>
+            <p class="plate-desc">Выберите якорь и сдвиньте границу на один бит. Сетевые единицы всегда идут подряд слева; здесь нельзя включить бит отдельно, как в октете IP-адреса.</p>
+          </div>
+          <div class="preset-row anchor-octet-presets" role="group" aria-label="Якоря для расчёта">
+            <button type="button" class="preset-btn" data-anchor-jump="2" aria-pressed="true"><code>192</code> · шаг <code>64</code></button>
+            <button type="button" class="preset-btn" data-anchor-jump="4" aria-pressed="false"><code>240</code> · шаг <code>16</code></button>
+          </div>
+          <div class="anchor-octet-bits" role="group" aria-label="Граница сети в восьми битах"></div>
+          <p class="plate-desc anchor-octet-key">Слева от черты <strong>1 · сеть</strong>, справа <strong>0 · хосты</strong>. Числа над битами показывают их вес.</p>
+          <div class="anchor-octet-controls" role="group" aria-label="Сдвинуть границу на один бит">
+            <button type="button" class="preset-btn" data-anchor-delta="-1">← Убрать бит</button>
+            <button type="button" class="preset-btn" data-anchor-delta="1">Добавить бит →</button>
+          </div>
+          <div role="status" aria-atomic="true" class="anchor-octet-output">
+            <dl class="anchor-octet-stats">
+              <div><dt>Префикс</dt><dd data-anchor-value="prefix"></dd></div>
+              <div><dt>Октет маски</dt><dd data-anchor-value="mask"></dd></div>
+              <div><dt>Шаг блока</dt><dd data-anchor-value="step"></dd></div>
+              <div><dt data-anchor-value="hosts-label">Хостов</dt><dd data-anchor-value="hosts"></dd></div>
+            </dl>
+            <p class="anchor-octet-reason" data-anchor-value="reason"></p>
+          </div>
+        </div>
         <div class="anchors-grid">
           <div class="editorial-note anchor-note">
             <h3>Якорь <code>192</code> · 2 сетевых бита</h3>
