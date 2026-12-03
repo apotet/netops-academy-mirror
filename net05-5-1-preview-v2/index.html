@@ -496,6 +496,112 @@
       text-decoration: none;
     }
 
+    .rail-practice-main {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .rail-practice-sub {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--ink-muted);
+    }
+
+    .rail-practice-sub.is-done {
+      color: var(--ok-ink);
+      font-weight: 600;
+    }
+
+    .ribbon-practice-done {
+      color: var(--ok-ink);
+      font-weight: 600;
+    }
+
+    .ribbon-practice-progress {
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .practice-return-banner {
+      margin: 0 0 24px;
+      padding: 14px 18px;
+      border-radius: 10px;
+      border: 1px solid var(--ok-border);
+      background: var(--ok-tint);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px 18px;
+    }
+
+    .practice-return-banner[hidden] {
+      display: none;
+    }
+
+    .practice-return-copy {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+      flex: 1 1 280px;
+    }
+
+    .practice-return-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ok-ink);
+    }
+
+    .practice-return-desc {
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--ink-secondary);
+    }
+
+    .practice-return-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .practice-return-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 12px;
+      border-radius: 7px;
+      border: 1px solid var(--ok-border);
+      background: var(--surface);
+      color: var(--ok-ink);
+      font-size: 12.5px;
+      font-weight: 600;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .practice-return-link:hover {
+      border-color: var(--ok-ink);
+      text-decoration: none;
+    }
+
+    .completion-practice-status {
+      display: block;
+      margin-top: 4px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    .completion-practice-status.is-done {
+      color: var(--ok-ink);
+      font-weight: 600;
+    }
+
     .preview-notice {
       margin-top: 10px;
       font-size: 12px;
@@ -2363,7 +2469,7 @@
         <span class="ribbon-crumb" id="ribbonCrumb">Глава NET-05 &middot; IP-адресация &middot; &sect; 5.1</span>
       </div>
       <div class="ribbon-right">
-        Редакционное издание &middot; <span id="ribbonStatus">Прогресс: не прочитано</span>
+        Редакционное издание &middot; <span id="ribbonStatus">Прогресс: не прочитано</span><span id="ribbonPracticeSep" hidden> &middot; </span><span id="ribbonPracticeStatus" hidden></span>
       </div>
     </div>
   </div>
@@ -2420,8 +2526,11 @@
         <ul class="outline-list" id="outlineList"></ul>
         <div class="rail-practice-box">
         <p class="rail-heading">Связанные пространства</p>
-        <a class="rail-practice-btn" id="relatedIpLab" href="https://apotet.github.io/netops-academy-mirror/gennady-labs-preview/?from=net05-5.1#ip-lab" style="justify-content:space-between;">
-          <span>IP Lab · Тренажёр подсетей и масок</span>
+        <a class="rail-practice-btn" id="relatedIpLab" href="https://apotet.github.io/netops-academy-mirror/gennady-labs-preview/?tab=ip-lab&from=net05-5.1#ip-lab" style="justify-content:space-between;">
+          <span class="rail-practice-main">
+            <span>IP Lab · Тренажёр подсетей и масок</span>
+            <span class="rail-practice-sub" id="relatedIpLabStatus" hidden></span>
+          </span>
           <span aria-hidden="true" style="color:var(--accent);">&rarr;</span>
         </a>
       </div>
@@ -2447,6 +2556,17 @@
       <blockquote class="pull-quote" id="articleQuote">
         Каждый дополнительный бит маски делит адресный блок ровно пополам — в этом одном правиле помещается вся арифметика подсетей.
       </blockquote>
+
+      <div class="practice-return-banner" id="practiceReturnBanner" hidden role="status" aria-live="polite">
+        <div class="practice-return-copy">
+          <span class="practice-return-title" id="practiceReturnTitle">Практика в IP Lab засчитана ✓</span>
+          <span class="practice-return-desc" id="practiceReturnDesc">Результат сохранён для § 5.2.</span>
+        </div>
+        <div class="practice-return-actions">
+          <a class="practice-return-link" id="practiceReturnQuizLink" href="#quiz-52">К квизу § 5.2 &darr;</a>
+          <a class="practice-return-link" id="practiceReturnLabLink" href="https://apotet.github.io/netops-academy-mirror/gennady-labs-preview/?tab=ip-lab&from=net05-5.2&goal=5#ip-lab">Ещё задачи в IP Lab &rarr;</a>
+        </div>
+      </div>
 
       <!-- ============================================================
            MODE A: БАЗОВОЕ ОБЪЯСНЕНИЕ (ZERO PREREQUISITES)
@@ -3464,6 +3584,7 @@ show ip arp 192.168.10.140</pre>
           <div class="completion-text">
             <strong id="completionHeading">Завершить параграф &sect; 5.1</strong>
             <span id="completionSub">Отметка «Прочитано» хранится отдельно от результата теста.</span>
+            <span class="completion-practice-status" id="completionPracticeStatus" hidden></span>
           </div>
           <div class="completion-actions">
             <a class="btn-primary" id="practiceAvailability" href="https://apotet.github.io/netops-academy-mirror/?academy-target=v1.practice.demo-course-net05.1.demo-module-net05-core.1.demo-practice-net05.1#practice">Перейти к упражнению по префиксам &rarr;</a>
@@ -3521,10 +3642,85 @@ show ip arp 192.168.10.140</pre>
       var sharedWorkbench = document.getElementById("workbench-51");
       var mentalAnchors = document.getElementById("mental-anchors");
       mentalAnchors.hidden = !second;
+      var PRACTICE_PROGRESS_KEY = "netops_practice_progress_v1";
+      var paragraphKey = "net05-" + paragraph;
+      var PRACTICE_GOAL = 5;
       var ipLabLink = document.getElementById("relatedIpLab");
       var ipLabUrl = new URL(ipLabLink.href);
-      ipLabUrl.searchParams.set("from", "net05-" + paragraph);
+      ipLabUrl.searchParams.set("tab", "ip-lab");
+      ipLabUrl.searchParams.set("from", paragraphKey);
+      if (second) {
+        ipLabUrl.searchParams.set("goal", String(PRACTICE_GOAL));
+      } else {
+        ipLabUrl.searchParams.delete("goal");
+      }
+      ipLabUrl.hash = "ip-lab";
       ipLabLink.href = ipLabUrl.href;
+
+      function readPracticeProgressMap() {
+        try {
+          var raw = localStorage.getItem(PRACTICE_PROGRESS_KEY);
+          if (!raw) return {};
+          var parsed = JSON.parse(raw);
+          return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+        } catch (e) {
+          return {};
+        }
+      }
+
+      function readParagraphPractice() {
+        var map = readPracticeProgressMap();
+        var item = map[paragraphKey];
+        if (!item || typeof item !== "object") return null;
+        var target = typeof item.target === "number" && item.target >= 1 ? Math.floor(item.target) : PRACTICE_GOAL;
+        var solved = typeof item.solved === "number" && item.solved >= 0 ? Math.floor(item.solved) : 0;
+        var completed = Boolean(item.completed) || solved >= target;
+        return {
+          solved: solved,
+          target: target,
+          completed: completed,
+          updatedAt: typeof item.updatedAt === "string" ? item.updatedAt : ""
+        };
+      }
+
+      function saveParagraphPractice(entry) {
+        try {
+          var map = readPracticeProgressMap();
+          map[paragraphKey] = entry;
+          localStorage.setItem(PRACTICE_PROGRESS_KEY, JSON.stringify(map));
+        } catch (e) {}
+      }
+
+      var returnedFromPracticeDone = false;
+      (function syncPracticeFromUrl() {
+        var urlPractice = params.get("practice");
+        var urlSolvedRaw = params.get("solved");
+        if (!urlPractice && !urlSolvedRaw) return;
+        var existing = readParagraphPractice();
+        var target = existing ? existing.target : PRACTICE_GOAL;
+        var parsedSolved = parseInt(urlSolvedRaw || "", 10);
+        var urlSolved = Number.isFinite(parsedSolved) && parsedSolved >= 0
+          ? parsedSolved
+          : (urlPractice === "done" ? target : 0);
+        var mergedSolved = Math.max(existing ? existing.solved : 0, urlSolved);
+        var completed = (existing && existing.completed) || urlPractice === "done" || mergedSolved >= target;
+        saveParagraphPractice({
+          solved: mergedSolved,
+          target: target,
+          completed: completed,
+          updatedAt: new Date().toISOString()
+        });
+        if (urlPractice === "done") {
+          returnedFromPracticeDone = true;
+        }
+        params.delete("practice");
+        params.delete("solved");
+        var cleanQuery = params.toString();
+        var cleanUrl = location.pathname + (cleanQuery ? "?" + cleanQuery : "") + location.hash;
+        try {
+          history.replaceState(history.state, "", cleanUrl);
+        } catch (e) {}
+      })();
 
       function resolveLessonAnchor(fragment) {
         return second && fragment === "workbench-52" ? sharedWorkbench : document.getElementById(fragment);
@@ -3534,11 +3730,14 @@ show ip arp 192.168.10.140</pre>
         : ["b-01","b-02","b-03","b-04","d-bits","d-04"]);
       if (second) {
         document.getElementById("panelDeep").append(document.getElementById("d-01"), document.getElementById("d-multicast"));
+        var practiceCta52 = document.getElementById("practiceAvailability");
+        practiceCta52.href = ipLabUrl.href;
+        practiceCta52.textContent = "Практика в IP Lab (5 задач) →";
         var back = document.createElement("a");
         back.className = "btn-secondary";
         back.href = "./";
         back.textContent = "← К § 5.1: IP-адрес, маска и 8 бит";
-        document.getElementById("practiceAvailability").after(back);
+        practiceCta52.after(back);
       } else {
         document.getElementById("quizContainer").removeAttribute("role");
         document.getElementById("quizContainer").removeAttribute("aria-labelledby");
@@ -3707,6 +3906,9 @@ show ip arp 192.168.10.140</pre>
       practiceLink.addEventListener("click", passThemeToPractice);
       practiceLink.addEventListener("auxclick", passThemeToPractice);
       practiceLink.addEventListener("contextmenu", passThemeToPractice);
+      ipLabLink.addEventListener("click", passThemeToPractice);
+      ipLabLink.addEventListener("auxclick", passThemeToPractice);
+      ipLabLink.addEventListener("contextmenu", passThemeToPractice);
 
       themeToggle.addEventListener("click", function () {
         var current = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
@@ -6133,7 +6335,108 @@ show ip arp 192.168.10.140</pre>
       if (initialTarget && initialTarget.id !== "top" && initialTarget.getClientRects().length) {
         window.requestAnimationFrame(function () { openOutlineTarget(initialTarget); });
       }
+      var relatedIpLabStatus = document.getElementById("relatedIpLabStatus");
+      var ribbonPracticeSep = document.getElementById("ribbonPracticeSep");
+      var ribbonPracticeStatus = document.getElementById("ribbonPracticeStatus");
+      var completionPracticeStatus = document.getElementById("completionPracticeStatus");
+      var practiceReturnBanner = document.getElementById("practiceReturnBanner");
+      var practiceReturnTitle = document.getElementById("practiceReturnTitle");
+      var practiceReturnDesc = document.getElementById("practiceReturnDesc");
+      var practiceReturnLabLink = document.getElementById("practiceReturnLabLink");
+      if (practiceReturnLabLink) {
+        practiceReturnLabLink.href = ipLabUrl.href;
+        practiceReturnLabLink.addEventListener("click", passThemeToPractice);
+      }
+
+      function renderPracticeProgress() {
+        var progress = readParagraphPractice();
+        var solved = progress ? progress.solved : 0;
+        var target = progress ? progress.target : PRACTICE_GOAL;
+        var completed = Boolean(progress && progress.completed);
+
+        if (second) {
+          if (relatedIpLabStatus) {
+            relatedIpLabStatus.hidden = false;
+            if (completed) {
+              relatedIpLabStatus.textContent = "✓ Выполнено · " + solved + " / " + target;
+              relatedIpLabStatus.classList.add("is-done");
+            } else if (solved > 0) {
+              relatedIpLabStatus.textContent = "В процессе · " + solved + " / " + target;
+              relatedIpLabStatus.classList.remove("is-done");
+            } else {
+              relatedIpLabStatus.textContent = "Цель: 0 / " + target + " задач";
+              relatedIpLabStatus.classList.remove("is-done");
+            }
+          }
+
+          if (ribbonPracticeSep && ribbonPracticeStatus) {
+            if (completed) {
+              ribbonPracticeSep.hidden = false;
+              ribbonPracticeStatus.hidden = false;
+              ribbonPracticeStatus.className = "ribbon-practice-done";
+              ribbonPracticeStatus.textContent = "IP Lab: " + solved + "/" + target + " ✓";
+            } else if (solved > 0) {
+              ribbonPracticeSep.hidden = false;
+              ribbonPracticeStatus.hidden = false;
+              ribbonPracticeStatus.className = "ribbon-practice-progress";
+              ribbonPracticeStatus.textContent = "IP Lab: " + solved + "/" + target;
+            } else {
+              ribbonPracticeSep.hidden = true;
+              ribbonPracticeStatus.hidden = true;
+            }
+          }
+
+          if (completionPracticeStatus) {
+            completionPracticeStatus.hidden = false;
+            if (completed) {
+              completionPracticeStatus.textContent = "Практика в IP Lab: " + solved + " / " + target + " · Выполнено ✓";
+              completionPracticeStatus.classList.add("is-done");
+            } else {
+              completionPracticeStatus.textContent = "Практика в IP Lab: " + solved + " / " + target + " задач";
+              completionPracticeStatus.classList.remove("is-done");
+            }
+          }
+
+          if (practiceLink) {
+            if (completed) {
+              practiceLink.textContent = "Практика в IP Lab (" + solved + "/" + target + " ✓) →";
+            } else if (solved > 0) {
+              practiceLink.textContent = "Продолжить в IP Lab (" + solved + "/" + target + ") →";
+            } else {
+              practiceLink.textContent = "Практика в IP Lab (" + target + " задач) →";
+            }
+          }
+
+          if (practiceReturnBanner && practiceReturnTitle && practiceReturnDesc) {
+            if (completed) {
+              practiceReturnBanner.hidden = false;
+              practiceReturnTitle.textContent = returnedFromPracticeDone
+                ? "Практика в IP Lab засчитана · " + solved + " из " + target + " задач ✓"
+                : "Практика в IP Lab к § 5.2 выполнена · " + solved + " / " + target + " ✓";
+              practiceReturnDesc.textContent = returnedFromPracticeDone
+                ? "Результат синхронизирован с § 5.2. Можно проверить себя в итоговом квизе ниже или решить ещё серию в IP Lab."
+                : "Результат сохранён в этом браузере. В любой момент можно открыть IP Lab для дополнительной отработки.";
+            } else {
+              practiceReturnBanner.hidden = true;
+            }
+          }
+        } else {
+          if (relatedIpLabStatus) relatedIpLabStatus.hidden = true;
+          if (ribbonPracticeSep) ribbonPracticeSep.hidden = true;
+          if (ribbonPracticeStatus) ribbonPracticeStatus.hidden = true;
+          if (completionPracticeStatus) completionPracticeStatus.hidden = true;
+          if (practiceReturnBanner) practiceReturnBanner.hidden = true;
+        }
+      }
+
+      window.addEventListener("storage", function (ev) {
+        if (ev.key === PRACTICE_PROGRESS_KEY) {
+          renderPracticeProgress();
+        }
+      });
+
       renderCompletion();
+      renderPracticeProgress();
     })();
   </script>
 </body>

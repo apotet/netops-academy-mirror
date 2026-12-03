@@ -1,7 +1,7 @@
 {
   "branch": "gennady-labs-src",
-  "commit": "45e8a2539d7112f9158fc401547f056ec9d6d3dc",
-  "shortCommit": "45e8a25",
-  "builtAt": "2026-12-03T03:05:28Z",
-  "notes": "Linux Lab per-device console isolation (outputHistoryByDevice, commandHistoryByDevice, per-device clear, Reset resets both, Linux · host vs Cisco IOS · SW1 visual context badge; 15/15 Linux + 9/9 audit + 56/56 Network CLI)"
+  "commit": "7eb7b91143ec44a5edc2d82609257905f91fb68d",
+  "shortCommit": "7eb7b91",
+  "builtAt": "2026-12-03T03:44:25Z",
+  "notes": "End-to-end § 5.2 -> IP Lab -> result -> return loop (netops_practice_progress_v1 + URL fallback ?practice=done&solved=5; 15/15 Linux Lab + 56/56 Network CLI)"
 }
