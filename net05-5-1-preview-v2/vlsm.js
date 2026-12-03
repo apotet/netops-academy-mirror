@@ -33,14 +33,16 @@
 
   const applyMode = value => {
     const deep = value === 'deep';
+    $('theory-basic').hidden = deep;
+    document.querySelector('[data-hero=basic]').hidden = deep;
     $('btnModeBasic').setAttribute('aria-pressed', String(!deep));
     $('btnModeDeep').setAttribute('aria-pressed', String(deep));
     document.querySelectorAll('[data-deep-only]').forEach(node => { node.hidden = !deep; });
     save(modeKey, deep ? 'deep' : 'basic');
   };
   applyMode(read(modeKey));
-  $('btnModeBasic').addEventListener('click', () => { applyMode('basic'); queueReadingNotes(); });
-  $('btnModeDeep').addEventListener('click', () => { applyMode('deep'); queueReadingNotes(); });
+  $('btnModeBasic').addEventListener('click', () => { applyMode('basic'); renderOutline(); queueReadingNotes(); });
+  $('btnModeDeep').addEventListener('click', () => { applyMode('deep'); renderOutline(); queueReadingNotes(); });
 
   const tones = [
     'var(--accent)', 'var(--ink-secondary)', 'var(--border-strong)', 'var(--stone-ink)',
@@ -196,51 +198,58 @@
   if (!read(practiceKey)) status.textContent = 'Практика § 5.3 не выполнена';
 
 
+  const blitzInput = $('blitz-network'), blitzFeedback = $('blitz-feedback');
+  $('blitz-53').addEventListener('submit', event => {
+    event.preventDefault();
+    const correct = blitzInput.value.trim() === '10.20.4.64/26';
+    blitzInput.setAttribute('aria-invalid', String(!correct));
+    blitzFeedback.textContent = correct
+      ? 'Верно. Шаг 64: .96 входит в блок .64–.127.'
+      : 'Шаг равен 64. Найдите последнее начало блока, которое не больше .96, и укажите префикс.';
+  });
+  blitzInput.addEventListener('input', () => {
+    blitzInput.removeAttribute('aria-invalid');
+    blitzFeedback.textContent = '';
+  });
+
   const boundary = ['Сначала размер, потом граница', 'Подберите маску по потребности. Затем проверьте, где блок может начаться целиком.'];
   const freeRange = ['Проверяйте весь блок', 'Свободного первого адреса мало: до конца новой подсети не должно быть занятых адресов.'];
   const sections = [
-    {
-      id: 'vlsm-steps',
-      notes: [boundary, ['Для /26 шаг равен 64', 'Допустимые начала в последнем октете: .0, .64, .128 и .192.']],
-      terms: [
-        ['VLSM', 'Разные длины масок для подсетей одного пула.'],
-        ['FLSM', 'Одинаковая длина маски у всех выделенных подсетей.'],
-        ['P2P', 'Канал с двумя концами. В подходящем IPv4-сегменте /31 оба адреса назначаются интерфейсам.'],
-      ],
-    },
-    {
-      id: 'workbench-53',
-      notes: [boundary, ['Резерв меняет размер блока', 'Сначала добавьте запас к числу хостов, потом выберите маску. Сравните, сколько адресов осталось в пуле.']],
-      terms: [
-        ['Пул адресов', 'Исходный диапазон, из которого нарезаются подсети.'],
-        ['Свободный остаток', 'Адреса, ещё не вошедшие ни в одну подсеть. Остаток не обязательно образует один блок CIDR.'],
-      ],
-    },
-    {
-      id: 'vlsm-summary',
-      notes: [['Смежность ещё не выравнивание', 'Первый адрес должен быть началом суммарного блока. Поэтому сети с третьим октетом 10–13 не сворачиваются в один /22.']],
-      terms: [['Суммаризация', 'Один маршрут охватывает несколько более мелких префиксов. Проверьте, какие ещё адреса он охватывает.']],
-      deepTerms: [['Null0', 'Интерфейс отбрасывания. Для адресов с более конкретным маршрутом выбирается этот маршрут, а не суммарный в Null0.']],
-    },
-    {
-      id: 'vlsm-cli',
-      notes: [['Сверьте маску, а не только IP', 'Краткий список интерфейсов IOS не показывает маску. Сверьте её с маршрутом и выделенным диапазоном.']],
-      terms: [
-        ['C и L в Cisco IOS', 'C — подключённая подсеть; L — локальный маршрут /32 к адресу интерфейса.'],
-        ['dev и src в Linux', 'dev — выходной интерфейс; src — предпочтительный источник для трафика самого узла.'],
-      ],
-    },
-    {
-      id: 'vlsm-incident',
-      notes: [freeRange, ['Сравните старые и новые границы', 'Расширяя подсеть, вы можете захватить соседний сегмент, даже если IP самого интерфейса не меняется.']],
-      terms: [['Перекрытие (overlap)', 'Два блока содержат хотя бы один общий адрес.']],
-    },
-    {
-      id: 'practice-53',
-      notes: [freeRange],
-      terms: [['Выровненная граница', 'Адрес сети, кратный размеру её блока. Если участок занят, проверьте следующую такую границу.']],
-    },
+    { id: 'vlsm-steps', nav: 'Зачем резать под задачу', notes: [boundary, ['Почему от большего к меньшему?', 'Если занять .0–.3, первый свободный старт /25 будет только .128.']],
+      terms: [['FLSM', 'Одинаковая длина маски у выделенных подсетей.'], ['VLSM', 'Разные длины масок для подсетей одного пула.'], ['P2P', 'Канал с двумя концами.']] },
+    { id: 'vlsm-example', nav: 'Разбор на пуле 10.20.4.0/24', notes: [['Проверка суммы', '128 + 64 + 32 + 4 + 28 = 256. Отдельно проверьте границы и отсутствие пересечений.']],
+      terms: [['RFC 3021', 'На двухточечной линии с /31 оба адреса назначаются концам, если оборудование поддерживает такой режим.']] },
+    { id: 'vlsm-summary', nav: 'Три ошибки и идея суммаризации', notes: [['Смежность ещё не выравнивание', 'Чтобы четыре соседние /24 образовали один /22, третий октет первой сети должен делиться на 4.']],
+      terms: [['Суммаризация', 'Один маршрут охватывает несколько более мелких префиксов. Проверьте, какие ещё адреса он охватывает.']] },
+    { id: 'vlsm-sites', nav: 'Мультиоктетный VLSM и филиалы', notes: [['Цена фрагментации', 'Перенумерация затрагивает DHCP, ACL, правила межсетевых экранов и мониторинг.']],
+      terms: [['RFC 3021', 'На двухточечной линии /31 два адреса назначаются роутерам.'], ['Loopback', 'Логический интерфейс, не привязанный к состоянию одного физического порта.']] },
+    { id: 'vlsm-bits', nav: 'Побитовая суммаризация', notes: [['Сначала путь, затем анонс', 'Если части блока разнесены по площадкам, локальный агрегат безопасен лишь при наличии путей к объявляемым подсетям.']],
+      terms: [['Supernetting', 'Объединение выровненных префиксов в более короткий.'], ['Blackholing', 'Пакеты привлекаются маршрутом, но не доходят до получателя.']] },
+    { id: 'vlsm-null', nav: 'Суммаризация в OSPF и Null0', notes: [['Проверьте маршрут отбрасывания', 'Перед изменением защиты сверяйте агрегат, более конкретные маршруты и путь по умолчанию.']],
+      terms: [['Null0', 'Интерфейс отбрасывания пакетов.'], ['LPM', 'Выбор самого длинного совпавшего префикса.']] },
+    { id: 'vlsm-cli', nav: 'Сверка плана с маршрутизатором', notes: [['Сверьте маску, а не только IP', 'Краткий список интерфейсов IOS не показывает маску. Сверьте её с маршрутом и выделенным диапазоном.']],
+      terms: [['C и L в Cisco IOS', 'C — подключённая подсеть; L — локальный маршрут /32 к адресу интерфейса.'], ['proto kernel scope link', 'Маршрут ядра Linux к непосредственно подключённой сети.']] },
+    { id: 'workbench-53', nav: 'Схема адресного пространства', notes: [boundary, ['Резерв меняет размер блока', 'Сначала добавьте запас к числу хостов, потом выберите маску.']],
+      terms: [['Пул адресов', 'Исходный диапазон, из которого нарезаются подсети.']] },
+    { id: 'vlsm-incident', nav: 'Мини-инцидент', notes: [freeRange], terms: [['Перекрытие (overlap)', 'Два блока содержат хотя бы один общий адрес.']] },
+    { id: 'quiz-53', nav: 'Проверка понимания', notes: [['Не округляйте вверх', 'Для адреса узла ищите ближайшую границу сети, которая не больше этого адреса.']], terms: [['Шаг сети', 'Расстояние между соседними началами блоков одной длины.']] },
+    { id: 'practice-53', nav: 'Самостоятельный расчёт и IP Lab', notes: [freeRange], terms: [['Выровненная граница', 'Адрес сети, кратный размеру её блока. Если участок занят, проверьте следующую такую границу.']] },
   ].map(section => ({ ...section, el: $(section.id) }));
+  const visibleSections = () => sections.filter(({ el }) => !el.closest('[hidden]'));
+  function renderOutline() {
+    const list = $('outlineList');
+    list.replaceChildren(...visibleSections().map(({ el, id, nav }) => {
+      const item = document.createElement('li'), link = document.createElement('a'), badge = document.createElement('span');
+      link.className = 'outline-link';
+      link.href = '#' + id;
+      badge.className = 'outline-num';
+      badge.textContent = el.querySelector('.section-index').textContent.trim();
+      link.append(badge, document.createElement('span'));
+      link.lastElementChild.textContent = nav;
+      item.append(link);
+      return item;
+    }));
+  }
   const desktopRail = matchMedia('(width > 1200px) and (height > 420px)');
   let readingFrame = 0, lastNoteKey = '';
   function renderRail(id, title, entries, termList) {
@@ -270,9 +279,9 @@
   }
   function updateReadingNotes() {
     const line = Math.min(200, Math.max(100, innerHeight * 0.26));
-    let active = sections[0];
-    for (const candidate of sections) {
-      if (!candidate.el.getClientRects().length) continue;
+    const visible = visibleSections();
+    let active = visible[0];
+    for (const candidate of visible) {
       if (candidate.el.getBoundingClientRect().top > line) break;
       active = candidate;
     }
@@ -298,5 +307,6 @@
   window.addEventListener('scroll', queueReadingNotes, { passive: true });
   for (const name of ['resize', 'hashchange', 'load', 'pageshow']) window.addEventListener(name, queueReadingNotes);
   document.querySelectorAll('details.vlsm-details').forEach(node => node.addEventListener('toggle', queueReadingNotes));
+  renderOutline();
   updateReadingNotes();
 })();

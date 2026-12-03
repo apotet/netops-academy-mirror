@@ -55765,6 +55765,16 @@ function wf(e, t) {
 	return n ? `${n}net05-5-1-preview-v2/` : gf;
 }
 function Tf(e, t, n, r) {
+	if (e === "5.3") {
+		let t = Cf(n);
+		return {
+			href: `${t ? `${t}net05-5-1-preview-v2/` : gf}vlsm.html#practice-53`,
+			label: "← К § 5.3",
+			title: "Вернуться к самостоятельной нарезке § 5.3",
+			source: "from-param",
+			paragraph: e
+		};
+	}
 	let i = wf(n, r);
 	return {
 		href: e === "5.1" ? i : `${i}?section=${encodeURIComponent(e)}`,

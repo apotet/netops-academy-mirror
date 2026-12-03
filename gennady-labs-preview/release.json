@@ -1,12 +1,12 @@
 {
   "branch": "gennady-labs-src",
-  "commit": "62b363964a2b39f038b516d5f8f6664027c3990e",
-  "shortCommit": "62b3639",
+  "commit": "c82ab53d5cff299ac8511c9f05dbb07c0203eda1",
+  "shortCommit": "c82ab53",
   "sourceBranch": "gennady-labs-src",
-  "sourceCommit": "62b363964a2b39f038b516d5f8f6664027c3990e",
-  "sourceShortCommit": "62b3639",
-  "builtAt": "2026-12-03T10:50:59.810Z",
-  "notes": "Learning command examples are read-only. Removed insert/run shortcuts and auto-entry through the mobile Step key. Drill guidance, terminal help, simulation and grading remain unchanged. CLI: isolated Eltex MES pilot in 1.1, 2.1 and 2.2; separate vendor adapter and unchanged Cisco/Linux engines. Learn hints are visible beside the terminal input without inserting commands. Eltex 2.2 evaluates tagged VLAN membership separately from the native VLAN. The hub cards open directly without duplicate CTA captions; a lesson return is scoped to the lab launched by that lesson. The practice tile overview does not show the lab switcher.",
+  "sourceCommit": "c82ab53d5cff299ac8511c9f05dbb07c0203eda1",
+  "sourceShortCommit": "c82ab53",
+  "builtAt": "2026-12-03T11:51:24.999Z",
+  "notes": "Learning command examples are read-only. Removed insert/run shortcuts and auto-entry through the mobile Step key. Drill guidance, terminal help, simulation and grading remain unchanged. CLI: isolated Eltex MES pilot in 1.1, 2.1 and 2.2; separate vendor adapter and unchanged Cisco/Linux engines. Learn hints are visible beside the terminal input without inserting commands. Eltex 2.2 evaluates tagged VLAN membership separately from the native VLAN. The hub cards open directly without duplicate CTA captions; a lesson return is scoped to the lab launched by that lesson. The practice tile overview does not show the lab switcher. NET-05 5.3 opens IP Lab as optional warm-up without paragraph practice progress.",
   "drillChecks": {
     "networkCli": 56,
     "linuxLab": 15,
