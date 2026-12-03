@@ -286,32 +286,34 @@ export const LabsStudioApp: React.FC<LabsStudioAppProps> = ({
     return (
       <div className="w-full bg-[#faf8f4] dark:bg-[#131210] text-[#1c1917] dark:text-[#f5f0e6]">
         {/* Single-line Studio Lab Sub-Navigation Bar */}
-        <div
-          className={`w-full border-b border-[#dcd4c6] dark:border-[#35312b] bg-[#fffdf9]/90 dark:bg-[#1b1916]/90 ${
-            isConsoleLab ? 'hidden md:block' : ''
-          }`}
-        >
-          <div className="max-w-[1440px] mx-auto px-4 sm:px-8 py-2 flex items-center justify-between gap-2 overflow-x-auto">
-            <div className="flex items-center gap-2 min-w-0">
-              {effectiveLessonReturn && (
-                <a
-                  href={effectiveLessonReturn.href}
-                  title={effectiveLessonReturn.title}
-                  data-lesson-return="true"
-                  className="inline-flex items-center px-2.5 py-1.5 rounded-md border border-[#c7d4ec] dark:border-[#2c4469] bg-[#ecf0fa] dark:bg-[#142238] text-xs font-medium text-[#1e3a8a] dark:text-[#93c5fd] hover:bg-[#dfe7f7] dark:hover:bg-[#1b2e4b] whitespace-nowrap shrink-0 transition-colors"
-                >
-                  {effectiveLessonReturn.label}
-                </a>
-              )}
-              <LabNavigation
-                labs={EMBEDDED_LAB_ITEMS}
-                activeLab={activeTab}
-                onSelect={handleSwitchTab}
-                singleLineScroll
-              />
+        {activeTab !== 'hub' && (
+          <div
+            className={`w-full border-b border-[#dcd4c6] dark:border-[#35312b] bg-[#fffdf9]/90 dark:bg-[#1b1916]/90 ${
+              isConsoleLab ? 'hidden md:block' : ''
+            }`}
+          >
+            <div className="max-w-[1440px] mx-auto px-4 sm:px-8 py-2 flex items-center justify-between gap-2 overflow-x-auto">
+              <div className="flex items-center gap-2 min-w-0">
+                {effectiveLessonReturn && (
+                  <a
+                    href={effectiveLessonReturn.href}
+                    title={effectiveLessonReturn.title}
+                    data-lesson-return="true"
+                    className="inline-flex items-center px-2.5 py-1.5 rounded-md border border-[#c7d4ec] dark:border-[#2c4469] bg-[#ecf0fa] dark:bg-[#142238] text-xs font-medium text-[#1e3a8a] dark:text-[#93c5fd] hover:bg-[#dfe7f7] dark:hover:bg-[#1b2e4b] whitespace-nowrap shrink-0 transition-colors"
+                  >
+                    {effectiveLessonReturn.label}
+                  </a>
+                )}
+                <LabNavigation
+                  labs={EMBEDDED_LAB_ITEMS}
+                  activeLab={activeTab}
+                  onSelect={handleSwitchTab}
+                  singleLineScroll
+                />
+              </div>
             </div>
           </div>
-        </div>
+        )}
 
         {/* Main Embedded Workspace */}
         <div
