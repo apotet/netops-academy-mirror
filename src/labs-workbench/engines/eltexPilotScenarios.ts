@@ -1,5 +1,7 @@
 import type { DeviceState, GoalPredicate, NetworkState, Scenario, ScenarioStep } from '../../cli-lab/engine/types';
 
+import { augmentTopologyWithEndHosts } from './ciscoBridge';
+
 // Eltex MES23xx/MES33xx 4.0.22 operating manual, §§ 5.5, 5.7.2, 5.10.1 and 5.10.2.
 // https://api.prod.eltex-co.ru/storage/upload_center/files/35/MES_Series_user_manual_4.0.22_en.pdf
 const DEVICE = 'sw1';
@@ -211,6 +213,27 @@ function trunkScenario(): ReturnType<typeof modesScenario> {
   };
 }
 
+const ELTEX_PORT_BY_CISCO_PORT: Readonly<Record<string, string>> = {
+  'FastEthernet0/1': UPLINK,
+  'FastEthernet0/2': 'GigabitEthernet1/0/2',
+};
+
+/** Use the same host placement and wiring as the Cisco exercise, not a second diagram. */
+function withCiscoPilotTopology(cisco: Scenario, mes: NetworkState): NetworkState {
+  const reference = augmentTopologyWithEndHosts(cisco, structuredClone(cisco.initialState));
+  const mapPort = (deviceId: string, port: string) =>
+    deviceId === DEVICE ? ELTEX_PORT_BY_CISCO_PORT[port] ?? port : port;
+  return {
+    ...mes,
+    devices: { ...reference.devices, ...mes.devices },
+    links: reference.links.map((link) => ({
+      ...link,
+      aIf: mapPort(link.a, link.aIf),
+      bIf: mapPort(link.b, link.bIf),
+    })),
+  };
+}
+
 export function getEltexPilotScenario(cisco: Scenario): Scenario | undefined {
   if (cisco.vendor !== 'cisco-ios') return undefined;
   let exercise: ReturnType<typeof modesScenario>;
@@ -222,6 +245,7 @@ export function getEltexPilotScenario(cisco: Scenario): Scenario | undefined {
   }
   return {
     ...exercise,
+    initialState: withCiscoPilotTopology(cisco, exercise.initialState),
     id: `${cisco.id}-eltex`,
     vendor: 'eltex-mes',
     concepts: cisco.concepts.map((concept) => concept === 'cisco-ios-modes' ? 'eltex-mes-modes' : concept),
