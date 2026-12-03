@@ -1,10 +1,10 @@
 {
   "branch": "gennady-labs-src",
-  "commit": "301c03aaf7be2b0bf7e3e8fdf871f2b2c3478db1",
-  "shortCommit": "301c03a",
+  "commit": "289c5b8a1e03c18f73dc8168ac1ce62c12e4518a",
+  "shortCommit": "289c5b8",
   "sourceBranch": "gennady-labs-src",
-  "sourceCommit": "301c03aaf7be2b0bf7e3e8fdf871f2b2c3478db1",
-  "sourceShortCommit": "301c03a",
-  "builtAt": "2026-12-03T06:21:20.382Z",
-  "notes": "Studio navigation: IP Lab without a secondary label; return is available only in lesson context. Chromium 390/1440 light and dark; 15/15 Linux Lab, 56/56 Network CLI."
+  "sourceCommit": "289c5b8a1e03c18f73dc8168ac1ce62c12e4518a",
+  "sourceShortCommit": "289c5b8",
+  "builtAt": "2026-12-03T06:43:58.695Z",
+  "notes": "Network CLI console UI: per-device buffers, history, and local clear on Cisco and Linux nodes. Chromium 390/1440 light and dark; Linux Lab 15/15, Network CLI 56/56."
 }
