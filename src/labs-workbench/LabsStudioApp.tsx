@@ -13,8 +13,9 @@ import {
 } from './components/ExtendedLabsWorkbenches';
 import { ArchitectureBlueprintView } from './components/ArchitectureBlueprintView';
 import { IpLabWorkbench } from './components/IpLabWorkbench';
-import { LabNavigation } from './components/LabNavigation';
+import { LabNavigation, type LabNavItem } from './components/LabNavigation';
 import type { MobileStudioMenuProps } from './components/MobileLabShell';
+import { resolveLessonReturnTarget, type LessonReturnTarget } from './core/lessonReturnLink';
 
 type StudioTab =
   | 'network-cli'
@@ -26,10 +27,16 @@ type StudioTab =
   | 'cloud-lab'
   | 'architecture';
 
-const LAB_ITEMS: readonly { id: StudioTab; label: string; shortMeta: string }[] = [
+const LAB_ITEMS: readonly (LabNavItem<StudioTab> & { readonly shortMeta: string })[] = [
   { id: 'network-cli', label: 'Network CLI', shortMeta: '56 сценариев (Full-Stack + Capstone CCIE Boss-Fight) + полигон · 442 команды Cisco' },
   { id: 'linux-lab', label: 'Linux Lab', shortMeta: '5 сценариев · POSIX VFS + ip/route/ss/systemd' },
-  { id: 'ip-lab', label: 'IP Lab', shortMeta: 'Тренажёр и разбор IPv4 / IPv6 · 14 режимов, калькулятор 32 бит, 8 бит октета и RFC 5952' },
+  {
+    id: 'ip-lab',
+    label: 'IP Lab',
+    navSubtitle: 'Подсети',
+    accent: true,
+    shortMeta: 'Тренажёр и разбор IPv4 / IPv6 · 14 режимов, калькулятор 32 бит, 8 бит октета и RFC 5952',
+  },
   { id: 'packet-lab', label: 'Packet Lab', shortMeta: 'Многохоповый захват · фильтр + декодер L2/802.1Q/L3' },
   { id: 'network-builder', label: 'Network Builder', shortMeta: 'Редактор схемы · live STP · экспорт в CLI' },
   { id: 'code-lab', label: 'Code Lab', shortMeta: 'Декларативный аудит JSON · генератор IOS (zero-eval)' },
@@ -59,6 +66,7 @@ export const LabsStudioApp: React.FC = () => {
   const [consoleFullscreen, setConsoleFullscreen] = useState(false);
   const [customBuilderScenario, setCustomBuilderScenario] = useState<Scenario | null>(loadBuilderScenario);
   const [receiptCount, setReceiptCount] = useState<number>(() => listPracticeReceipts().length);
+  const [lessonReturn] = useState<LessonReturnTarget | null>(resolveLessonReturnTarget);
 
   const isConsoleLab = activeTab === 'network-cli' || activeTab === 'linux-lab';
 
@@ -114,6 +122,7 @@ export const LabsStudioApp: React.FC = () => {
     isDark,
     onToggleTheme: () => setIsDark((d) => !d),
     zipHref: `${import.meta.env.BASE_URL}netops-labs-prototype.zip`,
+    lessonReturn,
   };
 
   return (
@@ -123,18 +132,30 @@ export const LabsStudioApp: React.FC = () => {
           isConsoleLab ? 'hidden md:block' : ''
         }`}
       >
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-8 py-2 flex flex-wrap items-center justify-between gap-2">
-          <a
-            href="#network-cli"
-            onClick={(event) => {
-              event.preventDefault();
-              handleSwitchTab('network-cli');
-            }}
-            className="text-lg font-bold tracking-tight text-stone-900 dark:text-slate-50 whitespace-nowrap shrink-0"
-            style={{ fontFamily: "'Fraunces', Georgia, serif" }}
-          >
-            NetOps Academy
-          </a>
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-8 py-2 flex flex-wrap lg:flex-nowrap items-center justify-between gap-2 lg:gap-4">
+          <div className="flex items-center gap-2.5 min-w-0 shrink-0">
+            <a
+              href="#network-cli"
+              onClick={(event) => {
+                event.preventDefault();
+                handleSwitchTab('network-cli');
+              }}
+              className="text-lg font-bold tracking-tight text-stone-900 dark:text-slate-50 whitespace-nowrap shrink-0"
+              style={{ fontFamily: "'Fraunces', Georgia, serif" }}
+            >
+              NetOps Academy
+            </a>
+            {lessonReturn && (
+              <a
+                href={lessonReturn.href}
+                title={lessonReturn.title}
+                data-lesson-return="true"
+                className="inline-flex items-center px-2.5 py-1 rounded-md border border-[#c7d4ec] dark:border-[#2c4469] bg-[#ecf0fa] dark:bg-[#142238] text-xs font-medium text-[#1e3a8a] dark:text-[#8cb4f0] hover:bg-[#dfe7f7] dark:hover:bg-[#1b2e4b] whitespace-nowrap shrink-0 transition-colors"
+              >
+                {lessonReturn.label}
+              </a>
+            )}
+          </div>
           <LabNavigation labs={LAB_ITEMS} activeLab={activeTab} onSelect={handleSwitchTab} />
         </div>
       </header>

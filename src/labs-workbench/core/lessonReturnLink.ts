@@ -1,0 +1,146 @@
+export interface LessonReturnTarget {
+  readonly href: string;
+  readonly label: string;
+  readonly title: string;
+  readonly source: 'from-param' | 'referrer';
+  readonly paragraph?: string;
+}
+
+const STORAGE_KEY = 'netops_labs_lesson_return_v1';
+const DEFAULT_NET05_LESSON_URL =
+  'https://apotet.github.io/netops-academy-mirror/net05-5-1-preview-v2/';
+
+const NET05_FROM_PATTERN = /^net05-(5\.[1-5])$/i;
+const SAFE_GENERIC_FROM_PATTERN = /^[a-z0-9._-]{1,64}$/i;
+const TEXTBOOK_PATH_PATTERN = /\/(net05-5-1-preview(?:-v2)?|net05-[a-z0-9._-]+)(?:\/|$)/i;
+
+function parseSafeHttpUrl(raw: string | null | undefined): URL | null {
+  if (!raw) return null;
+  try {
+    const parsed = new URL(raw);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function isTextbookUrl(url: URL): boolean {
+  if (/\/gennady-labs-preview(?:\/|$)/i.test(url.pathname)) return false;
+  return TEXTBOOK_PATH_PATTERN.test(url.pathname);
+}
+
+function resolveNet05LessonBase(currentHref: string, safeReferrer: URL | null): string {
+  if (safeReferrer && isTextbookUrl(safeReferrer)) {
+    const base = new URL(safeReferrer.href);
+    base.search = '';
+    base.hash = '';
+    if (!base.pathname.endsWith('/')) {
+      base.pathname = base.pathname.replace(/\/index\.html$/i, '/');
+      if (!base.pathname.endsWith('/')) base.pathname += '/';
+    }
+    return base.href;
+  }
+
+  const currentUrl = parseSafeHttpUrl(currentHref);
+  if (currentUrl && /\/gennady-labs-preview(?:\/|$)/i.test(currentUrl.pathname)) {
+    const normalizedPath = currentUrl.pathname.replace(
+      /\/gennady-labs-preview(?:\/.*)?$/i,
+      '/net05-5-1-preview-v2/'
+    );
+    return `${currentUrl.origin}${normalizedPath}`;
+  }
+
+  return DEFAULT_NET05_LESSON_URL;
+}
+
+function buildNet05Target(paragraph: string, currentHref: string, safeReferrer: URL | null): LessonReturnTarget {
+  const base = resolveNet05LessonBase(currentHref, safeReferrer);
+  const href =
+    paragraph === '5.1' ? base : `${base}?section=${encodeURIComponent(paragraph)}`;
+  return {
+    href,
+    label: `← К § ${paragraph}`,
+    title: `Вернуться к параграфу § ${paragraph} урока NET-05`,
+    source: 'from-param',
+    paragraph,
+  };
+}
+
+function readStoredReturnTarget(): LessonReturnTarget | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.sessionStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<LessonReturnTarget> | null;
+    if (!parsed || typeof parsed.href !== 'string' || typeof parsed.label !== 'string') {
+      return null;
+    }
+    const safeUrl = parseSafeHttpUrl(parsed.href);
+    if (!safeUrl) return null;
+    return {
+      href: safeUrl.href,
+      label: parsed.label,
+      title: typeof parsed.title === 'string' ? parsed.title : parsed.label,
+      source: parsed.source === 'referrer' ? 'referrer' : 'from-param',
+      paragraph: typeof parsed.paragraph === 'string' ? parsed.paragraph : undefined,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function writeStoredReturnTarget(target: LessonReturnTarget): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(target));
+  } catch {
+    // Ignore storage unavailability in private/sandboxed browsing contexts.
+  }
+}
+
+export function resolveLessonReturnTarget(): LessonReturnTarget | null {
+  if (typeof window === 'undefined') return null;
+
+  const currentHref = window.location.href;
+  const safeReferrer = parseSafeHttpUrl(document.referrer);
+  const params = new URLSearchParams(window.location.search);
+  const rawFrom = params.get('from')?.trim() ?? '';
+
+  if (rawFrom) {
+    const net05Match = NET05_FROM_PATTERN.exec(rawFrom);
+    if (net05Match) {
+      const target = buildNet05Target(net05Match[1], currentHref, safeReferrer);
+      writeStoredReturnTarget(target);
+      return target;
+    }
+
+    if (SAFE_GENERIC_FROM_PATTERN.test(rawFrom)) {
+      const href =
+        safeReferrer && isTextbookUrl(safeReferrer)
+          ? safeReferrer.href
+          : resolveNet05LessonBase(currentHref, null);
+      const target: LessonReturnTarget = {
+        href,
+        label: '← К уроку',
+        title: 'Вернуться к уроку',
+        source: 'from-param',
+      };
+      writeStoredReturnTarget(target);
+      return target;
+    }
+  }
+
+  if (safeReferrer && isTextbookUrl(safeReferrer)) {
+    const target: LessonReturnTarget = {
+      href: safeReferrer.href,
+      label: '← Учебник',
+      title: 'Вернуться в учебник',
+      source: 'referrer',
+    };
+    writeStoredReturnTarget(target);
+    return target;
+  }
+
+  return readStoredReturnTarget();
+}

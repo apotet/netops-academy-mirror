@@ -13,7 +13,8 @@ import {
   Terminal as TerminalIcon,
   X,
 } from 'lucide-react';
-import { LabNavigation } from './LabNavigation';
+import { LabNavigation, type LabNavItem } from './LabNavigation';
+import type { LessonReturnTarget } from '../core/lessonReturnLink';
 
 export type MobileDockTabId = 'terminal' | 'topology' | 'tasks' | 'inspector';
 
@@ -25,11 +26,12 @@ export interface MobileDeviceTab {
 
 export interface MobileStudioMenuProps {
   readonly activeLabTab: string;
-  readonly labItems: readonly { id: string; label: string }[];
+  readonly labItems: readonly LabNavItem[];
   readonly onSwitchLabTab: (tabId: string) => void;
   readonly isDark: boolean;
   readonly onToggleTheme: () => void;
   readonly zipHref: string;
+  readonly lessonReturn?: LessonReturnTarget | null;
 }
 
 /** Reactive matchMedia hook for mobile layout (< 768px). */
@@ -411,6 +413,20 @@ export const MobileLabShell: React.FC<MobileLabShellProps> = ({
             </div>
 
             <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-5 text-xs">
+              {/* Return to Lesson (if opened from NET-05 / textbook) */}
+              {studioMenu?.lessonReturn && (
+                <a
+                  href={studioMenu.lessonReturn.href}
+                  title={studioMenu.lessonReturn.title}
+                  className="flex items-center justify-between px-3 py-2.5 rounded-md border border-[#c7d4ec] dark:border-[#2c4469] bg-[#ecf0fa] dark:bg-[#142238] text-xs font-semibold text-[#1e3a8a] dark:text-[#8cb4f0] hover:bg-[#dfe7f7] dark:hover:bg-[#1b2e4b] transition-colors"
+                >
+                  <span>{studioMenu.lessonReturn.label}</span>
+                  {studioMenu.lessonReturn.paragraph && (
+                    <span className="text-[11px] font-normal opacity-80">NET-05</span>
+                  )}
+                </a>
+              )}
+
               {/* Lab Switcher */}
               {studioMenu && (
                 <div className="space-y-2">
