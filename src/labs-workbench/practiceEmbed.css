@@ -1,0 +1,42 @@
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+@custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
+
+/* Scoped base rules strictly inside .netops-studio-embed so Tailwind never leaks onto #overview, #map, #textbook, or #progress */
+@layer base {
+  .netops-studio-embed,
+  .netops-studio-embed *,
+  .netops-studio-embed ::before,
+  .netops-studio-embed ::after {
+    box-sizing: border-box;
+    border-width: 0;
+    border-style: solid;
+    border-color: currentColor;
+  }
+
+  .netops-studio-embed button,
+  .netops-studio-embed input,
+  .netops-studio-embed select,
+  .netops-studio-embed textarea {
+    font: inherit;
+    color: inherit;
+  }
+
+  .netops-studio-embed button {
+    background-color: transparent;
+  }
+
+  .netops-studio-embed a {
+    text-decoration: none;
+  }
+}
+
+.netops-studio-embed {
+  width: 100%;
+  min-width: 0;
+  font-family: var(--font-sans, "Manrope", system-ui, -apple-system, sans-serif);
+}
+
+.netops-studio-embed .font-mono {
+  font-family: var(--font-mono, "JetBrains Mono", ui-monospace, SFMono-Regular, monospace);
+}

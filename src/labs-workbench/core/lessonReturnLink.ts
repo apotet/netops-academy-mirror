@@ -15,6 +15,7 @@ const DEFAULT_NET05_LESSON_URL =
   'https://apotet.github.io/netops-academy-mirror/net05-5-1-preview-v2/';
 
 const NET05_FROM_PATTERN = /^net05-(5\.[1-5])$/i;
+const SYS01_FROM_PATTERN = /^sys01-(1\.[1-9])$/i;
 const SAFE_GENERIC_FROM_PATTERN = /^[a-z0-9._-]{1,64}$/i;
 const TEXTBOOK_PATH_PATTERN = /\/(net05-5-1-preview(?:-v2)?|net05-[a-z0-9._-]+)(?:\/|$)/i;
 
@@ -34,6 +35,20 @@ function isTextbookUrl(url: URL): boolean {
   return TEXTBOOK_PATH_PATTERN.test(url.pathname);
 }
 
+function resolveMirrorRootBase(currentHref: string): string | null {
+  const currentUrl = parseSafeHttpUrl(currentHref);
+  if (!currentUrl) return null;
+  if (/\/gennady-labs-preview(?:\/|$)/i.test(currentUrl.pathname)) {
+    const rootPath = currentUrl.pathname.replace(/\/gennady-labs-preview(?:\/.*)?$/i, '/');
+    return `${currentUrl.origin}${rootPath}`;
+  }
+  if (/\/netops-academy-mirror(?:\/|$)/i.test(currentUrl.pathname)) {
+    const rootPath = currentUrl.pathname.replace(/(\/netops-academy-mirror)(?:\/.*)?$/i, '$1/');
+    return `${currentUrl.origin}${rootPath}`;
+  }
+  return null;
+}
+
 function resolveNet05LessonBase(currentHref: string, safeReferrer: URL | null): string {
   if (safeReferrer && isTextbookUrl(safeReferrer)) {
     const base = new URL(safeReferrer.href);
@@ -46,13 +61,9 @@ function resolveNet05LessonBase(currentHref: string, safeReferrer: URL | null): 
     return base.href;
   }
 
-  const currentUrl = parseSafeHttpUrl(currentHref);
-  if (currentUrl && /\/gennady-labs-preview(?:\/|$)/i.test(currentUrl.pathname)) {
-    const normalizedPath = currentUrl.pathname.replace(
-      /\/gennady-labs-preview(?:\/.*)?$/i,
-      '/net05-5-1-preview-v2/'
-    );
-    return `${currentUrl.origin}${normalizedPath}`;
+  const mirrorRoot = resolveMirrorRootBase(currentHref);
+  if (mirrorRoot) {
+    return `${mirrorRoot}net05-5-1-preview-v2/`;
   }
 
   return DEFAULT_NET05_LESSON_URL;
@@ -74,6 +85,23 @@ function buildNet05Target(
     source: 'from-param',
     paragraph,
     fromId: `net05-${paragraph}`,
+    goal,
+  };
+}
+
+function buildSys01Target(
+  paragraph: string,
+  goal: number,
+  currentHref: string
+): LessonReturnTarget {
+  const mirrorRoot = resolveMirrorRootBase(currentHref) ?? 'https://apotet.github.io/netops-academy-mirror/';
+  return {
+    href: `${mirrorRoot}#textbook`,
+    label: `← К § ${paragraph}`,
+    title: `Вернуться к главе SYS-01 (§ ${paragraph}) в учебнике`,
+    source: 'from-param',
+    paragraph,
+    fromId: `sys01-${paragraph}`,
     goal,
   };
 }
@@ -138,6 +166,13 @@ export function resolveLessonReturnTarget(): LessonReturnTarget | null {
     const net05Match = NET05_FROM_PATTERN.exec(rawFrom);
     if (net05Match) {
       const target = buildNet05Target(net05Match[1], goal, currentHref, safeReferrer);
+      writeStoredReturnTarget(target);
+      return target;
+    }
+
+    const sys01Match = SYS01_FROM_PATTERN.exec(rawFrom);
+    if (sys01Match) {
+      const target = buildSys01Target(sys01Match[1], goal, currentHref);
       writeStoredReturnTarget(target);
       return target;
     }

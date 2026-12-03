@@ -10,16 +10,23 @@ interface LabNavigationProps<Id extends string> {
   readonly activeLab: Id;
   readonly onSelect: (id: Id) => void;
   readonly inDrawer?: boolean;
+  readonly singleLineScroll?: boolean;
 }
 
-export function LabNavigation<Id extends string>({ labs, activeLab, onSelect, inDrawer }: LabNavigationProps<Id>) {
+export function LabNavigation<Id extends string>({
+  labs,
+  activeLab,
+  onSelect,
+  inDrawer,
+  singleLineScroll,
+}: LabNavigationProps<Id>) {
   return (
     <nav
       aria-label="Выбор инженерной лаборатории"
       role="tablist"
       className={inDrawer
         ? 'grid grid-cols-2 gap-1.5'
-        : 'flex min-w-0 flex-wrap lg:flex-nowrap items-center gap-1 p-1 rounded-lg bg-[#ede7da] dark:bg-slate-900 border border-[#dfd8c8] dark:border-slate-700'}
+        : `flex min-w-0 ${singleLineScroll ? 'flex-nowrap' : 'flex-wrap lg:flex-nowrap'} items-center gap-1 p-1 rounded-lg bg-[#ede7da] dark:bg-slate-900 border border-[#dfd8c8] dark:border-slate-700`}
     >
       {labs.map(({ id, label, navSubtitle, accent }) => {
         const isActive = activeLab === id;
