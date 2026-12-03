@@ -121,9 +121,10 @@ export function formatDeviceConfig(config: SavedDeviceConfig): string {
       if (iface.switchport.nativeVlan !== undefined) {
         lines.push(` switchport trunk native vlan ${iface.switchport.nativeVlan}`);
       }
-      if (iface.switchport.trunkAllowed !== undefined) {
-        lines.push(` switchport trunk allowed vlan ${formatAllowedVlans(iface.switchport.trunkAllowed)}`);
-      }
+    }
+    // An explicit allowed list is configuration, independent of the current port mode.
+    if (iface.switchport?.trunkAllowed !== undefined) {
+      lines.push(` switchport trunk allowed vlan ${formatAllowedVlans(iface.switchport.trunkAllowed)}`);
     }
     if (iface.portSecurity?.enabled) {
       lines.push(' switchport port-security');

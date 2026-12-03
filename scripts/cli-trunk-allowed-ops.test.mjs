@@ -7,13 +7,14 @@ const compiled = await build({
     contents: `export { LabEngine } from './src/cli-lab/engine/LabEngine.ts';
 export { ciscoIosCommands } from './src/cli-lab/vendors/cisco-ios/commands.ts';
 export { ciscoIosProfile } from './src/cli-lab/vendors/cisco-ios/profile.ts';
+export { ciscoTrunkScenario } from './src/cli-lab/scenarios/cisco-trunk.ts';
 export { ciscoTwoSwitchTrunkDiagnosticScenario } from './src/cli-lab/scenarios/cisco-two-switch-trunk-diagnostics.ts';`,
     resolveDir: process.cwd(), sourcefile: 'trunk-allowed-ops-entry.ts', loader: 'ts',
   },
   bundle: true, platform: 'node', format: 'esm', write: false, logLevel: 'silent',
 });
 const mod = await import('data:text/javascript;base64,' + Buffer.from(compiled.outputFiles[0].contents).toString('base64'));
-const { LabEngine, ciscoIosCommands, ciscoIosProfile, ciscoTwoSwitchTrunkDiagnosticScenario: scenario } = mod;
+const { LabEngine, ciscoIosCommands, ciscoIosProfile, ciscoTrunkScenario, ciscoTwoSwitchTrunkDiagnosticScenario: scenario } = mod;
 const e = new LabEngine(ciscoIosProfile, ciscoIosCommands, structuredClone(scenario.initialState));
 const iface = () => e.getState().devices.sw2.interfaces['FastEthernet0/24'];
 const allowed = () => iface().switchport.trunkAllowed;
@@ -21,6 +22,35 @@ const goals = () => e.checkGoals(scenario.goals.slice(0,2)).results.map(x=>x.pas
 const run = cmd => { const result = e.execute(cmd); assert.equal(result.error, undefined, cmd+': '+result.output); return result.output; };
 const bad = cmd => { const before = JSON.stringify(e.getState()); const result = e.execute(cmd); assert.equal(result.error, true, cmd+' should fail'); assert.equal(JSON.stringify(e.getState()),before,'failed command must not change state: '+cmd); };
 const help = cmd => { const before = JSON.stringify(e.getState()); const out = run(cmd); assert.equal(JSON.stringify(e.getState()),before,cmd+' should be read-only'); return out; };
+
+// 2.2 starts with an explicit VLAN list but no trunk mode and no live link.
+{
+  const basic = new LabEngine(ciscoIosProfile, ciscoIosCommands, structuredClone(ciscoTrunkScenario.initialState));
+  const exec = cmd => {
+    const result = basic.execute(cmd);
+    assert.equal(result.error, undefined, cmd + ': ' + result.output);
+    return result.output;
+  };
+  const display = () => exec('show running-config interface fa0/1');
+  exec('enable');
+  const before = structuredClone(basic.getState());
+  const initial = display();
+  assert.match(initial, /^interface FastEthernet0\/1$/m);
+  assert.match(initial, /^ switchport trunk allowed vlan 10$/m);
+  assert.match(initial, /^ shutdown$/m);
+  assert.doesNotMatch(initial, /^ switchport mode trunk$/m);
+  assert.match(exec('show running-config'), /^ switchport trunk allowed vlan 10$/m);
+  assert.doesNotMatch(exec('show running-config interface fa0/2'), /switchport trunk allowed vlan/);
+  assert.deepEqual(basic.getState(), before);
+  assert.equal(basic.checkGoals(ciscoTrunkScenario.goals).allPassed, false);
+  for (const cmd of ['conf t', 'vlan 20', 'exit', 'int fa0/1', 'switchport mode trunk',
+    'switchport trunk allowed vlan add 20', 'no shutdown', 'end']) exec(cmd);
+  const completed = display();
+  assert.match(completed, /^ switchport trunk allowed vlan 10,20$/m);
+  assert.match(completed, /^ no shutdown$/m);
+  assert.match(exec('show interfaces trunk'), /FastEthernet0\/1.*down/);
+  assert.equal(basic.checkGoals(ciscoTrunkScenario.goals).allPassed, true);
+}
 
 e.selectDevice('sw2');
 run('enable'); run('conf t'); run('interface fa0/24');
