@@ -2101,6 +2101,7 @@
 
     /* Completion Bar */
     .completion-bar {
+      scroll-margin-top: 84px;
       margin-top: 32px;
       padding: 20px 22px;
       border-radius: 10px;
@@ -3580,7 +3581,7 @@ show ip arp 192.168.10.140</pre>
           </div>
         </div>
 
-        <div class="completion-bar">
+        <div class="completion-bar" id="practice-52">
           <div class="completion-text">
             <strong id="completionHeading">Завершить параграф &sect; 5.1</strong>
             <span id="completionSub">Отметка «Прочитано» хранится отдельно от результата теста.</span>
@@ -3612,7 +3613,7 @@ show ip arp 192.168.10.140</pre>
 
       var params = new URLSearchParams(location.search);
       var hash = location.hash.slice(1);
-      var legacySecond = /^(b-0[5-7]|d-0[1-3]|workbench-51|workbench-52|quiz-52|system-ip-check|d-multicast)$/.test(hash);
+      var legacySecond = /^(b-0[5-7]|d-0[1-3]|workbench-51|workbench-52|quiz-52|practice-52|system-ip-check|d-multicast)$/.test(hash);
       var second = params.get("section") === "5.2" || (!params.has("section") && legacySecond);
       var paragraph = second ? "5.2" : "5.1";
       var quizId = second ? "quiz-52" : "quiz-51";
@@ -3695,22 +3696,21 @@ show ip arp 192.168.10.140</pre>
       (function syncPracticeFromUrl() {
         var urlPractice = params.get("practice");
         var urlSolvedRaw = params.get("solved");
-        if (!urlPractice && !urlSolvedRaw) return;
+        if (urlPractice === null && urlSolvedRaw === null) return;
         var existing = readParagraphPractice();
         var target = existing ? existing.target : PRACTICE_GOAL;
-        var parsedSolved = parseInt(urlSolvedRaw || "", 10);
-        var urlSolved = Number.isFinite(parsedSolved) && parsedSolved >= 0
-          ? parsedSolved
-          : (urlPractice === "done" ? target : 0);
-        var mergedSolved = Math.max(existing ? existing.solved : 0, urlSolved);
-        var completed = (existing && existing.completed) || urlPractice === "done" || mergedSolved >= target;
-        saveParagraphPractice({
-          solved: mergedSolved,
-          target: target,
-          completed: completed,
-          updatedAt: new Date().toISOString()
-        });
-        if (urlPractice === "done") {
+        var isStrictValid =
+          urlPractice === "done" &&
+          typeof urlSolvedRaw === "string" &&
+          /^\d+$/.test(urlSolvedRaw) &&
+          Number(urlSolvedRaw) === target;
+        if (isStrictValid) {
+          saveParagraphPractice({
+            solved: target,
+            target: target,
+            completed: true,
+            updatedAt: new Date().toISOString()
+          });
           returnedFromPracticeDone = true;
         }
         params.delete("practice");
@@ -3887,12 +3887,38 @@ show ip arp 192.168.10.140</pre>
         }
         try {
           localStorage.setItem("netops_51_theme", theme);
+          localStorage.setItem("netops_theme_v1", theme);
+          localStorage.setItem("netops_labs_theme", theme);
+          localStorage.setItem("netops-academy-theme-v2", theme);
+        } catch (e) {}
+        try {
+          ipLabUrl.searchParams.set("theme", theme);
+          if (ipLabLink) ipLabLink.href = ipLabUrl.href;
+          var ctaEl = document.getElementById("practiceAvailability");
+          if (second && ctaEl) ctaEl.href = ipLabUrl.href;
+          var bannerLabEl = document.getElementById("practiceReturnLabLink");
+          if (bannerLabEl) bannerLabEl.href = ipLabUrl.href;
         } catch (e) {}
       }
 
       var savedTheme = "light";
       try {
-        savedTheme = localStorage.getItem("netops_51_theme") || "light";
+        var urlTheme = params.get("theme");
+        if (urlTheme === "dark" || urlTheme === "light") {
+          savedTheme = urlTheme;
+          params.delete("theme");
+          var cleanThemeQuery = params.toString();
+          var cleanThemeUrl = location.pathname + (cleanThemeQuery ? "?" + cleanThemeQuery : "") + location.hash;
+          try {
+            history.replaceState(history.state, "", cleanThemeUrl);
+          } catch (e) {}
+        } else {
+          savedTheme =
+            localStorage.getItem("netops_theme_v1") ||
+            localStorage.getItem("netops_51_theme") ||
+            localStorage.getItem("netops_labs_theme") ||
+            "light";
+        }
       } catch (e) {}
       applyTheme(savedTheme);
 
@@ -3900,6 +3926,9 @@ show ip arp 192.168.10.140</pre>
       function passThemeToPractice() {
         var theme = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
         try {
+          localStorage.setItem("netops_theme_v1", theme);
+          localStorage.setItem("netops_labs_theme", theme);
+          localStorage.setItem("netops_51_theme", theme);
           localStorage.setItem("netops-academy-theme-v2", theme);
         } catch (e) {}
       }
@@ -6324,6 +6353,10 @@ show ip arp 192.168.10.140</pre>
       var initialTarget = resolveLessonAnchor(window.location.hash.slice(1));
       window.addEventListener("hashchange", function () {
         if (second && location.hash === "#workbench-52") openOutlineTarget(sharedWorkbench);
+        if (second && location.hash === "#practice-52") {
+          var pEl = document.getElementById("practice-52");
+          if (pEl) openOutlineTarget(pEl);
+        }
       });
       if (initialTarget && panelBasic.contains(initialTarget)) initialMode = "basic";
       if (initialTarget && panelDeep.contains(initialTarget)) initialMode = "deep";
@@ -6332,9 +6365,6 @@ show ip arp 192.168.10.140</pre>
         document.getElementById("quizViews").hidden = true;
       }
       setMode(initialMode);
-      if (initialTarget && initialTarget.id !== "top" && initialTarget.getClientRects().length) {
-        window.requestAnimationFrame(function () { openOutlineTarget(initialTarget); });
-      }
       var relatedIpLabStatus = document.getElementById("relatedIpLabStatus");
       var ribbonPracticeSep = document.getElementById("ribbonPracticeSep");
       var ribbonPracticeStatus = document.getElementById("ribbonPracticeStatus");
@@ -6437,6 +6467,9 @@ show ip arp 192.168.10.140</pre>
 
       renderCompletion();
       renderPracticeProgress();
+      if (initialTarget && initialTarget.id !== "top" && initialTarget.getClientRects().length) {
+        window.requestAnimationFrame(function () { openOutlineTarget(initialTarget); });
+      }
     })();
   </script>
 </body>

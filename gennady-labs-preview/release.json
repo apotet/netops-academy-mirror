@@ -2,6 +2,7 @@
   "branch": "gennady-labs-src",
   "commit": "7eb7b91143ec44a5edc2d82609257905f91fb68d",
   "shortCommit": "7eb7b91",
-  "builtAt": "2026-12-03T03:44:25Z",
-  "notes": "End-to-end § 5.2 -> IP Lab -> result -> return loop (netops_practice_progress_v1 + URL fallback ?practice=done&solved=5; 15/15 Linux Lab + 56/56 Network CLI)"
+  "builtAt": "2026-12-03T04:08:45.545Z",
+  "notes": "End-to-end § 5.2 -> IP Lab -> result -> return loop (netops_practice_progress_v1 + URL fallback ?practice=done&solved=5; 15/15 Linux Lab + 56/56 Network CLI)",
+  "sourceBranch": "gennady-labs-src"
 }
