@@ -55969,7 +55969,7 @@ var Nf = ({ embedded: e = !1, onRequestThemeToggle: t }) => {
 	};
 	return e ? /* @__PURE__ */ (0, $.jsxs)("div", {
 		className: "w-full bg-[#faf8f4] dark:bg-[#131210] text-[#1c1917] dark:text-[#f5f0e6]",
-		children: [/* @__PURE__ */ (0, $.jsx)("div", {
+		children: [n !== "hub" && /* @__PURE__ */ (0, $.jsx)("div", {
 			className: `w-full border-b border-[#dcd4c6] dark:border-[#35312b] bg-[#fffdf9]/90 dark:bg-[#1b1916]/90 ${y ? "hidden md:block" : ""}`,
 			children: /* @__PURE__ */ (0, $.jsx)("div", {
 				className: "max-w-[1440px] mx-auto px-4 sm:px-8 py-2 flex items-center justify-between gap-2 overflow-x-auto",
