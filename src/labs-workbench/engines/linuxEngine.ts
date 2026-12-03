@@ -19,29 +19,73 @@ export interface VfsNode {
   content?: string;
 }
 
+export interface LinuxIpv4Addr {
+  address: string;
+  prefix: number;
+}
+
 export interface LinuxInterface {
   readonly name: string;
   mac: string;
   adminUp: boolean;
   /** Physical link carrier state (L1). Undefined defaults to true; false renders NO-CARRIER & drops LOWER_UP. */
   carrierUp?: boolean;
-  ipv4?: { address: string; prefix: number };
+  ipv4?: LinuxIpv4Addr;
+  /** Additional IPv4 prefixes on interfaces that allow multi-IPv4 (e.g. VLSM migration). */
+  secondaryIpv4?: LinuxIpv4Addr[];
+  /** Allows `ip addr add` to append secondary IPv4 prefixes without returning File exists. */
+  allowMultipleIpv4?: boolean;
+  /** 802.1Q VLAN subinterface metadata. */
+  parent?: string;
+  vlanId?: number;
+  kind?: 'vlan';
   mtu: number;
 }
 
-export function isLinuxInterfaceOperUp(iface: LinuxInterface): boolean {
-  if (iface.name === 'lo') return iface.adminUp;
-  return iface.adminUp && iface.carrierUp !== false;
+export interface LinuxUfwRule {
+  readonly action: 'ALLOW' | 'DENY';
+  readonly direction: 'IN' | 'OUT';
+  readonly port: number;
+  readonly proto: 'tcp' | 'udp' | 'any';
+  readonly from: string;
 }
 
-function formatLinuxInterfaceFlags(iface: LinuxInterface): string {
+export interface LinuxUfwState {
+  active: boolean;
+  defaultIncoming: 'allow' | 'deny' | 'reject';
+  defaultOutgoing: 'allow' | 'deny' | 'reject';
+  rules: LinuxUfwRule[];
+  sshSession?: {
+    readonly adminSubnet: string;
+    readonly adminIp: string;
+    readonly port: number;
+    readonly proto: 'tcp';
+  };
+  lockedOut?: boolean;
+}
+
+export function getInterfaceIpv4List(iface: LinuxInterface): LinuxIpv4Addr[] {
+  return [...(iface.ipv4 ? [iface.ipv4] : []), ...(iface.secondaryIpv4 ?? [])];
+}
+
+export function isLinuxInterfaceOperUp(iface: LinuxInterface, allInterfaces?: readonly LinuxInterface[]): boolean {
+  if (iface.name === 'lo') return iface.adminUp;
+  if (!iface.adminUp || iface.carrierUp === false) return false;
+  if (iface.parent && allInterfaces) {
+    const parentIface = allInterfaces.find((i) => i.name === iface.parent);
+    if (!parentIface || !isLinuxInterfaceOperUp(parentIface, allInterfaces)) return false;
+  }
+  return true;
+}
+
+function formatLinuxInterfaceFlags(iface: LinuxInterface, allInterfaces?: readonly LinuxInterface[]): string {
   if (iface.name === 'lo') {
     return iface.adminUp ? 'LOOPBACK,UP,LOWER_UP' : 'LOOPBACK';
   }
   if (!iface.adminUp) {
     return 'BROADCAST,MULTICAST';
   }
-  if (iface.carrierUp === false) {
+  if (!isLinuxInterfaceOperUp(iface, allInterfaces)) {
     return 'NO-CARRIER,BROADCAST,MULTICAST,UP';
   }
   return 'BROADCAST,MULTICAST,UP,LOWER_UP';
@@ -150,6 +194,7 @@ export interface LinuxHostState {
   interfaces: LinuxInterface[];
   routes: LinuxRoute[];
   services: LinuxService[];
+  firewall?: LinuxUfwState;
   logs: string[];
   flags: {
     readFiles: string[];
@@ -171,7 +216,8 @@ export type LinuxTrackId =
   | 'track-1-permissions'
   | 'track-2-services'
   | 'track-3-networking'
-  | 'track-4-cross-topology';
+  | 'track-4-cross-topology'
+  | 'track-5-security-firewall';
 
 export interface LinuxTrackMeta {
   readonly id: LinuxTrackId;
@@ -213,9 +259,16 @@ export const LINUX_TRACKS: readonly LinuxTrackMeta[] = [
   {
     id: 'track-4-cross-topology',
     code: 'Трек 4',
-    shortLabel: 'Трек 4 · Linux + Cisco',
-    title: 'Трек 4 · Кросс-топология Linux + Cisco',
-    description: 'Сквозная диагностика хоста Linux и коммутатора Cisco SW1 в общей топологии.',
+    shortLabel: 'Трек 4 · NetOps / VLAN',
+    title: 'Трек 4 · Сеть NetOps: кросс-топология, VLSM и VLAN',
+    description: 'Кросс-топология Linux + Cisco SW1, расширение VLSM-масок и 802.1Q VLAN-сабинтерфейсы.',
+  },
+  {
+    id: 'track-5-security-firewall',
+    code: 'Трек 5',
+    shortLabel: 'Трек 5 · Firewall и NAT',
+    title: 'Трек 5 · Безопасность, Firewall и NAT',
+    description: 'Базовый файрвол UFW, закрытый периметр, порядок allow → enable и защита SSH.',
   },
 ] as const;
 
@@ -223,6 +276,8 @@ export interface LinuxGoalSpec {
   readonly id: string;
   readonly label: string;
   readonly check: (state: LinuxHostState, externalReachable?: (targetIp: string) => { ok: boolean; detail: string }) => boolean;
+  /** Optional diagnostic notice shown when a specific negative trap causes this goal to fail (no CLI syntax). */
+  readonly failHint?: (state: LinuxHostState) => string | undefined;
 }
 
 export interface LinuxScenarioSpec {
@@ -236,11 +291,15 @@ export interface LinuxScenarioSpec {
   readonly brief?: string;
   readonly description: string;
   readonly hint: string;
+  readonly referenceSolution?: readonly string[];
   readonly compatNote?: string;
   readonly suggestedCommands: readonly string[];
   readonly initialState: () => LinuxHostState;
   readonly goals: readonly LinuxGoalSpec[];
-  readonly peerTargets?: Record<string, { label: string; subnet: string; requiresGateway?: boolean; gatewayIp?: string }>;
+  readonly peerTargets?: Record<
+    string,
+    { label: string; subnet: string; requiresGateway?: boolean; gatewayIp?: string; vlanId?: number }
+  >;
   /** Optional cross-layer flag: scenario also attaches to a live Cisco switch VLAN model */
   readonly linkedSwitchScenario?: boolean;
 }
@@ -398,6 +457,8 @@ export const LINUX_COMMANDS_CATALOG = [
   'ss',
   'ps',
   'systemctl',
+  'ufw',
+  'sudo',
   'id',
   'whoami',
   'hostname',
@@ -563,8 +624,21 @@ export function executeLinuxCommand(
   const primaryCmd = pipeParts[0];
   const next = structuredClone(state);
 
-  const tokens = primaryCmd.match(/"[^"]*"|'[^']*'|\S+/g)?.map((t) => t.replace(/^['"]|['"]$/g, '')) ?? [];
-  const cmd = tokens[0];
+  const rawTokens = primaryCmd.match(/"[^"]*"|'[^']*'|\S+/g)?.map((t) => t.replace(/^['"]|['"]$/g, '')) ?? [];
+  let tokens = rawTokens;
+  if (tokens[0] === 'sudo') {
+    if (tokens.length < 2) {
+      return {
+        nextState: state,
+        result: { stdout: [], stderr: ['usage: sudo <command> [args...]'], exitCode: 1, mutated: false },
+      };
+    }
+    tokens = tokens.slice(1);
+    if (tokens[0] === '-u' && tokens[1]) {
+      tokens = tokens.slice(2);
+    }
+  }
+  const cmd = tokens[0] ?? '';
   const args = tokens.slice(1);
 
   let stdout: string[] = [];
@@ -580,6 +654,21 @@ export function executeLinuxCommand(
     exitCode = code;
   };
 
+  // If SSH session was locked out by UFW enabling deny incoming without SSH allow rule
+  if (next.firewall?.lockedOut && cmd !== 'clear' && cmd !== 'help') {
+    return {
+      nextState: state,
+      result: {
+        stdout: [],
+        stderr: [
+          'SSH session dropped: incoming port 22 blocked by default policy (сессия недоступна — нажмите «Сбросить хост» для новой попытки)',
+        ],
+        exitCode: 1,
+        mutated: false,
+      },
+    };
+  }
+
   switch (cmd) {
     case 'clear':
       return { nextState: state, result: { stdout: [], stderr: [], exitCode: 0, cleared: true, mutated: false } };
@@ -590,9 +679,9 @@ export function executeLinuxCommand(
         '  Файлы и поиск:  pwd, cd <dir>, ls [-la] [path], stat <path>, cat/head/tail [-n N] <file>, grep [-in] <pat> <file>, find [path] [-name <glob>]',
         '  Изменение ФС:   mkdir [-p] <dir>, touch <file>, cp [-r] <src> <dst>, mv <src> <dst>, rm [-rf] <path>, echo "..." >|>> <file>',
         '  Права доступа:  chmod <0600|0740|u+r|u+x> <path>, chown <user[:group]> <path>',
-        '  Сеть и сервисы: ip addr | ip a | ip link set <if> up|down | ip addr add|replace|del <cidr> dev <if>',
-        '                  ip route | ip r | ip route add|replace default via <gw> dev <if> | ping <ip>',
-        '                  ss -tulpn | ps aux | systemctl status|start|restart <service>',
+        '  Сеть и VLAN:    ip a|addr [add|replace|del|flush] | ip l|link [set <if> up|down | add link <dev> name <subif> type vlan id <vid>]',
+        '                  ip r|route [add|replace|del|get <ip>] | ping [-c N] <ip> | ss -tulpn',
+        '  Сервисы / FW:   ps aux | systemctl status|start|restart <service> | [sudo] ufw status|default|allow|deny|delete|enable|disable',
         '  Прочее:         id, whoami, hostname, uname -a, clear, конвейер `| grep <text>`, `| head -n N`, `| tail -n N`',
       ];
       break;
@@ -1455,107 +1544,312 @@ export function executeLinuxCommand(
     }
 
     case 'ip': {
-      const sub = args[0] ?? '';
-      if (sub === 'a' || sub === 'addr' || sub === 'address' || sub === '-br') {
-        const effectiveSub = sub === '-br' ? (args[1] ?? 'a') : sub;
-        const action = args[1];
-        if (sub !== '-br' && (action === 'add' || action === 'replace' || action === 'del')) {
-          if (args.length !== 5 || args[3] !== 'dev') {
+      let ipArgs = [...args];
+      let briefMode = false;
+      while (ipArgs[0] === '-4' || ipArgs[0] === '-d' || ipArgs[0] === '-br' || ipArgs[0] === '-brief' || ipArgs[0] === '-c') {
+        if (ipArgs[0] === '-br' || ipArgs[0] === '-brief') briefMode = true;
+        ipArgs = ipArgs.slice(1);
+      }
+      const sub = ipArgs[0] ?? '';
+      const subArgs = ipArgs.slice(1);
+
+      const isAddrObj = sub === 'a' || sub === 'ad' || sub === 'addr' || sub === 'address';
+      const isLinkObj = sub === 'l' || sub === 'li' || sub === 'link';
+      const isRouteObj = sub === 'r' || sub === 'ro' || sub === 'route';
+
+      const formatIfaceLabel = (i: LinuxInterface) => (i.parent ? `${i.name}@${i.parent}` : i.name);
+      const parseCidrArg = (raw: string): LinuxIpv4Addr | null => {
+        const parts = raw.split('/');
+        if (parts.length !== 2) return null;
+        const [address, prefStr] = parts;
+        const prefix = Number(prefStr);
+        if (Number.isNaN(ipToInt(address)) || !/^\d{1,2}$/.test(prefStr) || prefix < 1 || prefix > 32) return null;
+        return { address, prefix };
+      };
+      const syncConnectedRoutes = (iface: LinuxInterface, removedCidrs: string[], addedCidrs: string[]) => {
+        const remaining = new Set(getInterfaceIpv4List(iface).map((a) => connectedDestination(a)));
+        for (const oldNet of removedCidrs) {
+          if (!remaining.has(oldNet)) {
+            next.routes = next.routes.filter(
+              (r) => !(r.dev === iface.name && r.scope === 'link' && r.destination === oldNet)
+            );
+          }
+        }
+        for (const newNet of addedCidrs) {
+          if (!next.routes.some((r) => r.dev === iface.name && r.scope === 'link' && r.destination === newNet)) {
+            next.routes.push({ destination: newNet, dev: iface.name, scope: 'link' });
+          }
+        }
+      };
+
+      if (isAddrObj) {
+        const action = subArgs[0];
+        if (!action || action === 'show' || action === 'list' || action === 'ls') {
+          const filterDev =
+            action && (subArgs[1] === 'dev' ? subArgs[2] : subArgs[1]);
+          const list = filterDev ? next.interfaces.filter((i) => i.name === filterDev) : next.interfaces;
+          if (filterDev && !list.length) {
+            fail(`Device "${filterDev}" does not exist.`);
+            break;
+          }
+          if (briefMode) {
+            stdout = list.map((i) => {
+              const oper = isLinuxInterfaceOperUp(i, next.interfaces);
+              const ips = getInterfaceIpv4List(i)
+                .map((a) => `${a.address}/${a.prefix}`)
+                .join(' ');
+              return `${formatIfaceLabel(i).padEnd(14)} ${(oper ? 'UP' : 'DOWN').padEnd(8)} ${ips}`;
+            });
+          } else {
+            stdout = list.flatMap((i, idx) => {
+              const oper = isLinuxInterfaceOperUp(i, next.interfaces);
+              const ips = getInterfaceIpv4List(i);
+              return [
+                `${idx + 1}: ${formatIfaceLabel(i)}: <${formatLinuxInterfaceFlags(i, next.interfaces)}> mtu ${i.mtu} state ${oper ? 'UP' : 'DOWN'}`,
+                `    link/ether ${i.mac} brd ff:ff:ff:ff:ff:ff${i.vlanId !== undefined ? ` vlan protocol 802.1Q id ${i.vlanId}` : ''}`,
+                ...ips.map(
+                  (a, aIdx) =>
+                    `    inet ${a.address}/${a.prefix} scope global${aIdx > 0 ? ' secondary' : ''} ${i.name}`
+                ),
+              ];
+            });
+          }
+          if (pushUniqueFlag(next.flags, 'ranCommands', 'ip-addr')) mutated = true;
+        } else if (action === 'add' || action === 'replace' || action === 'del' || action === 'delete') {
+          if (subArgs.length !== 4 || subArgs[2] !== 'dev') {
             fail('Используйте ip addr add|replace|del <IPv4/CIDR> dev <интерфейс>');
             break;
           }
-          const cidr = args[2].split('/');
-          const [address, prefStr] = cidr;
-          const prefix = Number(prefStr);
-          if (cidr.length !== 2 || Number.isNaN(ipToInt(address)) || !/^\d{1,2}$/.test(prefStr) || prefix < 1 || prefix > 32) {
-            fail(`Некорректный IPv4/CIDR: ${args[2]}`);
+          const parsedCidr = parseCidrArg(subArgs[1]);
+          if (!parsedCidr) {
+            fail(`Некорректный IPv4/CIDR: ${subArgs[1]}`);
             break;
           }
-          const iface = next.interfaces.find((i) => i.name === args[4]);
+          const { address, prefix } = parsedCidr;
+          const iface = next.interfaces.find((i) => i.name === subArgs[3]);
           if (!iface) {
-            fail(`Cannot find device "${args[4]}"`);
+            fail(`Cannot find device "${subArgs[3]}"`);
             break;
           }
-          const previous = iface.ipv4;
-          if (action === 'add' && previous) {
-            fail('RTNETLINK answers: File exists (симулятор хранит один IPv4 на интерфейс. Используйте replace).');
-            break;
-          }
-          if (action === 'del' && (previous?.address !== address || previous.prefix !== prefix)) {
-            fail('RTNETLINK answers: Cannot assign requested address');
-            break;
-          }
-          if (previous) {
-            const destination = connectedDestination(previous);
-            next.routes = next.routes.filter((r) => !(r.dev === iface.name && r.scope === 'link' && r.destination === destination));
-          }
-          if (action === 'del') {
-            iface.ipv4 = undefined;
-            stdout = [`Адрес ${address}/${prefix} удалён с ${iface.name}`];
-          } else {
+          const currentList = getInterfaceIpv4List(iface);
+          const isDel = action === 'del' || action === 'delete';
+
+          if (action === 'add') {
+            const exactExists = currentList.some((a) => a.address === address && a.prefix === prefix);
+            if (exactExists) {
+              fail('RTNETLINK answers: File exists');
+              break;
+            }
+            if (iface.ipv4 && !iface.allowMultipleIpv4) {
+              fail('RTNETLINK answers: File exists (симулятор хранит один IPv4 на интерфейс. Используйте replace).');
+              break;
+            }
+            if (!iface.ipv4) {
+              iface.ipv4 = { address, prefix };
+              syncConnectedRoutes(iface, [], [connectedDestination(iface.ipv4)]);
+              stdout = [`Назначен адрес ${address}/${prefix} на ${iface.name}`];
+            } else {
+              iface.secondaryIpv4 = [...(iface.secondaryIpv4 ?? []), { address, prefix }];
+              syncConnectedRoutes(iface, [], [connectedDestination({ address, prefix })]);
+              const sameIpOtherMask = currentList.find((a) => a.address === address && a.prefix !== prefix);
+              stdout = [
+                sameIpOtherMask
+                  ? `Назначен вторичный адрес ${address}/${prefix} на ${iface.name} (на интерфейсе всё ещё остаётся прежний префикс ${sameIpOtherMask.address}/${sameIpOtherMask.prefix})`
+                  : `Назначен вторичный адрес ${address}/${prefix} на ${iface.name}`,
+              ];
+            }
+          } else if (action === 'replace') {
+            const oldNets = currentList.map((a) => connectedDestination(a));
             iface.ipv4 = { address, prefix };
-            next.routes.push({ destination: connectedDestination(iface.ipv4), dev: iface.name, scope: 'link' });
+            iface.secondaryIpv4 = [];
+            syncConnectedRoutes(iface, oldNets, [connectedDestination(iface.ipv4)]);
             stdout = [`Назначен адрес ${address}/${prefix} на ${iface.name}`];
+          } else if (isDel) {
+            const matchIdx = currentList.findIndex((a) => a.address === address && a.prefix === prefix);
+            if (matchIdx < 0) {
+              fail('RTNETLINK answers: Cannot assign requested address');
+              break;
+            }
+            const oldNet = connectedDestination({ address, prefix });
+            const remaining = currentList.filter((_, idx) => idx !== matchIdx);
+            iface.ipv4 = remaining[0];
+            iface.secondaryIpv4 = remaining.slice(1);
+            syncConnectedRoutes(iface, [oldNet], []);
+            stdout = [`Адрес ${address}/${prefix} удалён с ${iface.name}`];
           }
           next.flags.successfulPings = [];
           mutated = true;
-          break;
-        }
-        if (sub === '-br' && (effectiveSub === 'a' || effectiveSub === 'addr')) {
-          stdout = next.interfaces.map((i) => {
-            const oper = isLinuxInterfaceOperUp(i);
-            return `${i.name.padEnd(10)} ${(oper ? 'UP' : 'DOWN').padEnd(8)} ${
-              i.ipv4 ? `${i.ipv4.address}/${i.ipv4.prefix}` : ''
-            }`;
-          });
-          if (pushUniqueFlag(next.flags, 'ranCommands', 'ip-addr')) mutated = true;
-          break;
-        }
-        stdout = next.interfaces.flatMap((i, idx) => {
-          const oper = isLinuxInterfaceOperUp(i);
-          return [
-            `${idx + 1}: ${i.name}: <${formatLinuxInterfaceFlags(i)}> mtu ${i.mtu} state ${oper ? 'UP' : 'DOWN'}`,
-            `    link/ether ${i.mac} brd ff:ff:ff:ff:ff:ff`,
-            ...(i.ipv4 ? [`    inet ${i.ipv4.address}/${i.ipv4.prefix} scope global ${i.name}`] : []),
-          ];
-        });
-        if (pushUniqueFlag(next.flags, 'ranCommands', 'ip-addr')) mutated = true;
-      } else if (sub === 'link') {
-        if (args[1] === 'set' && args[2] && (args[3] === 'up' || args[3] === 'down')) {
-          const iface = next.interfaces.find((i) => i.name === args[2]);
-          if (!iface) {
-            fail(`Cannot find device "${args[2]}"`);
+        } else if (action === 'flush') {
+          const devName = subArgs[1] === 'dev' ? subArgs[2] : subArgs[1];
+          if (!devName) {
+            fail('Используйте ip addr flush dev <интерфейс>');
             break;
           }
-          iface.adminUp = args[3] === 'up';
+          const iface = next.interfaces.find((i) => i.name === devName);
+          if (!iface) {
+            fail(`Cannot find device "${devName}"`);
+            break;
+          }
+          iface.ipv4 = undefined;
+          iface.secondaryIpv4 = [];
+          next.routes = next.routes.filter((r) => r.dev !== iface.name);
+          next.flags.successfulPings = [];
+          pushUniqueFlag(next.flags, 'ranCommands', `ip-addr-flush:${iface.name}`);
+          mutated = true;
+          stdout = [`Все IPv4-адреса и маршруты через ${iface.name} очищены (flush).`];
+        } else {
+          fail(`Command "${action}" is unknown, try "ip addr help".`);
+        }
+      } else if (isLinkObj) {
+        const action = subArgs[0];
+        if (!action || action === 'show' || action === 'list' || action === 'ls') {
+          const filterDev = action && (subArgs[1] === 'dev' ? subArgs[2] : subArgs[1]);
+          const list = filterDev ? next.interfaces.filter((i) => i.name === filterDev) : next.interfaces;
+          if (filterDev && !list.length) {
+            fail(`Device "${filterDev}" does not exist.`);
+            break;
+          }
+          if (briefMode) {
+            stdout = list.map((i) => {
+              const oper = isLinuxInterfaceOperUp(i, next.interfaces);
+              return `${formatIfaceLabel(i).padEnd(14)} ${(oper ? 'UP' : 'DOWN').padEnd(8)} ${i.mac}`;
+            });
+          } else {
+            stdout = list.map((i, idx) => {
+              const oper = isLinuxInterfaceOperUp(i, next.interfaces);
+              const vlanTag = i.vlanId !== undefined ? ` vlan protocol 802.1Q id ${i.vlanId}` : '';
+              return `${idx + 1}: ${formatIfaceLabel(i)}: <${formatLinuxInterfaceFlags(i, next.interfaces)}> mtu ${i.mtu} state ${oper ? 'UP' : 'DOWN'} mac ${i.mac}${vlanTag}`;
+            });
+          }
+          if (pushUniqueFlag(next.flags, 'ranCommands', 'ip-link')) mutated = true;
+        } else if (action === 'set') {
+          const devName = subArgs[1] === 'dev' ? subArgs[2] : subArgs[1];
+          const stateArg = subArgs[1] === 'dev' ? subArgs[3] : subArgs[2];
+          if (!devName || (stateArg !== 'up' && stateArg !== 'down')) {
+            fail('Используйте ip link set [dev] <интерфейс> up|down');
+            break;
+          }
+          const iface = next.interfaces.find((i) => i.name === devName);
+          if (!iface) {
+            fail(`Cannot find device "${devName}"`);
+            break;
+          }
+          iface.adminUp = stateArg === 'up';
           next.flags.successfulPings = [];
           mutated = true;
-          const oper = isLinuxInterfaceOperUp(iface);
+          const oper = isLinuxInterfaceOperUp(iface, next.interfaces);
           stdout = [
-            iface.adminUp && iface.carrierUp === false
+            iface.adminUp && !oper
               ? `Интерфейс ${iface.name} административно UP, но физический линк отсутствует (NO-CARRIER, state DOWN)`
               : `Интерфейс ${iface.name} переведён в состояние ${oper ? 'UP' : 'DOWN'}`,
           ];
-        } else {
-          stdout = next.interfaces.map((i, idx) => {
-            const oper = isLinuxInterfaceOperUp(i);
-            return `${idx + 1}: ${i.name}: <${formatLinuxInterfaceFlags(i)}> mtu ${i.mtu} state ${oper ? 'UP' : 'DOWN'} mac ${i.mac}`;
+        } else if (action === 'add') {
+          let parentName = '';
+          let subName = '';
+          let linkType = '';
+          let vlanIdRaw = '';
+          for (let i = 1; i < subArgs.length; i += 1) {
+            const tok = subArgs[i];
+            if (tok === 'link' && subArgs[i + 1]) {
+              parentName = subArgs[++i];
+            } else if (tok === 'name' && subArgs[i + 1]) {
+              subName = subArgs[++i];
+            } else if (tok === 'type' && subArgs[i + 1]) {
+              linkType = subArgs[++i];
+            } else if (tok === 'id' && subArgs[i + 1]) {
+              vlanIdRaw = subArgs[++i];
+            }
+          }
+          if (!parentName || !subName || linkType !== 'vlan' || !vlanIdRaw) {
+            fail('Используйте ip link add link <parent> name <subif> type vlan id <1..4094>');
+            break;
+          }
+          const parentIface = next.interfaces.find((i) => i.name === parentName);
+          if (!parentIface || parentIface.name === 'lo') {
+            fail(`Cannot find device "${parentName}"`);
+            break;
+          }
+          if (!/^[a-zA-Z0-9._-]{1,15}$/.test(subName)) {
+            fail(`Error: argument "${subName}" is wrong: invalid interface name`);
+            break;
+          }
+          if (next.interfaces.some((i) => i.name === subName)) {
+            fail('RTNETLINK answers: File exists');
+            break;
+          }
+          const vid = Number(vlanIdRaw);
+          if (!/^\d+$/.test(vlanIdRaw) || !Number.isInteger(vid) || vid < 1 || vid > 4094) {
+            fail(`Error: argument "${vlanIdRaw}" is wrong: vlan id must be 1..4094`);
+            break;
+          }
+          next.interfaces.push({
+            name: subName,
+            mac: parentIface.mac,
+            adminUp: false,
+            carrierUp: parentIface.carrierUp,
+            parent: parentIface.name,
+            vlanId: vid,
+            kind: 'vlan',
+            allowMultipleIpv4: true,
+            mtu: parentIface.mtu,
           });
+          next.flags.successfulPings = [];
+          pushUniqueFlag(next.flags, 'ranCommands', `ip-link-add-vlan:${subName}:${vid}`);
+          mutated = true;
+          stdout = [
+            `Создан 802.1Q VLAN-сабинтерфейс ${subName}@${parentIface.name} (VLAN ID ${vid}, состояние DOWN).`,
+          ];
+        } else if (action === 'del' || action === 'delete') {
+          const devName = subArgs[1] === 'dev' ? subArgs[2] : subArgs[1];
+          if (!devName) {
+            fail('Используйте ip link del <интерфейс>');
+            break;
+          }
+          const idx = next.interfaces.findIndex((i) => i.name === devName);
+          if (idx < 0) {
+            fail(`Cannot find device "${devName}"`);
+            break;
+          }
+          if (next.interfaces[idx].kind !== 'vlan') {
+            fail(`RTNETLINK answers: Operation not supported (нельзя удалить физический интерфейс ${devName})`);
+            break;
+          }
+          next.interfaces.splice(idx, 1);
+          next.routes = next.routes.filter((r) => r.dev !== devName);
+          next.flags.successfulPings = [];
+          mutated = true;
+          stdout = [`Интерфейс ${devName} удалён.`];
+        } else {
+          fail(`Command "${action}" is unknown, try "ip link help".`);
         }
-      } else if (sub === 'r' || sub === 'route') {
-        const action = args[1];
-        if (action === 'add' || action === 'replace') {
-          const hasDevice = args.length === 7 && args[5] === 'dev';
-          if (args[2] !== 'default' || args[3] !== 'via' || (args.length !== 5 && !hasDevice)) {
+      } else if (isRouteObj) {
+        const action = subArgs[0];
+        if (!action || action === 'show' || action === 'list' || action === 'ls') {
+          stdout = next.routes.length
+            ? next.routes.map((r) =>
+                r.destination === 'default'
+                  ? `default via ${r.gateway} dev ${r.dev}`
+                  : `${r.destination} dev ${r.dev} proto kernel scope ${r.scope ?? 'link'}`
+              )
+            : ['(таблица маршрутизации пуста)'];
+          if (pushUniqueFlag(next.flags, 'ranCommands', 'ip-route')) mutated = true;
+        } else if (action === 'add' || action === 'replace') {
+          const hasDevice = subArgs.length === 6 && subArgs[4] === 'dev';
+          if (subArgs[1] !== 'default' || subArgs[2] !== 'via' || (subArgs.length !== 4 && !hasDevice)) {
             fail('Используйте ip route add|replace default via <шлюз> [dev <интерфейс>]');
             break;
           }
-          const gw = args[4];
-          const devName = hasDevice ? args[6] : next.interfaces.find((i) => i.name !== 'lo')?.name;
+          const gw = subArgs[3];
           if (Number.isNaN(ipToInt(gw))) {
             fail(`Некорректный IP шлюза: ${gw}`);
             break;
           }
+          const matchedGwDev = next.interfaces.find(
+            (i) =>
+              i.name !== 'lo' &&
+              getInterfaceIpv4List(i).some((a) => inSubnet(gw, `${a.address}/${a.prefix}`))
+          )?.name;
+          const devName = hasDevice ? subArgs[5] : matchedGwDev ?? next.interfaces.find((i) => i.name !== 'lo')?.name;
           if (!devName || !next.interfaces.some((i) => i.name === devName)) {
             fail(`Cannot find device "${devName ?? ''}"`);
             break;
@@ -1569,23 +1863,58 @@ export function executeLinuxCommand(
           next.flags.successfulPings = [];
           mutated = true;
           stdout = [`Настроен маршрут по умолчанию: default via ${gw} dev ${devName}`];
-        } else if (args[1] === 'del' && args[2] === 'default') {
+        } else if ((action === 'del' || action === 'delete') && subArgs[1] === 'default') {
           next.routes = next.routes.filter((r) => r.destination !== 'default');
           next.flags.successfulPings = [];
           mutated = true;
           stdout = ['Маршрут по умолчанию удалён'];
+        } else if (action === 'get') {
+          const dst = subArgs[1];
+          if (!dst || Number.isNaN(ipToInt(dst))) {
+            fail(`Error: inet prefix is expected rather than "${dst ?? ''}".`);
+            break;
+          }
+          let bestDirect: { route: LinuxRoute; prefix: number; srcIp: string } | null = null;
+          for (const r of next.routes) {
+            if (r.destination === 'default') continue;
+            const iface = next.interfaces.find((i) => i.name === r.dev);
+            if (!iface || !isLinuxInterfaceOperUp(iface, next.interfaces)) continue;
+            const ips = getInterfaceIpv4List(iface);
+            if (!ips.length) continue;
+            if (!inSubnet(dst, r.destination)) continue;
+            const pref = Number(r.destination.split('/')[1]);
+            const matchingSrc =
+              ips.find((a) => inSubnet(dst, `${a.address}/${a.prefix}`))?.address ?? ips[0].address;
+            if (!bestDirect || pref > bestDirect.prefix) {
+              bestDirect = { route: r, prefix: pref, srcIp: matchingSrc };
+            }
+          }
+          if (bestDirect) {
+            stdout = [`${dst} dev ${bestDirect.route.dev} src ${bestDirect.srcIp} uid 0`];
+            if (pushUniqueFlag(next.flags, 'ranCommands', 'ip-route-get')) mutated = true;
+            if (pushUniqueFlag(next.flags, 'ranCommands', `ip-route-get:${dst}`)) mutated = true;
+            if (pushUniqueFlag(next.flags, 'ranCommands', `ip-route-get-direct:${dst}`)) mutated = true;
+          } else {
+            const def = next.routes.find((r) => r.destination === 'default');
+            const defIface = def ? next.interfaces.find((i) => i.name === def.dev) : undefined;
+            const defIps = defIface ? getInterfaceIpv4List(defIface) : [];
+            if (def && defIface && isLinuxInterfaceOperUp(defIface, next.interfaces) && defIps.length) {
+              stdout = [`${dst} via ${def.gateway} dev ${def.dev} src ${defIps[0].address} uid 0`];
+              if (pushUniqueFlag(next.flags, 'ranCommands', 'ip-route-get')) mutated = true;
+              if (pushUniqueFlag(next.flags, 'ranCommands', `ip-route-get:${dst}`)) mutated = true;
+            } else {
+              fail('RTNETLINK answers: Network is unreachable', 2);
+            }
+          }
         } else {
-          stdout = next.routes.length
-            ? next.routes.map((r) =>
-                r.destination === 'default'
-                  ? `default via ${r.gateway} dev ${r.dev}`
-                  : `${r.destination} dev ${r.dev} proto kernel scope ${r.scope ?? 'link'}`
-              )
-            : ['(таблица маршрутизации пуста)'];
-          if (pushUniqueFlag(next.flags, 'ranCommands', 'ip-route')) mutated = true;
+          fail(`Command "${action}" is unknown, try "ip route help".`);
         }
       } else {
-        fail('ip: используйте ip addr | ip link set eth0 up | ip addr add <ip/mask> dev eth0 | ip route');
+        fail(
+          sub
+            ? `Object "${sub}" is unknown, try "ip help".`
+            : 'ip: используйте ip a|addr | ip l|link | ip r|route'
+        );
       }
       break;
     }
@@ -1627,9 +1956,40 @@ export function executeLinuxCommand(
         break;
       }
 
-      const primaryNic = parsedPing.sourceIface
-        ? next.interfaces.find((i) => i.name === parsedPing.sourceIface)
-        : next.interfaces.find((i) => i.name !== 'lo');
+      // Select egress NIC via -I, then LPM across UP interfaces, then default route dev, then matching DOWN iface, then first non-lo
+      let primaryNic: LinuxInterface | undefined;
+      if (parsedPing.sourceIface) {
+        primaryNic = next.interfaces.find((i) => i.name === parsedPing.sourceIface);
+      } else {
+        let bestUpMatch: { iface: LinuxInterface; prefix: number } | null = null;
+        for (const iface of next.interfaces) {
+          if (iface.name === 'lo' || !isLinuxInterfaceOperUp(iface, next.interfaces)) continue;
+          for (const addr of getInterfaceIpv4List(iface)) {
+            if (inSubnet(targetIp, `${addr.address}/${addr.prefix}`)) {
+              if (!bestUpMatch || addr.prefix > bestUpMatch.prefix) {
+                bestUpMatch = { iface, prefix: addr.prefix };
+              }
+            }
+          }
+        }
+        if (bestUpMatch) {
+          primaryNic = bestUpMatch.iface;
+        } else {
+          const def = next.routes.find((r) => r.destination === 'default');
+          const defIface = def ? next.interfaces.find((i) => i.name === def.dev) : undefined;
+          if (defIface && defIface.name !== 'lo' && isLinuxInterfaceOperUp(defIface, next.interfaces) && getInterfaceIpv4List(defIface).length) {
+            primaryNic = defIface;
+          } else {
+            const downMatch = next.interfaces.find(
+              (iface) =>
+                iface.name !== 'lo' &&
+                getInterfaceIpv4List(iface).some((a) => inSubnet(targetIp, `${a.address}/${a.prefix}`))
+            );
+            primaryNic = downMatch ?? next.interfaces.find((i) => i.name !== 'lo');
+          }
+        }
+      }
+
       if (!primaryNic) {
         pingOk = false;
         fail(`ping: unknown interface ${parsedPing.sourceIface ?? 'eth0'}`);
@@ -1640,26 +2000,30 @@ export function executeLinuxCommand(
         fail(`ping: connect: Network is unreachable (интерфейс ${primaryNic.name} DOWN)`);
         break;
       }
-      if (primaryNic.carrierUp === false) {
+      if (!isLinuxInterfaceOperUp(primaryNic, next.interfaces)) {
         pingOk = false;
         fail(`ping: connect: Network is unreachable (интерфейс ${primaryNic.name} NO-CARRIER / state DOWN — проверьте физический линк или порт коммутатора)`);
         break;
       }
-      if (!primaryNic.ipv4) {
+      const nicAddrs = getInterfaceIpv4List(primaryNic);
+      if (nicAddrs.length === 0) {
         pingOk = false;
         fail(`ping: connect: Network is unreachable (интерфейс ${primaryNic.name} без IP)`);
         break;
       }
 
-      const localCidr = `${primaryNic.ipv4.address}/${primaryNic.ipv4.prefix}`;
+      const primaryAddr = nicAddrs[0];
+      const localCidr = `${primaryAddr.address}/${primaryAddr.prefix}`;
       const peer = options?.peerTargets?.[targetIp];
 
       if (options?.externalPing) {
         if (peer) {
-          const sameL3 =
-            inSubnet(targetIp, localCidr) &&
-            inSubnet(primaryNic.ipv4.address, peer.subnet) &&
-            primaryNic.ipv4.address !== targetIp;
+          const sameL3 = nicAddrs.some(
+            (a) =>
+              inSubnet(targetIp, `${a.address}/${a.prefix}`) &&
+              inSubnet(a.address, peer.subnet) &&
+              a.address !== targetIp
+          );
           if (!sameL3) {
             pingOk = false;
             fail(
@@ -1672,7 +2036,7 @@ export function executeLinuxCommand(
         pingOk = res.ok;
         if (res.ok) {
           stdout = [
-            `PING ${targetIp} (${targetIp}) from ${primaryNic.ipv4.address}: 56 data bytes`,
+            `PING ${targetIp} (${targetIp}) from ${primaryAddr.address}: 56 data bytes`,
             ...buildReplies(targetIp, 1.15),
             `--- ${targetIp} ping statistics ---`,
             `${count} packets transmitted, ${count} received, 0% packet loss · ${res.detail}`,
@@ -1690,10 +2054,23 @@ export function executeLinuxCommand(
       }
 
       if (peer) {
-        const sameLocalSubnet =
-          inSubnet(targetIp, localCidr) &&
-          inSubnet(primaryNic.ipv4.address, peer.subnet) &&
-          primaryNic.ipv4.address !== targetIp;
+        // 802.1Q VLAN tag verification when peer resides in a tagged VLAN
+        if (peer.vlanId !== undefined && primaryNic.vlanId !== peer.vlanId) {
+          pingOk = false;
+          fail(
+            primaryNic.vlanId === undefined
+              ? `PING ${targetIp} (${targetIp}) 56(84) bytes of data.\n--- ${targetIp} ping statistics ---\n${count} packets transmitted, 0 received, 100% packet loss — интерфейс ${primaryNic.name} отправляет нетегированный трафик (untagged), а шлюз ${targetIp} ожидает 802.1Q VLAN ${peer.vlanId}`
+              : `PING ${targetIp} (${targetIp}) 56(84) bytes of data.\n--- ${targetIp} ping statistics ---\n${count} packets transmitted, 0 received, 100% packet loss — несовпадение VLAN ID: ${primaryNic.name} использует VLAN ${primaryNic.vlanId}, а шлюз ${targetIp} в VLAN ${peer.vlanId}`
+          );
+          break;
+        }
+
+        const matchingDirectAddr = nicAddrs.find(
+          (a) =>
+            inSubnet(targetIp, `${a.address}/${a.prefix}`) &&
+            inSubnet(a.address, peer.subnet) &&
+            a.address !== targetIp
+        );
         const defaultRoute = next.routes.find((r) => r.destination === 'default');
         const gwIp = defaultRoute?.gateway;
         const routeIface = defaultRoute ? next.interfaces.find((i) => i.name === defaultRoute.dev) : undefined;
@@ -1701,14 +2078,13 @@ export function executeLinuxCommand(
           Boolean(routeIface) &&
           routeIface!.name !== 'lo' &&
           routeIface!.name === primaryNic.name &&
-          isLinuxInterfaceOperUp(routeIface!) &&
-          Boolean(routeIface!.ipv4);
-        const gwOk =
-          !peer.requiresGateway ||
-          (Boolean(gwIp) && routeDevValid && gwIp === peer.gatewayIp && inSubnet(gwIp!, localCidr));
+          isLinuxInterfaceOperUp(routeIface!, next.interfaces) &&
+          getInterfaceIpv4List(routeIface!).length > 0;
+        const gwInLocalSubnet = Boolean(gwIp) && nicAddrs.some((a) => inSubnet(gwIp!, `${a.address}/${a.prefix}`));
+        const gwOk = !peer.requiresGateway || (Boolean(gwIp) && routeDevValid && gwIp === peer.gatewayIp && gwInLocalSubnet);
 
         if (peer.requiresGateway) {
-          if (gwOk && inSubnet(primaryNic.ipv4.address, peer.subnet)) {
+          if (gwOk && nicAddrs.some((a) => inSubnet(a.address, peer.subnet))) {
             pingOk = true;
           } else {
             pingOk = false;
@@ -1717,16 +2093,18 @@ export function executeLinuxCommand(
                 ? `ping: connect: Network is unreachable (нет default route для ${targetIp})`
                 : !routeDevValid
                 ? `ping: маршрут по умолчанию указывает на неверный интерфейс dev ${defaultRoute.dev} (ожидается ${primaryNic.name})`
-                : !inSubnet(defaultRoute.gateway ?? '', localCidr)
+                : !gwInLocalSubnet
                 ? `ping: шлюз ${defaultRoute.gateway} недостижим из локальной подсети ${localCidr} — проверьте маску!`
                 : `ping: ${targetIp} недоступен через шлюз ${defaultRoute.gateway} (ожидался ${peer.gatewayIp})`
             );
           }
-        } else if (sameLocalSubnet) {
+        } else if (matchingDirectAddr) {
           pingOk = true;
         } else {
           pingOk = false;
-          fail(`ping: ${targetIp} вне локальной подсети ${localCidr} (несовпадение маски/префикса)`);
+          fail(
+            `PING ${targetIp} (${targetIp}) 56(84) bytes of data.\n--- ${targetIp} ping statistics ---\n${count} packets transmitted, 0 received, 100% packet loss — ${targetIp} вне локальной подсети ${localCidr} (несовпадение маски/префикса)`
+          );
         }
 
         if (pingOk) {
@@ -1745,6 +2123,316 @@ export function executeLinuxCommand(
         pingOk = false;
         fail(
           `PING ${targetIp} (${targetIp}) 56(84) bytes of data.\n--- ${targetIp} ping statistics ---\n${count} packets transmitted, 0 received, 100% packet loss — Destination Host Unreachable`
+        );
+      }
+      break;
+    }
+
+    case 'ufw': {
+      if (!next.firewall) {
+        next.firewall = {
+          active: false,
+          defaultIncoming: 'deny',
+          defaultOutgoing: 'allow',
+          rules: [],
+        };
+      }
+      const fw = next.firewall;
+
+      const isSshPermitted = (stateFw: LinuxUfwState): boolean => {
+        if (!stateFw.sshSession) return true;
+        const { adminIp, adminSubnet, port, proto } = stateFw.sshSession;
+        for (const r of stateFw.rules) {
+          if (r.direction !== 'IN') continue;
+          if (r.port !== port) continue;
+          if (r.proto !== 'any' && r.proto !== proto) continue;
+          const fromMatches =
+            r.from === 'Anywhere' ||
+            r.from === adminIp ||
+            r.from === adminSubnet ||
+            (r.from.includes('/') && inSubnet(adminIp, r.from));
+          if (fromMatches) {
+            return r.action === 'ALLOW';
+          }
+        }
+        return stateFw.defaultIncoming === 'allow';
+      };
+
+      const checkLockout = (): boolean => {
+        if (fw.active && !isSshPermitted(fw)) {
+          fw.lockedOut = true;
+          return true;
+        }
+        return false;
+      };
+
+      const parsePortSpec = (raw: string): { port: number; proto?: 'tcp' | 'udp' } | null => {
+        const clean = raw.toLowerCase();
+        if (clean === 'ssh') return { port: 22, proto: 'tcp' };
+        if (clean === 'http') return { port: 80, proto: 'tcp' };
+        if (clean === 'https') return { port: 443, proto: 'tcp' };
+        const m = clean.match(/^(\d+)(?:\/(tcp|udp))?$/);
+        if (!m) return null;
+        const port = Number(m[1]);
+        if (!Number.isInteger(port) || port < 1 || port > 65535) return null;
+        return { port, proto: m[2] as 'tcp' | 'udp' | undefined };
+      };
+
+      const parseFromSpec = (raw: string): string | null => {
+        if (raw.toLowerCase() === 'any' || raw.toLowerCase() === 'anywhere') return 'Anywhere';
+        if (raw.includes('/')) {
+          const [ip, prefStr] = raw.split('/');
+          const pref = Number(prefStr);
+          if (Number.isNaN(ipToInt(ip)) || !/^\d{1,2}$/.test(prefStr) || pref < 0 || pref > 32) return null;
+          return `${ip}/${pref}`;
+        }
+        if (Number.isNaN(ipToInt(raw))) return null;
+        return raw;
+      };
+
+      const parseRuleArgs = (
+        action: 'ALLOW' | 'DENY',
+        rArgs: string[]
+      ): { rule?: LinuxUfwRule; error?: string } => {
+        let rest = [...rArgs];
+        let direction: 'IN' | 'OUT' = 'IN';
+        if (rest[0] === 'in' || rest[0] === 'out') {
+          direction = rest[0] === 'out' ? 'OUT' : 'IN';
+          rest = rest.slice(1);
+        }
+        if (rest.length === 0) {
+          return { error: `ERROR: Invalid syntax for ufw ${action.toLowerCase()}` };
+        }
+        // Simple form: `ufw allow 443/tcp` or `ufw allow 22` or `ufw allow https`
+        if (rest.length === 1) {
+          const ps = parsePortSpec(rest[0]);
+          if (!ps) return { error: `ERROR: Bad port '${rest[0]}'` };
+          return {
+            rule: {
+              action,
+              direction,
+              port: ps.port,
+              proto: ps.proto ?? 'any',
+              from: 'Anywhere',
+            },
+          };
+        }
+        // Extended form: `ufw allow from <src> [proto tcp|udp] to any port <port> [proto tcp|udp]`
+        let from = 'Anywhere';
+        let port: number | undefined;
+        let proto: 'tcp' | 'udp' | 'any' = 'any';
+        for (let i = 0; i < rest.length; i += 1) {
+          const tok = rest[i].toLowerCase();
+          if (tok === 'from' && rest[i + 1]) {
+            const parsedFrom = parseFromSpec(rest[++i]);
+            if (!parsedFrom) return { error: `ERROR: Bad source address '${rest[i]}'` };
+            from = parsedFrom;
+          } else if (tok === 'to' && rest[i + 1]) {
+            i += 1; // accept 'any' or destination IP
+          } else if (tok === 'port' && rest[i + 1]) {
+            const ps = parsePortSpec(rest[++i]);
+            if (!ps) return { error: `ERROR: Bad port '${rest[i]}'` };
+            port = ps.port;
+            if (ps.proto) proto = ps.proto;
+          } else if (tok === 'proto' && rest[i + 1]) {
+            const pr = rest[++i].toLowerCase();
+            if (pr !== 'tcp' && pr !== 'udp') return { error: `ERROR: Unsupported protocol '${pr}'` };
+            proto = pr;
+          } else {
+            return { error: `ERROR: Invalid syntax near '${rest[i]}'` };
+          }
+        }
+        if (port === undefined) {
+          return { error: 'ERROR: Missing port specification (e.g. port 22 proto tcp)' };
+        }
+        return { rule: { action, direction, port, proto, from } };
+      };
+
+      const formatRuleTarget = (r: LinuxUfwRule) =>
+        r.proto === 'any' ? String(r.port) : `${r.port}/${r.proto}`;
+
+      let ufwArgs = [...args];
+      if (ufwArgs[0] === '--force') ufwArgs = ufwArgs.slice(1);
+      const ufwCmd = (ufwArgs[0] ?? '').toLowerCase();
+
+      if (ufwCmd === 'status') {
+        const mode = (ufwArgs[1] ?? '').toLowerCase();
+        if (mode && mode !== 'verbose' && mode !== 'numbered') {
+          fail(`ERROR: Invalid syntax — unknown status option '${ufwArgs[1]}'`);
+          break;
+        }
+        if (pushUniqueFlag(next.flags, 'ranCommands', 'ufw-status')) mutated = true;
+        if (mode === 'verbose' || mode === 'numbered') {
+          if (pushUniqueFlag(next.flags, 'ranCommands', 'ufw-status-detail')) mutated = true;
+        }
+        if (!fw.active) {
+          stdout = ['Status: inactive'];
+        } else {
+          if (pushUniqueFlag(next.flags, 'ranCommands', 'ufw-status-active')) mutated = true;
+          if (mode === 'verbose' || mode === 'numbered') {
+            if (pushUniqueFlag(next.flags, 'ranCommands', 'ufw-status-active-detail')) mutated = true;
+          }
+          const lines: string[] = ['Status: active'];
+          if (mode === 'verbose') {
+            lines.push('Logging: on (low)');
+            lines.push(
+              `Default: ${fw.defaultIncoming} (incoming), ${fw.defaultOutgoing} (outgoing), disabled (routed)`
+            );
+            lines.push('');
+          }
+          if (fw.rules.length > 0) {
+            if (mode === 'numbered') {
+              lines.push('     To                         Action      From');
+              lines.push('     --                         ------      ----');
+              fw.rules.forEach((r, idx) => {
+                lines.push(
+                  `[${String(idx + 1).padStart(2)}] ${formatRuleTarget(r).padEnd(26)} ${(r.action + ' ' + r.direction).padEnd(11)} ${r.from}`
+                );
+              });
+            } else {
+              lines.push('To                         Action      From');
+              lines.push('--                         ------      ----');
+              fw.rules.forEach((r) => {
+                lines.push(
+                  `${formatRuleTarget(r).padEnd(26)} ${(r.action + ' ' + r.direction).padEnd(11)} ${r.from}`
+                );
+              });
+            }
+          }
+          stdout = lines;
+        }
+      } else if (ufwCmd === 'default') {
+        const policy = (ufwArgs[1] ?? '').toLowerCase();
+        const dir = (ufwArgs[2] ?? '').toLowerCase();
+        if (policy !== 'allow' && policy !== 'deny' && policy !== 'reject') {
+          fail(`ERROR: Invalid default policy '${ufwArgs[1] ?? ''}' (expected allow|deny|reject)`);
+          break;
+        }
+        if (dir === 'incoming' || dir === 'in') {
+          fw.defaultIncoming = policy;
+          pushUniqueFlag(next.flags, 'ranCommands', `ufw-default-in:${policy}`);
+          mutated = true;
+          if (checkLockout()) {
+            fail(
+              `Default incoming policy changed to '${policy}'\nSSH session dropped: incoming port 22 blocked by default policy`
+            );
+          } else {
+            stdout = [`Default incoming policy changed to '${policy}'`];
+          }
+        } else if (dir === 'outgoing' || dir === 'out') {
+          fw.defaultOutgoing = policy;
+          pushUniqueFlag(next.flags, 'ranCommands', `ufw-default-out:${policy}`);
+          mutated = true;
+          stdout = [`Default outgoing policy changed to '${policy}'`];
+        } else {
+          fail(`ERROR: Invalid direction '${ufwArgs[2] ?? ''}' (expected incoming|outgoing)`);
+        }
+      } else if (ufwCmd === 'allow' || ufwCmd === 'deny') {
+        const parsed = parseRuleArgs(ufwCmd === 'allow' ? 'ALLOW' : 'DENY', ufwArgs.slice(1));
+        if (parsed.error || !parsed.rule) {
+          fail(parsed.error ?? 'ERROR: Invalid ufw rule syntax');
+          break;
+        }
+        const rule = parsed.rule;
+        const dup = fw.rules.some(
+          (r) =>
+            r.action === rule.action &&
+            r.direction === rule.direction &&
+            r.port === rule.port &&
+            r.proto === rule.proto &&
+            r.from === rule.from
+        );
+        if (dup) {
+          stdout = ['Skipping adding existing rule'];
+        } else {
+          fw.rules.push(rule);
+          pushUniqueFlag(next.flags, 'ranCommands', `ufw-${ufwCmd}`);
+          mutated = true;
+          if (checkLockout()) {
+            fail('Rule added\nSSH session dropped: incoming port 22 blocked by default policy');
+          } else {
+            stdout = [
+              rule.action === 'ALLOW' && rule.port === 22 && rule.from === 'Anywhere'
+                ? 'Rule added (внимание: порт 22/tcp открыт для Anywhere — доступен снаружи)'
+                : 'Rule added',
+            ];
+          }
+        }
+      } else if (ufwCmd === 'delete') {
+        const target = ufwArgs[1];
+        if (!target) {
+          fail('ERROR: Specify rule number or rule to delete (e.g. ufw delete 1 or ufw delete allow 22/tcp)');
+          break;
+        }
+        if (/^\d+$/.test(target)) {
+          const idx = Number(target) - 1;
+          if (idx < 0 || idx >= fw.rules.length) {
+            fail(`ERROR: Could not delete non-existent rule #${target}`);
+            break;
+          }
+          fw.rules.splice(idx, 1);
+          mutated = true;
+          if (checkLockout()) {
+            fail('Rule deleted\nSSH session dropped: incoming port 22 blocked by default policy');
+          } else {
+            stdout = ['Rule deleted'];
+          }
+        } else if (target.toLowerCase() === 'allow' || target.toLowerCase() === 'deny') {
+          const parsed = parseRuleArgs(target.toLowerCase() === 'allow' ? 'ALLOW' : 'DENY', ufwArgs.slice(2));
+          if (parsed.error || !parsed.rule) {
+            fail(parsed.error ?? 'ERROR: Invalid delete syntax');
+            break;
+          }
+          const rule = parsed.rule;
+          const idx = fw.rules.findIndex(
+            (r) =>
+              r.action === rule.action &&
+              r.direction === rule.direction &&
+              r.port === rule.port &&
+              r.proto === rule.proto &&
+              r.from === rule.from
+          );
+          if (idx < 0) {
+            fail('Could not delete non-existent rule');
+            break;
+          }
+          fw.rules.splice(idx, 1);
+          mutated = true;
+          if (checkLockout()) {
+            fail('Rule deleted\nSSH session dropped: incoming port 22 blocked by default policy');
+          } else {
+            stdout = ['Rule deleted'];
+          }
+        } else {
+          fail(`ERROR: Invalid delete target '${target}'`);
+        }
+      } else if (ufwCmd === 'enable') {
+        fw.active = true;
+        pushUniqueFlag(next.flags, 'ranCommands', 'ufw-enable');
+        mutated = true;
+        if (checkLockout()) {
+          fail(
+            'Command may disrupt existing ssh connections. Proceeding with operation...\nFirewall is active and enabled on system startup\nSSH session dropped: incoming port 22 blocked by default policy'
+          );
+        } else {
+          stdout = ['Firewall is active and enabled on system startup'];
+        }
+      } else if (ufwCmd === 'disable') {
+        fw.active = false;
+        mutated = true;
+        stdout = ['Firewall stopped and disabled on system startup'];
+      } else if (ufwCmd === 'reset') {
+        fw.active = false;
+        fw.defaultIncoming = 'deny';
+        fw.defaultOutgoing = 'allow';
+        fw.rules = [];
+        mutated = true;
+        stdout = ['Resetting all rules to installed defaults. Firewall is inactive.'];
+      } else {
+        fail(
+          ufwCmd
+            ? `ERROR: Invalid syntax — unknown ufw command '${ufwArgs[0]}' (try: ufw status | default | allow | deny | delete | enable | disable | reset)`
+            : 'Usage: ufw status [verbose|numbered] | default <allow|deny> <incoming|outgoing> | allow|deny <rule> | enable | disable'
         );
       }
       break;
@@ -3132,6 +3820,491 @@ export const LINUX_SCENARIO_CATALOG: readonly LinuxScenarioSpec[] = [
       },
     ],
   },
+  {
+    id: 'linux-net-vlsm-mask-expand',
+    revision: 1,
+    code: '4.4',
+    trackId: 'track-4-cross-topology',
+    title: '4.4 · VLSM на Linux: расширение маски /26 → /25 без потери шлюза',
+    subtitle: 'Трек 4 · ip a · ip r · VLSM /26 → /25 · ping',
+    difficulty: 2,
+    brief:
+      'На net-srv01 расширьте маску eth0 с /26 до /25 (10.20.4.10/25) без дубля /26, сохраните default route через 10.20.4.1 и проверьте ping 10.20.4.70.',
+    description:
+      'Подсеть отдела расширили с /26 (10.20.4.0–.63) до /25 (10.20.4.0–.127), и новый сервер dept-70 (10.20.4.70) стал недоступен с net-srv01. Проверьте адреса и маршруты (ip a, ip r), добавьте 10.20.4.10/25 и удалите старый 10.20.4.10/26 (или замените без потери default via 10.20.4.1 dev eth0), затем подтвердите связность ping 10.20.4.70.',
+    hint: 'ip a → ip r → ip addr add 10.20.4.10/25 dev eth0 → ip addr del 10.20.4.10/26 dev eth0 → ping -c 3 10.20.4.70',
+    referenceSolution: [
+      'ip a',
+      'ip r',
+      'ip addr add 10.20.4.10/25 dev eth0',
+      'ip addr del 10.20.4.10/26 dev eth0',
+      'ip r',
+      'ping -c 3 10.20.4.70',
+    ],
+    suggestedCommands: [
+      'ip a',
+      'ip r',
+      'ip addr add 10.20.4.10/25 dev eth0',
+      'ip addr del 10.20.4.10/26 dev eth0',
+      'ping -c 3 10.20.4.70',
+    ],
+    peerTargets: {
+      '10.20.4.1': { label: 'Gateway GW-4', subnet: '10.20.4.0/25' },
+      '10.20.4.70': { label: 'dept-70', subnet: '10.20.4.0/25' },
+    },
+    initialState: () => ({
+      hostname: 'net-srv01',
+      user: 'root',
+      groups: ['root'],
+      cwd: '/etc/network',
+      vfs: {
+        '/': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+        '/etc': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+        '/etc/network': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+        '/etc/network/vlsm-change.txt': {
+          kind: 'file',
+          owner: 'root',
+          group: 'root',
+          mode: '0644',
+          content:
+            'Заявка на расширение подсети отдела:\n  Текущая маска eth0: 10.20.4.10/26 (10.20.4.0–10.20.4.63)\n  Новая маска eth0:   10.20.4.10/25 (10.20.4.0–10.20.4.127)\n  Шлюз по умолчанию:  10.20.4.1 (dev eth0)\n  Узел контроля:      10.20.4.70 (dept-70)',
+        },
+      },
+      interfaces: [
+        { name: 'lo', mac: '00:00:00:00:00:00', adminUp: true, ipv4: { address: '127.0.0.1', prefix: 8 }, mtu: 65536 },
+        {
+          name: 'eth0',
+          mac: '02:42:0a:14:04:0a',
+          adminUp: true,
+          ipv4: { address: '10.20.4.10', prefix: 26 },
+          allowMultipleIpv4: true,
+          mtu: 1500,
+        },
+      ],
+      routes: [
+        { destination: 'default', gateway: '10.20.4.1', dev: 'eth0' },
+        { destination: '10.20.4.0/26', dev: 'eth0', scope: 'link' },
+      ],
+      services: [{ name: 'sshd', description: 'OpenSSH Daemon', status: 'active', port: 22, proto: 'tcp' }],
+      logs: ['net-srv01: eth0 up with 10.20.4.10/26; peer 10.20.4.70 outside connected /26'],
+      flags: { readFiles: [], successfulPings: [] },
+    }),
+    goals: [
+      {
+        id: 'vlsm-inspect-net',
+        label: 'Проверены текущие адреса и таблица маршрутизации (ip a и ip r)',
+        check: (s) =>
+          (s.flags.ranCommands ?? []).includes('ip-addr') && (s.flags.ranCommands ?? []).includes('ip-route'),
+      },
+      {
+        id: 'vlsm-mask-25-clean',
+        label: 'На eth0 настроен ровно один адрес 10.20.4.10/25 (старый /26 удалён)',
+        check: (s) => {
+          const eth0 = s.interfaces.find((i) => i.name === 'eth0');
+          if (!eth0 || !isLinuxInterfaceOperUp(eth0, s.interfaces)) return false;
+          const addrs = getInterfaceIpv4List(eth0);
+          return addrs.length === 1 && addrs[0].address === '10.20.4.10' && addrs[0].prefix === 25;
+        },
+        failHint: (s) => {
+          const eth0 = s.interfaces.find((i) => i.name === 'eth0');
+          if (!eth0 || !isLinuxInterfaceOperUp(eth0, s.interfaces)) {
+            return 'Интерфейс eth0 выключен — убедитесь, что он в состоянии UP.';
+          }
+          const addrs = getInterfaceIpv4List(eth0);
+          const has25 = addrs.some((a) => a.address === '10.20.4.10' && a.prefix === 25);
+          const has26 = addrs.some((a) => a.address === '10.20.4.10' && a.prefix === 26);
+          if (has25 && has26) {
+            return 'На eth0 остался дублирующий старый префикс 10.20.4.10/26 — удалите /26, чтобы осталась только маска /25.';
+          }
+          if (has25 && addrs.length > 1) {
+            return 'На eth0 остались лишние IPv4-адреса — должен остаться ровно один адрес 10.20.4.10/25.';
+          }
+          return undefined;
+        },
+      },
+      {
+        id: 'vlsm-default-gw-preserved',
+        label: 'Сохранён маршрут по умолчанию default via 10.20.4.1 dev eth0',
+        check: (s) =>
+          s.routes.some((r) => r.destination === 'default' && r.gateway === '10.20.4.1' && r.dev === 'eth0'),
+        failHint: (s) =>
+          s.routes.some((r) => r.destination === 'default' && r.gateway === '10.20.4.1' && r.dev === 'eth0')
+            ? undefined
+            : 'Маршрут по умолчанию через шлюз 10.20.4.1 (eth0) потерян — восстановите default route.',
+      },
+      {
+        id: 'vlsm-ping-dept70',
+        label: 'Подтверждена связность с узлом отдела 10.20.4.70 (ping 10.20.4.70)',
+        check: (s) => {
+          const eth0 = s.interfaces.find((i) => i.name === 'eth0');
+          if (!eth0 || !isLinuxInterfaceOperUp(eth0, s.interfaces)) return false;
+          const addrs = getInterfaceIpv4List(eth0);
+          const cleanMask = addrs.length === 1 && addrs[0].address === '10.20.4.10' && addrs[0].prefix === 25;
+          const hasGw = s.routes.some(
+            (r) => r.destination === 'default' && r.gateway === '10.20.4.1' && r.dev === 'eth0'
+          );
+          return cleanMask && hasGw && s.flags.successfulPings.includes('10.20.4.70');
+        },
+      },
+    ],
+  },
+  {
+    id: 'linux-net-vlan-8021q',
+    revision: 1,
+    code: '4.5',
+    trackId: 'track-4-cross-topology',
+    title: '4.5 · VLAN 802.1Q в Linux: подынтерфейсы eth0.10 и eth0.20',
+    subtitle: 'Трек 4 · ip link add type vlan · 802.1Q · ping',
+    difficulty: 2,
+    brief:
+      'На edge-gw01 поверх транка eth0 создайте eth0.10 (VLAN 10, 192.168.10.2/24) и eth0.20 (VLAN 20, 192.168.20.2/24), поднимите их и проверьте шлюзы.',
+    description:
+      'Шлюз edge-gw01 подключён к транковому порту коммутатора через eth0 (VLAN 10 и VLAN 20). Создайте 802.1Q-подынтерфейсы eth0.10 (id 10) и eth0.20 (id 20), назначьте адреса 192.168.10.2/24 и 192.168.20.2/24, переведите оба подынтерфейса в состояние UP и подтвердите связность со шлюзами 192.168.10.1 и 192.168.20.1.',
+    hint: 'ip link add link eth0 name eth0.10 type vlan id 10 → eth0.20 (id 20) → ip addr add на оба → ip link set eth0.10 up & eth0.20 up → ping 192.168.10.1 и 192.168.20.1',
+    referenceSolution: [
+      'ip -br link',
+      'ip link add link eth0 name eth0.10 type vlan id 10',
+      'ip link add link eth0 name eth0.20 type vlan id 20',
+      'ip addr add 192.168.10.2/24 dev eth0.10',
+      'ip addr add 192.168.20.2/24 dev eth0.20',
+      'ip link set eth0.10 up',
+      'ip link set eth0.20 up',
+      'ping -c 2 192.168.10.1',
+      'ping -c 2 192.168.20.1',
+    ],
+    suggestedCommands: [
+      'ip -br link',
+      'ip link add link eth0 name eth0.10 type vlan id 10',
+      'ip link add link eth0 name eth0.20 type vlan id 20',
+      'ip addr add 192.168.10.2/24 dev eth0.10',
+      'ip addr add 192.168.20.2/24 dev eth0.20',
+      'ip link set eth0.10 up',
+      'ip link set eth0.20 up',
+      'ping 192.168.10.1',
+      'ping 192.168.20.1',
+    ],
+    peerTargets: {
+      '192.168.10.1': { label: 'GW-VLAN10', subnet: '192.168.10.0/24', vlanId: 10 },
+      '192.168.20.1': { label: 'GW-VLAN20', subnet: '192.168.20.0/24', vlanId: 20 },
+    },
+    initialState: () => ({
+      hostname: 'edge-gw01',
+      user: 'root',
+      groups: ['root'],
+      cwd: '/etc/network',
+      vfs: {
+        '/': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+        '/etc': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+        '/etc/network': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+        '/etc/network/vlan-plan.txt': {
+          kind: 'file',
+          owner: 'root',
+          group: 'root',
+          mode: '0644',
+          content:
+            '802.1Q Trunk на eth0:\n  eth0.10 (VLAN 10): 192.168.10.2/24 -> шлюз 192.168.10.1\n  eth0.20 (VLAN 20): 192.168.20.2/24 -> шлюз 192.168.20.1\n  Физический eth0 остаётся нетегированным транком без IP.',
+        },
+      },
+      interfaces: [
+        { name: 'lo', mac: '00:00:00:00:00:00', adminUp: true, ipv4: { address: '127.0.0.1', prefix: 8 }, mtu: 65536 },
+        { name: 'eth0', mac: '02:42:c0:a8:00:01', adminUp: true, mtu: 1500 },
+      ],
+      routes: [],
+      services: [{ name: 'sshd', description: 'OpenSSH Daemon', status: 'active', port: 22, proto: 'tcp' }],
+      logs: ['edge-gw01: eth0 802.1Q trunk link up (tagged VLAN 10, 20)'],
+      flags: { readFiles: [], successfulPings: [] },
+    }),
+    goals: [
+      {
+        id: 'vlan-subifs-created',
+        label: 'Созданы 802.1Q-подынтерфейсы eth0.10 (VLAN 10) и eth0.20 (VLAN 20) поверх eth0',
+        check: (s) => {
+          const eth0 = s.interfaces.find((i) => i.name === 'eth0');
+          const v10 = s.interfaces.find((i) => i.name === 'eth0.10');
+          const v20 = s.interfaces.find((i) => i.name === 'eth0.20');
+          return Boolean(
+            eth0 &&
+              getInterfaceIpv4List(eth0).length === 0 &&
+              v10?.kind === 'vlan' &&
+              v10.parent === 'eth0' &&
+              v10.vlanId === 10 &&
+              v20?.kind === 'vlan' &&
+              v20.parent === 'eth0' &&
+              v20.vlanId === 20
+          );
+        },
+        failHint: (s) => {
+          const eth0 = s.interfaces.find((i) => i.name === 'eth0');
+          const v10 = s.interfaces.find((i) => i.name === 'eth0.10');
+          const v20 = s.interfaces.find((i) => i.name === 'eth0.20');
+          if (eth0 && getInterfaceIpv4List(eth0).length > 0) {
+            return 'На физическом транке eth0 назначен нетегированный IP — удалите его с eth0 и используйте VLAN-подынтерфейсы eth0.10 и eth0.20.';
+          }
+          if (v10 && v10.vlanId !== 10) {
+            return `Неверный VLAN ID на eth0.10: указан ${v10.vlanId ?? 'нет'}, ожидается 10.`;
+          }
+          if (v20 && v20.vlanId !== 20) {
+            return `Неверный VLAN ID на eth0.20: указан ${v20.vlanId ?? 'нет'}, ожидается 20.`;
+          }
+          return undefined;
+        },
+      },
+      {
+        id: 'vlan-ips-assigned',
+        label: 'Назначены адреса 192.168.10.2/24 (eth0.10) и 192.168.20.2/24 (eth0.20)',
+        check: (s) => {
+          const eth0 = s.interfaces.find((i) => i.name === 'eth0');
+          const v10 = s.interfaces.find((i) => i.name === 'eth0.10');
+          const v20 = s.interfaces.find((i) => i.name === 'eth0.20');
+          if (!eth0 || getInterfaceIpv4List(eth0).length > 0) return false;
+          const ip10 = v10 ? getInterfaceIpv4List(v10) : [];
+          const ip20 = v20 ? getInterfaceIpv4List(v20) : [];
+          return (
+            ip10.some((a) => a.address === '192.168.10.2' && a.prefix === 24) &&
+            ip20.some((a) => a.address === '192.168.20.2' && a.prefix === 24)
+          );
+        },
+      },
+      {
+        id: 'vlan-subifs-up',
+        label: 'Оба подынтерфейса eth0.10 и eth0.20 переведены в состояние UP',
+        check: (s) => {
+          const v10 = s.interfaces.find((i) => i.name === 'eth0.10');
+          const v20 = s.interfaces.find((i) => i.name === 'eth0.20');
+          return Boolean(
+            v10 &&
+              v20 &&
+              isLinuxInterfaceOperUp(v10, s.interfaces) &&
+              isLinuxInterfaceOperUp(v20, s.interfaces)
+          );
+        },
+        failHint: (s) => {
+          const v10 = s.interfaces.find((i) => i.name === 'eth0.10');
+          const v20 = s.interfaces.find((i) => i.name === 'eth0.20');
+          if ((v10 && !v10.adminUp) || (v20 && !v20.adminUp)) {
+            return 'Подынтерфейс создан в состоянии DOWN — переведите eth0.10 и eth0.20 в состояние UP.';
+          }
+          return undefined;
+        },
+      },
+      {
+        id: 'vlan-ping-gateways',
+        label: 'Подтверждена связность с обоими VLAN-шлюзами: 192.168.10.1 и 192.168.20.1',
+        check: (s) => {
+          const eth0 = s.interfaces.find((i) => i.name === 'eth0');
+          const v10 = s.interfaces.find((i) => i.name === 'eth0.10');
+          const v20 = s.interfaces.find((i) => i.name === 'eth0.20');
+          const ready =
+            Boolean(eth0 && getInterfaceIpv4List(eth0).length === 0) &&
+            v10?.kind === 'vlan' &&
+            v10.vlanId === 10 &&
+            isLinuxInterfaceOperUp(v10, s.interfaces) &&
+            v20?.kind === 'vlan' &&
+            v20.vlanId === 20 &&
+            isLinuxInterfaceOperUp(v20, s.interfaces);
+          return (
+            ready &&
+            s.flags.successfulPings.includes('192.168.10.1') &&
+            s.flags.successfulPings.includes('192.168.20.1')
+          );
+        },
+      },
+    ],
+  },
+
+  // =========================================================================
+  // Трек 5 · Безопасность, Firewall и NAT: 5.2
+  // =========================================================================
+  {
+    id: 'linux-sec-ufw-perimeter',
+    revision: 1,
+    code: '5.2',
+    trackId: 'track-5-security-firewall',
+    title: '5.2 · Периметр UFW: политика deny incoming и безопасный SSH',
+    subtitle: 'Трек 5 · ufw default · ufw allow · ufw enable · ss',
+    difficulty: 2,
+    brief:
+      'На app-srv01 настройте UFW: deny incoming, allow outgoing, SSH 22/tcp только из 10.10.50.0/26, HTTPS 443/tcp, без порта 8080, включите без потери SSH.',
+    description:
+      'Вы подключены к боевому серверу app-srv01 по SSH из админской подсети 10.10.50.0/26. На сервере открыты порты 22 (sshd), 443 (nginx) и внутренний отладочный 8080 (debug-http). Настройте закрытый периметр UFW: default deny incoming, default allow outgoing, разрешите 22/tcp строго из 10.10.50.0/26 и 443/tcp, оставьте 8080 закрытым, включите UFW без потери SSH-сессии и проверьте итог через ufw status verbose или numbered.',
+    hint: 'ufw default deny incoming → ufw default allow outgoing → ufw allow from 10.10.50.0/26 to any port 22 proto tcp → ufw allow 443/tcp → ufw enable → ufw status verbose',
+    referenceSolution: [
+      'ufw status verbose',
+      'ss -tulpn',
+      'ufw default deny incoming',
+      'ufw default allow outgoing',
+      'ufw allow from 10.10.50.0/26 to any port 22 proto tcp',
+      'ufw allow 443/tcp',
+      'ufw enable',
+      'ufw status verbose',
+    ],
+    suggestedCommands: [
+      'ufw status verbose',
+      'ss -tulpn',
+      'ufw default deny incoming',
+      'ufw default allow outgoing',
+      'ufw allow from 10.10.50.0/26 to any port 22 proto tcp',
+      'ufw allow 443/tcp',
+      'ufw enable',
+      'ufw status numbered',
+    ],
+    peerTargets: {
+      '10.10.50.1': { label: 'Admin GW', subnet: '10.10.50.0/26' },
+    },
+    initialState: () => ({
+      hostname: 'app-srv01',
+      user: 'root',
+      groups: ['root'],
+      cwd: '/etc/ufw',
+      vfs: {
+        '/': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+        '/etc': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+        '/etc/ufw': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+        '/etc/ufw/policy.txt': {
+          kind: 'file',
+          owner: 'root',
+          group: 'root',
+          mode: '0644',
+          content:
+            'Политика периметра app-srv01:\n  Incoming: deny\n  Outgoing: allow\n  SSH 22/tcp: строго из админской подсети 10.10.50.0/26\n  HTTPS 443/tcp: разрешён\n  Отладочный 8080/tcp: закрыт снаружи',
+        },
+      },
+      interfaces: [
+        { name: 'lo', mac: '00:00:00:00:00:00', adminUp: true, ipv4: { address: '127.0.0.1', prefix: 8 }, mtu: 65536 },
+        { name: 'eth0', mac: '02:42:0a:0a:32:0f', adminUp: true, ipv4: { address: '10.10.50.15', prefix: 26 }, mtu: 1500 },
+      ],
+      routes: [
+        { destination: 'default', gateway: '10.10.50.1', dev: 'eth0' },
+        { destination: '10.10.50.0/26', dev: 'eth0', scope: 'link' },
+      ],
+      services: [
+        { name: 'sshd', description: 'OpenSSH Daemon', status: 'active', port: 22, proto: 'tcp' },
+        { name: 'nginx', description: 'HTTPS Reverse Proxy', status: 'active', port: 443, proto: 'tcp' },
+        { name: 'debug-http', description: 'Internal Debug HTTP (не публиковать наружу)', status: 'active', port: 8080, proto: 'tcp' },
+      ],
+      firewall: {
+        active: false,
+        defaultIncoming: 'allow',
+        defaultOutgoing: 'allow',
+        rules: [],
+        sshSession: {
+          adminSubnet: '10.10.50.0/26',
+          adminIp: '10.10.50.5',
+          port: 22,
+          proto: 'tcp',
+        },
+        lockedOut: false,
+      },
+      logs: ['sshd: accepted publickey for root from 10.10.50.5 port 54120'],
+      flags: { readFiles: [], successfulPings: [] },
+    }),
+    goals: [
+      {
+        id: 'ufw-default-policies',
+        label: 'Заданы политики по умолчанию: deny incoming и allow outgoing',
+        check: (s) => {
+          const fw = s.firewall;
+          return Boolean(fw && !fw.lockedOut && fw.defaultIncoming === 'deny' && fw.defaultOutgoing === 'allow');
+        },
+        failHint: (s) =>
+          s.firewall?.lockedOut
+            ? 'SSH-сессия разорвана (lockout): UFW включён до добавления правила для SSH. Сбросьте хост и сначала добавьте правило SSH.'
+            : undefined,
+      },
+      {
+        id: 'ufw-ssh-admin-only',
+        label: 'SSH 22/tcp разрешён строго из админской подсети 10.10.50.0/26 (без Anywhere)',
+        check: (s) => {
+          const fw = s.firewall;
+          if (!fw || fw.lockedOut) return false;
+          const sshAllowRules = fw.rules.filter(
+            (r) => r.direction === 'IN' && r.action === 'ALLOW' && r.port === 22 && (r.proto === 'tcp' || r.proto === 'any')
+          );
+          const hasAdminAllow = sshAllowRules.some((r) => r.from === '10.10.50.0/26');
+          const hasBroadAllow = sshAllowRules.some((r) => r.from !== '10.10.50.0/26');
+          const hasBlockingDeny = fw.rules.some(
+            (r) =>
+              r.direction === 'IN' &&
+              r.action === 'DENY' &&
+              r.port === 22 &&
+              (r.proto === 'tcp' || r.proto === 'any') &&
+              (r.from === 'Anywhere' || r.from === '10.10.50.0/26')
+          );
+          return hasAdminAllow && !hasBroadAllow && !hasBlockingDeny;
+        },
+        failHint: (s) => {
+          const fw = s.firewall;
+          if (!fw) return undefined;
+          if (fw.lockedOut) {
+            return 'SSH-сессия разорвана: порт 22 заблокирован политикой по умолчанию. Сбросьте хост.';
+          }
+          const broad = fw.rules.some(
+            (r) => r.direction === 'IN' && r.action === 'ALLOW' && r.port === 22 && r.from !== '10.10.50.0/26'
+          );
+          if (broad) {
+            return 'Обнаружено слишком широкое правило для SSH (порт 22/tcp открыт не только для 10.10.50.0/26). Удалите широкое правило и оставьте доступ только для админской подсети.';
+          }
+          return undefined;
+        },
+      },
+      {
+        id: 'ufw-https-and-no-8080',
+        label: 'Разрешён входящий HTTPS 443/tcp; отладочный порт 8080 закрыт',
+        check: (s) => {
+          const fw = s.firewall;
+          if (!fw || fw.lockedOut) return false;
+          const hasHttps = fw.rules.some(
+            (r) => r.direction === 'IN' && r.action === 'ALLOW' && r.port === 443 && (r.proto === 'tcp' || r.proto === 'any')
+          );
+          const allows8080 = fw.rules.some(
+            (r) => r.direction === 'IN' && r.action === 'ALLOW' && r.port === 8080
+          );
+          return hasHttps && !allows8080;
+        },
+        failHint: (s) => {
+          const allows8080 = s.firewall?.rules.some(
+            (r) => r.direction === 'IN' && r.action === 'ALLOW' && r.port === 8080
+          );
+          if (allows8080) {
+            return 'Отладочный порт 8080 открыт в правилах UFW — удалите разрешающее правило для 8080.';
+          }
+          return undefined;
+        },
+      },
+      {
+        id: 'ufw-active-and-verified',
+        label: 'UFW активен без потери SSH и проверен командой статуса (verbose / numbered)',
+        check: (s) => {
+          const fw = s.firewall;
+          if (!fw || fw.lockedOut || !fw.active) return false;
+          if (fw.defaultIncoming !== 'deny' || fw.defaultOutgoing !== 'allow') return false;
+          const sshAllowRules = fw.rules.filter(
+            (r) => r.direction === 'IN' && r.action === 'ALLOW' && r.port === 22 && (r.proto === 'tcp' || r.proto === 'any')
+          );
+          const sshStrict =
+            sshAllowRules.some((r) => r.from === '10.10.50.0/26') &&
+            !sshAllowRules.some((r) => r.from !== '10.10.50.0/26');
+          const hasHttps = fw.rules.some(
+            (r) => r.direction === 'IN' && r.action === 'ALLOW' && r.port === 443 && (r.proto === 'tcp' || r.proto === 'any')
+          );
+          const allows8080 = fw.rules.some(
+            (r) => r.direction === 'IN' && r.action === 'ALLOW' && r.port === 8080
+          );
+          return sshStrict && hasHttps && !allows8080 && (s.flags.ranCommands ?? []).includes('ufw-status-active-detail');
+        },
+        failHint: (s) => {
+          const fw = s.firewall;
+          if (fw?.lockedOut) {
+            return 'SSH-сессия разорвана (lockout). Сбросьте хост, чтобы восстановить доступ.';
+          }
+          if (fw?.active && !(s.flags.ranCommands ?? []).includes('ufw-status-active-detail')) {
+            return 'Файрвол активен — выполните итоговую проверку статуса с подробностями или нумерацией правил.';
+          }
+          return undefined;
+        },
+      },
+    ],
+  },
 ];
 
 export function buildLinuxObservation(
@@ -3140,12 +4313,19 @@ export function buildLinuxObservation(
   attemptId: string,
   resetIndex: number,
   externalReachable?: (targetIp: string) => { ok: boolean; detail: string }
-): { observation: LabObservation; goalResults: { id: string; label: string; passed: boolean }[] } {
-  const goalResults = scenario.goals.map((g) => ({
-    id: g.id,
-    label: g.label,
-    passed: g.check(state, externalReachable),
-  }));
+): {
+  observation: LabObservation;
+  goalResults: { id: string; label: string; passed: boolean; failHint?: string }[];
+} {
+  const goalResults = scenario.goals.map((g) => {
+    const passed = g.check(state, externalReachable);
+    return {
+      id: g.id,
+      label: g.label,
+      passed,
+      failHint: passed ? undefined : g.failHint?.(state),
+    };
+  });
   const goalIds = goalResults.filter((g) => g.passed).map((g) => g.id);
   return {
     goalResults,
@@ -3182,9 +4362,26 @@ export function buildLinuxSnapshot(
       hostname: state.hostname,
       cwd: state.cwd,
       modes: Object.fromEntries(Object.entries(state.vfs).map(([k, v]) => [k, v.mode])),
-      interfaces: state.interfaces.map((i) => ({ name: i.name, up: i.adminUp, ip: i.ipv4 })),
+      interfaces: state.interfaces.map((i) => ({
+        name: i.name,
+        up: i.adminUp,
+        ...(i.ipv4 ? { ip: i.ipv4 } : {}),
+        ...(i.secondaryIpv4?.length ? { extraIps: i.secondaryIpv4 } : {}),
+        ...(i.vlanId !== undefined ? { vlanId: i.vlanId } : {}),
+      })),
       routes: state.routes,
       services: state.services.map((s) => ({ name: s.name, status: s.status })),
+      ...(state.firewall
+        ? {
+            firewall: {
+              active: state.firewall.active,
+              in: state.firewall.defaultIncoming,
+              out: state.firewall.defaultOutgoing,
+              rulesCount: state.firewall.rules.length,
+              lockedOut: Boolean(state.firewall.lockedOut),
+            },
+          }
+        : {}),
     },
   };
 }

@@ -154,12 +154,16 @@ export function resolveLessonReturnTarget(): LessonReturnTarget | null {
   }
 
   if (safeReferrer) {
-    const paragraph = new URLSearchParams(safeReferrer.search).get('section');
+    const rawSection = new URLSearchParams(safeReferrer.search).get('section');
+    const paragraph =
+      rawSection && NET05_FROM_PATTERN.test(`net05-${rawSection}`) ? rawSection : '5.1';
     return {
       href: safeReferrer.href,
-      label: paragraph && NET05_FROM_PATTERN.test('net05-' + paragraph) ? `← К § ${paragraph}` : '← К уроку',
-      title: 'Вернуться к открытому уроку',
+      label: `← К § ${paragraph}`,
+      title: `Вернуться к параграфу § ${paragraph}`,
       source: 'referrer',
+      paragraph,
+      fromId: `net05-${paragraph}`,
     };
   }
 

@@ -1115,6 +1115,191 @@ export function buildLinuxScenarioTopology(
     };
   }
 
+  if (scenario.id === 'linux-net-vlsm-mask-expand') {
+    const gw4: DeviceState = {
+      id: 'gw-4',
+      hostname: 'GW-4',
+      vendor: 'cisco-ios',
+      privilege: 15,
+      modeCtx: { mode: 'privileged' },
+      interfaces: {
+        'GigabitEthernet0/0': {
+          name: 'GigabitEthernet0/0',
+          adminUp: true,
+          ipv4: { address: '10.20.4.1', mask: '255.255.255.128', prefix: 25 },
+        },
+        'GigabitEthernet0/1': {
+          name: 'GigabitEthernet0/1',
+          adminUp: true,
+          switchport: { mode: 'access', accessVlan: 40 },
+        },
+      },
+      vlans: { 40: { id: 40, name: 'DEPT_NET', active: true } },
+      routes: [],
+    };
+    const dept70: DeviceState = {
+      id: 'dept-70',
+      hostname: 'dept-70',
+      vendor: 'linux-host',
+      privilege: 15,
+      modeCtx: { mode: 'exec' },
+      interfaces: {
+        eth0: {
+          name: 'eth0',
+          adminUp: true,
+          ipv4: { address: '10.20.4.70', mask: '255.255.255.128', prefix: 25 },
+        },
+      },
+      vlans: {},
+      routes: [],
+    };
+    return {
+      activeDeviceId: 'linux-host',
+      devices: {
+        'linux-host': hostDevice,
+        'gw-4': gw4,
+        'dept-70': dept70,
+      },
+      links: [
+        { a: 'linux-host', aIf: nicName, b: 'gw-4', bIf: 'GigabitEthernet0/0', up: cableUp },
+        { a: 'gw-4', aIf: 'GigabitEthernet0/1', b: 'dept-70', bIf: 'eth0', up: true },
+      ],
+    };
+  }
+
+  if (scenario.id === 'linux-net-vlan-8021q') {
+    const v10 = hostState.interfaces.find((i) => i.name === 'eth0.10');
+    const v20 = hostState.interfaces.find((i) => i.name === 'eth0.20');
+    const hostWithVlans: DeviceState = {
+      ...hostDevice,
+      interfaces: {
+        ...hostDevice.interfaces,
+        ...(v10
+          ? {
+              'eth0.10': {
+                name: 'eth0.10',
+                adminUp: v10.adminUp,
+                ipv4: v10.ipv4 ? { address: v10.ipv4.address, mask: '255.255.255.0', prefix: v10.ipv4.prefix } : undefined,
+              },
+            }
+          : {}),
+        ...(v20
+          ? {
+              'eth0.20': {
+                name: 'eth0.20',
+                adminUp: v20.adminUp,
+                ipv4: v20.ipv4 ? { address: v20.ipv4.address, mask: '255.255.255.0', prefix: v20.ipv4.prefix } : undefined,
+              },
+            }
+          : {}),
+      },
+    };
+    const trunkSw: DeviceState = {
+      id: 'trunk-sw',
+      hostname: 'TRUNK-SW',
+      vendor: 'cisco-ios',
+      privilege: 15,
+      modeCtx: { mode: 'privileged' },
+      interfaces: {
+        'GigabitEthernet0/1': {
+          name: 'GigabitEthernet0/1',
+          adminUp: true,
+          switchport: { mode: 'trunk', trunkAllowed: [10, 20] },
+        },
+        'FastEthernet0/10': {
+          name: 'FastEthernet0/10',
+          adminUp: true,
+          switchport: { mode: 'access', accessVlan: 10 },
+        },
+        'FastEthernet0/20': {
+          name: 'FastEthernet0/20',
+          adminUp: true,
+          switchport: { mode: 'access', accessVlan: 20 },
+        },
+      },
+      vlans: {
+        10: { id: 10, name: 'VLAN10', active: true },
+        20: { id: 20, name: 'VLAN20', active: true },
+      },
+      routes: [],
+    };
+    const gw10: DeviceState = {
+      id: 'gw-v10',
+      hostname: 'GW-V10',
+      vendor: 'linux-host',
+      privilege: 15,
+      modeCtx: { mode: 'exec' },
+      interfaces: {
+        eth0: {
+          name: 'eth0',
+          adminUp: true,
+          ipv4: { address: '192.168.10.1', mask: '255.255.255.0', prefix: 24 },
+        },
+      },
+      vlans: {},
+      routes: [],
+    };
+    const gw20: DeviceState = {
+      id: 'gw-v20',
+      hostname: 'GW-V20',
+      vendor: 'linux-host',
+      privilege: 15,
+      modeCtx: { mode: 'exec' },
+      interfaces: {
+        eth0: {
+          name: 'eth0',
+          adminUp: true,
+          ipv4: { address: '192.168.20.1', mask: '255.255.255.0', prefix: 24 },
+        },
+      },
+      vlans: {},
+      routes: [],
+    };
+    return {
+      activeDeviceId: 'linux-host',
+      devices: {
+        'linux-host': hostWithVlans,
+        'trunk-sw': trunkSw,
+        'gw-v10': gw10,
+        'gw-v20': gw20,
+      },
+      links: [
+        { a: 'linux-host', aIf: nicName, b: 'trunk-sw', bIf: 'GigabitEthernet0/1', up: cableUp },
+        { a: 'trunk-sw', aIf: 'FastEthernet0/10', b: 'gw-v10', bIf: 'eth0', up: true },
+        { a: 'trunk-sw', aIf: 'FastEthernet0/20', b: 'gw-v20', bIf: 'eth0', up: true },
+      ],
+    };
+  }
+
+  if (scenario.id === 'linux-sec-ufw-perimeter') {
+    const adminGw: DeviceState = {
+      id: 'admin-gw',
+      hostname: 'ADMIN-GW',
+      vendor: 'cisco-ios',
+      privilege: 15,
+      modeCtx: { mode: 'privileged' },
+      interfaces: {
+        'GigabitEthernet0/0': {
+          name: 'GigabitEthernet0/0',
+          adminUp: true,
+          ipv4: { address: '10.10.50.1', mask: '255.255.255.192', prefix: 26 },
+        },
+      },
+      vlans: {},
+      routes: [],
+    };
+    return {
+      activeDeviceId: 'linux-host',
+      devices: {
+        'linux-host': hostDevice,
+        'admin-gw': adminGw,
+      },
+      links: [
+        { a: 'linux-host', aIf: nicName, b: 'admin-gw', bIf: 'GigabitEthernet0/0', up: cableUp },
+      ],
+    };
+  }
+
   if (scenario.id === 'linux-net-readonly-inspect' || scenario.id === 'linux-net-link-ip-gw') {
     const gw20: DeviceState = {
       id: 'gw-20',

@@ -1,4 +1,5 @@
 import type { DeviceState } from '../../cli-lab/engine/types';
+import { getInterfaceIpv4List, isLinuxInterfaceOperUp, type LinuxHostState } from '../engines/linuxEngine';
 
 const commandsByGoal: Readonly<Record<string, string>> = {
   // Трек 0 · Первые шаги (0.1–0.5)
@@ -51,10 +52,81 @@ const commandsByGoal: Readonly<Record<string, string>> = {
   'eth0-cidr-24': 'ip addr replace 10.10.20.25/24 dev eth0',
   'default-route': 'ip route replace default via 10.10.20.1 dev eth0',
   'ping-monitoring': 'ping 10.99.0.5',
-  // Трек 4 · Кросс-топология (4.1)
+  // Трек 4 · Кросс-топология, VLSM и VLAN (4.1, 4.4, 4.5)
   'app01-eth0-up': 'ip link set eth0 up',
   'cross-vlan-ping-ok': 'ping 10.10.10.20',
+  'vlsm-inspect-net': 'ip a',
+  'vlsm-mask-25-clean': 'ip addr add 10.20.4.10/25 dev eth0',
+  'vlsm-default-gw-preserved': 'ip route replace default via 10.20.4.1 dev eth0',
+  'vlsm-ping-dept70': 'ping -c 3 10.20.4.70',
+  'vlan-subifs-created': 'ip link add link eth0 name eth0.10 type vlan id 10',
+  'vlan-ips-assigned': 'ip addr add 192.168.10.2/24 dev eth0.10',
+  'vlan-subifs-up': 'ip link set eth0.10 up',
+  'vlan-ping-gateways': 'ping -c 2 192.168.10.1',
+  // Трек 5 · Безопасность, Firewall и NAT (5.2)
+  'ufw-default-policies': 'ufw default deny incoming',
+  'ufw-ssh-admin-only': 'ufw allow from 10.10.50.0/26 to any port 22 proto tcp',
+  'ufw-https-and-no-8080': 'ufw allow 443/tcp',
+  'ufw-active-and-verified': 'ufw enable',
 };
+
+function resolveDynamicCommand(goalId: string, hostState?: LinuxHostState): string | undefined {
+  if (!hostState) return commandsByGoal[goalId];
+  const ran = hostState.flags.ranCommands ?? [];
+
+  if (goalId === 'vlsm-inspect-net') {
+    if (!ran.includes('ip-addr')) return 'ip a';
+    return 'ip r';
+  }
+  if (goalId === 'vlsm-mask-25-clean') {
+    const eth0 = hostState.interfaces.find((i) => i.name === 'eth0');
+    const addrs = eth0 ? getInterfaceIpv4List(eth0) : [];
+    if (!eth0?.adminUp) return 'ip link set eth0 up';
+    if (!addrs.some((a) => a.address === '10.20.4.10' && a.prefix === 25)) {
+      return 'ip addr add 10.20.4.10/25 dev eth0';
+    }
+    const stale = addrs.find((a) => !(a.address === '10.20.4.10' && a.prefix === 25));
+    if (stale) return `ip addr del ${stale.address}/${stale.prefix} dev eth0`;
+  }
+  if (goalId === 'vlan-subifs-created') {
+    const v10 = hostState.interfaces.find((i) => i.name === 'eth0.10');
+    const v20 = hostState.interfaces.find((i) => i.name === 'eth0.20');
+    if (!v10) return 'ip link add link eth0 name eth0.10 type vlan id 10';
+    if (v10.vlanId !== 10) return 'ip link del eth0.10';
+    if (!v20) return 'ip link add link eth0 name eth0.20 type vlan id 20';
+    if (v20.vlanId !== 20) return 'ip link del eth0.20';
+  }
+  if (goalId === 'vlan-ips-assigned') {
+    const v10 = hostState.interfaces.find((i) => i.name === 'eth0.10');
+    const v20 = hostState.interfaces.find((i) => i.name === 'eth0.20');
+    const has10 = v10 && getInterfaceIpv4List(v10).some((a) => a.address === '192.168.10.2' && a.prefix === 24);
+    if (!has10) return 'ip addr add 192.168.10.2/24 dev eth0.10';
+    const has20 = v20 && getInterfaceIpv4List(v20).some((a) => a.address === '192.168.20.2' && a.prefix === 24);
+    if (!has20) return 'ip addr add 192.168.20.2/24 dev eth0.20';
+  }
+  if (goalId === 'vlan-subifs-up') {
+    const v10 = hostState.interfaces.find((i) => i.name === 'eth0.10');
+    const v20 = hostState.interfaces.find((i) => i.name === 'eth0.20');
+    if (v10 && !isLinuxInterfaceOperUp(v10, hostState.interfaces)) return 'ip link set eth0.10 up';
+    if (v20 && !isLinuxInterfaceOperUp(v20, hostState.interfaces)) return 'ip link set eth0.20 up';
+  }
+  if (goalId === 'vlan-ping-gateways') {
+    if (!hostState.flags.successfulPings.includes('192.168.10.1')) return 'ping -c 2 192.168.10.1';
+    return 'ping -c 2 192.168.20.1';
+  }
+  if (goalId === 'ufw-default-policies') {
+    const fw = hostState.firewall;
+    if (fw?.defaultIncoming !== 'deny') return 'ufw default deny incoming';
+    return 'ufw default allow outgoing';
+  }
+  if (goalId === 'ufw-active-and-verified') {
+    const fw = hostState.firewall;
+    if (!fw?.active) return 'ufw enable';
+    return 'ufw status verbose';
+  }
+
+  return commandsByGoal[goalId];
+}
 
 interface LinuxTaskStep {
   id: string;
@@ -67,13 +139,14 @@ interface LinuxTaskStep {
 export function buildLinuxTaskSteps(
   goals: readonly { id: string; label: string; passed: boolean }[],
   switchDevice?: DeviceState,
+  hostState?: LinuxHostState,
 ): LinuxTaskStep[] {
   return goals.flatMap((goal): LinuxTaskStep[] => {
     const step: LinuxTaskStep = {
       id: goal.id,
       instruction: goal.label,
       completed: goal.passed,
-      command: commandsByGoal[goal.id],
+      command: resolveDynamicCommand(goal.id, hostState),
       console: 'linux',
     };
     if (goal.id !== 'cross-vlan-ping-ok' || !switchDevice) return [step];

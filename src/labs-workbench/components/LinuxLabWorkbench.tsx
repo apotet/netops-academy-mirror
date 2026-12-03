@@ -21,6 +21,7 @@ import {
   completeLinuxInput,
   executeLinuxCommand,
   formatModeSymbolic,
+  getInterfaceIpv4List,
   isLinuxInterfaceOperUp,
   LINUX_SCENARIO_CATALOG,
   LINUX_TRACKS,
@@ -94,6 +95,9 @@ const LINUX_DRILL_BRIEFS: Readonly<Record<string, string>> = {
   'linux-net-link-ip-gw': 'Интерфейс eth0 выключен и настроен с неверной маской. Включите его, назначьте 10.20.0.25/24 и проверьте доступность шлюза 10.20.0.1.',
   'linux-net-interface-routing': 'На app-01 включите eth0 с адресом 10.10.20.25/24. Настройте на нём маршрут по умолчанию через 10.10.20.1. Подтвердите доступность сервера мониторинга 10.99.0.5.',
   'linux-cross-topology-vlan': 'На app-01 включите eth0. На SW1 назначьте порту Fa0/1 режим access и VLAN 10. С app-01 проверьте доступность db-01 (10.10.10.20).',
+  'linux-net-vlsm-mask-expand': 'Подсеть отдела расширили с /26 до /25, и хост dept-70 (10.20.4.70) недоступен. Проверьте текущую сеть, переведите eth0 на 10.20.4.10/25 без старой маски, сохраните шлюз по умолчанию 10.20.4.1 и подтвердите связность с 10.20.4.70.',
+  'linux-net-vlan-8021q': 'Сервер edge-gw01 подключён к транку VLAN 10 и 20 на eth0. Создайте VLAN-подынтерфейсы eth0.10 (192.168.10.2/24) и eth0.20 (192.168.20.2/24), активируйте их и подтвердите связность со шлюзами 192.168.10.1 и 192.168.20.1.',
+  'linux-sec-ufw-perimeter': 'На app-srv01 закройте периметр UFW: запретите входящие и разрешите исходящие по умолчанию, откройте SSH (22/tcp) строго для админской подсети 10.10.50.0/26, разрешите HTTPS (443/tcp), не открывайте порт 8080, активируйте файрвол без потери SSH и проверьте итоговые правила.',
 };
 
 function createCrossTopologySwitchEngine(initialOverride?: NetworkState): LabEngine {
@@ -134,6 +138,9 @@ function createCrossTopologySwitchEngine(initialOverride?: NetworkState): LabEng
 
 function getDefaultPingTarget(scenarioId: string): string {
   if (scenarioId === 'linux-cross-topology-vlan') return '10.10.10.20';
+  if (scenarioId === 'linux-net-vlsm-mask-expand') return '10.20.4.70';
+  if (scenarioId === 'linux-net-vlan-8021q') return '192.168.10.1';
+  if (scenarioId === 'linux-sec-ufw-perimeter') return '10.10.50.1';
   if (scenarioId === 'linux-net-interface-routing') return '10.99.0.5';
   if (scenarioId === 'linux-net-readonly-inspect' || scenarioId === 'linux-net-link-ip-gw') return '10.20.0.1';
   if (
@@ -1105,17 +1112,24 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
                 ) : (
                   <Circle className="w-4 h-4 text-stone-300 dark:text-slate-600 shrink-0 mt-0.5" />
                 )}
-                <span
-                  className={
-                    !training.showLiveGoalStatus
-                      ? 'text-stone-700 dark:text-slate-300'
-                      : g.passed
-                      ? 'text-emerald-800 dark:text-emerald-300 font-medium'
-                      : 'text-stone-600 dark:text-slate-300'
-                  }
-                >
-                  {g.label}
-                </span>
+                <div className="min-w-0">
+                  <span
+                    className={
+                      !training.showLiveGoalStatus
+                        ? 'text-stone-700 dark:text-slate-300'
+                        : g.passed
+                        ? 'text-emerald-800 dark:text-emerald-300 font-medium'
+                        : 'text-stone-600 dark:text-slate-300'
+                    }
+                  >
+                    {g.label}
+                  </span>
+                  {training.showLiveGoalStatus && !g.passed && 'failHint' in g && typeof g.failHint === 'string' && g.failHint && (
+                    <div className="mt-0.5 text-[11px] text-amber-800 dark:text-amber-300">
+                      {g.failHint}
+                    </div>
+                  )}
+                </div>
               </li>
             ))}
           </ul>
@@ -1164,30 +1178,39 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
     }
 
     if (tab === 'net') {
+      const fw = effectiveHostState.firewall;
       return (
         <div className="space-y-3 font-mono text-[11px]">
           <div>
             <div className="text-slate-500 mb-1">Интерфейсы</div>
             {effectiveHostState.interfaces.map((i) => {
-              const operUp = isLinuxInterfaceOperUp(i);
-              const noCarrier = i.adminUp && i.carrierUp === false;
+              const operUp = isLinuxInterfaceOperUp(i, effectiveHostState.interfaces);
+              const noCarrier = i.adminUp && !operUp;
+              const ips = getInterfaceIpv4List(i);
               return (
                 <div
                   key={i.name}
-                  className="flex items-center justify-between py-1 border-b border-slate-100 dark:border-slate-800/60"
+                  className="flex items-start justify-between gap-2 py-1 border-b border-slate-100 dark:border-slate-800/60"
                 >
-                  <span className="font-semibold text-slate-900 dark:text-slate-100">{i.name}</span>
+                  <div className="min-w-0">
+                    <span className="font-semibold text-slate-900 dark:text-slate-100">{i.name}</span>
+                    {i.vlanId !== undefined && (
+                      <span className="ml-1.5 text-[10px] text-sky-700 dark:text-sky-400">
+                        @{i.parent ?? 'eth0'} · VLAN {i.vlanId}
+                      </span>
+                    )}
+                  </div>
                   <span
-                    className={
+                    className={`shrink-0 ${
                       operUp
                         ? 'text-emerald-700 dark:text-emerald-400'
                         : 'text-rose-600 dark:text-rose-400'
-                    }
+                    }`}
                   >
                     {operUp ? 'UP' : noCarrier ? 'NO-CARRIER (DOWN)' : 'DOWN'}
                   </span>
-                  <span className="tabular-nums text-slate-700 dark:text-slate-300">
-                    {i.ipv4 ? `${i.ipv4.address}/${i.ipv4.prefix}` : 'no ip'}
+                  <span className="tabular-nums text-right text-slate-700 dark:text-slate-300">
+                    {ips.length ? ips.map((a) => `${a.address}/${a.prefix}`).join(', ') : 'no ip'}
                   </span>
                 </div>
               );
@@ -1195,14 +1218,61 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
           </div>
           <div>
             <div className="text-slate-500 mb-1">Таблица маршрутизации</div>
-            {effectiveHostState.routes.map((r, idx) => (
-              <div key={idx} className="py-0.5 text-slate-700 dark:text-slate-300">
-                {r.destination === 'default'
-                  ? `default via ${r.gateway} dev ${r.dev}`
-                  : `${r.destination} dev ${r.dev}`}
-              </div>
-            ))}
+            {effectiveHostState.routes.length === 0 ? (
+              <div className="py-0.5 text-slate-400">(маршруты не заданы)</div>
+            ) : (
+              effectiveHostState.routes.map((r, idx) => (
+                <div key={idx} className="py-0.5 text-slate-700 dark:text-slate-300">
+                  {r.destination === 'default'
+                    ? `default via ${r.gateway} dev ${r.dev}`
+                    : `${r.destination} dev ${r.dev}`}
+                </div>
+              ))
+            )}
           </div>
+          {fw && (
+            <div className="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-slate-500">Файрвол (UFW)</span>
+                <span
+                  className={
+                    fw.lockedOut
+                      ? 'font-semibold text-rose-600 dark:text-rose-400'
+                      : fw.active
+                      ? 'font-semibold text-emerald-700 dark:text-emerald-400'
+                      : 'text-slate-500'
+                  }
+                >
+                  {fw.lockedOut ? 'SSH LOCKOUT' : fw.active ? 'ACTIVE' : 'INACTIVE'}
+                </span>
+              </div>
+              {fw.lockedOut && (
+                <div className="rounded border border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/50 px-2 py-1 text-rose-700 dark:text-rose-300 font-sans">
+                  SSH-сессия разорвана (порт 22 заблокирован). Нажмите «Сбросить хост».
+                </div>
+              )}
+              <div className="text-slate-600 dark:text-slate-400">
+                default: {fw.defaultIncoming} (in) / {fw.defaultOutgoing} (out)
+              </div>
+              {fw.rules.length === 0 ? (
+                <div className="text-slate-400">(правил нет)</div>
+              ) : (
+                <div className="space-y-0.5">
+                  {fw.rules.map((rule, idx) => (
+                    <div key={idx} className="flex items-center justify-between gap-2 text-slate-700 dark:text-slate-300">
+                      <span>
+                        [{idx + 1}] {rule.port}/{rule.proto}
+                      </span>
+                      <span className={rule.action === 'ALLOW' ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}>
+                        {rule.action} {rule.direction}
+                      </span>
+                      <span className="text-slate-500 dark:text-slate-400">{rule.from}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
         </div>
       );
     }
@@ -1452,7 +1522,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
           finished={drill.finished}
           onFinish={drill.finish}
           onRestart={handleResetClick}
-          reference={[scenario.hint]}
+          reference={scenario.referenceSolution ?? [scenario.hint]}
         />
       )}
 
@@ -1629,7 +1699,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
         : null;
 
     const missionSteps = training.mode === 'learn' ? buildLinuxTaskSteps(
-      goalResults, scenario.linkedSwitchScenario ? switchState.devices.sw1 : undefined
+      goalResults, scenario.linkedSwitchScenario ? switchState.devices.sw1 : undefined, effectiveHostState
     ) : [];
     const missionStep = missionSteps.find((step) => !step.completed);
     const missionCommand = missionStep?.command;
@@ -1848,7 +1918,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
   }
 
   const taskSteps = training.mode === 'learn'
-    ? buildLinuxTaskSteps(displayedLinuxGoals, scenario.linkedSwitchScenario ? switchState.devices.sw1 : undefined)
+    ? buildLinuxTaskSteps(displayedLinuxGoals, scenario.linkedSwitchScenario ? switchState.devices.sw1 : undefined, effectiveHostState)
     : [];
   const activeStep = taskSteps.find((step) => !step.completed);
   const stepCommand = activeStep?.command;

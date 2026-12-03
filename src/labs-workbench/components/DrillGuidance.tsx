@@ -15,7 +15,7 @@ export function useDrillGuidance(active: boolean, scenarioId: string, resetIndex
   };
 }
 
-const commandName = /\b(?:show|configure|conf t|mkdir|touch|echo|chmod|chown|systemctl|journalctl|grep|find|cat|tail|head|whoami|hostname|pwd|ls|cd|start|restart|ping|ip (?:addr|a|route|r|link|dhcp|arp|access-group)|ps|ss|switchport|shutdown|copy running-config|write memory|wr|terminal monitor|security-level|packet-tracer|vrf definition|flow monitor|power inline|wireless fabric enable|failover lan|router ospf|spanning-tree portfast)\b/i;
+const commandName = /\b(?:show|configure|conf t|mkdir|touch|echo|chmod|chown|systemctl|journalctl|grep|find|cat|tail|head|whoami|hostname|pwd|ls|cd|start|restart|ping|ufw|sudo|ip (?:addr|a|route|r|link|l|dhcp|arp|access-group)|ps|ss|switchport|shutdown|copy running-config|write memory|wr|terminal monitor|security-level|packet-tracer|vrf definition|flow monitor|power inline|wireless fabric enable|failover lan|router ospf|spanning-tree portfast)\b/i;
 
 function withoutRecipeAsides(text: string): string {
   let out = '', start = -1, depth = 0, emitted = 0;
@@ -71,6 +71,18 @@ const stateGoalLabels: Readonly<Record<string, string>> = {
   'default-route': 'Маршрут по умолчанию ведёт через 10.10.20.1 по интерфейсу eth0',
   'ping-monitoring': 'Подтверждена связь с узлом мониторинга 10.99.0.5',
   'cross-vlan-ping-ok': 'Подтверждена сквозная связь app-01 → SW1 → db-01',
+  'vlsm-inspect-net': 'Проверены текущие сетевые адреса и таблица маршрутизации',
+  'vlsm-mask-25-clean': 'На eth0 оставлена ровно одна маска 10.20.4.10/25 без дубля /26',
+  'vlsm-default-gw-preserved': 'Маршрут по умолчанию ведёт через шлюз 10.20.4.1 по интерфейсу eth0',
+  'vlsm-ping-dept70': 'Подтверждена связность с узлом отдела 10.20.4.70',
+  'vlan-subifs-created': 'Созданы 802.1Q-подынтерфейсы eth0.10 (VLAN 10) и eth0.20 (VLAN 20) поверх eth0',
+  'vlan-ips-assigned': 'Назначены адреса 192.168.10.2/24 и 192.168.20.2/24 на VLAN-подынтерфейсы',
+  'vlan-subifs-up': 'Оба VLAN-подынтерфейса переведены в активное состояние UP',
+  'vlan-ping-gateways': 'Подтверждена связность со шлюзами 192.168.10.1 и 192.168.20.1',
+  'ufw-default-policies': 'Политика по умолчанию: входящие запрещены, исходящие разрешены',
+  'ufw-ssh-admin-only': 'Доступ по SSH (22/tcp) ограничен админской подсетью 10.10.50.0/26',
+  'ufw-https-and-no-8080': 'Входящий HTTPS (443/tcp) разрешён, отладочный порт 8080 закрыт',
+  'ufw-active-and-verified': 'Файрвол активен без потери SSH, итоговый статус проверен',
 };
 
 export function drillGoalLabel(id: string, label: string): string {

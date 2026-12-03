@@ -511,11 +511,173 @@ console.log('PASS: Stage 2 PASS & FAIL checks for 2.1, 2.2, 3.1, 3.2');
   console.log('PASS [Audit #9]: adapter POSIX permissions (find/cp/mv/rm -r) & strict grep flags/case');
 }
 
-// 5. Track catalog integrity & preserved scenarioRef contracts
+// 5. Wave 1 Batch 1 (4.4 VLSM, 4.5 802.1Q VLAN, 5.2 UFW Perimeter) — PASS + 6 production negative traps
+{
+  const byId = (id) => LINUX_SCENARIO_CATALOG.find((s) => s.id === id);
+  const obsOf = (sc, st) => buildLinuxObservation(sc, st, 'w1b1', 0);
+
+  // 4.4 · VLSM /26 -> /25 + Traps 1 & 2 + ip route get + typo
+  {
+    const s44 = byId('linux-net-vlsm-mask-expand');
+    assert(s44, '4.4 scenario must exist');
+
+    // Initial state: 10.20.4.70 is outside /26 (0..63), so ping must fail or route via gw
+    let st = s44.initialState();
+    const typo = executeLinuxCommand(st, 'ip roote');
+    assert.notEqual(typo.result.exitCode, 0, '4.4 typo ip roote must return error');
+
+    // Trap 1: adding /25 while leaving old /26 on eth0 -> goal fails with explicit /26 failHint
+    st = executeLinuxCommand(st, 'ip a').nextState;
+    st = executeLinuxCommand(st, 'ip r').nextState;
+    const add25 = executeLinuxCommand(st, 'ip addr add 10.20.4.10/25 dev eth0');
+    assert.equal(add25.result.exitCode, 0, '4.4 adding /25 alongside /26 must succeed');
+    st = add25.nextState;
+    const pingWithDup = executeLinuxCommand(st, 'ping -c 2 10.20.4.70', { peerTargets: s44.peerTargets });
+    st = pingWithDup.nextState;
+    const obsTrap1 = obsOf(s44, st);
+    assert.equal(obsTrap1.observation.passed, false, '4.4 Trap 1: leaving old /26 must FAIL');
+    const maskGoalTrap1 = obsTrap1.goalResults.find((g) => g.id === 'vlsm-mask-25-clean');
+    assert.equal(maskGoalTrap1.passed, false);
+    assert(maskGoalTrap1.failHint && maskGoalTrap1.failHint.includes('/26'), '4.4 Trap 1: failHint must mention /26');
+
+    // Removing /26 + pinging 10.20.4.70 -> PASS
+    const del26 = executeLinuxCommand(st, 'ip addr del 10.20.4.10/26 dev eth0');
+    assert.equal(del26.result.exitCode, 0);
+    st = del26.nextState;
+    const routeGet = executeLinuxCommand(st, 'ip route get 10.20.4.70');
+    assert.equal(routeGet.result.exitCode, 0);
+    assert(routeGet.result.stdout.join('\n').includes('dev eth0'));
+    const pingOk = executeLinuxCommand(st, 'ping -c 3 10.20.4.70', { peerTargets: s44.peerTargets });
+    assert.equal(pingOk.result.exitCode, 0, '4.4 PASS: ping 10.20.4.70 must succeed');
+    st = pingOk.nextState;
+    assert.equal(obsOf(s44, st).observation.passed, true, '4.4 PASS: clean /25 + default GW + ping passes');
+
+    // Trap 2: ip addr flush dev eth0 + add /25 WITHOUT restoring default via 10.20.4.1 -> default-gw goal fails
+    let stFlush = s44.initialState();
+    stFlush = executeLinuxCommand(stFlush, 'ip addr').nextState;
+    stFlush = executeLinuxCommand(stFlush, 'ip route').nextState;
+    stFlush = executeLinuxCommand(stFlush, 'ip addr flush dev eth0').nextState;
+    stFlush = executeLinuxCommand(stFlush, 'ip addr add 10.20.4.10/25 dev eth0').nextState;
+    stFlush = executeLinuxCommand(stFlush, 'ping -c 2 10.20.4.70', { peerTargets: s44.peerTargets }).nextState;
+    const obsTrap2 = obsOf(s44, stFlush);
+    assert.equal(obsTrap2.observation.passed, false, '4.4 Trap 2: missing default route after flush must FAIL');
+    assert.equal(obsTrap2.goalResults.find((g) => g.id === 'vlsm-default-gw-preserved').passed, false);
+    // Restoring default route recovers cleanly
+    stFlush = executeLinuxCommand(stFlush, 'ip route add default via 10.20.4.1 dev eth0').nextState;
+    stFlush = executeLinuxCommand(stFlush, 'ping -c 2 10.20.4.70', { peerTargets: s44.peerTargets }).nextState;
+    assert.equal(obsOf(s44, stFlush).observation.passed, true, '4.4 Trap 2 recovery must PASS');
+  }
+  console.log('PASS [Wave 1 · 4.4]: VLSM /26 → /25 PASS + Trap 1 (dup /26) + Trap 2 (flush lost default GW)');
+
+  // 4.5 · VLAN 802.1Q + Traps 1 & 2
+  {
+    const s45 = byId('linux-net-vlan-8021q');
+    assert(s45, '4.5 scenario must exist');
+
+    // Trap 1: subinterfaces created + IPs assigned, but left DOWN -> ping fails & goal fails
+    let stDown = s45.initialState();
+    stDown = executeLinuxCommand(stDown, 'ip l').nextState;
+    assert.equal(executeLinuxCommand(stDown, 'ip link add link eth0 name eth0.10 type vlan id 10').result.exitCode, 0);
+    stDown = executeLinuxCommand(stDown, 'ip link add link eth0 name eth0.10 type vlan id 10').nextState;
+    stDown = executeLinuxCommand(stDown, 'ip link add link eth0 name eth0.20 type vlan id 20').nextState;
+    stDown = executeLinuxCommand(stDown, 'ip addr add 192.168.10.2/24 dev eth0.10').nextState;
+    stDown = executeLinuxCommand(stDown, 'ip addr add 192.168.20.2/24 dev eth0.20').nextState;
+    const pingDown10 = executeLinuxCommand(stDown, 'ping -c 2 192.168.10.1', { peerTargets: s45.peerTargets });
+    assert.notEqual(pingDown10.result.exitCode, 0, '4.5 Trap 1: ping on DOWN eth0.10 must fail');
+    const obsDown = obsOf(s45, stDown);
+    assert.equal(obsDown.observation.passed, false, '4.5 Trap 1: DOWN subinterfaces must FAIL');
+    assert.equal(obsDown.goalResults.find((g) => g.id === 'vlan-subifs-up').passed, false);
+
+    // Bringing both UP + pinging both gateways -> PASS
+    stDown = executeLinuxCommand(stDown, 'ip link set eth0.10 up').nextState;
+    stDown = executeLinuxCommand(stDown, 'ip link set eth0.20 up').nextState;
+    const ping10 = executeLinuxCommand(stDown, 'ping -c 2 192.168.10.1', { peerTargets: s45.peerTargets });
+    assert.equal(ping10.result.exitCode, 0, '4.5 PASS: ping 192.168.10.1 must succeed');
+    stDown = ping10.nextState;
+    const ping20 = executeLinuxCommand(stDown, 'ping -c 2 192.168.20.1', { peerTargets: s45.peerTargets });
+    assert.equal(ping20.result.exitCode, 0, '4.5 PASS: ping 192.168.20.1 must succeed');
+    stDown = ping20.nextState;
+    assert.equal(obsOf(s45, stDown).observation.passed, true, '4.5 PASS: both 802.1Q VLANs pass');
+
+    // Trap 2a: wrong VLAN ID (id 20 on eth0.10) -> ping fails & goal fails
+    let stWrongVid = s45.initialState();
+    stWrongVid = executeLinuxCommand(stWrongVid, 'ip link add link eth0 name eth0.10 type vlan id 20').nextState;
+    stWrongVid = executeLinuxCommand(stWrongVid, 'ip addr add 192.168.10.2/24 dev eth0.10').nextState;
+    stWrongVid = executeLinuxCommand(stWrongVid, 'ip link set eth0.10 up').nextState;
+    const pingWrongVid = executeLinuxCommand(stWrongVid, 'ping -c 2 192.168.10.1', { peerTargets: s45.peerTargets });
+    assert.notEqual(pingWrongVid.result.exitCode, 0, '4.5 Trap 2a: wrong VLAN tag must fail ping');
+    const obsWrongVid = obsOf(s45, stWrongVid);
+    assert.equal(obsWrongVid.observation.passed, false);
+    assert(
+      obsWrongVid.goalResults.find((g) => g.id === 'vlan-subifs-created').failHint?.includes('10'),
+      '4.5 Trap 2a: failHint must report wrong VLAN ID'
+    );
+
+    // Trap 2b: IP directly on untagged eth0 -> ping fails & goal fails
+    let stUntagged = s45.initialState();
+    stUntagged = executeLinuxCommand(stUntagged, 'ip addr add 192.168.10.2/24 dev eth0').nextState;
+    const pingUntagged = executeLinuxCommand(stUntagged, 'ping -c 2 192.168.10.1', { peerTargets: s45.peerTargets });
+    assert.notEqual(pingUntagged.result.exitCode, 0, '4.5 Trap 2b: untagged eth0 must NOT reach tagged VLAN 10 gateway');
+    assert.equal(obsOf(s45, stUntagged).observation.passed, false);
+  }
+  console.log('PASS [Wave 1 · 4.5]: 802.1Q VLAN PASS + Trap 1 (DOWN subifs) + Trap 2 (wrong VLAN ID & untagged eth0)');
+
+  // 5.2 · UFW Closed Perimeter + Traps 1 (SSH Lockout) & 2 (Broad Anywhere SSH) + sudo + typos
+  {
+    const s52 = byId('linux-sec-ufw-perimeter');
+    assert(s52, '5.2 scenario must exist');
+
+    // Typo error check
+    const ufwTypo = executeLinuxCommand(s52.initialState(), 'ufw enbale');
+    assert.notEqual(ufwTypo.result.exitCode, 0, '5.2 typo ufw enbale must return error');
+
+    // Trap 1 (CRITICAL): ufw enable under default deny incoming BEFORE allowing 22/tcp -> SSH lockout!
+    let stLock = s52.initialState();
+    stLock = executeLinuxCommand(stLock, 'sudo ufw default deny incoming').nextState;
+    stLock = executeLinuxCommand(stLock, 'sudo ufw default allow outgoing').nextState;
+    const enableLocked = executeLinuxCommand(stLock, 'sudo ufw enable');
+    assert.notEqual(enableLocked.result.exitCode, 0, '5.2 Trap 1: ufw enable without SSH allow must fail');
+    assert(
+      enableLocked.result.stderr.join('\n').includes('SSH session dropped: incoming port 22 blocked by default policy'),
+      '5.2 Trap 1: exact SSH lockout message required'
+    );
+    stLock = enableLocked.nextState;
+    assert.equal(stLock.firewall.lockedOut, true, '5.2 Trap 1: lockedOut must be true');
+    const afterLockCmd = executeLinuxCommand(stLock, 'ufw status');
+    assert.notEqual(afterLockCmd.result.exitCode, 0, '5.2 Trap 1: further commands blocked while locked out');
+    assert.equal(obsOf(s52, stLock).observation.passed, false, '5.2 Trap 1: locked out state must FAIL');
+
+    // Trap 2: overly broad `ufw allow 22/tcp` (Anywhere) -> SSH security goal fails, recovery via ufw delete works
+    let stBroad = s52.initialState();
+    stBroad = executeLinuxCommand(stBroad, 'sudo ufw default deny incoming').nextState;
+    stBroad = executeLinuxCommand(stBroad, 'sudo ufw default allow outgoing').nextState;
+    stBroad = executeLinuxCommand(stBroad, 'sudo ufw allow 22/tcp').nextState;
+    stBroad = executeLinuxCommand(stBroad, 'sudo ufw allow 443/tcp').nextState;
+    stBroad = executeLinuxCommand(stBroad, 'sudo ufw enable').nextState;
+    stBroad = executeLinuxCommand(stBroad, 'sudo ufw status numbered').nextState;
+    assert.equal(stBroad.firewall.lockedOut, false, '5.2 Trap 2: broad SSH does not lock out');
+    const obsBroad = obsOf(s52, stBroad);
+    assert.equal(obsBroad.observation.passed, false, '5.2 Trap 2: broad SSH Anywhere must FAIL');
+    const sshGoalBroad = obsBroad.goalResults.find((g) => g.id === 'ufw-ssh-admin-only');
+    assert.equal(sshGoalBroad.passed, false);
+    assert(sshGoalBroad.failHint && sshGoalBroad.failHint.includes('10.10.50.0/26'));
+
+    // Recover from Trap 2 safely: add strict rule FIRST, then delete broad rule #1, then verify status verbose
+    stBroad = executeLinuxCommand(stBroad, 'sudo ufw allow from 10.10.50.0/26 to any port 22 proto tcp').nextState;
+    const delBroad = executeLinuxCommand(stBroad, 'sudo ufw delete 1');
+    assert.equal(delBroad.result.exitCode, 0, '5.2 Trap 2 recovery: deleting broad rule while strict rule exists must not lock out');
+    stBroad = delBroad.nextState;
+    stBroad = executeLinuxCommand(stBroad, 'sudo ufw status verbose').nextState;
+    assert.equal(obsOf(s52, stBroad).observation.passed, true, '5.2 PASS: strict SSH + 443/tcp + no 8080 + active + status verbose');
+  }
+  console.log('PASS [Wave 1 · 5.2]: UFW Perimeter PASS + Trap 1 (SSH lockout) + Trap 2 (broad SSH & recovery)');
+}
+
+// 6. Track catalog integrity & preserved scenarioRef contracts
 assert.equal(LINUX_LAB_ADAPTER_REF.id, 'netops-posix-vfs-net-adapter');
 assert.equal(LINUX_LAB_ADAPTER_REF.revision, 2);
-assert.equal(LINUX_TRACKS.length, 5);
-assert.equal(LINUX_SCENARIO_CATALOG.length, 15);
+assert.equal(LINUX_TRACKS.length, 6);
+assert.equal(LINUX_SCENARIO_CATALOG.length, 18);
 for (const s of LINUX_SCENARIO_CATALOG) {
   const visibleBrief = s.brief ?? s.description;
   assert(
@@ -530,6 +692,9 @@ const preservedRefs = [
   'linux-systemd-service-incident@1',
   'linux-net-interface-routing@1',
   'linux-cross-topology-vlan@1',
+  'linux-net-vlsm-mask-expand@1',
+  'linux-net-vlan-8021q@1',
+  'linux-sec-ufw-perimeter@1',
 ];
 const actualRefs = new Set(LINUX_SCENARIO_CATALOG.map((s) => `${s.id}@${s.revision}`));
 for (const ref of preservedRefs) {
@@ -572,9 +737,9 @@ for (const scenario of LINUX_SCENARIO_CATALOG) {
       }
     : undefined;
   let passes = 0;
-  for (; passes < 20; passes++) {
+  for (; passes < 25; passes++) {
     const goals = scenario.goals.map((goal) => ({ id: goal.id, label: goal.label, passed: goal.check(state, evalSwitchReachable) }));
-    const step = buildLinuxTaskSteps(goals, sw?.getState().devices.sw1).find((item) => !item.completed);
+    const step = buildLinuxTaskSteps(goals, sw?.getState().devices.sw1, state).find((item) => !item.completed);
     if (!step) break;
     assert(step.command, `Missing hint for ${scenario.id}: ${step.id}`);
     if (step.console === 'switch') {
@@ -589,11 +754,11 @@ for (const scenario of LINUX_SCENARIO_CATALOG) {
       state = nextState;
     }
   }
-  assert(passes < 20, scenario.id);
+  assert(passes < 25, scenario.id);
   const finalObs = buildLinuxObservation(scenario, state, 'test-attempt', 0, evalSwitchReachable);
   assert(finalObs.observation.passed, `Final observation must pass for ${scenario.id}`);
   const snap = buildLinuxSnapshot(scenario, state, 'test-attempt', 0);
   const budget = measureJsonStateBudget(snap.state);
   assert(budget.withinCoreLimit, `Snapshot budget exceeded for ${scenario.id}`);
 }
-console.log('PASS: 15/15 Linux Lab scenarios across 5 tracks + 9/9 audit hardening negative tests + snapshot budgets OK');
+console.log('PASS: 18/18 Linux Lab scenarios across 6 tracks + 6 Wave-1 traps + 9/9 audit hardening negative tests + snapshot budgets OK');

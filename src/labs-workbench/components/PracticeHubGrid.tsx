@@ -34,15 +34,15 @@ export const PRACTICE_HUB_CARDS: readonly PracticeHubCardSpec[] = [
     id: 'linux-lab',
     title: 'Linux Lab',
     kicker: 'SYS-01 · Инструменты NetOps',
-    metric: '15 сценариев · 5 треков',
+    metric: '18 сценариев · 6 треков',
     summary:
-      'POSIX VFS, права и владельцы, systemd-сервисы, диагностика по логам, iproute2/ss и кросс-топология Linux + Cisco.',
+      'POSIX VFS, права и владельцы, systemd-сервисы, диагностика по логам, iproute2/VLSM/VLAN 802.1Q, UFW и кросс-топология Linux + Cisco.',
     featured: true,
     accent: 'emerald',
   },
   {
     id: 'ip-lab',
-    title: 'IP Lab · Подсети',
+    title: 'IP Lab',
     kicker: 'NET-05 · IPv4 & IPv6',
     metric: '14 режимов · 32 бита и RFC 5952',
     summary:

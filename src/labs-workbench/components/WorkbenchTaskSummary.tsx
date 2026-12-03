@@ -5,6 +5,7 @@ interface GoalStatus {
   readonly id: string;
   readonly label: string;
   readonly passed: boolean;
+  readonly failHint?: string;
 }
 
 export const taskButton = 'inline-flex shrink-0 items-center gap-1 rounded border border-[#cfc6b4] bg-[#fcfaf4] px-2 py-1 text-[11px] font-medium text-stone-700 hover:bg-[#ede7da] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800';
@@ -45,6 +46,7 @@ export function WorkbenchTaskSummary({
 }) {
   const [detailId, setDetailId] = useState<string>();
   const detail = goals.find((goal) => goal.id === detailId);
+  const activeAlerts = showStatus ? goals.filter((goal) => !goal.passed && goal.failHint) : [];
   const status = (goal: GoalStatus) => !showStatus ? 'Критерий проверки' : goal.passed ? 'Выполнено' : 'Есть расхождение';
   return (
     <section id={id} aria-label="Задание и цели" tabIndex={-1}
@@ -64,6 +66,8 @@ export function WorkbenchTaskSummary({
                   className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 font-mono tabular-nums aria-pressed:ring-1 ${
                     showStatus && goal.passed
                       ? 'border-emerald-200 text-emerald-800 dark:border-emerald-800 dark:text-emerald-300'
+                      : showStatus && goal.failHint
+                      ? 'border-amber-300 text-amber-800 dark:border-amber-700 dark:text-amber-300'
                       : 'border-[#dfd8c8] text-stone-600 dark:border-slate-700 dark:text-slate-300'
                   }`}>
                   {index + 1}{showStatus && <span aria-hidden="true">{goal.passed ? '✓' : '○'}</span>}
@@ -73,7 +77,19 @@ export function WorkbenchTaskSummary({
           </div>
         )}
       </div>
-      {detail && <p className="mt-1 text-stone-700 dark:text-slate-200">{status(detail)} · {detail.label}</p>}
+      {detail && (
+        <p className="mt-1 text-stone-700 dark:text-slate-200">
+          {status(detail)} · {detail.label}
+          {showStatus && !detail.passed && detail.failHint ? ` — ${detail.failHint}` : ''}
+        </p>
+      )}
+      {activeAlerts.length > 0 && (
+        <div role="status" className="mt-1.5 space-y-1 rounded border border-amber-300/80 bg-amber-50/90 px-2 py-1 text-[11px] text-amber-900 dark:border-amber-800/70 dark:bg-amber-950/40 dark:text-amber-200">
+          {activeAlerts.map((alert) => (
+            <p key={alert.id}>{alert.failHint}</p>
+          ))}
+        </div>
+      )}
       {brief !== undefined ? (
         <div className="mt-1">
           <WorkbenchTaskCondition brief={brief} description={description} />
