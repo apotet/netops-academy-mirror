@@ -1,25 +1,7 @@
 {
-  "stage": "net05-studio-integration-step-2",
-  "version": "2026.12.net05-step2.1",
-  "builtAt": "2026-12-03T00:08:33.000Z",
-  "sourceBranch": "gennady-labs-src",
-  "sourceTree": "18fa17d84ba0bcff2554274f1de2f0f2203b3fee",
-  "cliScenarios": 56,
-  "linuxScenarios": 5,
-  "ipLabModes": 14,
-  "highlights": [
-    "Added persistent back-to-lesson button (← К § 5.1–5.5 / ← К уроку / ← Учебник) from ?from= and textbook referrer via sessionStorage.",
-    "Explicitly labeled IP Lab as 'IP Lab · Подсети' in Studio navigation while keeping desktop navigation strictly single-line.",
-    "Preserved all 56/56 Network CLI scenarios (through 7f3d44b) and 5/5 Linux Lab scenarios."
-  ],
-  "checks": {
-    "typecheck": "pass",
-    "build": "pass",
-    "linuxLab": "5/5",
-    "cliScenarioAutoSolve": "56/56",
-    "chromiumStep2": "pass: 390px/1440px light+dark, § 5.1/5.2/5.3 round-trip, referrer fallback"
-  },
-  "updatedAt": "2026-12-03T01:42:02.753Z",
-  "notes": "Linux Lab Stage 1: 5-track catalog, 11/11 Linux scenarios (6 new intro labs 0.1-0.4 & 1.1-1.2), POSIX VFS cp/mv/rm/head/tail/>> + Network CLI 56/56 + IP Lab",
-  "summary": "Linux Lab Stage 2: 15 scenarios across 5 tracks (added 2.1, 2.2, 3.1, 3.2) + VFS table, task card, and track catalog UI polish"
+  "branch": "gennady-labs-src",
+  "commit": "37a921bf15d04a46020619943e4d22be16438d6c",
+  "shortCommit": "37a921b",
+  "builtAt": "2026-12-03T02:42:30Z",
+  "notes": "Linux Lab audit hardening (all 9 audit items closed: POSIX VFS permissions, strict grep, 3.1/3.3/4.1 network & reactive checks, 0.3/0.4/1.1/2.1/2.2/2.3 goal hardening; 15/15 Linux + 9/9 negative + 56/56 Network CLI)"
 }
