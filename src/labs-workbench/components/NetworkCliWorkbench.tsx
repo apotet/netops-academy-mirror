@@ -92,6 +92,9 @@ import {
   type MobileStudioMenuProps,
 } from './MobileLabShell';
 
+const EMPTY_COMMAND_HISTORY: readonly string[] = [];
+const EMPTY_TERMINAL_LINES: readonly TerminalLine[] = [];
+
 interface TerminalLine {
   readonly id: number;
   readonly prompt?: string;
@@ -411,9 +414,13 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
 
   // Terminal state (ephemeral — intentionally NOT stored in LabSnapshot.state!)
   const [input, setInput] = useState('');
-  const [history, setHistory] = useState<string[]>([]);
+  const [commandHistoryByDevice, setCommandHistoryByDevice] = useState<Record<string, string[]>>({});
   const [historyIdx, setHistoryIdx] = useState(-1);
-  const [lines, setLines] = useState<TerminalLine[]>(initialBoot.initialLines);
+  const [outputHistoryByDevice, setOutputHistoryByDevice] = useState<Record<string, TerminalLine[]>>({
+    [initialBoot.selectedNodeId]: initialBoot.initialLines,
+  });
+  const history = commandHistoryByDevice[selectedNodeId] ?? EMPTY_COMMAND_HISTORY;
+  const lines = outputHistoryByDevice[selectedNodeId] ?? EMPTY_TERMINAL_LINES;
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const outputEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -427,12 +434,13 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
     }
   }, []);
 
-  const appendLines = useCallback((newItems: Omit<TerminalLine, 'id'>[]) => {
-    setLines((prev) => [
-      ...prev.slice(-160),
-      ...newItems.map((item) => ({ ...item, id: ++lineIdRef.current })),
-    ]);
-  }, []);
+  const appendLines = useCallback((newItems: Omit<TerminalLine, 'id'>[], deviceId = selectedNodeId) => {
+    const nextLines = newItems.map((item) => ({ ...item, id: ++lineIdRef.current }));
+    setOutputHistoryByDevice((prev) => ({
+      ...prev,
+      [deviceId]: [...(prev[deviceId] ?? EMPTY_TERMINAL_LINES).slice(-160), ...nextLines].slice(-160),
+    }));
+  }, [selectedNodeId]);
 
   // Hydrate when the user switches to a DIFFERENT scenario (initial mount is already hydrated synchronously!)
   useEffect(() => {
@@ -455,14 +463,15 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
     setPcPingOutput(null);
     setReceiptStatus(null);
     setHostShells(nextBoot.hostShells);
-    setHistory([]);
+    setInput('');
+    setCommandHistoryByDevice({});
     setHistoryIdx(-1);
-    setLines(nextBoot.initialLines);
+    setOutputHistoryByDevice({ [nextBoot.selectedNodeId]: nextBoot.initialLines });
   }, [activeBundle]);
 
   useEffect(() => {
     scrollTerminalToBottom(isMobile);
-  }, [lines, isFullscreen, isMobile, mobileDockTab, scrollTerminalToBottom]);
+  }, [lines, selectedNodeId, isFullscreen, isMobile, mobileDockTab, scrollTerminalToBottom]);
 
   // Immediately scroll terminal to bottom whenever iOS/mobile visualViewport shrinks (keyboard opens)
   useEffect(() => {
@@ -482,17 +491,13 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
     return () => window.cancelAnimationFrame(id);
   }, [isFullscreen]);
 
-  const clearConsoleView = useCallback((bannerText?: string) => {
-    setLines(
-      bannerText
-        ? [{ id: ++lineIdRef.current, kind: 'info', text: bannerText }]
-        : []
-    );
-  }, []);
+  const clearConsoleView = useCallback((deviceId = selectedNodeId) => {
+    setOutputHistoryByDevice((prev) => ({ ...prev, [deviceId]: [] }));
+  }, [selectedNodeId]);
 
   const resetEngineCore = useCallback(
     (
-      bannerText = 'Стенд сброшен к исходному состоянию (консоль и история команд очищены).',
+      bannerText = 'Стенд сброшен к исходному состоянию (все консоли и истории команд очищены).',
       clearScreen = true
     ) => {
       clearCliSession(activeBundle.scenario.id);
@@ -516,12 +521,14 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
       setReceiptStatus(null);
       setHostShells({});
       setInput('');
-      setHistory([]);
+      setCommandHistoryByDevice({});
       setHistoryIdx(-1);
       if (clearScreen) {
-        setLines([{ id: ++lineIdRef.current, kind: 'info', text: bannerText }]);
+        setOutputHistoryByDevice({
+          [st.activeDeviceId]: [{ id: ++lineIdRef.current, kind: 'info', text: bannerText }],
+        });
       } else {
-        appendLines([{ kind: 'info', text: bannerText }]);
+        appendLines([{ kind: 'info', text: bannerText }], st.activeDeviceId);
       }
     },
     [activeBundle.scenario, appendLines, liveLogsEnabled]
@@ -541,15 +548,21 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
         );
       } else {
         // Switching to Learn also clears scrollback & ArrowUp history so previous session inputs don't clutter or spoil
-        setHistory([]);
+        setCommandHistoryByDevice({});
         setHistoryIdx(-1);
         setInput('');
         setLastCommandError(null);
-        clearConsoleView('Режим обучения: консоль и история команд очищены. Включены пошаговые подсказки.');
+        setOutputHistoryByDevice({
+          [selectedNodeId]: [{
+            id: ++lineIdRef.current,
+            kind: 'info',
+            text: 'Режим обучения: все консоли и истории команд очищены. Включены пошаговые подсказки.',
+          }],
+        });
       }
       window.requestAnimationFrame(() => inputRef.current?.focus());
     },
-    [clearConsoleView, resetEngineCore]
+    [resetEngineCore, selectedNodeId]
   );
 
   const { observation, results: goalResults } = useMemo(
@@ -679,7 +692,8 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
           entries.map((entry) => ({
             kind: syslogToTerminalKind(entry),
             text: entry.formatted,
-          }))
+          })),
+          devId
         );
       }
     }, 6000);
@@ -741,22 +755,28 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
   function handleSelectNode(nodeId: string, keepTopologyFocus = false) {
     const dev = netState.devices[nodeId];
     if (!dev) return;
+    if (nodeId === selectedNodeId) {
+      if (!keepTopologyFocus) inputRef.current?.focus();
+      return;
+    }
     setSelectedNodeId(nodeId);
+    setInput('');
+    setHistoryIdx(-1);
     setLastCommandError(null);
     if (dev.vendor === 'cisco-ios') {
       engineRef.current.selectDevice(nodeId);
       const st = engineRef.current.getState();
       setNetState(st);
       setCompletedStepIds((prev) => advanceDynamicStepProgress(activeBundle.scenario, st, prev));
-      appendLines([{ kind: 'info', text: `Консоль переключена → ${dev.hostname} (Cisco IOS)` }]);
-    } else {
-      appendLines([
-        {
-          kind: 'info',
-          text: `Открыт Linux-терминал узла ${dev.hostname} (${Object.values(dev.interfaces)[0]?.ipv4?.address ?? 'без IP'}) — попробуйте ip -br a, ping <ip>, cat /etc/hosts`,
-        },
-      ]);
     }
+    const welcome: TerminalLine = {
+      id: ++lineIdRef.current,
+      kind: 'info',
+      text: dev.vendor === 'cisco-ios'
+        ? `Открыта консоль Cisco IOS · ${dev.hostname}`
+        : `Открыт Linux-терминал · ${dev.hostname}`,
+    };
+    setOutputHistoryByDevice((prev) => prev[nodeId] ? prev : { ...prev, [nodeId]: [welcome] });
     if (activeBundle.isSandbox) persistCliNow(engineRef.current.getState(), nodeId, hostShellsRef.current);
     if (!keepTopologyFocus) inputRef.current?.focus();
   }
@@ -766,18 +786,26 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
     const engine = engineRef.current;
     const previous = engine.getState().devices;
     engine.setState(next);
-    const nodeId = select ?? selectedNodeId;
+    const requestedId = select ?? selectedNodeId;
+    const nodeId = next.devices[requestedId] ? requestedId : next.activeDeviceId;
     if (next.devices[nodeId]?.vendor === 'cisco-ios') engine.selectDevice(nodeId);
     const updated = engine.getState();
+    const keepDevice = (id: string) => Boolean(updated.devices[id] && previous[id]);
     const shells = Object.fromEntries(Object.entries(hostShellsRef.current).filter(([id]) => updated.devices[id]));
     setNetState(updated);
     setSelectedNodeId(nodeId);
+    if (nodeId !== selectedNodeId) {
+      setInput('');
+      setHistoryIdx(-1);
+    }
+    setOutputHistoryByDevice((prev) => Object.fromEntries(Object.entries(prev).filter(([id]) => keepDevice(id))));
+    setCommandHistoryByDevice((prev) => Object.fromEntries(Object.entries(prev).filter(([id]) => keepDevice(id))));
     setHostShells(shells);
     setSelectedLinkIndex(null);
     setActiveTrace(null);
     setPcPingOutput(null);
     setLastCommandError(null);
-    if (select && !previous[select]) appendLines([{ kind: 'info', text: `Добавлен узел ${updated.devices[select].hostname}.` }]);
+    if (select && updated.devices[select] && !previous[select]) appendLines([{ kind: 'info', text: `Добавлен узел ${updated.devices[select].hostname}.` }], select);
     persistCliNow(updated, nodeId, shells);
   }
 
@@ -796,7 +824,6 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
     const nextUp = !link.up;
     engineRef.current.setLinkState(linkIndex, nextUp);
     let updated = engineRef.current.getState();
-    const monitoredLines: Omit<TerminalLine, 'id'>[] = [];
     if (liveLogsEnabled) {
       for (const [devId, ifName] of [
         [link.a, link.aIf],
@@ -808,9 +835,10 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
         const linkEntries = emitLinkToggleSyslogs(devId, ifName, nextUp, hasBfd);
         updated = appendDeviceSyslogs(updated, devId, linkEntries);
         if (devId === updated.activeDeviceId && updated.devices[devId]?.syslogRuntime?.terminalMonitor) {
-          for (const entry of linkEntries) {
-            monitoredLines.push({ kind: syslogToTerminalKind(entry), text: entry.formatted });
-          }
+          appendLines(linkEntries.map((entry) => ({
+            kind: syslogToTerminalKind(entry),
+            text: entry.formatted,
+          })), devId);
         }
       }
       engineRef.current.setState(updated);
@@ -823,7 +851,6 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
         kind: 'info',
         text: `L1-инъекция: линк ${link.a} (${link.aIf}) ↔ ${link.b} (${link.bIf}) переведён в ${nextUp ? 'UP' : 'DOWN'}. CST Spanning Tree пересчитан.`,
       },
-      ...monitoredLines,
     ]);
   }
 
@@ -854,20 +881,31 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
     const trimmed = raw.trim();
     if (!trimmed) return;
 
-    setHistory((prev) => [trimmed, ...prev.filter((h) => h !== trimmed)].slice(0, 40));
+    const deviceId = selectedNodeId;
+    setCommandHistoryByDevice((prev) => ({
+      ...prev,
+      [deviceId]: [trimmed, ...(prev[deviceId] ?? EMPTY_COMMAND_HISTORY).filter((h) => h !== trimmed)].slice(0, 40),
+    }));
     setHistoryIdx(-1);
+
+    // Bare "clear" clears only the UI buffer; IOS "clear …" commands still reach the engine.
+    if (/^clear$/i.test(trimmed)) {
+      clearConsoleView(deviceId);
+      setInput('');
+      return;
+    }
 
     if (isLinuxNode && currentLinuxState && selectedDevice) {
       const { nextState, result } = executeLinuxCommand(currentLinuxState, trimmed, {
         externalPing: (targetIp) => evaluateHostPing(selectedDevice.id, targetIp),
       });
       if (result.cleared) {
-        setLines([]);
+        clearConsoleView(deviceId);
       } else {
         const out: Omit<TerminalLine, 'id'>[] = [{ kind: 'cmd', prompt: currentPrompt, command: trimmed, text: '' }];
         if (result.stdout.length) out.push({ kind: 'output', text: result.stdout.join('\n') });
         if (result.stderr.length) out.push({ kind: 'error', text: result.stderr.join('\n') });
-        appendLines(out);
+        appendLines(out, deviceId);
       }
       const nextShellsMap = { ...hostShellsRef.current, [selectedDevice.id]: nextState };
       setHostShells(nextShellsMap);
@@ -963,7 +1001,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
     if (reactiveLines.length > 0) {
       out.push(...reactiveLines);
     }
-    appendLines(out);
+    appendLines(out, deviceId);
 
     const pingMatch = trimmed.match(/^ping\s+(\d+\.\d+\.\d+\.\d+)/i);
     if (pingMatch) {
@@ -1052,7 +1090,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
         kind: trace.reachable ? 'output' : 'error',
         text: summaryText,
       },
-    ]);
+    ], fromId);
   }
 
   function runInlinePcPingCommand(hostId: string, rawCmd: string) {
@@ -1070,7 +1108,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
     appendLines([
       { kind: 'cmd', prompt: `${netState.devices[hostId]?.hostname ?? hostId}#`, command: cmdLine, text: '' },
       { kind: result.exitCode === 0 ? 'output' : 'error', text: combined },
-    ]);
+    ], hostId);
   }
 
   function handleRequestDrillHelp() {
@@ -2129,6 +2167,17 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
   };
 
   // Shared Interactive Terminal Pane (used in desktop left full-height split, fullscreen cockpit, and mobile shell)
+  function renderConsoleContext() {
+    return (
+      <span
+        data-console-device={selectedNodeId}
+        className={`min-w-0 truncate font-mono text-[11px] font-semibold ${isLinuxNode ? 'text-emerald-300' : 'text-sky-300'}`}
+      >
+        {isLinuxNode ? 'Linux' : 'Cisco IOS'} · {selectedDevice?.hostname ?? selectedNodeId}
+      </span>
+    );
+  }
+
   const renderTerminalPane = (fullHeight: boolean, mobileMode = false) => (
     <div
       className={`flex flex-col bg-[#0b1220] text-slate-100 overflow-hidden ${
@@ -2141,13 +2190,11 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
       {!mobileMode && (
       <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 bg-[#10192b] border-b border-slate-800">
         <div className="flex items-center gap-2 min-w-0">
-          <TerminalIcon className="w-4 h-4 text-sky-400 shrink-0" />
-          <span className="text-xs font-mono font-semibold text-slate-100 truncate">
-            {selectedDevice?.hostname ?? 'SW1'}
-          </span>
-          <span className="text-[11px] text-slate-400 whitespace-nowrap">
-            · {isLinuxNode ? 'Linux Shell' : `Cisco IOS (${selectedDevice?.modeCtx.mode})`}
-          </span>
+          <TerminalIcon className={`w-4 h-4 shrink-0 ${isLinuxNode ? 'text-emerald-400' : 'text-sky-400'}`} />
+          {renderConsoleContext()}
+          {!isLinuxNode && selectedDevice?.modeCtx.mode && (
+            <span className="text-[11px] text-slate-400 whitespace-nowrap">({selectedDevice.modeCtx.mode})</span>
+          )}
         </div>
 
         <div className="flex items-center gap-1.5 flex-wrap min-w-0 max-w-full">
@@ -2217,6 +2264,24 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
           )}
         </div>
       </div>
+      )}
+
+      {mobileMode && (
+        <div className="flex items-center justify-between gap-2 shrink-0 px-2.5 py-1 bg-[#10192b] border-b border-slate-800">
+          {renderConsoleContext()}
+          <button
+            type="button"
+            onClick={() => {
+              clearConsoleView();
+              inputRef.current?.focus();
+            }}
+            aria-label="Очистить экран консоли"
+            className="inline-flex items-center gap-1 shrink-0 px-2 py-1 text-[11px] font-medium rounded bg-slate-800 text-slate-300 hover:text-white"
+          >
+            <Eraser className="w-3 h-3" />
+            Очистить
+          </button>
+        </div>
       )}
 
       {/* Scrollback Terminal Buffer */}
