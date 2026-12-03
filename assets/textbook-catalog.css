@@ -85,6 +85,66 @@
   max-width: 68ch;
 }
 
+/* ---------- Unified Chapter Cycle Strip ---------- */
+.tb-cycle {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding: 0.95rem 0;
+  border-top: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.tb-cycle-kicker {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-subtle);
+}
+
+.tb-cycle-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.45rem 0.75rem;
+}
+
+.tb-cycle-step {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.42rem;
+  min-width: 0;
+}
+
+.tb-cycle-num {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.tb-cycle-label {
+  font-size: 0.91rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--text);
+}
+
+.tb-cycle-arrow {
+  margin-left: 0.35rem;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  color: var(--text-subtle);
+  flex-shrink: 0;
+}
+
 /* ---------- Ready Now Quick-Access Strip ---------- */
 
 .tb-ready-strip {
@@ -650,6 +710,18 @@ a.tb-para-row:focus-visible {
   outline-offset: 2px;
 }
 
+.tb-practice-wip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  font-family: var(--font-mono);
+  font-size: 0.77rem;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--text-subtle);
+  font-variant-numeric: tabular-nums;
+}
+
 .tb-wip-note {
   font-size: 0.82rem;
   color: var(--text-subtle);
@@ -683,6 +755,17 @@ a.tb-para-row:focus-visible {
     padding-bottom: 2.75rem;
   }
 
+  .tb-cycle-steps {
+    flex-direction: column;
+    gap: 0.38rem;
+  }
+  .tb-cycle-arrow {
+    display: none;
+  }
+  .tb-practice-wip {
+    min-height: auto;
+    padding-top: 0.15rem;
+  }
   .tb-ready-strip {
     grid-template-columns: 1fr;
     gap: 0.6rem;
