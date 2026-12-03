@@ -39,6 +39,19 @@
     <link rel="stylesheet" crossorigin href="/netops-academy-mirror/assets/index-CSHEXZuL.css">
     <link rel="stylesheet" href="/netops-academy-mirror/assets/textbook-catalog.css">
     <link rel="stylesheet" href="/netops-academy-mirror/assets/practice-studio.css">
+    <style>
+      /* Practice hub only. Editorial v2.1: ink. */
+      html[data-theme="light"] .netops-studio-embed [data-practice-tile] h2 {
+        color: #1c1917;
+      }
+
+      html[data-theme="light"] .netops-studio-embed
+        nav[role="tablist"]:has(> [role="tab"]:first-child[aria-selected="true"]) > [role="tab"],
+      html[data-theme="light"] .netops-studio-embed
+        nav[role="tablist"]:has(> [role="tab"]:first-child[aria-selected="true"]) > [role="tab"] > span:first-child {
+        color: #1c1917;
+      }
+    </style>
   </head>
   <body>
     <div id="root"></div>
