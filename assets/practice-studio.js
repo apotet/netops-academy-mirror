@@ -55665,9 +55665,9 @@ var hf = ({ receiptCount: e, onSelectLab: t }) => {
 					children: [/* @__PURE__ */ (0, $.jsx)("div", {
 						className: "w-full h-36 sm:h-40 bg-[#f3efe7]/85 dark:bg-[#22201c] border-b border-[#e9e2d6] dark:border-[#282520] text-[#57534e] dark:text-[#9e9688] px-3 py-2",
 						children: /* @__PURE__ */ (0, $.jsx)(mf, { id: e.id })
-					}), /* @__PURE__ */ (0, $.jsxs)("div", {
-						className: "flex-1 flex flex-col justify-between p-4 sm:p-5 gap-3",
-						children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+					}), /* @__PURE__ */ (0, $.jsx)("div", {
+						className: "flex-1 p-4 sm:p-5",
+						children: /* @__PURE__ */ (0, $.jsxs)("div", {
 							className: "space-y-1.5",
 							children: [
 								/* @__PURE__ */ (0, $.jsxs)("div", {
@@ -55687,14 +55687,7 @@ var hf = ({ receiptCount: e, onSelectLab: t }) => {
 									children: e.summary
 								})
 							]
-						}), /* @__PURE__ */ (0, $.jsxs)("div", {
-							className: "pt-2.5 border-t border-[#e9e2d6] dark:border-[#282520] flex items-center justify-between text-xs font-semibold text-[#1e3a8a] dark:text-[#93c5fd]",
-							children: [/* @__PURE__ */ (0, $.jsx)("span", { children: "Открыть стенд" }), /* @__PURE__ */ (0, $.jsx)("span", {
-								"aria-hidden": "true",
-								className: "transition-transform duration-150 group-hover:translate-x-0.5",
-								children: "→"
-							})]
-						})]
+						})
 					})]
 				}, e.id))
 			}),
@@ -55708,9 +55701,9 @@ var hf = ({ receiptCount: e, onSelectLab: t }) => {
 					children: [/* @__PURE__ */ (0, $.jsx)("div", {
 						className: "w-full h-32 bg-[#f3efe7]/85 dark:bg-[#22201c] border-b border-[#e9e2d6] dark:border-[#282520] text-[#57534e] dark:text-[#9e9688] px-2 py-1.5",
 						children: /* @__PURE__ */ (0, $.jsx)(mf, { id: e.id })
-					}), /* @__PURE__ */ (0, $.jsxs)("div", {
-						className: "flex-1 flex flex-col justify-between p-4 gap-2.5",
-						children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+					}), /* @__PURE__ */ (0, $.jsx)("div", {
+						className: "flex-1 p-4",
+						children: /* @__PURE__ */ (0, $.jsxs)("div", {
 							className: "space-y-1",
 							children: [
 								/* @__PURE__ */ (0, $.jsx)("div", {
@@ -55731,14 +55724,7 @@ var hf = ({ receiptCount: e, onSelectLab: t }) => {
 									children: e.summary
 								})
 							]
-						}), /* @__PURE__ */ (0, $.jsxs)("div", {
-							className: "pt-2 border-t border-[#e9e2d6] dark:border-[#282520] flex items-center justify-between text-xs font-semibold text-[#1e3a8a] dark:text-[#93c5fd]",
-							children: [/* @__PURE__ */ (0, $.jsx)("span", { children: "Открыть" }), /* @__PURE__ */ (0, $.jsx)("span", {
-								"aria-hidden": "true",
-								className: "transition-transform duration-150 group-hover:translate-x-0.5",
-								children: "→"
-							})]
-						})]
+						})
 					})]
 				}, e.id))
 			})
@@ -55910,17 +55896,17 @@ var Nf = ({ embedded: e = !1, onRequestThemeToggle: t }) => {
 		} catch {
 			return e ? "hub" : "network-cli";
 		}
-	}), [i, a] = (0, x.useState)(Mf), [o, s] = (0, x.useState)(!1), [c, l] = (0, x.useState)($e), [u, d] = (0, x.useState)(() => gt().length), [f, p] = (0, x.useState)(Df), [m, h] = (0, x.useState)(0), g = i ? "dark" : "light", _ = (() => {
-		if (!f) return null;
-		let e = f.fromId ? tf(f.fromId) : null, t = rf(f.href, e, {
-			paragraph: f.paragraph,
+	}), [i, a] = (0, x.useState)(Mf), [o, s] = (0, x.useState)(!1), [c, l] = (0, x.useState)($e), [u, d] = (0, x.useState)(() => gt().length), [f, p] = (0, x.useState)(Df), [m, h] = (0, x.useState)(0), g = i ? "dark" : "light", _ = f?.source === "from-param" && (f.fromId?.startsWith("sys01-") ? n === "linux-lab" : n === "ip-lab") ? f : null, v = (() => {
+		if (!_) return null;
+		let e = _.fromId ? tf(_.fromId) : null, t = rf(_.href, e, {
+			paragraph: _.paragraph,
 			theme: g
 		});
-		return t === f.href ? f : {
-			...f,
+		return t === _.href ? _ : {
+			..._,
 			href: t
 		};
-	})(), v = n === "network-cli" || n === "linux-lab";
+	})(), y = n === "network-cli" || n === "linux-lab";
 	(0, x.useEffect)(() => {
 		if (e) {
 			let e = () => {
@@ -55958,56 +55944,58 @@ var Nf = ({ embedded: e = !1, onRequestThemeToggle: t }) => {
 			window.removeEventListener("hashchange", t), window.removeEventListener("popstate", t);
 		};
 	}, [e]);
-	function y(t) {
-		if (r(t), s(!1), e) try {
-			let e = new URL(window.location.href);
-			t === "hub" ? e.searchParams.delete("tab") : e.searchParams.set("tab", t), e.hash = "#practice", window.history.replaceState(null, "", `${e.pathname}${e.search}${e.hash}`);
+	function b(t) {
+		r(t), s(!1);
+		let i = t !== n;
+		if (i && p(null), e || i) try {
+			let n = new URL(window.location.href);
+			i && (n.searchParams.delete("from"), n.searchParams.delete("goal")), e && (t === "hub" ? n.searchParams.delete("tab") : n.searchParams.set("tab", t), n.hash = "#practice"), window.history.replaceState(null, "", `${n.pathname}${n.search}${n.hash}`);
 		} catch {}
 	}
-	function b(e) {
-		et(e), Ye(e.id), l(e), y("network-cli");
+	function ee(e) {
+		et(e), Ye(e.id), l(e), b("network-cli");
 	}
-	function ee() {
+	function te() {
 		e && t ? t() : a((e) => !e);
 	}
-	let te = e ? kf : Of, ne = te.find((e) => e.id === n) ?? te[0], S = {
+	let ne = e ? kf : Of, S = ne.find((e) => e.id === n) ?? ne[0], re = {
 		activeLabTab: n,
-		labItems: te,
-		onSwitchLabTab: (e) => y(e),
+		labItems: ne,
+		onSwitchLabTab: (e) => b(e),
 		isDark: i,
-		onToggleTheme: ee,
+		onToggleTheme: te,
 		zipHref: "/netops-academy-mirror/netops-labs-prototype.zip",
-		lessonReturn: _
+		lessonReturn: v
 	};
 	return e ? /* @__PURE__ */ (0, $.jsxs)("div", {
 		className: "w-full bg-[#faf8f4] dark:bg-[#131210] text-[#1c1917] dark:text-[#f5f0e6]",
 		children: [/* @__PURE__ */ (0, $.jsx)("div", {
-			className: `w-full border-b border-[#dcd4c6] dark:border-[#35312b] bg-[#fffdf9]/90 dark:bg-[#1b1916]/90 ${v ? "hidden md:block" : ""}`,
+			className: `w-full border-b border-[#dcd4c6] dark:border-[#35312b] bg-[#fffdf9]/90 dark:bg-[#1b1916]/90 ${y ? "hidden md:block" : ""}`,
 			children: /* @__PURE__ */ (0, $.jsx)("div", {
 				className: "max-w-[1440px] mx-auto px-4 sm:px-8 py-2 flex items-center justify-between gap-2 overflow-x-auto",
 				children: /* @__PURE__ */ (0, $.jsxs)("div", {
 					className: "flex items-center gap-2 min-w-0",
-					children: [_ && /* @__PURE__ */ (0, $.jsx)("a", {
-						href: _.href,
-						title: _.title,
+					children: [v && /* @__PURE__ */ (0, $.jsx)("a", {
+						href: v.href,
+						title: v.title,
 						"data-lesson-return": "true",
 						className: "inline-flex items-center px-2.5 py-1.5 rounded-md border border-[#c7d4ec] dark:border-[#2c4469] bg-[#ecf0fa] dark:bg-[#142238] text-xs font-medium text-[#1e3a8a] dark:text-[#93c5fd] hover:bg-[#dfe7f7] dark:hover:bg-[#1b2e4b] whitespace-nowrap shrink-0 transition-colors",
-						children: _.label
+						children: v.label
 					}), /* @__PURE__ */ (0, $.jsx)(Yu, {
 						labs: kf,
 						activeLab: n,
-						onSelect: y,
+						onSelect: b,
 						singleLineScroll: !0
 					})]
 				})
 			})
 		}), /* @__PURE__ */ (0, $.jsx)("div", {
-			className: `w-full max-w-[1440px] mx-auto ${v ? "p-0 md:px-8 md:py-5 space-y-0 md:space-y-4" : "px-4 sm:px-8 py-5 sm:py-6 space-y-5"}`,
+			className: `w-full max-w-[1440px] mx-auto ${y ? "p-0 md:px-8 md:py-5 space-y-0 md:space-y-4" : "px-4 sm:px-8 py-5 sm:py-6 space-y-5"}`,
 			children: n === "hub" ? /* @__PURE__ */ (0, $.jsx)(hf, {
 				receiptCount: u,
-				onSelectLab: (e) => y(e)
+				onSelectLab: (e) => b(e)
 			}) : /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [/* @__PURE__ */ (0, $.jsxs)("div", {
-				className: `${v ? "hidden md:flex" : "hidden sm:flex"} items-end justify-between gap-4 pb-3 border-b border-[#dcd4c6] dark:border-[#35312b]`,
+				className: `${y ? "hidden md:flex" : "hidden sm:flex"} items-end justify-between gap-4 pb-3 border-b border-[#dcd4c6] dark:border-[#35312b]`,
 				children: [/* @__PURE__ */ (0, $.jsxs)("div", {
 					className: "space-y-0.5 min-w-0",
 					children: [
@@ -56025,16 +56013,16 @@ var Nf = ({ embedded: e = !1, onRequestThemeToggle: t }) => {
 						/* @__PURE__ */ (0, $.jsx)("h1", {
 							className: "text-2xl font-bold tracking-tight text-[#1c1917] dark:text-[#f5f0e6]",
 							style: { fontFamily: "'Playfair Display', 'Fraunces', Georgia, serif" },
-							children: ne.label
+							children: S.label
 						}),
 						/* @__PURE__ */ (0, $.jsx)("p", {
 							className: "text-sm text-[#57534e] dark:text-[#bfb7a9]",
-							children: ne.shortMeta
+							children: S.shortMeta
 						})
 					]
 				}), /* @__PURE__ */ (0, $.jsxs)("button", {
 					type: "button",
-					onClick: () => y("hub"),
+					onClick: () => b("hub"),
 					className: "inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md border border-[#dcd4c6] dark:border-[#35312b] bg-[#fffdf9] dark:bg-[#1b1916] text-[#57534e] dark:text-[#bfb7a9] hover:border-[#1e3a8a] dark:hover:border-[#93c5fd] hover:text-[#1c1917] dark:hover:text-[#f5f0e6] whitespace-nowrap shrink-0 transition-colors cursor-pointer",
 					children: [/* @__PURE__ */ (0, $.jsx)(_e, {
 						className: "w-3.5 h-3.5",
@@ -56042,29 +56030,29 @@ var Nf = ({ embedded: e = !1, onRequestThemeToggle: t }) => {
 					}), "Все стенды"]
 				})]
 			}), /* @__PURE__ */ (0, $.jsxs)("section", {
-				"aria-label": ne.label,
+				"aria-label": S.label,
 				children: [
 					n === "network-cli" && /* @__PURE__ */ (0, $.jsx)(fd, {
 						customScenario: c,
 						onReceiptSaved: () => d(gt().length),
 						consoleFullscreen: o,
 						onToggleConsoleFullscreen: s,
-						mobileStudioProps: S
+						mobileStudioProps: re
 					}),
 					n === "linux-lab" && /* @__PURE__ */ (0, $.jsx)(xd, {
 						onReceiptSaved: () => d(gt().length),
 						consoleFullscreen: o,
 						onToggleConsoleFullscreen: s,
-						mobileStudioProps: S
+						mobileStudioProps: re
 					}),
 					n === "ip-lab" && /* @__PURE__ */ (0, $.jsx)(ff, {
-						lessonReturn: f,
+						lessonReturn: _,
 						currentTheme: g,
 						onPracticeProgressChange: () => h((e) => e + 1),
 						onReceiptSaved: () => d(gt().length)
 					}),
 					n === "packet-lab" && /* @__PURE__ */ (0, $.jsx)(Sd, {}),
-					n === "network-builder" && /* @__PURE__ */ (0, $.jsx)(Cd, { onOpenInCli: b }),
+					n === "network-builder" && /* @__PURE__ */ (0, $.jsx)(Cd, { onOpenInCli: ee }),
 					n === "code-lab" && /* @__PURE__ */ (0, $.jsx)(wd, {}),
 					n === "cloud-lab" && /* @__PURE__ */ (0, $.jsx)(Ed, {})
 				]
@@ -56074,7 +56062,7 @@ var Nf = ({ embedded: e = !1, onRequestThemeToggle: t }) => {
 		className: "min-h-screen flex flex-col bg-[#f6f3ea] dark:bg-[#07111f] text-stone-900 dark:text-slate-100",
 		children: [
 			/* @__PURE__ */ (0, $.jsx)("header", {
-				className: `w-full border-b border-[#dfd8c8] dark:border-slate-800 bg-[#fcfaf4]/95 dark:bg-[#091524]/95 ${v ? "hidden md:block" : ""}`,
+				className: `w-full border-b border-[#dfd8c8] dark:border-slate-800 bg-[#fcfaf4]/95 dark:bg-[#091524]/95 ${y ? "hidden md:block" : ""}`,
 				children: /* @__PURE__ */ (0, $.jsxs)("div", {
 					className: "max-w-[1440px] mx-auto px-4 sm:px-8 py-2 flex flex-wrap lg:flex-nowrap items-center justify-between gap-2 lg:gap-4",
 					children: [/* @__PURE__ */ (0, $.jsxs)("div", {
@@ -56082,29 +56070,29 @@ var Nf = ({ embedded: e = !1, onRequestThemeToggle: t }) => {
 						children: [/* @__PURE__ */ (0, $.jsx)("a", {
 							href: "#network-cli",
 							onClick: (e) => {
-								e.preventDefault(), y("network-cli");
+								e.preventDefault(), b("network-cli");
 							},
 							className: "text-lg font-bold tracking-tight text-stone-900 dark:text-slate-50 whitespace-nowrap shrink-0",
 							style: { fontFamily: "'Fraunces', Georgia, serif" },
 							children: "NetOps Academy"
-						}), _ && /* @__PURE__ */ (0, $.jsx)("a", {
-							href: _.href,
-							title: _.title,
+						}), v && /* @__PURE__ */ (0, $.jsx)("a", {
+							href: v.href,
+							title: v.title,
 							"data-lesson-return": "true",
 							className: "inline-flex items-center px-2.5 py-1 rounded-md border border-[#c7d4ec] dark:border-[#2c4469] bg-[#ecf0fa] dark:bg-[#142238] text-xs font-medium text-[#1e3a8a] dark:text-[#8cb4f0] hover:bg-[#dfe7f7] dark:hover:bg-[#1b2e4b] whitespace-nowrap shrink-0 transition-colors",
-							children: _.label
+							children: v.label
 						})]
 					}), /* @__PURE__ */ (0, $.jsx)(Yu, {
 						labs: Of,
 						activeLab: n === "hub" ? "network-cli" : n,
-						onSelect: y
+						onSelect: b
 					})]
 				})
 			}),
 			/* @__PURE__ */ (0, $.jsxs)("main", {
-				className: `flex-1 w-full max-w-[1440px] mx-auto ${v ? "p-0 md:px-8 md:py-6 space-y-0 md:space-y-5" : "px-4 sm:px-8 py-6 space-y-5"}`,
+				className: `flex-1 w-full max-w-[1440px] mx-auto ${y ? "p-0 md:px-8 md:py-6 space-y-0 md:space-y-5" : "px-4 sm:px-8 py-6 space-y-5"}`,
 				children: [/* @__PURE__ */ (0, $.jsxs)("div", {
-					className: `${v ? "hidden md:flex" : "flex"} flex-col lg:flex-row lg:items-end justify-between gap-4 pb-4 border-b border-[#dfd8c8] dark:border-slate-800`,
+					className: `${y ? "hidden md:flex" : "flex"} flex-col lg:flex-row lg:items-end justify-between gap-4 pb-4 border-b border-[#dfd8c8] dark:border-slate-800`,
 					children: [/* @__PURE__ */ (0, $.jsxs)("div", {
 						className: "space-y-1",
 						children: [
@@ -56133,11 +56121,11 @@ var Nf = ({ embedded: e = !1, onRequestThemeToggle: t }) => {
 									fontFamily: "'Fraunces', Georgia, serif",
 									textWrap: "balance"
 								},
-								children: ne.label
+								children: S.label
 							}),
 							/* @__PURE__ */ (0, $.jsx)("p", {
 								className: "text-sm text-stone-600 dark:text-slate-400",
-								children: ne.shortMeta
+								children: S.shortMeta
 							})
 						]
 					}), /* @__PURE__ */ (0, $.jsxs)("div", {
@@ -56149,35 +56137,35 @@ var Nf = ({ embedded: e = !1, onRequestThemeToggle: t }) => {
 							children: [/* @__PURE__ */ (0, $.jsx)(ue, { className: "w-3.5 h-3.5" }), "Скачать ZIP"]
 						}), /* @__PURE__ */ (0, $.jsxs)("button", {
 							type: "button",
-							onClick: ee,
+							onClick: te,
 							className: "inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md border border-[#cfc6b4] dark:border-slate-700 bg-[#fcfaf4] dark:bg-slate-900 text-stone-700 dark:text-slate-200 hover:bg-[#ede7da] dark:hover:bg-slate-800 whitespace-nowrap transition-colors",
 							children: [i ? /* @__PURE__ */ (0, $.jsx)(A, { className: "w-3.5 h-3.5" }) : /* @__PURE__ */ (0, $.jsx)(we, { className: "w-3.5 h-3.5" }), i ? "Светлая тема" : "Тёмная тема"]
 						})]
 					})]
 				}), /* @__PURE__ */ (0, $.jsxs)("section", {
-					"aria-label": ne.label,
+					"aria-label": S.label,
 					children: [
 						n === "network-cli" && /* @__PURE__ */ (0, $.jsx)(fd, {
 							customScenario: c,
 							onReceiptSaved: () => d(gt().length),
 							consoleFullscreen: o,
 							onToggleConsoleFullscreen: s,
-							mobileStudioProps: S
+							mobileStudioProps: re
 						}),
 						n === "linux-lab" && /* @__PURE__ */ (0, $.jsx)(xd, {
 							onReceiptSaved: () => d(gt().length),
 							consoleFullscreen: o,
 							onToggleConsoleFullscreen: s,
-							mobileStudioProps: S
+							mobileStudioProps: re
 						}),
 						n === "ip-lab" && /* @__PURE__ */ (0, $.jsx)(ff, {
-							lessonReturn: f,
+							lessonReturn: _,
 							currentTheme: g,
 							onPracticeProgressChange: () => h((e) => e + 1),
 							onReceiptSaved: () => d(gt().length)
 						}),
 						n === "packet-lab" && /* @__PURE__ */ (0, $.jsx)(Sd, {}),
-						n === "network-builder" && /* @__PURE__ */ (0, $.jsx)(Cd, { onOpenInCli: b }),
+						n === "network-builder" && /* @__PURE__ */ (0, $.jsx)(Cd, { onOpenInCli: ee }),
 						n === "code-lab" && /* @__PURE__ */ (0, $.jsx)(wd, {}),
 						n === "cloud-lab" && /* @__PURE__ */ (0, $.jsx)(Ed, {}),
 						n === "architecture" && /* @__PURE__ */ (0, $.jsx)(Od, {})
@@ -56185,7 +56173,7 @@ var Nf = ({ embedded: e = !1, onRequestThemeToggle: t }) => {
 				})]
 			}),
 			/* @__PURE__ */ (0, $.jsx)("footer", {
-				className: `w-full border-t border-[#dfd8c8] dark:border-slate-800 py-4 mt-8 ${v ? "hidden md:block" : ""}`,
+				className: `w-full border-t border-[#dfd8c8] dark:border-slate-800 py-4 mt-8 ${y ? "hidden md:block" : ""}`,
 				children: /* @__PURE__ */ (0, $.jsxs)("div", {
 					className: "max-w-[1440px] mx-auto px-4 sm:px-8 flex flex-wrap items-center justify-between gap-2 text-xs text-stone-500 dark:text-slate-400",
 					children: [/* @__PURE__ */ (0, $.jsx)("span", { children: "NetOps Academy · Изолированный прототип инженерных лабораторий (Issue #20)" }), /* @__PURE__ */ (0, $.jsx)("span", { children: "Клиентская детерминированная симуляция · без исполнения кода на хосте · credit: none" })]

@@ -1,12 +1,12 @@
 {
   "branch": "fix/eltex-topology-syslog",
-  "commit": "2f4aa294bf7790bc1a1ec83342999d41db528f8f",
-  "shortCommit": "2f4aa29",
+  "commit": "787e55f0ca08df2dbd33bcd8d071abd4742e32ae",
+  "shortCommit": "787e55f",
   "sourceBranch": "fix/eltex-topology-syslog",
-  "sourceCommit": "2f4aa294bf7790bc1a1ec83342999d41db528f8f",
-  "sourceShortCommit": "2f4aa29",
-  "builtAt": "2026-12-03T09:54:23.808Z",
-  "notes": "Learning command examples are read-only. Removed insert/run shortcuts and auto-entry through the mobile Step key. Drill guidance, terminal help, simulation and grading remain unchanged. CLI: isolated Eltex MES pilot in 1.1, 2.1 and 2.2; separate vendor adapter and unchanged Cisco/Linux engines. Learn hints are visible beside the terminal input without inserting commands. Eltex 2.2 evaluates tagged VLAN membership separately from the native VLAN.",
+  "sourceCommit": "787e55f0ca08df2dbd33bcd8d071abd4742e32ae",
+  "sourceShortCommit": "787e55f",
+  "builtAt": "2026-12-03T10:42:29.853Z",
+  "notes": "Learning command examples are read-only. Removed insert/run shortcuts and auto-entry through the mobile Step key. Drill guidance, terminal help, simulation and grading remain unchanged. CLI: isolated Eltex MES pilot in 1.1, 2.1 and 2.2; separate vendor adapter and unchanged Cisco/Linux engines. Learn hints are visible beside the terminal input without inserting commands. Eltex 2.2 evaluates tagged VLAN membership separately from the native VLAN. The hub cards open directly without duplicate CTA captions; a lesson return is scoped to the lab launched by that lesson.",
   "drillChecks": {
     "networkCli": 56,
     "linuxLab": 15,
