@@ -432,9 +432,61 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
     [clearConsoleView, resetHostCore]
   );
 
+  const evaluateCrossPingFor = useCallback(
+    (swState: NetworkState, isCableUp: boolean, targetIp: string): { ok: boolean; detail: string } => {
+      if (!isCableUp) {
+        return {
+          ok: false,
+          detail: 'Физический линк между app-01 (eth0) и SW1 (Fa0/1) разомкнут (L1 NO-CARRIER).',
+        };
+      }
+      if (targetIp !== '10.10.10.20') {
+        return {
+          ok: false,
+          detail: `Узел ${targetIp} отсутствует в сегменте (целевой сервер db-01: 10.10.10.20)`,
+        };
+      }
+      const sw = swState.devices.sw1;
+      const fa1 = sw?.interfaces['FastEthernet0/1'];
+      const fa2 = sw?.interfaces['FastEthernet0/2'];
+      if (!fa1?.adminUp) {
+        return {
+          ok: false,
+          detail: 'Порт SW1 FastEthernet0/1 выключен (shutdown -> eth0 NO-CARRIER / DOWN)',
+        };
+      }
+      if (fa1.switchport?.mode !== 'access' || fa1.switchport.accessVlan !== 10) {
+        return {
+          ok: false,
+          detail: `Изоляция L2: SW1 Fa0/1 сейчас в VLAN ${
+            fa1.switchport?.accessVlan ?? 1
+          }, а db-01 на Fa0/2 в VLAN 10. Переключитесь на консоль SW1!`,
+        };
+      }
+      if (!fa2?.adminUp || fa2.switchport?.accessVlan !== 10) {
+        return { ok: false, detail: 'Порт db-01 на SW1 Fa0/2 не готов в VLAN 10' };
+      }
+      return {
+        ok: true,
+        detail: 'app-01 (eth0 UP) → SW1 Fa0/1 (VLAN 10) → SW1 Fa0/2 (VLAN 10) → db-01',
+      };
+    },
+    []
+  );
+
+  const crossExternalReachable = useMemo(
+    () =>
+      scenario.linkedSwitchScenario
+        ? (targetIp: string) => evaluateCrossPingFor(switchState, cableUp, targetIp)
+        : undefined,
+    [scenario.linkedSwitchScenario, evaluateCrossPingFor, switchState, cableUp]
+  );
+  const crossExternalReachableRef = useRef(crossExternalReachable);
+  crossExternalReachableRef.current = crossExternalReachable;
+
   const { observation, goalResults } = useMemo(
-    () => buildLinuxObservation(scenario, effectiveHostState, attemptId, resetIndex),
-    [scenario, effectiveHostState, attemptId, resetIndex]
+    () => buildLinuxObservation(scenario, effectiveHostState, attemptId, resetIndex, crossExternalReachable),
+    [scenario, effectiveHostState, attemptId, resetIndex, crossExternalReachable]
   );
   const snapshot = useMemo(
     () => buildLinuxSnapshot(scenario, effectiveHostState, attemptId, resetIndex),
@@ -446,7 +498,13 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
   const hasGoals = scenario.goals.length > 0;
 
   const getGoalsSnapshot = useCallback(() => {
-    const current = buildLinuxObservation(scenario, effectiveHostStateRef.current, attemptId, resetIndex);
+    const current = buildLinuxObservation(
+      scenario,
+      effectiveHostStateRef.current,
+      attemptId,
+      resetIndex,
+      crossExternalReachableRef.current
+    );
     return current.goalResults.map((g) => ({
       id: g.id,
       label: g.label,
@@ -456,7 +514,13 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
 
   const recordReceiptNow = useCallback(
     (stateToCheck: LinuxHostState) => {
-      const check = buildLinuxObservation(scenario, stateToCheck, attemptId, resetIndex);
+      const check = buildLinuxObservation(
+        scenario,
+        stateToCheck,
+        attemptId,
+        resetIndex,
+        crossExternalReachableRef.current
+      );
       if (check.observation.passed) {
         const saved = savePracticeReceipt(check.observation);
         if (saved.ok) {
@@ -533,42 +597,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
   }
 
   function evaluateCrossPing(targetIp: string): { ok: boolean; detail: string } {
-    if (!cableUp) {
-      return {
-        ok: false,
-        detail: 'Физический линк между app-01 (eth0) и SW1 (Fa0/1) разомкнут (L1 NO-CARRIER).',
-      };
-    }
-    if (targetIp !== '10.10.10.20') {
-      return {
-        ok: false,
-        detail: `Узел ${targetIp} отсутствует в сегменте (целевой сервер db-01: 10.10.10.20)`,
-      };
-    }
-    const sw = switchEngineRef.current.getState().devices.sw1;
-    const fa1 = sw?.interfaces['FastEthernet0/1'];
-    const fa2 = sw?.interfaces['FastEthernet0/2'];
-    if (!fa1?.adminUp) {
-      return {
-        ok: false,
-        detail: 'Порт SW1 FastEthernet0/1 выключен (shutdown -> eth0 NO-CARRIER / DOWN)',
-      };
-    }
-    if (fa1.switchport?.mode !== 'access' || fa1.switchport.accessVlan !== 10) {
-      return {
-        ok: false,
-        detail: `Изоляция L2: SW1 Fa0/1 сейчас в VLAN ${
-          fa1.switchport?.accessVlan ?? 1
-        }, а db-01 на Fa0/2 в VLAN 10. Переключитесь на консоль SW1!`,
-      };
-    }
-    if (!fa2?.adminUp || fa2.switchport?.accessVlan !== 10) {
-      return { ok: false, detail: 'Порт db-01 на SW1 Fa0/2 не готов в VLAN 10' };
-    }
-    return {
-      ok: true,
-      detail: 'app-01 (eth0 UP) → SW1 Fa0/1 (VLAN 10) → SW1 Fa0/2 (VLAN 10) → db-01',
-    };
+    return evaluateCrossPingFor(switchEngineRef.current.getState(), cableUp, targetIp);
   }
 
   function runLine(raw: string, forceConsole?: 'linux' | 'switch') {
@@ -584,7 +613,19 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
       const res = switchEngineRef.current.execute(trimmed);
       const nextSwState = switchEngineRef.current.getState();
       setSwitchState(nextSwState);
-      persistLinuxNow(hostState, nextSwState, 'switch');
+      let nextHostForPersist = hostState;
+      if (
+        scenario.linkedSwitchScenario &&
+        hostState.flags.successfulPings.length > 0 &&
+        !evaluateCrossPingFor(nextSwState, cableUp, '10.10.10.20').ok
+      ) {
+        nextHostForPersist = {
+          ...hostState,
+          flags: { ...hostState.flags, successfulPings: [] },
+        };
+        setHostState(nextHostForPersist);
+      }
+      persistLinuxNow(nextHostForPersist, nextSwState, 'switch');
       const out: Omit<TermEntry, 'id'>[] = [{ kind: 'cmd', prompt: pBefore, cmd: trimmed, text: '' }];
       if (res.output) out.push({ kind: res.error ? 'stderr' : 'stdout', text: res.output });
       pushEntries(out);

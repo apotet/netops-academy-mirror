@@ -31,9 +31,9 @@ const commandsByGoal: Readonly<Record<string, string>> = {
   'report-read-after-fix': 'cat /lab/reports/daily.txt',
   // Трек 2 · Процессы, логи и сервисы (2.1–2.3)
   'svc-check-ps': 'ps aux',
-  'svc-check-ss': 'ss -tulpn',
   'svc-check-status': 'systemctl status node-exporter',
   'svc-exporter-active': 'systemctl start node-exporter',
+  'svc-check-ss': 'ss -tulpn',
   'log-worker-read': 'tail -n 5 /var/log/netops/worker.log',
   'log-error-found': 'grep ERROR /var/log/netops/worker.log',
   'worker-dir-created': 'mkdir /var/lib/netops-worker',
@@ -48,7 +48,7 @@ const commandsByGoal: Readonly<Record<string, string>> = {
   'link32-cidr-24': 'ip addr replace 10.20.0.25/24 dev eth0',
   'link32-ping-gw': 'ping 10.20.0.1',
   'eth0-up': 'ip link set eth0 up',
-  'eth0-cidr-24': 'ip addr replace 10.10.20.15/24 dev eth0',
+  'eth0-cidr-24': 'ip addr replace 10.10.20.25/24 dev eth0',
   'default-route': 'ip route replace default via 10.10.20.1 dev eth0',
   'ping-monitoring': 'ping 10.99.0.5',
   // Трек 4 · Кросс-топология (4.1)

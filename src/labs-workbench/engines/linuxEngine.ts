@@ -128,8 +128,17 @@ export interface LinuxService {
   proto?: 'tcp' | 'udp';
   configPath?: string;
   requiredConfigMode?: string;
+  requiredConfigOwner?: string;
+  requiredConfigGroup?: string;
   requiredDir?: string;
   errorHint?: string;
+}
+
+export interface LinuxGrepMatchRecord {
+  file?: string;
+  pattern: string;
+  invert: boolean;
+  matchCount: number;
 }
 
 export interface LinuxHostState {
@@ -150,7 +159,10 @@ export interface LinuxHostState {
     listedAllDirs?: string[];
     findPaths?: string[];
     matchedGreps?: string[];
+    grepMatches?: LinuxGrepMatchRecord[];
     inspectedPaths?: string[];
+    touchedFiles?: string[];
+    observedListeningSockets?: string[];
   };
 }
 
@@ -422,9 +434,81 @@ function globToRegExp(glob: string): RegExp {
   return new RegExp(`^${escaped}$`);
 }
 
+function parseGrepArgs(args: string[]): {
+  ignoreCase: boolean;
+  showLineNum: boolean;
+  countOnly: boolean;
+  invert: boolean;
+  positional: string[];
+  error?: string;
+} {
+  let ignoreCase = false;
+  let showLineNum = false;
+  let countOnly = false;
+  let invert = false;
+  const positional: string[] = [];
+  let endOfOpts = false;
+
+  for (const a of args) {
+    if (!endOfOpts && a === '--') {
+      endOfOpts = true;
+      continue;
+    }
+    if (!endOfOpts && a.startsWith('--')) {
+      return {
+        ignoreCase,
+        showLineNum,
+        countOnly,
+        invert,
+        positional,
+        error: `unrecognized option '${a}' (допустимые флаги: -i, -n, -c, -v)`,
+      };
+    }
+    if (!endOfOpts && a.startsWith('-') && a.length > 1) {
+      for (const ch of a.slice(1)) {
+        if (ch === 'i') ignoreCase = true;
+        else if (ch === 'n') showLineNum = true;
+        else if (ch === 'c') countOnly = true;
+        else if (ch === 'v') invert = true;
+        else {
+          return {
+            ignoreCase,
+            showLineNum,
+            countOnly,
+            invert,
+            positional,
+            error: `invalid option -- '${ch}' (допустимые флаги: -i, -n, -c, -v)`,
+          };
+        }
+      }
+    } else {
+      positional.push(a);
+    }
+  }
+  return { ignoreCase, showLineNum, countOnly, invert, positional };
+}
+
+function recordGrepMatch(flags: LinuxHostState['flags'], rec: LinuxGrepMatchRecord): boolean {
+  const list = flags.grepMatches ?? [];
+  const exists = list.some(
+    (m) => m.file === rec.file && m.pattern === rec.pattern && m.invert === rec.invert && m.matchCount === rec.matchCount
+  );
+  if (exists) return false;
+  flags.grepMatches = [...list, rec];
+  return true;
+}
+
 function pushUniqueFlag(
   flags: LinuxHostState['flags'],
-  key: 'ranCommands' | 'visitedDirs' | 'listedAllDirs' | 'findPaths' | 'matchedGreps' | 'inspectedPaths',
+  key:
+    | 'ranCommands'
+    | 'visitedDirs'
+    | 'listedAllDirs'
+    | 'findPaths'
+    | 'matchedGreps'
+    | 'inspectedPaths'
+    | 'touchedFiles'
+    | 'observedListeningSockets',
   value: string
 ): boolean {
   const existing = flags[key];
@@ -489,6 +573,7 @@ export function executeLinuxCommand(
   let mutated = false;
   let pingTarget: string | undefined;
   let pingOk: boolean | undefined;
+  let pipedSourceFile: string | undefined;
 
   const fail = (msg: string, code = 1) => {
     stderr.push(msg);
@@ -715,52 +800,45 @@ export function executeLinuxCommand(
         next.flags.readFiles.push(target);
         mutated = true;
       }
+      pipedSourceFile = target;
       if (pushUniqueFlag(next.flags, 'ranCommands', cmd)) mutated = true;
       break;
     }
 
     case 'grep': {
-      let showLineNum = false;
-      let countOnly = false;
-      let invert = false;
-      const positional: string[] = [];
-      for (const a of args) {
-        if (a.startsWith('-') && a.length > 1) {
-          if (a.includes('n')) showLineNum = true;
-          if (a.includes('c')) countOnly = true;
-          if (a.includes('v')) invert = true;
-          // -i is accepted; matching is case-insensitive by default for ergonomics
-        } else {
-          positional.push(a);
-        }
-      }
-      if (positional.length < 2) {
-        fail('grep: использование: grep [-in] <строка> <файл>');
+      const parsed = parseGrepArgs(args);
+      if (parsed.error) {
+        fail(`grep: ${parsed.error}`, 2);
         break;
       }
-      const rawPattern = positional[0];
-      const pattern = rawPattern.toLowerCase();
-      const target = normalizePath(next.cwd, positional[1]);
+      if (parsed.positional.length < 2) {
+        fail('grep: использование: grep [-incv] <строка> <файл>', 2);
+        break;
+      }
+      const rawPattern = parsed.positional[0];
+      const needle = parsed.ignoreCase ? rawPattern.toLowerCase() : rawPattern;
+      const target = normalizePath(next.cwd, parsed.positional[1]);
       const travErr = checkTraversal(next, target);
       if (travErr) {
-        fail(`grep: ${travErr}`);
+        fail(`grep: ${travErr}`, 2);
         break;
       }
       const node = next.vfs[target];
       if (!node || node.kind !== 'file') {
-        fail(`grep: ${positional[1]}: файл не найден`);
+        fail(`grep: ${parsed.positional[1]}: файл не найден`, 2);
         break;
       }
       if (!hasPerm(next, node, 4)) {
-        fail(`grep: ${positional[1]}: Permission denied`);
+        fail(`grep: ${parsed.positional[1]}: Permission denied`, 2);
         break;
       }
       const allLines = (node.content ?? '').split('\n');
       const matched: string[] = [];
       allLines.forEach((line, idx) => {
-        const hit = line.toLowerCase().includes(pattern);
-        if (invert ? !hit : hit) {
-          matched.push(showLineNum ? `${idx + 1}:${line}` : line);
+        const hay = parsed.ignoreCase ? line.toLowerCase() : line;
+        const hit = hay.includes(needle);
+        if (parsed.invert ? !hit : hit) {
+          matched.push(parsed.showLineNum ? `${idx + 1}:${line}` : line);
         }
       });
       if (!next.flags.readFiles.includes(target)) {
@@ -769,11 +847,23 @@ export function executeLinuxCommand(
       }
       if (!matched.length) {
         exitCode = 1;
-        stdout = countOnly ? ['0'] : [];
+        stdout = parsed.countOnly ? ['0'] : [];
       } else {
-        stdout = countOnly ? [String(matched.length)] : matched;
+        stdout = parsed.countOnly ? [String(matched.length)] : matched;
         if (pushUniqueFlag(next.flags, 'ranCommands', 'grep')) mutated = true;
-        if (pushUniqueFlag(next.flags, 'matchedGreps', pattern)) mutated = true;
+        if (
+          recordGrepMatch(next.flags, {
+            file: target,
+            pattern: rawPattern,
+            invert: parsed.invert,
+            matchCount: matched.length,
+          })
+        ) {
+          mutated = true;
+        }
+        if (!parsed.invert && pushUniqueFlag(next.flags, 'matchedGreps', rawPattern.toLowerCase())) {
+          mutated = true;
+        }
       }
       break;
     }
@@ -802,24 +892,54 @@ export function executeLinuxCommand(
         fail(`find: ${travErr}`);
         break;
       }
-      if (!next.vfs[target]) {
+      const startNode = next.vfs[target];
+      if (!startNode) {
         fail(`find: '${startArg}': No such file or directory`);
         break;
       }
       const nameRx = nameGlob ? globToRegExp(nameGlob) : null;
-      const results = Object.keys(next.vfs)
-        .filter((p) => p === target || p.startsWith(target === '/' ? '/' : target + '/'))
-        .filter((p) => {
-          const n = next.vfs[p];
-          if (typeFilter === 'f' && n.kind !== 'file') return false;
-          if (typeFilter === 'd' && n.kind !== 'dir') return false;
-          if (nameRx && !nameRx.test(baseName(p))) return false;
-          return true;
-        })
-        .sort();
+      const results: string[] = [];
+      const matchesFilter = (p: string, n: VfsNode) => {
+        if (typeFilter === 'f' && n.kind !== 'file') return false;
+        if (typeFilter === 'd' && n.kind !== 'dir') return false;
+        if (nameRx && !nameRx.test(baseName(p))) return false;
+        return true;
+      };
+      const descend = (dirPath: string) => {
+        const dirNode = next.vfs[dirPath];
+        if (!dirNode || dirNode.kind !== 'dir') return;
+        // POSIX find requires BOTH +r (list entries) and +x (traverse/stat children) to descend
+        if (!hasPerm(next, dirNode, 4) || !hasPerm(next, dirNode, 1)) {
+          stderr.push(`find: '${dirPath}': Permission denied`);
+          exitCode = 1;
+          return;
+        }
+        const children = Object.keys(next.vfs)
+          .filter((p) => p !== '/' && parentPath(p) === dirPath)
+          .sort();
+        for (const child of children) {
+          const childNode = next.vfs[child];
+          if (matchesFilter(child, childNode)) {
+            results.push(child);
+          }
+          if (childNode.kind === 'dir') {
+            descend(child);
+          }
+        }
+      };
+
+      if (matchesFilter(target, startNode)) {
+        results.push(target);
+      }
+      if (startNode.kind === 'dir') {
+        descend(target);
+      }
+
       stdout = results;
-      if (pushUniqueFlag(next.flags, 'ranCommands', 'find')) mutated = true;
-      if (pushUniqueFlag(next.flags, 'findPaths', target)) mutated = true;
+      if (exitCode === 0) {
+        if (pushUniqueFlag(next.flags, 'ranCommands', 'find')) mutated = true;
+        if (pushUniqueFlag(next.flags, 'findPaths', target)) mutated = true;
+      }
       for (const hit of results) {
         if (pushUniqueFlag(next.flags, 'findPaths', `find-hit:${hit}`)) mutated = true;
       }
@@ -953,7 +1073,21 @@ export function executeLinuxCommand(
         fail(`cp: cannot create '${positional[1]}': No such file or directory`);
         break;
       }
-      if (!hasPerm(next, dstParent, 2) || !hasPerm(next, dstParent, 1)) {
+      const existingTarget = next.vfs[finalDst];
+      if (srcNode.kind === 'file' && existingTarget?.kind === 'dir') {
+        fail(`cp: cannot overwrite directory '${finalDst}' with non-directory`);
+        break;
+      }
+      if (srcNode.kind === 'dir' && existingTarget?.kind === 'file') {
+        fail(`cp: cannot overwrite non-directory '${finalDst}' with directory '${positional[0]}'`);
+        break;
+      }
+      if (existingTarget) {
+        if (existingTarget.kind === 'file' && !hasPerm(next, existingTarget, 2)) {
+          fail(`cp: cannot create regular file '${finalDst}': Permission denied`);
+          break;
+        }
+      } else if (!hasPerm(next, dstParent, 2) || !hasPerm(next, dstParent, 1)) {
         fail(`cp: cannot create '${finalDst}': Permission denied`);
         break;
       }
@@ -962,9 +1096,9 @@ export function executeLinuxCommand(
       if (srcNode.kind === 'file') {
         next.vfs[finalDst] = {
           kind: 'file',
-          owner,
-          group,
-          mode: srcNode.mode,
+          owner: existingTarget?.owner ?? owner,
+          group: existingTarget?.group ?? group,
+          mode: existingTarget?.mode ?? srcNode.mode,
           content: srcNode.content ?? '',
         };
       } else {
@@ -972,15 +1106,42 @@ export function executeLinuxCommand(
         const subtree = Object.keys(next.vfs)
           .filter((p) => p === src || p.startsWith(prefix))
           .sort();
+        // Pre-validate read/traverse on source subtree and write permissions on existing destination entries
+        let cpErr: string | null = null;
+        for (const p of subtree) {
+          const orig = next.vfs[p];
+          if (!hasPerm(next, orig, 4) || (orig.kind === 'dir' && !hasPerm(next, orig, 1))) {
+            cpErr = `cp: cannot open '${p}': Permission denied`;
+            break;
+          }
+          const rel = p === src ? '' : p.slice(src.length);
+          const targetPath = finalDst + rel;
+          const existingSub = next.vfs[targetPath];
+          if (existingSub) {
+            if (existingSub.kind !== orig.kind) {
+              cpErr = `cp: cannot overwrite '${targetPath}' with incompatible file type`;
+              break;
+            }
+            if (existingSub.kind === 'file' && !hasPerm(next, existingSub, 2)) {
+              cpErr = `cp: cannot create regular file '${targetPath}': Permission denied`;
+              break;
+            }
+          }
+        }
+        if (cpErr) {
+          fail(cpErr);
+          break;
+        }
         for (const p of subtree) {
           const rel = p === src ? '' : p.slice(src.length);
           const targetPath = finalDst + rel;
           const orig = next.vfs[p];
+          const existingSub = next.vfs[targetPath];
           next.vfs[targetPath] = {
             kind: orig.kind,
-            owner,
-            group,
-            mode: orig.mode,
+            owner: existingSub?.owner ?? owner,
+            group: existingSub?.group ?? group,
+            mode: existingSub?.mode ?? orig.mode,
             ...(orig.kind === 'file' ? { content: orig.content ?? '' } : {}),
           };
         }
@@ -1023,6 +1184,10 @@ export function executeLinuxCommand(
         break;
       }
       const existingDst = next.vfs[rawDst];
+      if (srcNode.kind === 'dir' && existingDst?.kind === 'file') {
+        fail(`mv: cannot overwrite non-directory '${positional[1]}' with directory '${positional[0]}'`);
+        break;
+      }
       const finalDst =
         existingDst?.kind === 'dir'
           ? rawDst === '/'
@@ -1034,6 +1199,15 @@ export function executeLinuxCommand(
       }
       if (finalDst.startsWith(src + '/')) {
         fail(`mv: cannot move '${positional[0]}' to a subdirectory of itself ('${finalDst}')`);
+        break;
+      }
+      const finalExisting = next.vfs[finalDst];
+      if (srcNode.kind === 'dir' && finalExisting?.kind === 'file') {
+        fail(`mv: cannot overwrite non-directory '${finalDst}' with directory '${positional[0]}'`);
+        break;
+      }
+      if (srcNode.kind === 'file' && finalExisting?.kind === 'dir') {
+        fail(`mv: cannot overwrite directory '${finalDst}' with non-directory`);
         break;
       }
       const dstParent = next.vfs[parentPath(finalDst)];
@@ -1079,6 +1253,24 @@ export function executeLinuxCommand(
         fail('rm: использование: rm [-rf] <путь>');
         break;
       }
+      const checkRmDir = (dirPath: string): string | null => {
+        const dirNode = next.vfs[dirPath];
+        if (!dirNode || dirNode.kind !== 'dir') return null;
+        const children = Object.keys(next.vfs)
+          .filter((p) => p !== '/' && parentPath(p) === dirPath)
+          .sort();
+        if (!children.length) return null;
+        if (!hasPerm(next, dirNode, 4) || !hasPerm(next, dirNode, 1) || !hasPerm(next, dirNode, 2)) {
+          return `cannot remove '${children[0]}': Permission denied (нет права записи в каталог ${dirPath})`;
+        }
+        for (const child of children) {
+          if (next.vfs[child]?.kind === 'dir') {
+            const subErr = checkRmDir(child);
+            if (subErr) return subErr;
+          }
+        }
+        return null;
+      };
       for (const rawTarget of targets) {
         const target = normalizePath(next.cwd, rawTarget);
         if (target === '/') {
@@ -1103,9 +1295,16 @@ export function executeLinuxCommand(
           fail(`rm: cannot remove '${rawTarget}': Permission denied`);
           break;
         }
-        if (node.kind === 'dir' && !recursive) {
-          fail(`rm: cannot remove '${rawTarget}': Is a directory (используйте rm -r)`);
-          break;
+        if (node.kind === 'dir') {
+          if (!recursive) {
+            fail(`rm: cannot remove '${rawTarget}': Is a directory (используйте rm -r)`);
+            break;
+          }
+          const subRmErr = checkRmDir(target);
+          if (subRmErr) {
+            fail(`rm: ${subRmErr}`);
+            break;
+          }
         }
         const prefix = target + '/';
         for (const p of Object.keys(next.vfs)) {
@@ -1126,51 +1325,53 @@ export function executeLinuxCommand(
 
     case 'mkdir': {
       const parents = args.some((a) => a === '-p');
-      const dirArg = args.find((a) => !a.startsWith('-'));
-      if (!dirArg) {
+      const dirArgs = args.filter((a) => !a.startsWith('-'));
+      if (dirArgs.length === 0) {
         fail('mkdir: укажите имя каталога');
         break;
       }
-      const target = normalizePath(next.cwd, dirArg);
-      if (next.vfs[target]) {
-        if (!parents) {
-          fail(`mkdir: cannot create directory '${dirArg}': File exists`);
-        }
-        break;
-      }
-      if (parents) {
-        const segments = target.split('/').filter(Boolean);
-        let cur = '';
-        for (const seg of segments) {
-          const prev = cur || '/';
-          cur += '/' + seg;
-          if (!next.vfs[cur]) {
-            const prevNode = next.vfs[prev];
-            if (!prevNode || prevNode.kind !== 'dir' || !hasPerm(next, prevNode, 2) || !hasPerm(next, prevNode, 1)) {
-              fail(`mkdir: cannot create directory '${cur}': Permission denied`);
-              break;
-            }
-            next.vfs[cur] = { kind: 'dir', owner: next.user, group: next.groups[0] ?? next.user, mode: '0755' };
-            mutated = true;
+      for (const dirArg of dirArgs) {
+        const target = normalizePath(next.cwd, dirArg);
+        if (next.vfs[target]) {
+          if (!parents) {
+            fail(`mkdir: cannot create directory '${dirArg}': File exists`);
           }
+          continue;
         }
-      } else {
-        const travErr = checkTraversal(next, target);
-        if (travErr) {
-          fail(`mkdir: ${travErr}`);
-          break;
+        if (parents) {
+          const segments = target.split('/').filter(Boolean);
+          let cur = '';
+          for (const seg of segments) {
+            const prev = cur || '/';
+            cur += '/' + seg;
+            if (!next.vfs[cur]) {
+              const prevNode = next.vfs[prev];
+              if (!prevNode || prevNode.kind !== 'dir' || !hasPerm(next, prevNode, 2) || !hasPerm(next, prevNode, 1)) {
+                fail(`mkdir: cannot create directory '${cur}': Permission denied`);
+                break;
+              }
+              next.vfs[cur] = { kind: 'dir', owner: next.user, group: next.groups[0] ?? next.user, mode: '0755' };
+              mutated = true;
+            }
+          }
+        } else {
+          const travErr = checkTraversal(next, target);
+          if (travErr) {
+            fail(`mkdir: ${travErr}`);
+            continue;
+          }
+          const pNode = next.vfs[parentPath(target)];
+          if (!pNode || pNode.kind !== 'dir') {
+            fail(`mkdir: cannot create directory '${dirArg}': No such file or directory`);
+            continue;
+          }
+          if (!hasPerm(next, pNode, 2) || !hasPerm(next, pNode, 1)) {
+            fail(`mkdir: cannot create directory '${dirArg}': Permission denied`);
+            continue;
+          }
+          next.vfs[target] = { kind: 'dir', owner: next.user, group: next.groups[0] ?? next.user, mode: '0755' };
+          mutated = true;
         }
-        const pNode = next.vfs[parentPath(target)];
-        if (!pNode || pNode.kind !== 'dir') {
-          fail(`mkdir: cannot create directory '${dirArg}': No such file or directory`);
-          break;
-        }
-        if (!hasPerm(next, pNode, 2) || !hasPerm(next, pNode, 1)) {
-          fail(`mkdir: cannot create directory '${dirArg}': Permission denied`);
-          break;
-        }
-        next.vfs[target] = { kind: 'dir', owner: next.user, group: next.groups[0] ?? next.user, mode: '0755' };
-        mutated = true;
       }
       if (exitCode === 0) {
         pushUniqueFlag(next.flags, 'ranCommands', 'mkdir');
@@ -1203,6 +1404,7 @@ export function executeLinuxCommand(
         mutated = true;
       }
       pushUniqueFlag(next.flags, 'ranCommands', 'touch');
+      if (pushUniqueFlag(next.flags, 'touchedFiles', target)) mutated = true;
       break;
     }
 
@@ -1295,6 +1497,7 @@ export function executeLinuxCommand(
             next.routes.push({ destination: connectedDestination(iface.ipv4), dev: iface.name, scope: 'link' });
             stdout = [`Назначен адрес ${address}/${prefix} на ${iface.name}`];
           }
+          next.flags.successfulPings = [];
           mutated = true;
           break;
         }
@@ -1325,6 +1528,7 @@ export function executeLinuxCommand(
             break;
           }
           iface.adminUp = args[3] === 'up';
+          next.flags.successfulPings = [];
           mutated = true;
           const oper = isLinuxInterfaceOperUp(iface);
           stdout = [
@@ -1362,10 +1566,12 @@ export function executeLinuxCommand(
           }
           if (action === 'replace') next.routes = next.routes.filter((r) => r.destination !== 'default');
           next.routes.unshift({ destination: 'default', gateway: gw, dev: devName });
+          next.flags.successfulPings = [];
           mutated = true;
           stdout = [`Настроен маршрут по умолчанию: default via ${gw} dev ${devName}`];
         } else if (args[1] === 'del' && args[2] === 'default') {
           next.routes = next.routes.filter((r) => r.destination !== 'default');
+          next.flags.successfulPings = [];
           mutated = true;
           stdout = ['Маршрут по умолчанию удалён'];
         } else {
@@ -1445,7 +1651,23 @@ export function executeLinuxCommand(
         break;
       }
 
+      const localCidr = `${primaryNic.ipv4.address}/${primaryNic.ipv4.prefix}`;
+      const peer = options?.peerTargets?.[targetIp];
+
       if (options?.externalPing) {
+        if (peer) {
+          const sameL3 =
+            inSubnet(targetIp, localCidr) &&
+            inSubnet(primaryNic.ipv4.address, peer.subnet) &&
+            primaryNic.ipv4.address !== targetIp;
+          if (!sameL3) {
+            pingOk = false;
+            fail(
+              `PING ${targetIp} (${targetIp}) 56(84) bytes of data.\n--- ${targetIp} ping statistics ---\n${count} packets transmitted, 0 received, 100% packet loss — L3-подсеть ${localCidr} не совпадает с сегментом ${peer.label} (${peer.subnet})`
+            );
+            break;
+          }
+        }
         const res = options.externalPing(targetIp);
         pingOk = res.ok;
         if (res.ok) {
@@ -1467,15 +1689,23 @@ export function executeLinuxCommand(
         break;
       }
 
-      const peer = options?.peerTargets?.[targetIp];
-      const localCidr = `${primaryNic.ipv4.address}/${primaryNic.ipv4.prefix}`;
       if (peer) {
-        const sameLocalSubnet = inSubnet(targetIp, localCidr) && inSubnet(primaryNic.ipv4.address, peer.subnet);
+        const sameLocalSubnet =
+          inSubnet(targetIp, localCidr) &&
+          inSubnet(primaryNic.ipv4.address, peer.subnet) &&
+          primaryNic.ipv4.address !== targetIp;
         const defaultRoute = next.routes.find((r) => r.destination === 'default');
         const gwIp = defaultRoute?.gateway;
+        const routeIface = defaultRoute ? next.interfaces.find((i) => i.name === defaultRoute.dev) : undefined;
+        const routeDevValid =
+          Boolean(routeIface) &&
+          routeIface!.name !== 'lo' &&
+          routeIface!.name === primaryNic.name &&
+          isLinuxInterfaceOperUp(routeIface!) &&
+          Boolean(routeIface!.ipv4);
         const gwOk =
           !peer.requiresGateway ||
-          (Boolean(gwIp) && gwIp === peer.gatewayIp && inSubnet(gwIp!, localCidr));
+          (Boolean(gwIp) && routeDevValid && gwIp === peer.gatewayIp && inSubnet(gwIp!, localCidr));
 
         if (peer.requiresGateway) {
           if (gwOk && inSubnet(primaryNic.ipv4.address, peer.subnet)) {
@@ -1485,6 +1715,8 @@ export function executeLinuxCommand(
             fail(
               !defaultRoute
                 ? `ping: connect: Network is unreachable (нет default route для ${targetIp})`
+                : !routeDevValid
+                ? `ping: маршрут по умолчанию указывает на неверный интерфейс dev ${defaultRoute.dev} (ожидается ${primaryNic.name})`
                 : !inSubnet(defaultRoute.gateway ?? '', localCidr)
                 ? `ping: шлюз ${defaultRoute.gateway} недостижим из локальной подсети ${localCidr} — проверьте маску!`
                 : `ping: ${targetIp} недоступен через шлюз ${defaultRoute.gateway} (ожидался ${peer.gatewayIp})`
@@ -1529,6 +1761,11 @@ export function executeLinuxCommand(
       ];
       if (!listening.length) stdout.push('(нет активных прослушивающих сокетов)');
       if (pushUniqueFlag(next.flags, 'ranCommands', 'ss')) mutated = true;
+      for (const s of listening) {
+        if (s.port && pushUniqueFlag(next.flags, 'observedListeningSockets', `${s.name}:${s.port}`)) {
+          mutated = true;
+        }
+      }
       break;
     }
 
@@ -1576,12 +1813,22 @@ export function executeLinuxCommand(
             break;
           }
         }
-        if (svc.configPath && svc.requiredConfigMode) {
+        if (svc.configPath && (svc.requiredConfigMode || svc.requiredConfigOwner || svc.requiredConfigGroup)) {
           const cfg = next.vfs[svc.configPath];
-          if (!cfg || cfg.mode !== svc.requiredConfigMode) {
+          if (svc.requiredConfigMode && (!cfg || cfg.mode !== svc.requiredConfigMode)) {
             svc.status = 'failed';
             fail(
               `Job for ${svc.name}.service failed: небезопасные или неверные права на ${svc.configPath} (сейчас ${cfg?.mode ?? 'нет'}, требуется ${svc.requiredConfigMode}).`
+            );
+            break;
+          }
+          if (
+            (svc.requiredConfigOwner && cfg?.owner !== svc.requiredConfigOwner) ||
+            (svc.requiredConfigGroup && cfg?.group !== svc.requiredConfigGroup)
+          ) {
+            svc.status = 'failed';
+            fail(
+              `Job for ${svc.name}.service failed: неверный владелец ${svc.configPath} (сейчас ${cfg?.owner ?? 'нет'}:${cfg?.group ?? 'нет'}, требуется ${svc.requiredConfigOwner ?? '*'}:${svc.requiredConfigGroup ?? '*'}).`
             );
             break;
           }
@@ -1595,6 +1842,11 @@ export function executeLinuxCommand(
         stdout = [`Сервис ${svc.name}.service успешно запущен (${svc.port ? `слушает :${svc.port}` : 'active'}).`];
       } else if (action === 'stop') {
         svc.status = 'inactive';
+        if (svc.port && next.flags.observedListeningSockets) {
+          next.flags.observedListeningSockets = next.flags.observedListeningSockets.filter(
+            (x) => x !== `${svc.name}:${svc.port}`
+          );
+        }
         mutated = true;
         stdout = [`Сервис ${svc.name}.service остановлен.`];
       } else {
@@ -1607,39 +1859,49 @@ export function executeLinuxCommand(
       fail(`${cmd}: command not found (введите help для списка команд)`);
   }
 
-  // Apply simple pipe filters (`| grep [-in] <text>`, `| head [-n N]`, `| tail [-n N]`)
+  // Apply simple pipe filters (`| grep [-incv] <text>`, `| head [-n N]`, `| tail [-n N]`)
   if (pipeParts.length > 1 && exitCode === 0) {
     for (let i = 1; i < pipeParts.length; i += 1) {
       const pTokens =
         pipeParts[i].match(/"[^"]*"|'[^']*'|\S+/g)?.map((t) => t.replace(/^['"]|['"]$/g, '')) ?? [];
       if (pTokens[0] === 'grep') {
-        const pArgs = pTokens.slice(1);
-        let showLineNum = false;
-        let countOnly = false;
-        let invert = false;
-        const pos: string[] = [];
-        for (const a of pArgs) {
-          if (a.startsWith('-') && a.length > 1) {
-            if (a.includes('n')) showLineNum = true;
-            if (a.includes('c')) countOnly = true;
-            if (a.includes('v')) invert = true;
-          } else {
-            pos.push(a);
-          }
+        const parsed = parseGrepArgs(pTokens.slice(1));
+        if (parsed.error) {
+          fail(`grep: ${parsed.error}`, 2);
+          break;
         }
-        const q = pos[0]?.toLowerCase();
-        if (q) {
-          const matched: string[] = [];
-          stdout.forEach((line, idx) => {
-            const hit = line.toLowerCase().includes(q);
-            if (invert ? !hit : hit) {
-              matched.push(showLineNum ? `${idx + 1}:${line}` : line);
-            }
-          });
-          stdout = countOnly ? [String(matched.length)] : matched;
-          if (matched.length > 0) {
-            if (pushUniqueFlag(next.flags, 'ranCommands', 'grep')) mutated = true;
-            if (pushUniqueFlag(next.flags, 'matchedGreps', q)) mutated = true;
+        const rawPattern = parsed.positional[0];
+        if (!rawPattern) {
+          fail('grep: укажите шаблон поиска', 2);
+          break;
+        }
+        const needle = parsed.ignoreCase ? rawPattern.toLowerCase() : rawPattern;
+        const matched: string[] = [];
+        stdout.forEach((line, idx) => {
+          const hay = parsed.ignoreCase ? line.toLowerCase() : line;
+          const hit = hay.includes(needle);
+          if (parsed.invert ? !hit : hit) {
+            matched.push(parsed.showLineNum ? `${idx + 1}:${line}` : line);
+          }
+        });
+        if (!matched.length) {
+          exitCode = 1;
+          stdout = parsed.countOnly ? ['0'] : [];
+        } else {
+          stdout = parsed.countOnly ? [String(matched.length)] : matched;
+          if (pushUniqueFlag(next.flags, 'ranCommands', 'grep')) mutated = true;
+          if (
+            recordGrepMatch(next.flags, {
+              file: pipedSourceFile,
+              pattern: rawPattern,
+              invert: parsed.invert,
+              matchCount: matched.length,
+            })
+          ) {
+            mutated = true;
+          }
+          if (!parsed.invert && pushUniqueFlag(next.flags, 'matchedGreps', rawPattern.toLowerCase())) {
+            mutated = true;
           }
         }
       } else if (pTokens[0] === 'head') {
@@ -1900,7 +2162,14 @@ export const LINUX_SCENARIO_CATALOG: readonly LinuxScenarioSpec[] = [
       {
         id: 'grep-error-lines',
         label: 'Отфильтрованы строки с ERROR (grep или cat ... | grep)',
-        check: (s) => (s.flags.matchedGreps ?? []).includes('error'),
+        check: (s) =>
+          (s.flags.grepMatches ?? []).some(
+            (m) =>
+              m.file === '/var/log/netops/app-incident.log' &&
+              !m.invert &&
+              m.matchCount > 0 &&
+              m.pattern.toLowerCase() === 'error'
+          ),
       },
     ],
   },
@@ -1956,25 +2225,30 @@ export const LINUX_SCENARIO_CATALOG: readonly LinuxScenarioSpec[] = [
       {
         id: 'touch-shift-log',
         label: 'Создан файл /home/student/shift/log.txt (touch)',
-        check: (s) => s.vfs['/home/student/shift/log.txt']?.kind === 'file',
+        check: (s) =>
+          s.vfs['/home/student/shift/log.txt']?.kind === 'file' &&
+          (s.flags.touchedFiles ?? []).includes('/home/student/shift/log.txt'),
       },
       {
         id: 'echo-first-line',
         label: 'Записана первая строка SHIFT=DAY (echo "..." >)',
         check: (s) => {
-          const lines = (s.vfs['/home/student/shift/log.txt']?.content ?? '').split('\n').map((l) => l.trim());
-          return lines.includes('SHIFT=DAY');
+          const lines = (s.vfs['/home/student/shift/log.txt']?.content ?? '')
+            .split('\n')
+            .map((l) => l.trim())
+            .filter(Boolean);
+          return lines[0] === 'SHIFT=DAY';
         },
       },
       {
         id: 'echo-append-line',
-        label: 'Дописана вторая строка STATUS=READY без перезаписи первой (>>)',
+        label: 'Дописана вторая строка STATUS=READY строго после SHIFT=DAY (>>)',
         check: (s) => {
           const lines = (s.vfs['/home/student/shift/log.txt']?.content ?? '')
             .split('\n')
             .map((l) => l.trim())
             .filter(Boolean);
-          return lines.includes('SHIFT=DAY') && lines.includes('STATUS=READY') && lines.length >= 2;
+          return lines.length === 2 && lines[0] === 'SHIFT=DAY' && lines[1] === 'STATUS=READY';
         },
       },
     ],
@@ -2119,16 +2393,15 @@ export const LINUX_SCENARIO_CATALOG: readonly LinuxScenarioSpec[] = [
       },
       {
         id: 'deploy-env-readable',
-        label: 'Файлу deploy.env добавлено право чтения владельца (chmod u+r)',
-        check: (s) => {
-          const mode = s.vfs['/home/student/deploy.env']?.mode ?? '0000';
-          return (parseInt(mode, 8) & 0o400) !== 0;
-        },
+        label: 'Файлу deploy.env добавлено чтение владельца без лишних прав (0600, chmod u+r)',
+        check: (s) => s.vfs['/home/student/deploy.env']?.mode === '0600',
       },
       {
         id: 'deploy-env-read',
-        label: 'Файл deploy.env успешно прочитан (cat deploy.env)',
-        check: (s) => s.flags.readFiles.includes('/home/student/deploy.env'),
+        label: 'Файл deploy.env успешно прочитан при правах 0600 (cat deploy.env)',
+        check: (s) =>
+          s.vfs['/home/student/deploy.env']?.mode === '0600' &&
+          s.flags.readFiles.includes('/home/student/deploy.env'),
       },
     ],
   },
@@ -2283,13 +2556,13 @@ export const LINUX_SCENARIO_CATALOG: readonly LinuxScenarioSpec[] = [
     subtitle: 'Трек 2 · ps aux · ss -tulpn · systemctl status/start',
     difficulty: 1,
     description:
-      'Проверьте процессы (ps aux), открытые порты (ss -tulpn) и статус node-exporter (systemctl status), запустите сервис и убедитесь, что порт :9100 начал слушаться.',
-    hint: 'Выполните: ps aux → ss -tulpn → systemctl status node-exporter → systemctl start node-exporter → ss -tulpn',
+      'Проверьте процессы (ps aux) и статус node-exporter (systemctl status), запустите сервис и подтвердите открытый порт :9100 командой ss -tulpn.',
+    hint: 'Выполните: ps aux → systemctl status node-exporter → systemctl start node-exporter → ss -tulpn',
     suggestedCommands: [
       'ps aux',
-      'ss -tulpn',
       'systemctl status node-exporter',
       'systemctl start node-exporter',
+      'ss -tulpn',
     ],
     initialState: () => ({
       hostname: 'mon-node-01',
@@ -2304,7 +2577,7 @@ export const LINUX_SCENARIO_CATALOG: readonly LinuxScenarioSpec[] = [
           owner: 'root',
           group: 'root',
           mode: '0644',
-          content: 'Чек-лист смены:\n1) ps aux\n2) ss -tulpn\n3) systemctl status node-exporter\n4) systemctl start node-exporter',
+          content: 'Чек-лист смены:\n1) ps aux\n2) systemctl status node-exporter\n3) systemctl start node-exporter\n4) ss -tulpn (проверить :9100 после старта)',
         },
         '/etc': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
         '/etc/netops': { kind: 'dir', owner: 'root', group: 'netops', mode: '0750' },
@@ -2345,19 +2618,21 @@ export const LINUX_SCENARIO_CATALOG: readonly LinuxScenarioSpec[] = [
         check: (s) => (s.flags.ranCommands ?? []).includes('ps'),
       },
       {
-        id: 'svc-check-ss',
-        label: 'Проверены открытые сокеты (ss -tulpn)',
-        check: (s) => (s.flags.ranCommands ?? []).includes('ss'),
-      },
-      {
         id: 'svc-check-status',
         label: 'Проверен статус node-exporter (systemctl status)',
         check: (s) => (s.flags.ranCommands ?? []).includes('systemctl-status:node-exporter'),
       },
       {
         id: 'svc-exporter-active',
-        label: 'Сервис node-exporter запущен и слушает TCP :9100',
+        label: 'Сервис node-exporter запущен (systemctl start node-exporter)',
         check: (s) => s.services.find((svc) => svc.name === 'node-exporter')?.status === 'active',
+      },
+      {
+        id: 'svc-check-ss',
+        label: 'Сокет TCP :9100 подтверждён после запуска сервиса (ss -tulpn)',
+        check: (s) =>
+          s.services.find((svc) => svc.name === 'node-exporter')?.status === 'active' &&
+          (s.flags.observedListeningSockets ?? []).includes('node-exporter:9100'),
       },
     ],
   },
@@ -2367,11 +2642,11 @@ export const LINUX_SCENARIO_CATALOG: readonly LinuxScenarioSpec[] = [
     code: '2.2',
     trackId: 'track-2-services',
     title: '2.2 · Диагностика сервиса по логам',
-    subtitle: 'Трек 2 · tail -n · grep ERROR · mkdir · systemctl restart',
+    subtitle: 'Трек 2 · tail -n · grep ERROR · mkdir · systemctl start/restart',
     difficulty: 1,
     description:
-      'Сервис netops-worker упал при старте. Найдите ошибку в /var/log/netops/worker.log (tail -n / grep ERROR), создайте недостающий каталог и перезапустите сервис.',
-    hint: 'Выполните: tail -n 5 /var/log/netops/worker.log → grep ERROR /var/log/netops/worker.log → mkdir /var/lib/netops-worker → systemctl restart netops-worker',
+      'Сервис netops-worker упал при старте. Найдите ошибку в /var/log/netops/worker.log (tail -n / grep ERROR), создайте каталог и запустите сервис (start или restart).',
+    hint: 'Выполните: tail -n 5 /var/log/netops/worker.log → grep ERROR /var/log/netops/worker.log → mkdir /var/lib/netops-worker → systemctl restart netops-worker (или start)',
     suggestedCommands: [
       'tail -n 5 /var/log/netops/worker.log',
       'grep ERROR /var/log/netops/worker.log',
@@ -2444,8 +2719,15 @@ export const LINUX_SCENARIO_CATALOG: readonly LinuxScenarioSpec[] = [
       },
       {
         id: 'log-error-found',
-        label: 'Отфильтрованы строки ERROR в логе (grep ERROR)',
-        check: (s) => (s.flags.matchedGreps ?? []).includes('error'),
+        label: 'Отфильтрованы строки ERROR в /var/log/netops/worker.log (grep ERROR)',
+        check: (s) =>
+          (s.flags.grepMatches ?? []).some(
+            (m) =>
+              m.file === '/var/log/netops/worker.log' &&
+              !m.invert &&
+              m.matchCount > 0 &&
+              m.pattern.toLowerCase() === 'error'
+          ),
       },
       {
         id: 'worker-dir-created',
@@ -2454,8 +2736,10 @@ export const LINUX_SCENARIO_CATALOG: readonly LinuxScenarioSpec[] = [
       },
       {
         id: 'worker-service-active',
-        label: 'Сервис netops-worker перезапущен и слушает TCP :9200',
-        check: (s) => s.services.find((svc) => svc.name === 'netops-worker')?.status === 'active',
+        label: 'Сервис netops-worker запущен (start или restart) и слушает TCP :9200',
+        check: (s) =>
+          s.vfs['/var/lib/netops-worker']?.kind === 'dir' &&
+          s.services.find((svc) => svc.name === 'netops-worker')?.status === 'active',
       },
     ],
   },
@@ -2468,10 +2752,10 @@ export const LINUX_SCENARIO_CATALOG: readonly LinuxScenarioSpec[] = [
     subtitle: 'Трек 2 · systemctl · ss -tulpn · chmod · логи',
     difficulty: 2,
     brief:
-      'Сервис netops-api упал и не слушает TCP :8080. Исправьте права /etc/netops/api.conf (0666 → 0640) и запустите сервис.',
+      'Сервис netops-api упал и не слушает TCP :8080. Исправьте права /etc/netops/api.conf (0666 → 0640, root:netops) и запустите сервис.',
     description:
-      'API-сервис netops-api упал после обновления: порт 8080 не слушается. Проверьте статус через systemctl и сокеты через ss -tulpn, найдите причину в правах файла /etc/netops/api.conf (слишком открытые права 0666 вместо 0640), исправьте права и запустите сервис.',
-    hint: 'systemctl status netops-api → ls -la /etc/netops → chmod 0640 /etc/netops/api.conf → systemctl start netops-api → ss -tulpn',
+      'API-сервис netops-api упал после обновления: порт 8080 не слушается. Подсказка для диагностики: проверьте статус через systemctl status и сокеты через ss -tulpn. Найдите причину в правах файла /etc/netops/api.conf (слишком открытые права 0666 вместо 0640 при владельце root:netops), исправьте права и запустите сервис.',
+    hint: 'Диагностика: systemctl status netops-api и ss -tulpn. Исправление: chmod 0640 /etc/netops/api.conf → systemctl start netops-api',
     suggestedCommands: ['ss -tulpn', 'systemctl status netops-api', 'ls -la /etc/netops', 'chmod 0640 /etc/netops/api.conf', 'systemctl start netops-api'],
     initialState: () => ({
       hostname: 'api-edge-02',
@@ -2496,7 +2780,7 @@ export const LINUX_SCENARIO_CATALOG: readonly LinuxScenarioSpec[] = [
           owner: 'root',
           group: 'netops',
           mode: '0640',
-          content: '[ERROR] Refusing to start: /etc/netops/api.conf is world-writable (0666). Expected 0640.',
+          content: '[ERROR] Refusing to start: /etc/netops/api.conf is world-writable (0666). Expected 0640 (root:netops).',
         },
       },
       interfaces: [
@@ -2517,7 +2801,9 @@ export const LINUX_SCENARIO_CATALOG: readonly LinuxScenarioSpec[] = [
           proto: 'tcp',
           configPath: '/etc/netops/api.conf',
           requiredConfigMode: '0640',
-          errorHint: 'См. /var/log/netops-api.log — проверьте права файла конфигурации',
+          requiredConfigOwner: 'root',
+          requiredConfigGroup: 'netops',
+          errorHint: 'См. /var/log/netops-api.log — проверьте права и владельца файла конфигурации',
         },
       ],
       logs: ['systemd: netops-api.service entered failed state.'],
@@ -2526,13 +2812,24 @@ export const LINUX_SCENARIO_CATALOG: readonly LinuxScenarioSpec[] = [
     goals: [
       {
         id: 'api-conf-mode-0640',
-        label: 'Права /etc/netops/api.conf приведены к 0640',
-        check: (s) => s.vfs['/etc/netops/api.conf']?.mode === '0640',
+        label: 'Файл /etc/netops/api.conf имеет права 0640 и владельца root:netops',
+        check: (s) => {
+          const cfg = s.vfs['/etc/netops/api.conf'];
+          return cfg?.mode === '0640' && cfg?.owner === 'root' && cfg?.group === 'netops';
+        },
       },
       {
         id: 'netops-api-active',
         label: 'Сервис netops-api запущен и слушает TCP :8080',
-        check: (s) => s.services.find((svc) => svc.name === 'netops-api')?.status === 'active',
+        check: (s) => {
+          const cfg = s.vfs['/etc/netops/api.conf'];
+          return (
+            cfg?.mode === '0640' &&
+            cfg?.owner === 'root' &&
+            cfg?.group === 'netops' &&
+            s.services.find((svc) => svc.name === 'netops-api')?.status === 'active'
+          );
+        },
       },
     ],
   },
@@ -2597,8 +2894,22 @@ export const LINUX_SCENARIO_CATALOG: readonly LinuxScenarioSpec[] = [
       },
       {
         id: 'net-ping-gw-ok',
-        label: 'Подтверждена доступность шлюза 10.20.0.1 (ping 10.20.0.1)',
-        check: (s) => s.flags.successfulPings.includes('10.20.0.1'),
+        label: 'Сеть не изменена, подтверждена доступность шлюза 10.20.0.1 (ping 10.20.0.1)',
+        check: (s) => {
+          const eth0 = s.interfaces.find((i) => i.name === 'eth0');
+          const lo = s.interfaces.find((i) => i.name === 'lo');
+          const baselineIntact =
+            Boolean(eth0 && isLinuxInterfaceOperUp(eth0)) &&
+            eth0?.ipv4?.address === '10.20.0.12' &&
+            eth0?.ipv4?.prefix === 24 &&
+            Boolean(lo?.adminUp) &&
+            lo?.ipv4?.address === '127.0.0.1' &&
+            lo?.ipv4?.prefix === 8 &&
+            s.routes.length === 2 &&
+            s.routes.some((r) => r.destination === 'default' && r.gateway === '10.20.0.1' && r.dev === 'eth0') &&
+            s.routes.some((r) => r.destination === '10.20.0.0/24' && r.dev === 'eth0');
+          return baselineIntact && s.flags.successfulPings.includes('10.20.0.1');
+        },
       },
     ],
   },
@@ -2678,11 +2989,11 @@ export const LINUX_SCENARIO_CATALOG: readonly LinuxScenarioSpec[] = [
     subtitle: 'Трек 3 · ip link · ip addr · ip route · ping',
     difficulty: 2,
     brief:
-      'Поднимите eth0, замените маску на 10.10.20.15/24, добавьте default route через 10.10.20.1 и проверьте ping 10.99.0.5.',
+      'Поднимите eth0, замените маску на 10.10.20.25/24, добавьте default route через 10.10.20.1 (dev eth0) и проверьте ping 10.99.0.5.',
     description:
-      'Сервер app-01 потерял связь со шлюзом 10.10.20.1 и внешним мониторингом 10.99.0.5. Интерфейс eth0 выключен и имеет неверную маску /28 вместо /24, а маршрут по умолчанию отсутствует. Поднимите интерфейс, замените неверный IPv4-префикс, настройте маршрут по умолчанию и проверьте ping. В iproute2 команда ip route add не перезаписывает существующий default. Для замены используйте ip route replace. Симулятор хранит один IPv4-адрес на интерфейс. На реальном хосте сверяйте адреса после ip addr replace и, если старый префикс остался, удаляйте только его через ip addr del. При удалённой работе сначала обеспечьте резервный доступ.',
-    hint: 'Выполните: ip link set eth0 up → ip addr replace 10.10.20.15/24 dev eth0 → ip route replace default via 10.10.20.1 dev eth0 → ping 10.99.0.5',
-    suggestedCommands: ['ip -br a', 'ip r', 'ip link set eth0 up', 'ip addr replace 10.10.20.15/24 dev eth0', 'ip route replace default via 10.10.20.1 dev eth0', 'ping 10.99.0.5'],
+      'Сервер app-01 потерял связь со шлюзом 10.10.20.1 и внешним мониторингом 10.99.0.5. Интерфейс eth0 выключен и имеет неверную маску /28 (10.10.20.25/28 — подсеть .16–.31, шлюз .1 вне подсети), а маршрут по умолчанию отсутствует. Поднимите интерфейс, замените IPv4-префикс на 10.10.20.25/24, настройте default route через 10.10.20.1 dev eth0 и проверьте ping 10.99.0.5. В iproute2 команда ip route add не перезаписывает существующий default — для замены используйте ip route replace. Симулятор хранит один IPv4-адрес на интерфейс.',
+    hint: 'Выполните: ip link set eth0 up → ip addr replace 10.10.20.25/24 dev eth0 → ip route replace default via 10.10.20.1 dev eth0 → ping 10.99.0.5',
+    suggestedCommands: ['ip -br a', 'ip r', 'ip link set eth0 up', 'ip addr replace 10.10.20.25/24 dev eth0', 'ip route replace default via 10.10.20.1 dev eth0', 'ping 10.99.0.5'],
     peerTargets: {
       '10.10.20.1': { label: 'Gateway GW-20', subnet: '10.10.20.0/24' },
       '10.99.0.5': { label: 'Zabbix Collector', subnet: '10.10.20.0/24', requiresGateway: true, gatewayIp: '10.10.20.1' },
@@ -2701,14 +3012,14 @@ export const LINUX_SCENARIO_CATALOG: readonly LinuxScenarioSpec[] = [
           owner: 'root',
           group: 'root',
           mode: '0644',
-          content: 'Целевая схема VLAN 20:\n  IP хоста: 10.10.20.15/24\n  Шлюз:     10.10.20.1\n  Мониторинг: 10.99.0.5',
+          content: 'Целевая схема VLAN 20:\n  IP хоста: 10.10.20.25/24\n  Шлюз:     10.10.20.1 (dev eth0)\n  Мониторинг: 10.99.0.5',
         },
       },
       interfaces: [
         { name: 'lo', mac: '00:00:00:00:00:00', adminUp: true, ipv4: { address: '127.0.0.1', prefix: 8 }, mtu: 65536 },
-        { name: 'eth0', mac: '02:42:0a:0a:14:0f', adminUp: false, ipv4: { address: '10.10.20.15', prefix: 28 }, mtu: 1500 },
+        { name: 'eth0', mac: '02:42:0a:0a:14:19', adminUp: false, ipv4: { address: '10.10.20.25', prefix: 28 }, mtu: 1500 },
       ],
-      routes: [{ destination: '10.10.20.0/28', dev: 'eth0', scope: 'link' }],
+      routes: [{ destination: '10.10.20.16/28', dev: 'eth0', scope: 'link' }],
       services: [{ name: 'sshd', description: 'OpenSSH Daemon', status: 'active', port: 22, proto: 'tcp' }],
       logs: ['eth0: link administratively down'],
       flags: { readFiles: [], successfulPings: [] },
@@ -2721,21 +3032,31 @@ export const LINUX_SCENARIO_CATALOG: readonly LinuxScenarioSpec[] = [
       },
       {
         id: 'eth0-cidr-24',
-        label: 'Назначен адрес 10.10.20.15/24 на eth0',
+        label: 'Назначен адрес 10.10.20.25/24 на eth0',
         check: (s) => {
           const i = s.interfaces.find((x) => x.name === 'eth0');
-          return i?.ipv4?.address === '10.10.20.15' && i?.ipv4?.prefix === 24;
+          return i?.ipv4?.address === '10.10.20.25' && i?.ipv4?.prefix === 24;
         },
       },
       {
         id: 'default-route',
-        label: 'Настроен default route через 10.10.20.1',
-        check: (s) => s.routes.some((r) => r.destination === 'default' && r.gateway === '10.10.20.1'),
+        label: 'Настроен default route через 10.10.20.1 dev eth0',
+        check: (s) =>
+          s.routes.some((r) => r.destination === 'default' && r.gateway === '10.10.20.1' && r.dev === 'eth0'),
       },
       {
         id: 'ping-monitoring',
         label: 'Подтверждена связность ping 10.99.0.5',
-        check: (s) => s.flags.successfulPings.includes('10.99.0.5'),
+        check: (s) => {
+          const eth0 = s.interfaces.find((x) => x.name === 'eth0');
+          return (
+            Boolean(eth0 && isLinuxInterfaceOperUp(eth0)) &&
+            eth0?.ipv4?.address === '10.10.20.25' &&
+            eth0?.ipv4?.prefix === 24 &&
+            s.routes.some((r) => r.destination === 'default' && r.gateway === '10.10.20.1' && r.dev === 'eth0') &&
+            s.flags.successfulPings.includes('10.99.0.5')
+          );
+        },
       },
     ],
   },
@@ -2758,6 +3079,9 @@ export const LINUX_SCENARIO_CATALOG: readonly LinuxScenarioSpec[] = [
       'Два Linux-хоста (app-01 и db-01) подключены к Cisco-коммутатору SW1. На app-01 интерфейс eth0 выключен, а на SW1 порт Fa0/1 находится в VLAN 1 вместо VLAN 10. Исправьте Linux-хост в терминале И переключитесь на вкладку SW1 (CLI), чтобы поднять VLAN 10 — затем проверьте сквозной ping 10.10.10.20!',
     hint: '1) На app-01: ip link set eth0 up. 2) Нажмите «Консоль SW1 (Cisco IOS)»: en → conf t → vlan 10 → int fa0/1 → switchport mode access → switchport access vlan 10 → no sh. 3) Вернитесь на app-01: ping 10.10.10.20.',
     suggestedCommands: ['ip -br a', 'ip link set eth0 up', 'ping 10.10.10.20'],
+    peerTargets: {
+      '10.10.10.20': { label: 'db-01', subnet: '10.10.10.0/24' },
+    },
     initialState: () => ({
       hostname: 'app-01',
       user: 'root',
@@ -2792,7 +3116,19 @@ export const LINUX_SCENARIO_CATALOG: readonly LinuxScenarioSpec[] = [
       {
         id: 'cross-vlan-ping-ok',
         label: 'Сквозной ping 10.10.10.20 (app-01 → SW1 VLAN 10 → db-01) успешен',
-        check: (s) => s.flags.successfulPings.includes('10.10.10.20'),
+        check: (s, externalReachable) => {
+          const eth0 = s.interfaces.find((i) => i.name === 'eth0');
+          if (!eth0 || !isLinuxInterfaceOperUp(eth0) || !eth0.ipv4) return false;
+          const localCidr = `${eth0.ipv4.address}/${eth0.ipv4.prefix}`;
+          const sameL3 =
+            inSubnet('10.10.10.20', localCidr) &&
+            inSubnet(eth0.ipv4.address, '10.10.10.0/24') &&
+            eth0.ipv4.address !== '10.10.10.20';
+          if (!sameL3) return false;
+          if (!s.flags.successfulPings.includes('10.10.10.20')) return false;
+          if (externalReachable && !externalReachable('10.10.10.20').ok) return false;
+          return true;
+        },
       },
     ],
   },
@@ -2802,12 +3138,13 @@ export function buildLinuxObservation(
   scenario: LinuxScenarioSpec,
   state: LinuxHostState,
   attemptId: string,
-  resetIndex: number
+  resetIndex: number,
+  externalReachable?: (targetIp: string) => { ok: boolean; detail: string }
 ): { observation: LabObservation; goalResults: { id: string; label: string; passed: boolean }[] } {
   const goalResults = scenario.goals.map((g) => ({
     id: g.id,
     label: g.label,
-    passed: g.check(state),
+    passed: g.check(state, externalReachable),
   }));
   const goalIds = goalResults.filter((g) => g.passed).map((g) => g.id);
   return {

@@ -1068,12 +1068,12 @@ export function buildLinuxScenarioTopology(
         'GigabitEthernet0/0': {
           name: 'GigabitEthernet0/0',
           adminUp: true,
-          ipv4: { address: '10.20.0.1', mask: '255.255.255.0', prefix: 24 },
+          ipv4: { address: '10.10.20.1', mask: '255.255.255.0', prefix: 24 },
         },
         'GigabitEthernet0/1': {
           name: 'GigabitEthernet0/1',
           adminUp: true,
-          ipv4: { address: '172.16.50.1', mask: '255.255.255.0', prefix: 24 },
+          ipv4: { address: '10.99.0.1', mask: '255.255.255.0', prefix: 24 },
         },
       },
       vlans: {},
@@ -1089,7 +1089,7 @@ export function buildLinuxScenarioTopology(
         eth0: {
           name: 'eth0',
           adminUp: true,
-          ipv4: { address: '172.16.50.10', mask: '255.255.255.0', prefix: 24 },
+          ipv4: { address: '10.99.0.5', mask: '255.255.255.0', prefix: 24 },
         },
       },
       vlans: {},

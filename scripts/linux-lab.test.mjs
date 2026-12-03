@@ -8,6 +8,7 @@ const bundle = await build({
         LINUX_LAB_ADAPTER_REF,
         LINUX_SCENARIO_CATALOG,
         LINUX_TRACKS,
+        buildLinuxObservation,
         buildLinuxSnapshot,
         executeLinuxCommand,
       } from './src/labs-workbench/engines/linuxEngine.ts';
@@ -29,6 +30,7 @@ const {
   LINUX_LAB_ADAPTER_REF,
   LINUX_SCENARIO_CATALOG,
   LINUX_TRACKS,
+  buildLinuxObservation,
   buildLinuxSnapshot,
   executeLinuxCommand,
   measureJsonStateBudget,
@@ -61,16 +63,16 @@ const routing = LINUX_SCENARIO_CATALOG.find(({ id }) => id === 'linux-net-interf
   run('ip route replace default via 10.10.20.1 dev eth0');
   assert.deepEqual(state.routes, [
     { destination: 'default', gateway: '10.10.20.1', dev: 'eth0' },
-    { destination: '10.10.20.0/28', dev: 'eth0', scope: 'link' },
+    { destination: '10.10.20.16/28', dev: 'eth0', scope: 'link' },
   ]);
   state.routes.push({ destination: '198.51.100.0/24', dev: 'eth0', scope: 'link' });
-  reject('ip addr add 10.10.20.15/24 dev eth0');
-  reject('ip addr del 10.10.20.15/24 dev eth0');
-  run('ip addr replace 10.10.20.15/24 dev eth0');
-  assert.deepEqual(state.interfaces.find(({ name }) => name === 'eth0').ipv4, { address: '10.10.20.15', prefix: 24 });
-  assert(!state.routes.some(({ destination }) => destination === '10.10.20.0/28'));
+  reject('ip addr add 10.10.20.25/24 dev eth0');
+  reject('ip addr del 10.10.20.25/24 dev eth0');
+  run('ip addr replace 10.10.20.25/24 dev eth0');
+  assert.deepEqual(state.interfaces.find(({ name }) => name === 'eth0').ipv4, { address: '10.10.20.25', prefix: 24 });
+  assert(!state.routes.some(({ destination }) => destination === '10.10.20.16/28'));
   assert(state.routes.some(({ destination }) => destination === '10.10.20.0/24'));
-  run('ip addr del 10.10.20.15/24 dev eth0');
+  run('ip addr del 10.10.20.25/24 dev eth0');
   assert(!state.interfaces.find(({ name }) => name === 'eth0').ipv4);
   assert.deepEqual(state.routes.map(({ destination }) => destination), ['default', '198.51.100.0/24']);
 }
@@ -187,6 +189,15 @@ console.log('PASS: POSIX VFS commands (cp, mv, rm, head, tail, echo >>, ls -la d
       '2.2 FAIL: service stays failed'
     );
     assert(!checkPassed(s22, premature.nextState), '2.2 FAIL: goals remain incomplete');
+    // PASS with systemctl start as well as restart
+    let stStart = s22.initialState();
+    stStart = executeLinuxCommand(stStart, 'tail -n 5 /var/log/netops/worker.log').nextState;
+    stStart = executeLinuxCommand(stStart, 'grep ERROR /var/log/netops/worker.log').nextState;
+    stStart = executeLinuxCommand(stStart, 'mkdir /var/lib/netops-worker').nextState;
+    const okStart = executeLinuxCommand(stStart, 'systemctl start netops-worker');
+    assert.equal(okStart.result.exitCode, 0, '2.2 PASS: start after mkdir must succeed');
+    assert(checkPassed(s22, okStart.nextState), '2.2 PASS: start must also satisfy all 4 goals');
+
     // PASS: read tail + grep ERROR + mkdir + restart
     st = executeLinuxCommand(st, 'tail -n 5 /var/log/netops/worker.log').nextState;
     const grepRes = executeLinuxCommand(st, 'grep ERROR /var/log/netops/worker.log');
@@ -238,7 +249,269 @@ console.log('PASS: POSIX VFS commands (cp, mv, rm, head, tail, echo >>, ls -la d
 }
 console.log('PASS: Stage 2 PASS & FAIL checks for 2.1, 2.2, 3.1, 3.2');
 
-// 4. Track catalog integrity & preserved scenarioRef contracts
+// 4. Audit Hardening Negative Tests (all 9 audit items)
+{
+  const byId = (id) => LINUX_SCENARIO_CATALOG.find((s) => s.id === id);
+  const allGoalsPass = (sc, st, ext) => sc.goals.every((g) => g.check(st, ext));
+
+  // Audit #1: 0.3 & 2.2 — grep -v ERROR must NOT pass (and wrong file must NOT pass)
+  {
+    const s03 = byId('linux-intro-find-grep');
+    let st = s03.initialState();
+    st = executeLinuxCommand(st, 'find /var/log -name "*.log"').nextState;
+    const inv = executeLinuxCommand(st, 'grep -v ERROR /var/log/netops/app-incident.log');
+    assert.equal(inv.result.exitCode, 0);
+    st = inv.nextState;
+    assert(!allGoalsPass(s03, st), 'Audit #1: 0.3 grep -v ERROR must FAIL');
+
+    let stPipe = s03.initialState();
+    stPipe = executeLinuxCommand(stPipe, 'find /var/log -name "*.log"').nextState;
+    stPipe = executeLinuxCommand(stPipe, 'cat /var/log/netops/app-incident.log | grep -v ERROR').nextState;
+    assert(!allGoalsPass(s03, stPipe), 'Audit #1: 0.3 piped grep -v ERROR must FAIL');
+
+    let stWrongFile = s03.initialState();
+    stWrongFile = executeLinuxCommand(stWrongFile, 'find /var/log -name "*.log"').nextState;
+    stWrongFile = executeLinuxCommand(stWrongFile, 'grep ERROR /var/log/netops/health.log').nextState;
+    assert(!allGoalsPass(s03, stWrongFile), 'Audit #1: 0.3 grep ERROR on wrong file must FAIL');
+
+    const s22 = byId('linux-svc-log-diagnose');
+    let st22 = s22.initialState();
+    st22 = executeLinuxCommand(st22, 'tail -n 5 /var/log/netops/worker.log').nextState;
+    st22 = executeLinuxCommand(st22, 'grep -v ERROR /var/log/netops/worker.log').nextState;
+    st22 = executeLinuxCommand(st22, 'mkdir /var/lib/netops-worker').nextState;
+    st22 = executeLinuxCommand(st22, 'systemctl restart netops-worker').nextState;
+    assert(!allGoalsPass(s22, st22), 'Audit #1: 2.2 grep -v ERROR must FAIL');
+  }
+  console.log('PASS [Audit #1]: 0.3 & 2.2 reject grep -v ERROR and wrong-file grep');
+
+  // Audit #2: 0.4 — reversed line order fails, missing touch fails
+  {
+    const s04 = byId('linux-intro-mkdir-echo');
+    let stRev = s04.initialState();
+    stRev = executeLinuxCommand(stRev, 'mkdir -p shift/notes').nextState;
+    stRev = executeLinuxCommand(stRev, 'touch shift/notes/handover.txt').nextState;
+    stRev = executeLinuxCommand(stRev, 'echo "STATUS=READY" > shift/notes/handover.txt').nextState;
+    stRev = executeLinuxCommand(stRev, 'echo "SHIFT=DAY" >> shift/notes/handover.txt').nextState;
+    assert(!allGoalsPass(s04, stRev), 'Audit #2: 0.4 reversed lines (STATUS=READY then SHIFT=DAY) must FAIL');
+
+    let stNoTouch = s04.initialState();
+    stNoTouch = executeLinuxCommand(stNoTouch, 'mkdir -p shift/notes').nextState;
+    stNoTouch = executeLinuxCommand(stNoTouch, 'echo "SHIFT=DAY" > shift/notes/handover.txt').nextState;
+    stNoTouch = executeLinuxCommand(stNoTouch, 'echo "STATUS=READY" >> shift/notes/handover.txt').nextState;
+    assert(!allGoalsPass(s04, stNoTouch), 'Audit #2: 0.4 without touch must FAIL');
+  }
+  console.log('PASS [Audit #2]: 0.4 enforces exact line order and explicit touch');
+
+  // Audit #3: 1.1 — chmod 0777 deploy.env must FAIL
+  {
+    const s11 = byId('linux-perm-file-chmod');
+    let st = s11.initialState();
+    st = executeLinuxCommand(st, 'ls -l deploy.env').nextState;
+    st = executeLinuxCommand(st, 'chmod 0777 deploy.env').nextState;
+    st = executeLinuxCommand(st, 'cat deploy.env').nextState;
+    assert(!allGoalsPass(s11, st), 'Audit #3: 1.1 chmod 0777 deploy.env must FAIL');
+    assert.equal(s11.goals.find((g) => g.id === 'deploy-env-readable').check(st), false);
+    assert.equal(s11.goals.find((g) => g.id === 'deploy-env-read').check(st), false);
+  }
+  console.log('PASS [Audit #3]: 1.1 rejects chmod 0777 (requires exact 0600)');
+
+  // Audit #4: 2.1 — ss -tulpn only BEFORE starting node-exporter must FAIL
+  {
+    const s21 = byId('linux-svc-ps-ss-start');
+    let st = s21.initialState();
+    st = executeLinuxCommand(st, 'ps aux').nextState;
+    st = executeLinuxCommand(st, 'ss -tulpn').nextState;
+    st = executeLinuxCommand(st, 'systemctl status node-exporter').nextState;
+    st = executeLinuxCommand(st, 'systemctl start node-exporter').nextState;
+    assert(!allGoalsPass(s21, st), 'Audit #4: 2.1 ss -tulpn before start must FAIL');
+    assert.equal(s21.goals.find((g) => g.id === 'svc-check-ss').check(st), false);
+    // Running ss -tulpn AFTER service is active passes
+    st = executeLinuxCommand(st, 'ss -tulpn').nextState;
+    assert(allGoalsPass(s21, st), 'Audit #4: 2.1 ss -tulpn after start must PASS');
+  }
+  console.log('PASS [Audit #4]: 2.1 requires ss -tulpn AFTER node-exporter is listening on :9100');
+
+  // Audit #5: 2.3 — 0640 with wrong owner student:student must FAIL both systemctl start and goals
+  {
+    const s23 = byId('linux-systemd-service-incident');
+    let st = s23.initialState();
+    st = executeLinuxCommand(st, 'chmod 0640 /etc/netops/api.conf').nextState;
+    st = executeLinuxCommand(st, 'chown student:student /etc/netops/api.conf').nextState;
+    const startFail = executeLinuxCommand(st, 'systemctl start netops-api');
+    assert.notEqual(startFail.result.exitCode, 0, 'Audit #5: 2.3 systemctl start with student:student must FAIL');
+    assert(!allGoalsPass(s23, startFail.nextState), 'Audit #5: 2.3 wrong owner must FAIL goals');
+    // Even if started properly first, changing owner afterwards drops goal
+    let st2 = s23.initialState();
+    st2 = executeLinuxCommand(st2, 'chmod 0640 /etc/netops/api.conf').nextState;
+    st2 = executeLinuxCommand(st2, 'systemctl start netops-api').nextState;
+    assert(allGoalsPass(s23, st2), 'Audit #5: 2.3 with 0640 root:netops passes');
+    st2 = executeLinuxCommand(st2, 'chown student:student /etc/netops/api.conf').nextState;
+    assert(!allGoalsPass(s23, st2), 'Audit #5: 2.3 chown student:student after start must drop pass');
+  }
+  console.log('PASS [Audit #5]: 2.3 enforces 0640 AND root:netops in both systemctl and goals');
+
+  // Audit #6: 3.1 — mutating network or bringing eth0 down after ping drops pass
+  {
+    const s31 = byId('linux-net-readonly-inspect');
+    let st = s31.initialState();
+    st = executeLinuxCommand(st, 'ip a').nextState;
+    st = executeLinuxCommand(st, 'ip r').nextState;
+    st = executeLinuxCommand(st, 'ping 10.20.0.1', { peerTargets: s31.peerTargets }).nextState;
+    assert(allGoalsPass(s31, st), 'Audit #6: 3.1 clean inspect passes');
+    const stDown = executeLinuxCommand(st, 'ip link set eth0 down').nextState;
+    assert(!allGoalsPass(s31, stDown), 'Audit #6: 3.1 ip link set eth0 down after ping must FAIL');
+    const stDelRoute = executeLinuxCommand(st, 'ip route del default').nextState;
+    assert(!allGoalsPass(s31, stDelRoute), 'Audit #6: 3.1 ip route del default after ping must FAIL');
+  }
+  console.log('PASS [Audit #6]: 3.1 drops pass on eth0 down or route/IP mutation after ping');
+
+  // Audit #7: 3.3 — starting /28 genuinely breaks ping to 10.10.20.1, and default via dev lo fails
+  {
+    const s33 = byId('linux-net-interface-routing');
+    let st = s33.initialState();
+    assert.equal(st.interfaces.find((i) => i.name === 'eth0').ipv4.address, '10.10.20.25');
+    assert.equal(st.interfaces.find((i) => i.name === 'eth0').ipv4.prefix, 28);
+    st = executeLinuxCommand(st, 'ip link set eth0 up').nextState;
+    // Starting /28 (10.10.20.16/28) must NOT reach gateway 10.10.20.1
+    const gwPingWrongMask = executeLinuxCommand(st, 'ping 10.10.20.1', { peerTargets: s33.peerTargets });
+    assert.notEqual(gwPingWrongMask.result.exitCode, 0, 'Audit #7: 3.3 starting /28 must fail ping to 10.10.20.1');
+    // Fix mask to /24, then add bogus default route via dev lo
+    st = executeLinuxCommand(st, 'ip addr replace 10.10.20.25/24 dev eth0').nextState;
+    st = executeLinuxCommand(st, 'ip route replace default via 10.10.20.1 dev lo').nextState;
+    const pingViaLo = executeLinuxCommand(st, 'ping 10.99.0.5', { peerTargets: s33.peerTargets });
+    assert.notEqual(pingViaLo.result.exitCode, 0, 'Audit #7: 3.3 default via dev lo must fail ping to 10.99.0.5');
+    assert.equal(s33.goals.find((g) => g.id === 'default-route').check(pingViaLo.nextState), false, 'Audit #7: default-route goal rejects dev lo');
+    assert(!allGoalsPass(s33, pingViaLo.nextState), 'Audit #7: 3.3 default via dev lo must FAIL');
+  }
+  console.log('PASS [Audit #7]: 3.3 starting 10.10.20.25/28 blocks GW ping & rejects default via dev lo');
+
+  // Audit #8: 4.1 — alien L3 subnet fails ping; SW1 shutdown after 2/2 drops pass immediately
+  {
+    const s41 = byId('linux-cross-topology-vlan');
+    const sw = makeLinkedSwitch();
+    const evalSw = (target) => {
+      const ports = sw.getState().devices.sw1.interfaces;
+      const ok = target === '10.10.10.20' && ['FastEthernet0/1', 'FastEthernet0/2'].every((name) =>
+        ports[name].adminUp && ports[name].switchport.mode === 'access' && ports[name].switchport.accessVlan === 10);
+      return { ok, detail: 'SW1 access VLAN 10' };
+    };
+    // Configure SW1 VLAN 10 first
+    for (const cmd of ['enable', 'configure terminal', 'interface fa0/1', 'switchport access vlan 10', 'end']) {
+      assert(!sw.execute(cmd).error, cmd);
+    }
+    // Alien L3 subnet on app-01 (even with eth0 UP and SW1 VLAN 10 UP) must FAIL ping
+    let stAlien = s41.initialState();
+    stAlien = executeLinuxCommand(stAlien, 'ip link set eth0 up').nextState;
+    stAlien = executeLinuxCommand(stAlien, 'ip addr replace 192.0.2.10/24 dev eth0').nextState;
+    const alienPing = executeLinuxCommand(stAlien, 'ping 10.10.10.20', {
+      peerTargets: s41.peerTargets,
+      externalPing: evalSw,
+    });
+    assert.notEqual(alienPing.result.exitCode, 0, 'Audit #8: 4.1 alien subnet 192.0.2.10/24 must FAIL ping');
+    assert(!allGoalsPass(s41, alienPing.nextState, evalSw), 'Audit #8: 4.1 alien subnet must FAIL goals');
+
+    // Reach 2/2 cleanly, then shutdown SW1 Fa0/1 -> must drop immediately via buildLinuxObservation
+    let stOk = s41.initialState();
+    stOk = executeLinuxCommand(stOk, 'ip link set eth0 up').nextState;
+    const okPing = executeLinuxCommand(stOk, 'ping 10.10.10.20', {
+      peerTargets: s41.peerTargets,
+      externalPing: evalSw,
+    });
+    assert.equal(okPing.result.exitCode, 0, 'Audit #8: 4.1 clean ping must PASS');
+    stOk = okPing.nextState;
+    assert.equal(buildLinuxObservation(s41, stOk, 'att', 0, evalSw).observation.passed, true);
+
+    // Now break SW1 Fa0/1 with shutdown
+    for (const cmd of ['configure terminal', 'interface fa0/1', 'shutdown', 'end']) {
+      assert(!sw.execute(cmd).error, cmd);
+    }
+    assert.equal(evalSw('10.10.10.20').ok, false);
+    const afterShutdown = buildLinuxObservation(s41, stOk, 'att', 0, evalSw);
+    assert.equal(afterShutdown.observation.passed, false, 'Audit #8: 4.1 SW1 shutdown must drop pass immediately');
+    assert.equal(afterShutdown.goalResults.find((g) => g.id === 'cross-vlan-ping-ok').passed, false);
+
+    // Also test bringing eth0 down on app-01 drops pass immediately even if SW1 is up
+    for (const cmd of ['configure terminal', 'interface fa0/1', 'no shutdown', 'end']) {
+      assert(!sw.execute(cmd).error, cmd);
+    }
+    const stEthDown = executeLinuxCommand(stOk, 'ip link set eth0 down').nextState;
+    assert.equal(buildLinuxObservation(s41, stEthDown, 'att', 0, evalSw).observation.passed, false);
+  }
+  console.log('PASS [Audit #8]: 4.1 rejects alien L3 subnet & reactively drops 2/2 on SW1 shutdown / eth0 down');
+
+  // Audit #9: Adapter POSIX permissions & types (find, cp, mv, rm -r) + strict grep
+  {
+    const s04 = byId('linux-intro-mkdir-echo');
+    let st = s04.initialState(); // user: student (non-root)
+    const runOk = (cmd) => {
+      const out = executeLinuxCommand(st, cmd);
+      assert.equal(out.result.exitCode, 0, `Audit #9 setup failed: ${cmd}: ${out.result.stderr.join('; ')}`);
+      st = out.nextState;
+    };
+    runOk('mkdir -p box/locked box/noread box/rodir box/srcdir');
+    runOk('echo "secret" > box/locked/hidden.txt');
+    runOk('echo "hidden2" > box/noread/file.txt');
+    runOk('echo "keep-me" > box/rodir/pinned.txt');
+    runOk('echo "original" > box/readonly.txt');
+    runOk('echo "replacement" > box/new.txt');
+    runOk('echo "regular" > box/target-file.txt');
+    runOk('echo "ERROR boom" > box/case.log');
+    runOk('chmod 0644 box/locked'); // no +x
+    runOk('chmod 0111 box/noread'); // no +r
+    runOk('chmod 0555 box/rodir');  // no +w
+    runOk('chmod 0444 box/readonly.txt'); // read-only file
+
+    // find without +x must not leak hidden.txt and must return Permission denied
+    const findNoX = executeLinuxCommand(st, 'find box/locked');
+    assert.notEqual(findNoX.result.exitCode, 0, 'Audit #9: find without +x must fail');
+    assert(findNoX.result.stderr.join('\n').includes('Permission denied'), 'Audit #9: find without +x must report Permission denied');
+    assert(!findNoX.result.stdout.join('\n').includes('hidden.txt'), 'Audit #9: find without +x must not list children');
+
+    // find without +r must not leak file.txt and must return Permission denied
+    const findNoR = executeLinuxCommand(st, 'find box/noread');
+    assert.notEqual(findNoR.result.exitCode, 0, 'Audit #9: find without +r must fail');
+    assert(findNoR.result.stderr.join('\n').includes('Permission denied'), 'Audit #9: find without +r must report Permission denied');
+    assert(!findNoR.result.stdout.join('\n').includes('file.txt'), 'Audit #9: find without +r must not list children');
+
+    // cp overwriting 0444 file must fail with Permission denied and preserve content
+    const cpRo = executeLinuxCommand(st, 'cp box/new.txt box/readonly.txt');
+    assert.notEqual(cpRo.result.exitCode, 0, 'Audit #9: cp over 0444 must fail');
+    assert(cpRo.result.stderr.join('\n').includes('Permission denied'), 'Audit #9: cp over 0444 must report Permission denied');
+    assert.equal(cpRo.nextState.vfs['/home/student/box/readonly.txt'].content, 'original');
+
+    // mv directory over regular file must fail and preserve both
+    const mvDirOverFile = executeLinuxCommand(st, 'mv box/srcdir box/target-file.txt');
+    assert.notEqual(mvDirOverFile.result.exitCode, 0, 'Audit #9: mv dir over regular file must fail');
+    assert(mvDirOverFile.result.stderr.join('\n').includes('cannot overwrite non-directory'), 'Audit #9: mv dir over file must report type error');
+    assert.equal(mvDirOverFile.nextState.vfs['/home/student/box/target-file.txt'].kind, 'file');
+    assert.equal(mvDirOverFile.nextState.vfs['/home/student/box/srcdir'].kind, 'dir');
+
+    // rm -r and rm -rf inside 0555 directory must fail with Permission denied and preserve pinned.txt
+    const rmRo = executeLinuxCommand(st, 'rm -r box/rodir');
+    assert.notEqual(rmRo.result.exitCode, 0, 'Audit #9: rm -r on 0555 dir with entries must fail');
+    assert(rmRo.result.stderr.join('\n').includes('Permission denied'), 'Audit #9: rm -r on 0555 must report Permission denied');
+    assert(rmRo.nextState.vfs['/home/student/box/rodir/pinned.txt'], 'Audit #9: pinned.txt must survive failed rm -r');
+    const rmRfRo = executeLinuxCommand(st, 'rm -rf box/rodir');
+    assert.notEqual(rmRfRo.result.exitCode, 0, 'Audit #9: rm -rf on 0555 dir with entries must fail');
+    assert(rmRfRo.result.stderr.join('\n').includes('Permission denied'), 'Audit #9: rm -rf on 0555 must report Permission denied');
+    assert(rmRfRo.nextState.vfs['/home/student/box/rodir/pinned.txt'], 'Audit #9: pinned.txt must survive failed rm -rf');
+
+    // grep case-sensitivity by default, -i enables ignore-case, unknown flag errors
+    const grepWrongCase = executeLinuxCommand(st, 'grep error box/case.log');
+    assert.equal(grepWrongCase.result.exitCode, 1, 'Audit #9: grep without -i must be case-sensitive');
+    const grepIgnoreCase = executeLinuxCommand(st, 'grep -i error box/case.log');
+    assert.equal(grepIgnoreCase.result.exitCode, 0, 'Audit #9: grep -i must match case-insensitively');
+    const grepBadFlag = executeLinuxCommand(st, 'grep -z ERROR box/case.log');
+    assert.equal(grepBadFlag.result.exitCode, 2, 'Audit #9: grep unknown flag -z must fail with exitCode 2');
+    const grepBadLong = executeLinuxCommand(st, 'grep --invalid ERROR box/case.log');
+    assert.equal(grepBadLong.result.exitCode, 2, 'Audit #9: grep unknown long flag must fail with exitCode 2');
+    const pipeBadFlag = executeLinuxCommand(st, 'cat box/case.log | grep -z ERROR');
+    assert.equal(pipeBadFlag.result.exitCode, 2, 'Audit #9: piped grep unknown flag must fail with exitCode 2');
+  }
+  console.log('PASS [Audit #9]: adapter POSIX permissions (find/cp/mv/rm -r) & strict grep flags/case');
+}
+
+// 5. Track catalog integrity & preserved scenarioRef contracts
 assert.equal(LINUX_LAB_ADAPTER_REF.id, 'netops-posix-vfs-net-adapter');
 assert.equal(LINUX_LAB_ADAPTER_REF.revision, 2);
 assert.equal(LINUX_TRACKS.length, 5);
@@ -284,9 +557,23 @@ function makeLinkedSwitch() {
 for (const scenario of LINUX_SCENARIO_CATALOG) {
   let state = scenario.initialState();
   const sw = scenario.linkedSwitchScenario ? makeLinkedSwitch() : undefined;
+  const evalSwitchReachable = sw
+    ? (target) => {
+        const ports = sw.getState().devices.sw1.interfaces;
+        const ok =
+          target === '10.10.10.20' &&
+          ['FastEthernet0/1', 'FastEthernet0/2'].every(
+            (name) =>
+              ports[name].adminUp &&
+              ports[name].switchport.mode === 'access' &&
+              ports[name].switchport.accessVlan === 10
+          );
+        return { ok, detail: 'SW1 access VLAN 10' };
+      }
+    : undefined;
   let passes = 0;
   for (; passes < 20; passes++) {
-    const goals = scenario.goals.map((goal) => ({ id: goal.id, label: goal.label, passed: goal.check(state) }));
+    const goals = scenario.goals.map((goal) => ({ id: goal.id, label: goal.label, passed: goal.check(state, evalSwitchReachable) }));
     const step = buildLinuxTaskSteps(goals, sw?.getState().devices.sw1).find((item) => !item.completed);
     if (!step) break;
     assert(step.command, `Missing hint for ${scenario.id}: ${step.id}`);
@@ -296,21 +583,17 @@ for (const scenario of LINUX_SCENARIO_CATALOG) {
     } else {
       const { nextState, result } = executeLinuxCommand(state, step.command, {
         peerTargets: scenario.peerTargets,
-        externalPing: sw && ((target) => {
-          const ports = sw.getState().devices.sw1.interfaces;
-          const ok = target === '10.10.10.20' && ['FastEthernet0/1', 'FastEthernet0/2'].every((name) =>
-            ports[name].adminUp && ports[name].switchport.mode === 'access' && ports[name].switchport.accessVlan === 10);
-          return { ok, detail: 'SW1 access VLAN 10' };
-        }),
+        externalPing: evalSwitchReachable,
       });
       assert.equal(result.exitCode, 0, `${scenario.id}: ${step.command}: ${result.stderr.join('; ')}`);
       state = nextState;
     }
   }
   assert(passes < 20, scenario.id);
-  assert(scenario.goals.every((goal) => goal.check(state)), scenario.id);
+  const finalObs = buildLinuxObservation(scenario, state, 'test-attempt', 0, evalSwitchReachable);
+  assert(finalObs.observation.passed, `Final observation must pass for ${scenario.id}`);
   const snap = buildLinuxSnapshot(scenario, state, 'test-attempt', 0);
   const budget = measureJsonStateBudget(snap.state);
   assert(budget.withinCoreLimit, `Snapshot budget exceeded for ${scenario.id}`);
 }
-console.log('PASS: 15/15 Linux Lab scenarios across 5 tracks (incl. PASS/FAIL for 2.1, 2.2, 3.1, 3.2) + snapshot budgets OK');
+console.log('PASS: 15/15 Linux Lab scenarios across 5 tracks + 9/9 audit hardening negative tests + snapshot budgets OK');
