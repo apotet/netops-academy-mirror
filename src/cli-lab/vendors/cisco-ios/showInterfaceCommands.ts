@@ -2,6 +2,10 @@ import { normalizeIfaceName, interfaceArgument, interfaceTypeArgument, interface
 import { interfaceStatus } from '../../engine/OperationalState';
 import { CommandSpec, DeviceState, InterfaceState, NetworkState } from '../../engine/types';
 
+function showAllowedVlans(vlans: number[] | undefined, defaultLabel: string): string {
+  return vlans === undefined ? defaultLabel : vlans.join(',') || 'none';
+}
+
 function describe(state: NetworkState, device: DeviceState, iface: InterfaceState): string {
   const { physical, protocol } = interfaceStatus(state, device, iface);
   const sw = iface.switchport;
@@ -18,7 +22,7 @@ function describe(state: NetworkState, device: DeviceState, iface: InterfaceStat
   if (iface.vrfForwarding) lines.push(`  VRF forwarding: ${iface.vrfForwarding}`);
   lines.push(`  Switchport: ${sw?.mode ?? 'not modeled'}`);
   if (sw?.mode === 'access') lines.push(`  Access VLAN: ${sw.accessVlan ?? 1}`);
-  if (sw?.mode === 'trunk') lines.push(`  Trunk allowed VLANs: ${sw.trunkAllowed?.join(',') ?? '1-4094 (default)'}`);
+  if (sw?.mode === 'trunk') lines.push(`  Trunk allowed VLANs: ${showAllowedVlans(sw.trunkAllowed, '1-4094 (default)')}`);
   return lines.join('\n');
 }
 
@@ -101,7 +105,7 @@ function showSwitchport(iface: InterfaceState) {
     `Name: ${iface.name}`,
     `Administrative Mode: ${sw.mode}`,
     `Access Mode VLAN: ${sw.accessVlan ?? 1}`,
-    `Trunking VLANs Enabled: ${sw.trunkAllowed?.join(',') ?? '1-4094'}`,
+    `Trunking VLANs Enabled: ${showAllowedVlans(sw.trunkAllowed, '1-4094')}`,
     'CLI Lab: operational switching/negotiation not emulated.',
   ].join('\n') };
 }

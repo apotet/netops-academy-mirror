@@ -7,6 +7,7 @@ const compiled = await build({
     contents: `export { LabEngine } from './src/cli-lab/engine/LabEngine.ts';
 export { ciscoIosCommands } from './src/cli-lab/vendors/cisco-ios/commands.ts';
 export { ciscoIosProfile } from './src/cli-lab/vendors/cisco-ios/profile.ts';
+export { l2PortSecurityNativeVlanScenario } from './src/cli-lab/scenarios/cisco-mastery-curriculum.ts';
 export { ciscoTrunkScenario } from './src/cli-lab/scenarios/cisco-trunk.ts';
 export { ciscoTwoSwitchTrunkDiagnosticScenario } from './src/cli-lab/scenarios/cisco-two-switch-trunk-diagnostics.ts';`,
     resolveDir: process.cwd(), sourcefile: 'trunk-allowed-ops-entry.ts', loader: 'ts',
@@ -14,7 +15,7 @@ export { ciscoTwoSwitchTrunkDiagnosticScenario } from './src/cli-lab/scenarios/c
   bundle: true, platform: 'node', format: 'esm', write: false, logLevel: 'silent',
 });
 const mod = await import('data:text/javascript;base64,' + Buffer.from(compiled.outputFiles[0].contents).toString('base64'));
-const { LabEngine, ciscoIosCommands, ciscoIosProfile, ciscoTrunkScenario, ciscoTwoSwitchTrunkDiagnosticScenario: scenario } = mod;
+const { LabEngine, ciscoIosCommands, ciscoIosProfile, l2PortSecurityNativeVlanScenario, ciscoTrunkScenario, ciscoTwoSwitchTrunkDiagnosticScenario: scenario } = mod;
 const e = new LabEngine(ciscoIosProfile, ciscoIosCommands, structuredClone(scenario.initialState));
 const iface = () => e.getState().devices.sw2.interfaces['FastEthernet0/24'];
 const allowed = () => iface().switchport.trunkAllowed;
@@ -50,7 +51,29 @@ const help = cmd => { const before = JSON.stringify(e.getState()); const out = r
   assert.match(completed, /^ no shutdown$/m);
   assert.match(exec('show interfaces trunk'), /FastEthernet0\/1.*down/);
   assert.equal(basic.checkGoals(ciscoTrunkScenario.goals).allPassed, true);
+  for (const cmd of ['conf t', 'int fa0/1', 'switchport trunk allowed vlan none', 'end']) exec(cmd);
+  assert.match(exec('show interfaces fa0/1 switchport'), /^Trunking VLANs Enabled: none$/m);
+  assert.match(exec('show interfaces fa0/1'), /^  Trunk allowed VLANs: none$/m);
+  assert.match(display(), /^ switchport trunk allowed vlan none$/m);
+  assert.equal(basic.checkGoals(ciscoTrunkScenario.goals).allPassed, false);
+  for (const cmd of ['conf t', 'int fa0/1', 'switchport trunk allowed vlan all', 'end']) exec(cmd);
+  assert.match(exec('show interfaces fa0/1 switchport'), /^Trunking VLANs Enabled: 1-4094$/m);
 }
+
+// 2.6 verifies the configured native VLAN with the command named in the task.
+{
+  const lab = l2PortSecurityNativeVlanScenario;
+  const sec = new LabEngine(ciscoIosProfile, ciscoIosCommands, structuredClone(lab.initialState));
+  const step = lab.steps.find(({ id }) => id === 'sec-native');
+  assert.match(step.instruction, /show interfaces trunk/);
+  const last = step.hint.split(' → ').at(-1);
+  assert.equal(last, 'show interfaces trunk');
+  for (const cmd of ['enable', 'conf t', 'int gi0/1', 'switchport trunk native vlan 99', 'end']) {
+    assert.equal(sec.execute(cmd).error, undefined, cmd);
+  }
+  assert.match(sec.execute(last).output, /^GigabitEthernet0\/1\s+on\s+802\.1q\s+down\s+99$/m);
+}
+
 
 e.selectDevice('sw2');
 run('enable'); run('conf t'); run('interface fa0/24');

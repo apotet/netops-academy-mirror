@@ -301,7 +301,7 @@ export const l2PortSecurityNativeVlanScenario: Scenario = {
   title: '2.6 · Защита уровня доступа: Port-Security, Sticky MAC, BPDU Guard и Native VLAN',
   brief: 'На SW-SEC настройте Fa0/1: access VLAN 20, Port-Security (2 MAC, restrict, sticky), PortFast и BPDU Guard. На trunk Gi0/1 задайте native VLAN 99.',
   description:
-    'На коммутаторе доступа SW-SEC переведите Fa0/1 в access VLAN 20 и настройте Port-Security (maximum 2, violation restrict, sticky MAC), PortFast и BPDU Guard. На транке Gi0/1 смените native VLAN с 1 на 99. На дальнем конце магистрали уже задана native VLAN 99. Стенд проверяет только локальную настройку SW-SEC.',
+    'На коммутаторе доступа SW-SEC переведите Fa0/1 в access VLAN 20 и настройте Port-Security (maximum 2, violation restrict, sticky MAC), PortFast и BPDU Guard. На транке Gi0/1 смените native VLAN с 1 на 99. К Gi0/1 не подключён второй коммутатор: стенд проверяет только локальную конфигурацию SW-SEC. В выводе порт может оставаться down.',
   vendor: 'cisco-ios',
   concepts: ['vlan', 'trunk', 'port-security', 'bpduguard', 'native-vlan', 'security'],
   difficulty: 2,
@@ -364,8 +364,8 @@ export const l2PortSecurityNativeVlanScenario: Scenario = {
     },
     {
       id: 'sec-native',
-      instruction: 'На магистральном порту GigabitEthernet0/1 задайте Native VLAN 99 и проверьте статус через show port-security.',
-      hint: 'int gi0/1 → switchport trunk native vlan 99 → end → show port-security',
+      instruction: 'На магистральном порту GigabitEthernet0/1 задайте Native VLAN 99. Проверьте столбец Native vlan в show interfaces trunk.',
+      hint: 'int gi0/1 → switchport trunk native vlan 99 → end → show interfaces trunk',
       accept: [{ type: 'if.nativeVlan', device: 'sw1', ifName: 'GigabitEthernet0/1', vlanId: 99 }],
     },
   ],
