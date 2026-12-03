@@ -1,60 +1,155 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>§ 5.3 Нарезка под задачу (VLSM) · NetOps Academy</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,500;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet">
-<style>
-:root {--paper:#faf8f4;--surface:#fffdf9;--ink:#1c1917;--line:#b9b1a6;--accent:#1e3a8a;color-scheme:light}
-:root[data-theme=dark] {--paper:#131210;--surface:#1b1916;--ink:#eee9e1;--line:#736b61;--accent:#93c5fd;color-scheme:dark}
-* {box-sizing:border-box} body {margin:0;background:var(--paper);color:var(--ink);font:16px/1.76 Manrope,sans-serif}
-header,main {width:min(100% - 32px,800px);margin:auto} header,nav {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-header {padding:16px 0;border-bottom:1px solid var(--line)} main {padding:32px 0 64px}
-h1,h2,header strong {font:600 24px/1.26 "Source Serif 4",serif} h1 {font-size:clamp(30px,4vw,42px);margin:.35em 0} h3 {font-size:18px}
-section,aside {margin-top:32px;padding-top:16px;border-top:1px solid var(--line)} p {max-width:720px}
-code,pre,td:nth-child(n+3) {font-family:"JetBrains Mono",monospace;font-variant-numeric:tabular-nums}
-pre,.table-wrap {overflow-x:auto;max-width:100%;background:var(--surface)} pre {border:1px solid var(--line);padding:14px;font-size:14px}
-table {border-collapse:collapse;width:100%;font-size:14px} th,td {padding:8px;text-align:left;border-bottom:1px solid var(--line)} td {white-space:nowrap}
-a {color:var(--accent);text-underline-offset:.2em} button {font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);padding:8px 12px;cursor:pointer;text-align:left}
-:focus-visible {outline:3px solid var(--accent);outline-offset:2px} fieldset {margin:16px 0;border:1px solid var(--line);padding:14px;min-width:0} fieldset button {display:block;margin:6px 0;width:100%} button[aria-pressed=true] {border:2px solid var(--accent)}
-figure {margin:24px 0} .scale {display:grid;grid-template-columns:128fr 64fr 32fr 4fr 28fr;height:30px;border:1px solid var(--line)} .scale i {border-right:1px solid var(--paper)} .office {background:var(--accent)} .server {background:#827970} .camera {background:#bcac93} .p2p {background:#59483b} .free {background:repeating-linear-gradient(135deg,transparent 0 3px,var(--line) 3px 4px)}
-.ends,.legend {display:flex;justify-content:space-between}.legend {flex-wrap:wrap;gap:4px 16px;justify-content:flex-start}.legend span:before {content:"";display:inline-block;width:.8em;height:.8em;margin-right:.4em;background:var(--swatch)}
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>§ 5.3 VLSM и суммаризация · NetOps Academy</title>
+<meta name="description" content="NET-05: определить размеры подсетей, разложить их в адресном пуле и проверить суммаризацию.">
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,500;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="vlsm.css"><script defer src="vlsm.js"></script>
+</head><body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="wordmark" href="#top">NetOps Academy</a>
+      <nav class="nav-links" aria-label="Разделы платформы">
+        <a class="nav-link" href="../#overview">Обзор</a>
+        <a class="nav-link" href="../#map">Карта</a>
+        <a class="nav-link active" href="../#textbook" aria-current="page">Учебник</a>
+        <a class="nav-link" href="../#practice">Практика</a>
+        <a class="nav-link" href="../#progress">Прогресс</a>
+      </nav>
+      <div class="topbar-actions">
+        <button type="button" class="theme-btn" id="themeToggle" aria-label="Переключить цветовую тему">
+          <span id="themeIcon" aria-hidden="true">&#9790;</span>
+          <span id="themeLabel">Тёмная</span>
+        </button>
+      </div>
+    </div>
+  </header>
 
-@media (max-width: 700px) {
-  .table-wrap {overflow:visible}
-  table, tbody, tbody tr {display:block}
-  thead {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-  tbody tr {padding:8px 12px;border-top:1px solid var(--line)}
-  tbody th {display:block}
-  tbody td {display:grid;grid-template-columns: minmax(0,1.15fr) minmax(0,1fr);gap:10px;overflow-wrap:anywhere}
-  tbody td::before {content:attr(data-label);font:500 13px/1.5 Manrope,sans-serif}
-  tbody :is(th,td) {padding:3px 0;border:0;white-space:normal}
-}
-</style></head><body>
-<header><a href="../#textbook"><strong>NetOps Academy</strong></a><button id="theme" type="button">Тёмная тема</button></header>
-<main><nav aria-label="Параграфы главы"><a href="./?section=5.2">← § 5.2</a><a href="#next">§ 5.4 →</a></nav>
-<p>NET-05 · IP-адресация</p><h1>§ 5.3 Нарезка под задачу (VLSM)</h1>
-<p>Офис растёт, у серверной свои планы, а у линии до филиала всего два конца. Разместим их в одном <code>10.20.4.0/24</code> так, чтобы маршрутизатор различал четыре сети.</p>
-<section><h2>Суть</h2><p>При FLSM у всех сегментов одна длина маски. Если использовать одинаковые /24 для всех сегментов, каждый из них займёт 256 адресов, из них 254 пригодных для хостов. На линии из двух роутеров 252 останутся без использования. VLSM позволяет выбрать длину префикса отдельно для каждого сегмента.</p>
-<ol><li>Запишите текущие потребности и прогноз. Ориентир резерва — 30–50% до округления. Для офиса планируем 80 → 110, для серверной 40 → 55. Для камер прогноз закупки точнее: 20 → 25, принят резерв +25%. На P2P число концов фиксировано.</li>
+  <!-- CONTEXT RIBBON -->
+  <div class="context-ribbon">
+    <div class="context-ribbon-inner">
+      <div class="ribbon-left">
+        <a class="ribbon-back" href="../#map">&larr; Вернуться на карту компетенций</a>
+        <span class="ribbon-sep">&middot;</span>
+        <span class="ribbon-crumb" id="ribbonCrumb">Глава NET-05 &middot; IP-адресация &middot; &sect; 5.3</span>
+      </div>
+      <div class="ribbon-right">
+        Редакционное издание &middot; <span id="ribbonStatus">Прогресс: не прочитано</span><span id="ribbonPracticeSep" hidden> &middot; </span><span id="ribbonPracticeStatus" hidden></span>
+      </div>
+    </div>
+  </div>
+
+<div class="monograph-shell" id="top">
+    <aside class="rail-left" aria-label="Оглавление главы NET-05">
+      <p class="rail-kicker">NET-05 &middot; Глава учебника</p>
+      <h2 class="chapter-title">IP-адресация</h2>
+      <p class="chapter-summary">
+        Как устроен адрес в сети IPv4, зачем нужна маска подсети и как без калькулятора находить границы любой сети.
+      </p>
+
+      <figure class="etching-figure">
+        <div class="etching-frame">
+          <img
+            src="../assets/subnet-plate-Btv5EJx3.jpg"
+            alt="Архивная гравюра рекурсивного деления адресного пространства на вложенные подсети"
+            loading="lazy"
+          />
+        </div>
+        <figcaption class="etching-caption">
+          Геометрия вложенных префиксов и границ сети.
+        </figcaption>
+      </figure>
+
+      <nav class="chapter-toc" aria-label="Параграфы главы">
+        <a class="chapter-toc-item" href="./">
+          <span>§ 5.1 &nbsp;IP-адрес, маска и 8 бит</span>
+          <span class="toc-time">6 мин</span>
+        </a>
+        <a class="chapter-toc-item" data-paragraph-link="5.2" href="./?section=5.2">
+          <span>§ 5.2 &nbsp;Расчёт подсети: шаг, хосты и broadcast</span>
+          <span class="toc-time">7 мин</span>
+        </a>
+        <a class="chapter-toc-item active" href="#top" aria-current="page"><span>§ 5.3 &nbsp;VLSM и суммаризация</span><span class="toc-time">8 мин</span></a>
+        <div class="chapter-toc-item"><span>§ 5.4 &nbsp;Частные и специальные адреса IPv4</span><span class="toc-time">В разработке</span></div>
+        <div class="chapter-toc-item"><span>§ 5.5 &nbsp;IPv6, EUI-64 и SLAAC</span><span class="toc-time">В разработке</span></div>
+      </nav>
+      <p class="preview-notice" id="chapterPreviewNotice"></p>
+
+      <div class="section-outline">
+        <p class="rail-heading">В этом параграфе</p>
+        <ul class="outline-list" id="outlineList">
+          <li><a class="outline-link" href="#vlsm-steps"><span class="outline-num">01</span> От большего к меньшему</a></li>
+          <li><a class="outline-link" href="#workbench-53"><span class="outline-num">02</span> Полоса адресов</a></li>
+          <li><a class="outline-link" href="#vlsm-summary"><span class="outline-num">03</span> Суммаризация</a></li>
+          <li><a class="outline-link" href="#practice-53"><span class="outline-num">04</span> Самостоятельная практика</a></li>
+        </ul>
+        <div class="rail-practice-box">
+        <p class="rail-heading">Связанные пространства</p>
+        <a class="rail-practice-btn" id="relatedIpLab" href="../?tab=ip-lab#practice" style="justify-content:space-between;">
+          <span class="rail-practice-main">
+            <span>IP Lab · Разминка по подсетям</span>
+            <span class="rail-practice-sub" id="relatedIpLabStatus" hidden></span>
+          </span>
+          <span aria-hidden="true" style="color:var(--accent);">&rarr;</span>
+        </a>
+      </div>
+      </div>
+
+    </aside>
+
+<main class="article-main">
+<p class="article-meta">§ 5.3 · 8 мин</p>
+  <div class="depth-switcher" role="group" aria-label="Уровень глубины изложения">
+    <button class="depth-btn" type="button" id="btnModeBasic" aria-pressed="true">Базовое объяснение</button>
+    <button class="depth-btn" type="button" id="btnModeDeep" aria-pressed="false">Инженерная глубина</button>
+  </div>
+  <h1 class="article-title">Нарезка под задачу: VLSM и суммаризация</h1>
+  <p class="article-lead">У офиса, серверной и линии до филиала разные потребности. Выберем каждому свой размер подсети, уложим их без пересечений и проверим, когда маршруты можно свернуть в один.</p>
+  <blockquote class="pull-quote">Сначала найдите размер блока. Затем проверьте границу. Свободных адресов может хватать, а подходящего непрерывного блока всё равно не быть.</blockquote><section id="vlsm-steps" class="lesson-section">
+  <p class="section-index">01</p><h2>Нарезаем от большего к меньшему</h2>
+  <p>При одинаковых масках (FLSM) каждый сегмент получает блок одного размера. Размер выбирают по самому большому сегменту, даже если на линии только два устройства. При VLSM длина маски подбирается для каждого сегмента отдельно.</p>
+  <ol><li>Запишите текущие потребности и прогноз. Для этого примера резерв выбран по прогнозу, а не как обязательное правило. Для офиса планируем 80 → 110, для серверной 40 → 55. Для камер прогноз закупки точнее: 20 → 25, принят резерв +25%. На P2P число концов фиксировано.</li>
 <li>Для обычной подсети найдите минимальное целое n, при котором <code>2ⁿ − 2 ≥ запланированные хосты</code>. Размер блока равен 2ⁿ, префикс равен 32 − n. Для 55 хостов блок из 32 адресов тесен, а 64 адреса дают 62 пригодных и префикс /26.</li>
 <li>Размещайте от больших блоков к малым. Первый кандидат для следующей сети — broadcast + 1. Используйте его, если адрес кратен размеру следующего блока. Иначе округлите вверх до ближайшей валидной границы и проверьте, свободен ли весь диапазон. Для /26 шаг 64: .0, .64, .128, .192. Например, после .95 первый кандидат .96, ближайшее начало /26 — .128.</li></ol>
-<h3>Адресный план 10.20.4.0/24</h3>
-<div class="table-wrap"><table aria-label="Адресный план 10.20.4.0/24" role="table">
+
+  <details class="vlsm-details"><summary>Разобранный план: офис, серверная, камеры и линия</summary><h3>Адресный план 10.20.4.0/24</h3>
+<div class="table-wrap"><table class="editorial-table vlsm-table" aria-label="Адресный план 10.20.4.0/24" role="table">
 <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Сегмент</th><th scope="col" role="columnheader">Сейчас → план</th><th scope="col" role="columnheader">Маска · ёмкость</th><th scope="col" role="columnheader">Подсеть</th><th scope="col" role="columnheader">Хосты</th><th scope="col" role="columnheader">Broadcast</th></tr></thead>
 <tbody role="rowgroup">
-<tr role="row"><th scope="row" role="rowheader">Офис</th><td role="cell" data-label="Сейчас → план">80 → 110</td><td role="cell" data-label="Маска · ёмкость">/25 · 126</td><td role="cell" data-label="Подсеть">10.20.4.0/25</td><td role="cell" data-label="Хосты">.1–.126</td><td role="cell" data-label="Broadcast">.127</td></tr>
-<tr role="row"><th scope="row" role="rowheader">Серверная</th><td role="cell" data-label="Сейчас → план">40 → 55</td><td role="cell" data-label="Маска · ёмкость">/26 · 62</td><td role="cell" data-label="Подсеть">10.20.4.128/26</td><td role="cell" data-label="Хосты">.129–.190</td><td role="cell" data-label="Broadcast">.191</td></tr>
-<tr role="row"><th scope="row" role="rowheader">Камеры/IoT</th><td role="cell" data-label="Сейчас → план">20 → 25</td><td role="cell" data-label="Маска · ёмкость">/27 · 30</td><td role="cell" data-label="Подсеть">10.20.4.192/27</td><td role="cell" data-label="Хосты">.193–.222</td><td role="cell" data-label="Broadcast">.223</td></tr>
-<tr role="row"><th scope="row" role="rowheader">P2P HQ ↔ Branch</th><td role="cell" data-label="Сейчас → план">2 → 2</td><td role="cell" data-label="Маска · ёмкость">/30 · 2</td><td role="cell" data-label="Подсеть">10.20.4.224/30</td><td role="cell" data-label="Хосты">.225–.226</td><td role="cell" data-label="Broadcast">.227</td></tr>
-<tr role="row"><th scope="row" role="rowheader">Свободный резерв</th><td role="cell" data-label="Сейчас → план">28 адресов</td><td role="cell" data-label="Маска · ёмкость">—</td><td role="cell" data-label="Диапазон">.228–.255</td><td role="cell" data-label="Хосты">—</td><td role="cell" data-label="Broadcast">—</td></tr>
+<tr role="row"><th scope="row" role="rowheader">Офис</th><td role="cell" data-column="Сейчас → план">80 → 110</td><td role="cell" data-column="Маска · ёмкость">/25 · 126</td><td role="cell" data-column="Подсеть">10.20.4.0/25</td><td role="cell" data-column="Хосты">.1–.126</td><td role="cell" data-column="Broadcast">.127</td></tr>
+<tr role="row"><th scope="row" role="rowheader">Серверная</th><td role="cell" data-column="Сейчас → план">40 → 55</td><td role="cell" data-column="Маска · ёмкость">/26 · 62</td><td role="cell" data-column="Подсеть">10.20.4.128/26</td><td role="cell" data-column="Хосты">.129–.190</td><td role="cell" data-column="Broadcast">.191</td></tr>
+<tr role="row"><th scope="row" role="rowheader">Камеры/IoT</th><td role="cell" data-column="Сейчас → план">20 → 25</td><td role="cell" data-column="Маска · ёмкость">/27 · 30</td><td role="cell" data-column="Подсеть">10.20.4.192/27</td><td role="cell" data-column="Хосты">.193–.222</td><td role="cell" data-column="Broadcast">.223</td></tr>
+<tr role="row"><th scope="row" role="rowheader">P2P HQ ↔ Branch</th><td role="cell" data-column="Сейчас → план">2 → 2</td><td role="cell" data-column="Маска · ёмкость">/30 · 2</td><td role="cell" data-column="Подсеть">10.20.4.224/30</td><td role="cell" data-column="Хосты">.225–.226</td><td role="cell" data-column="Broadcast">.227</td></tr>
+<tr role="row"><th scope="row" role="rowheader">Свободный резерв</th><td role="cell" data-column="Сейчас → план">28 адресов</td><td role="cell" data-column="Маска · ёмкость">—</td><td role="cell" data-column="Диапазон">.228–.255</td><td role="cell" data-column="Хосты">—</td><td role="cell" data-column="Broadcast">—</td></tr>
 </tbody></table></div>
-<figure><figcaption>Последний октет · доля каждого блока из 256 адресов</figcaption>
-<div class="scale" aria-hidden="true"><i class="office"></i><i class="server"></i><i class="camera"></i><i class="p2p"></i><i class="free"></i></div><div class="ends"><span>0</span><span>255</span></div>
-<div class="legend"><span style="--swatch:var(--accent)">Офис 0–127</span><span style="--swatch:#827970">Серверная 128–191</span><span style="--swatch:#bcac93">Камеры 192–223</span><span style="--swatch:#59483b">P2P 224–227</span><span style="--swatch:repeating-linear-gradient(135deg,transparent 0 3px,var(--line) 3px 4px)">Свободно 228–255</span></div></figure>
 <p>Остаток в 28 адресов состоит из трёх выровненных блоков: <code>10.20.4.228/30</code>, <code>10.20.4.232/29</code> и <code>10.20.4.240/28</code>.</p>
-<aside><strong>Два адреса на линию · <a href="https://www.rfc-editor.org/rfc/rfc3021">RFC 3021</a></strong><p>Если оба конца двухточечного линка поддерживают /31, оба адреса назначаются интерфейсам, отдельных network и broadcast нет. Линия занимает два адреса вместо четырёх у /30. Для общего LAN это правило не применяется.</p></aside></section>
-<section><h2>Вывод CLI</h2><p>На HQ первый пригодный адрес каждого сегмента назначен своему интерфейсу. В примере Cisco IOS запись C означает непосредственно подключённую сеть, L — локальный адрес самого маршрутизатора с маской /32.</p>
-<pre tabindex="0">HQ# show ip route connected
+<aside class="editorial-note"><strong>Два адреса на линию · <a href="https://www.rfc-editor.org/rfc/rfc3021">RFC 3021</a></strong><p>Если оба конца двухточечного линка поддерживают /31, оба адреса назначаются интерфейсам, отдельных network и broadcast нет. Линия занимает два адреса вместо четырёх у /30. Для общего LAN это правило не применяется.</p></aside></details>
+</section>
+<section id="workbench-53" class="lesson-section">
+  <p class="section-index">02</p><h2>Куда помещаются подсети</h2>
+  <figure class="vlsm-plate">
+    <figcaption class="vlsm-kicker">Схема 5.3А · 256 адресов</figcaption>
+    <p>Пул <code>192.168.10.0/24</code>. Три сегмента на 50, 25 и 10 хостов, плюс двухточечная линия <code>/30</code>.</p>
+    <div class="depth-switcher" role="group" aria-label="Резерв адресов">
+      <button class="depth-btn" type="button" data-plan="fit" aria-pressed="true">Впритык</button>
+      <button class="depth-btn" type="button" data-plan="reserve" aria-pressed="false">С запасом (+50%)</button>
+    </div>
+    <div id="plan-band" class="vlsm-strip" aria-hidden="true"></div>
+    <div class="vlsm-axis" aria-hidden="true"><span>.0</span><span>.64</span><span>.128</span><span>.192</span><span>.255</span></div>
+    <ul class="vlsm-legend" id="plan-legend"></ul>
+    <p id="plan-note" role="status"></p>
+  </figure>
+</section>
+<section id="vlsm-summary" class="lesson-section">
+  <p class="section-index">03</p><h2>Когда четыре маршрута становятся одним</h2>
+  <p><code>10.20.8.0/24</code>–<code>10.20.11.0/24</code> покрываются одним <code>10.20.8.0/22</code>. Четыре одинаковых смежных блока — степень двойки, а 8 кратно 4. Суммарный маршрут объявляют, если на анонсирующем узле есть путь к этим сетям.</p>
+  <p>У диапазона с третьим октетом 10–13 тоже четыре блока, но 10 не кратно 4. Ровно этот диапазон представляют два маршрута: <code>10.20.10.0/23</code> и <code>10.20.12.0/23</code>.</p>
+  <aside class="editorial-note" data-deep-only hidden><h3>Если свернуть больше, чем доступно</h3><p>Слишком широкий маршрут обещает доставку и в адреса, для которых пути нет. На узле, объявляющем суммарный префикс, маршрут в <code>Null0</code> отбрасывает пакеты в такие «дыры» вместо отправки дальше по маршруту по умолчанию. Более конкретные действующие маршруты выигрывают по длине префикса.</p></aside>
+</section>
+<div data-deep-only hidden><section class="lesson-section" id="vlsm-cli"><p class="section-index">03А</p><h2>Сверка плана с маршрутизатором</h2><p>На HQ первый пригодный адрес каждого сегмента назначен своему интерфейсу. В примере Cisco IOS запись C означает непосредственно подключённую сеть, L — локальный адрес самого маршрутизатора с маской /32.</p>
+<pre class="vlsm-cli" tabindex="0">HQ# show ip route connected
 C  10.20.4.0/25 is directly connected, GigabitEthernet0/0
 L  10.20.4.1/32 is directly connected, GigabitEthernet0/0
 C  10.20.4.128/26 is directly connected, GigabitEthernet0/1
@@ -64,46 +159,43 @@ L  10.20.4.193/32 is directly connected, GigabitEthernet0/2
 C  10.20.4.224/30 is directly connected, GigabitEthernet0/3
 L  10.20.4.225/32 is directly connected, GigabitEthernet0/3</pre>
 <p>На Linux с тем же планом eth0–eth3 соответствуют Gi0/0–Gi0/3 по порядку. Слева стоит префикс назначения, <code>dev</code> указывает интерфейс, <code>src</code> — предпочтительный исходный адрес при отправке с этого узла.</p>
-<pre tabindex="0">$ ip r
+<pre class="vlsm-cli" tabindex="0">$ ip r
 10.20.4.0/25 dev eth0 proto kernel scope link src 10.20.4.1
 10.20.4.128/26 dev eth1 proto kernel scope link src 10.20.4.129
 10.20.4.192/27 dev eth2 proto kernel scope link src 10.20.4.193
 10.20.4.224/30 dev eth3 proto kernel scope link src 10.20.4.225</pre>
 <p>Если ошибочно задать Gi0/0 адрес 10.20.4.1/24, весь диапазон .0–.255 окажется на этом интерфейсе. Попытка добавить .129/26 на Gi0/1 пересекается с ним. Пример сообщения, формат зависит от версии IOS:</p>
-<pre tabindex="0">HQ(config-if)# ip address 10.20.4.129 255.255.255.192
+<pre class="vlsm-cli" tabindex="0">HQ(config-if)# ip address 10.20.4.129 255.255.255.192
 % 10.20.4.128 overlaps with GigabitEthernet0/0</pre>
 <p><code>show ip interface brief</code> даст обзор адресов и состояния интерфейсов. Маску Gi0/0 уточните через <code>show ip interface GigabitEthernet0/0</code> или running-config. На Linux сопоставьте адреса и длины префиксов в <code>ip a</code> с маршрутами в <code>ip r</code>.</p></section>
-<section><h2>Мини-инцидент</h2><h3>Расширение без проверки соседа</h3><p>В другом филиале офис занимает 10.20.4.0/26, а серверная — 10.20.4.64/26. В офис приходят ещё сотрудники, всего потребуется 75 адресов.</p>
-<fieldset><legend>Как расширить офис?</legend>
-<button data-feedback="Пересечение. Новый /25 охватит .0–.127, включая всю серверную .64–.127. IOS на том же роутере отклонит перекрытие интерфейсов в одной таблице маршрутизации.">Расширить офис до /25 на маршрутизаторе</button>
-<button data-feedback="Коллизия останется. Узел с /25 сочтёт адрес сервера .70 локальным и отправит ARP в офисный сегмент вместо пакета шлюзу. Linux может принять маску, но это не обеспечит связность.">Поменять маску только на рабочих станциях</button>
-<button data-feedback="Верно. Выделите свободный выровненный /25, проверьте его целиком и перенесите офис с обновлением шлюза, DHCP и маршрутов. Другой вариант — заранее перенести серверную, освободив .64–.127.">Найти свободный /25 и спланировать перенос</button><p role="status"></p></fieldset></section>
-<section><h2>Практика</h2><fieldset><legend>Блиц. Что обозначает 10.20.4.32/26?</legend>
-<button data-feedback="Шаг 32 относится к /27. У /26 шаг 64, поэтому .32 не может быть началом сети.">Адрес сети с началом .32</button>
-<button data-feedback="Верно. Блок 10.20.4.0/26 занимает .0–.63. Хостам доступны .1–.62, включая .32.">Адрес хоста в 10.20.4.0/26</button>
-<button data-feedback="Broadcast этого блока — .63, последний адрес перед следующей границей .64.">Широковещательный адрес блока</button><p role="status"></p></fieldset>
-<p><a id="lab" rel="noreferrer" href="../?tab=ip-lab&amp;from=net05-5.3&amp;goal=5#practice">IP Lab · Подсети →</a></p><p>Скоро в Linux Lab · 4.4</p></section>
-<aside id="next"><h2>§ 5.4 Частные и специальные адреса IPv4</h2><p>В разработке</p><p>§ 5.5 IPv6, EUI-64 и SLAAC · В разработке</p></aside></main>
-<script>
-const themeButton = document.querySelector('#theme');
-function applyTheme(theme) {
-  document.documentElement.dataset.theme = theme;
-  themeButton.setAttribute('aria-pressed', String(theme === 'dark'));
-  try {
-    for (const key of ['netops_theme_v1','netops_labs_theme','netops_51_theme','netops-academy-theme-v2']) localStorage.setItem(key, theme);
-  } catch {}
-}
-let initial = new URLSearchParams(location.search).get('theme');
-try { initial ||= localStorage.getItem('netops_theme_v1'); } catch {}
-applyTheme(initial === 'dark' ? 'dark' : 'light');
-themeButton.onclick = () => applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
-for (const group of document.querySelectorAll('fieldset')) {
-  for (const button of group.querySelectorAll('button')) {
-    button.setAttribute('aria-pressed','false');
-    button.onclick = () => {
-      for (const option of group.querySelectorAll('button')) option.setAttribute('aria-pressed', String(option === button));
-      group.querySelector('[role=status]').textContent = button.dataset.feedback;
-    };
-  }
-}
-</script></body></html>
+<section class="lesson-section" id="vlsm-incident"><p class="section-index">03Б</p><h2>Мини-инцидент</h2><h3>Расширение без проверки соседа</h3><p>В другом филиале офис занимает 10.20.4.0/26, а серверная — 10.20.4.64/26. В офис приходят ещё сотрудники, всего потребуется 75 адресов.</p>
+<fieldset class="vlsm-incident"><legend>Как расширить офис?</legend>
+<button type="button" class="btn-secondary" data-feedback="Пересечение. Новый /25 охватит .0–.127, включая всю серверную .64–.127. IOS на том же роутере отклонит перекрытие интерфейсов в одной таблице маршрутизации.">Расширить офис до /25 на маршрутизаторе</button>
+<button type="button" class="btn-secondary" data-feedback="Коллизия останется. Узел с /25 сочтёт адрес сервера .70 локальным и отправит ARP в офисный сегмент вместо пакета шлюзу. Linux может принять маску, но это не обеспечит связность.">Поменять маску только на рабочих станциях</button>
+<button type="button" class="btn-secondary" data-feedback="Верно. Выделите свободный выровненный /25, проверьте его целиком и перенесите офис с обновлением шлюза, DHCP и маршрутов. Другой вариант — заранее перенести серверную, освободив .64–.127.">Найти свободный /25 и спланировать перенос</button><p role="status"></p></fieldset></section>
+</div>
+<section id="practice-53" class="lesson-section">
+  <p class="section-index">04</p><h2>Самостоятельно: разложите три блока</h2>
+  <p>В пуле <code>10.20.8.0/24</code> уже заняты <code>10.20.8.64/26</code> и <code>10.20.8.192/27</code>. Для каждого задания выберите самый маленький подходящий блок. Идите от большего к меньшему и берите первую свободную выровненную границу. Для линии используйте <code>/30</code>.</p>
+  <div class="vlsm-strip" id="practice-band" aria-hidden="true"></div>
+  <div class="vlsm-axis" aria-hidden="true"><span>.0</span><span>.64</span><span>.128</span><span>.192</span><span>.255</span></div>
+  <ul id="practice-legend" class="vlsm-legend"></ul>
+  <form id="vlsm-form" class="vlsm-form">
+    <label for="segment-office"><strong>50 хостов</strong><input id="segment-office" placeholder="Адрес сети/префикс" autocomplete="off" spellcheck="false" aria-describedby="vlsm-feedback"></label>
+    <label for="segment-servers"><strong>28 хостов</strong><input id="segment-servers" placeholder="Адрес сети/префикс" autocomplete="off" spellcheck="false" aria-describedby="vlsm-feedback"></label>
+    <label for="segment-line"><strong>Линия: два конца</strong><input id="segment-line" placeholder="Адрес сети/префикс" autocomplete="off" spellcheck="false" aria-describedby="vlsm-feedback"></label>
+    <div class="vlsm-actions"><button type="submit" class="btn-primary">Проверить план</button><button type="reset" class="btn-secondary">Начать заново</button></div>
+    <p id="vlsm-feedback" role="status"></p>
+  </form>
+  <p><a id="lab" href="../?tab=ip-lab#practice">Дополнительно: разминка по подсетям в IP Lab →</a>. Она не засчитывает эту задачу.</p>
+</section>
+<section class="lesson-section" aria-label="Переход между параграфами">
+  <button type="button" class="btn-secondary" id="read-53" aria-pressed="false">Отметить § 5.3 прочитанным</button>
+  <p><a href="./?section=5.2">← § 5.2 · Расчёт подсети</a></p>
+  <p>Далее: <strong>§ 5.4 · Частные и специальные адреса IPv4</strong> (в разработке).</p>
+</section>
+</main>
+<aside class="rail-right" aria-label="Заметки на полях">
+  <div class="margin-block"><p class="rail-heading">Заметки на полях</p><p class="margin-note-title" id="note-title">Граница важнее свободного места</p><p class="margin-note-body" id="note-copy">У /26 шаг 64: .0, .64, .128, .192. Блок не может начаться между этими отметками.</p></div>
+  <div class="margin-block"><p class="rail-heading">Короткий словарь</p><p class="glossary-item"><strong>VLSM</strong> · разные длины масок в одном пуле.</p><p class="glossary-item"><strong>Суммаризация</strong> · один маршрут вместо нескольких, если их можно объединить без захвата чужих блоков.</p></div>
+</aside></div></body></html>
