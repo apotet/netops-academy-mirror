@@ -759,6 +759,11 @@ export const CISCO_LAB_ADAPTER_REF: ContractRef = {
   revision: 2,
 };
 
+const ELTEX_LAB_ADAPTER_REF: ContractRef = { id: 'eltex-mes-engine-adapter', revision: 1 };
+
+const cliAdapterRef = (scenario: Scenario) =>
+  scenario.vendor === 'eltex-mes' ? ELTEX_LAB_ADAPTER_REF : CISCO_LAB_ADAPTER_REF;
+
 function inferScenarioSubnets(scenario: Scenario, state: NetworkState): string[] {
   const usedIps = new Set<string>();
   const prefixes: string[] = [];
@@ -1347,7 +1352,7 @@ export function buildCompactCliSnapshot(
     attemptId,
     resetIndex,
     scenarioRef: { id: scenario.id, revision: 1 },
-    adapterRef: CISCO_LAB_ADAPTER_REF,
+    adapterRef: cliAdapterRef(scenario),
     topologyRef: { id: `topology-${scenario.id}`, revision: 1 },
     state: {
       activeDeviceId: state.activeDeviceId,
@@ -1377,7 +1382,7 @@ export function buildCliObservation(
       attemptId,
       resetIndex,
       scenarioRef: { id: scenario.id, revision: 1 },
-      adapterRef: CISCO_LAB_ADAPTER_REF,
+      adapterRef: cliAdapterRef(scenario),
       topologyRef: { id: `topology-${scenario.id}`, revision: 1 },
       practiceRef: { id: `practice-${scenario.id}`, revision: 1 },
       passed: scenario.goals.length > 0 && allPassed,

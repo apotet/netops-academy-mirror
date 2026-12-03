@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
@@ -21,6 +21,8 @@ import {
   Wifi,
 } from 'lucide-react';
 import type { NetworkState, Scenario, SyslogEntry } from '../../cli-lab/engine/types';
+import { createEltexLabEngine, formatEltexRunningConfig, isEltexSavePending } from '../../cli-lab/vendors/eltex-mes';
+import { getEltexPilotScenario, ELTEX_TRUNK_DRILL_HINTS } from '../engines/eltexPilotScenarios';
 import { findDirectIpv4Link } from '../../cli-lab/engine/DirectIpv4Reachability';
 import { describeGoalCriterion } from '../../cli-lab/engine/GoalEvaluator';
 import {
@@ -48,6 +50,7 @@ import {
   advanceDynamicStepProgress,
   computeDynamicCommandHint,
   type LastCommandError,
+  type DynamicCommandHint,
 } from '../engines/ciscoDynamicHints';
 import {
   completeLinuxInput,
@@ -218,6 +221,35 @@ function projectLiveCarrierToLinuxHost(
   };
 }
 
+const isEltexScenario = (scenario: Scenario) => scenario.vendor === 'eltex-mes';
+const createWorkbenchEngine = (scenario: Scenario) =>
+  isEltexScenario(scenario) ? createEltexLabEngine(scenario) : createCiscoLabEngine(scenario);
+
+function buildEltexTeachingHint(
+  scenario: Scenario, completed: ReadonlySet<string>, prompt: string, lastError: LastCommandError | null,
+): DynamicCommandHint {
+  const authored = scenario.steps ?? [];
+  const activeStepIndex = authored.findIndex((step) => !completed.has(step.id));
+  const active = authored[activeStepIndex];
+  return {
+    activeStepIndex,
+    allDone: activeStepIndex < 0,
+    totalSteps: authored.length,
+    completedSteps: authored.filter((step) => completed.has(step.id)).length,
+    activeStepInstruction: active?.instruction ?? '',
+    activeStepReason: active?.explanation ?? '',
+    needsDeviceSwitch: false,
+    currentPromptContext: prompt,
+    nextCommand: active?.hint,
+    nextCommandExplanation: '',
+    lastErrorAdvice: lastError ? 'Проверьте режим в приглашении терминала и допустимые параметры через ?.' : undefined,
+    steps: authored.map((step, index) => ({
+      id: step.id, index, instruction: step.instruction,
+      completed: completed.has(step.id), active: index === activeStepIndex,
+    })),
+  };
+}
+
 interface BootstrappedCliSession {
   readonly scenarioId: string;
   readonly engine: ReturnType<typeof createCiscoLabEngine>;
@@ -231,11 +263,12 @@ interface BootstrappedCliSession {
 
 function bootstrapCliSession(
   bundle: { readonly scenario: Scenario; readonly isSandbox?: boolean },
-  nextLineId: () => number
+  nextLineId: () => number,
+  freshStart = false,
 ): BootstrappedCliSession {
-  const fresh = createCiscoLabEngine(bundle.scenario);
+  const fresh = createWorkbenchEngine(bundle.scenario);
   const defaultLive = Boolean(bundle.scenario.liveLogsDefault);
-  const saved = loadCliSession(bundle.scenario, bundle.isSandbox);
+  const saved = freshStart ? undefined : loadCliSession(bundle.scenario, bundle.isSandbox);
 
   let st: NetworkState;
   let restoredNodeId: string;
@@ -245,7 +278,7 @@ function bootstrapCliSession(
     fresh.setState(saved.netState);
     st = fresh.getState();
     restoredNodeId = st.devices[saved.selectedNodeId] ? saved.selectedNodeId : st.activeDeviceId;
-    if (st.devices[restoredNodeId]?.vendor === 'cisco-ios') {
+    if (st.devices[restoredNodeId]?.vendor === bundle.scenario.vendor) {
       fresh.selectDevice(restoredNodeId);
       st = fresh.getState();
     }
@@ -334,17 +367,28 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
     return scenarios.filter((s) => s.category === activeTierFilter);
   }, [scenarios, activeTierFilter]);
 
-  const activeBundle = useMemo(
+  const baseBundle = useMemo(
     () => scenarios.find((s) => s.scenario.id === selectedId) ?? scenarios[0],
     [scenarios, selectedId]
   );
+  const eltexPilot = useMemo(
+    () => !baseBundle.isSandbox ? getEltexPilotScenario(baseBundle.scenario) : undefined,
+    [baseBundle]
+  );
+  const [selectedVendor, setSelectedVendor] = useState<'cisco-ios' | 'eltex-mes'>('cisco-ios');
+  const vendorSwitchTarget = useRef<string | null>(null);
+  const eltexActive = Boolean(eltexPilot && selectedVendor === 'eltex-mes');
+  const activeBundle = useMemo(
+    () => eltexActive && eltexPilot ? { ...baseBundle, scenario: eltexPilot } : baseBundle,
+    [baseBundle, eltexActive, eltexPilot]
+  );
 
   const nextBundle = useMemo(() => {
-    const idx = scenarios.findIndex((s) => s.scenario.id === activeBundle.scenario.id);
+    const idx = scenarios.findIndex((s) => s.scenario.id === baseBundle.scenario.id);
     if (idx === -1 || idx + 1 >= scenarios.length) return null;
     const candidate = scenarios[idx + 1];
     return candidate.isSandbox ? null : candidate;
-  }, [scenarios, activeBundle.scenario.id]);
+  }, [scenarios, baseBundle.scenario.id]);
 
   const [localFullscreen, setLocalFullscreen] = useState(false);
   const isFullscreen = consoleFullscreen ?? localFullscreen;
@@ -440,10 +484,12 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
     }));
   }, [selectedNodeId]);
 
-  // Hydrate when the user switches to a DIFFERENT scenario (initial mount is already hydrated synchronously!)
-  useEffect(() => {
+  // Commit the new engine and terminal together, before painting a vendor switch.
+  useLayoutEffect(() => {
     if (hydratedScenarioIdRef.current === activeBundle.scenario.id) return;
-    const nextBoot = bootstrapCliSession(activeBundle, () => ++lineIdRef.current);
+    const freshStart = vendorSwitchTarget.current === activeBundle.scenario.id;
+    vendorSwitchTarget.current = null;
+    const nextBoot = bootstrapCliSession(activeBundle, () => ++lineIdRef.current, freshStart);
 
     engineRef.current = nextBoot.engine;
     hydratedScenarioIdRef.current = nextBoot.scenarioId;
@@ -501,7 +547,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
       clearCliSession(activeBundle.scenario.id);
       saveTopologyPositions(activeBundle.scenario.id, {});
       hasPersistedEditsRef.current = false;
-      const fresh = createCiscoLabEngine(activeBundle.scenario);
+      const fresh = createWorkbenchEngine(activeBundle.scenario);
       let st = fresh.getState();
       if (liveLogsEnabled) {
         st = seedLogsIntoNetworkState(activeBundle.scenario, st);
@@ -579,10 +625,10 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
     );
     return current.results.map((g, idx) => ({
       id: `goal-${idx}`,
-      label: g.detail,
+      label: eltexActive ? activeBundle.scenario.examGoalLabels?.[idx] ?? g.detail : g.detail,
       passed: g.passed,
     }));
-  }, [activeBundle.scenario, attemptId, resetIndex]);
+  }, [activeBundle.scenario, attemptId, resetIndex, eltexActive]);
 
   const recordReceiptNow = useCallback(
     (stateToCheck: NetworkState) => {
@@ -664,10 +710,11 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
     }
     return goalResults.map((g, idx) => ({
       id: `goal-${idx}`,
-      label: isDrill ? drillGoalLabel('goal-' + idx, g.detail) : g.detail,
+      label: eltexActive ? staticGoalCriteria[idx]?.label ?? g.detail
+        : isDrill ? drillGoalLabel('goal-' + idx, g.detail) : g.detail,
       passed: g.passed,
     }));
-  }, [training.mode, training.showLiveGoalStatus, training.verdict, staticGoalCriteria, goalResults, isDrill]);
+  }, [training.mode, training.showLiveGoalStatus, training.verdict, staticGoalCriteria, goalResults, isDrill, eltexActive]);
 
   const selectedDevice = netState.devices[selectedNodeId] ?? netState.devices[netState.activeDeviceId];
   const isLinuxNode = selectedDevice?.vendor === 'linux-host';
@@ -749,8 +796,8 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
   const stpSnapshot = useMemo(() => getSpanningTreeSnapshot(netState), [netState]);
 
   const allCiscoDevices = useMemo(
-    () => Object.values(netState.devices).filter((d) => d.vendor === 'cisco-ios'),
-    [netState]
+    () => Object.values(netState.devices).filter((d) => d.vendor === activeBundle.scenario.vendor),
+    [netState, activeBundle.scenario.vendor]
   );
   const allLinuxHosts = useMemo(
     () => Object.values(netState.devices).filter((d) => d.vendor === 'linux-host'),
@@ -768,7 +815,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
     setInput('');
     setHistoryIdx(-1);
     setLastCommandError(null);
-    if (dev.vendor === 'cisco-ios') {
+    if (dev.vendor === activeBundle.scenario.vendor) {
       engineRef.current.selectDevice(nodeId);
       const st = engineRef.current.getState();
       setNetState(st);
@@ -779,7 +826,8 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
       kind: 'info',
       text: dev.vendor === 'cisco-ios'
         ? `Открыта консоль Cisco IOS · ${dev.hostname}`
-        : `Открыт Linux-терминал · ${dev.hostname}`,
+        : dev.vendor === 'eltex-mes' ? `Открыта консоль Eltex MES · ${dev.hostname}`
+          : `Открыт Linux-терминал · ${dev.hostname}`,
     };
     setOutputHistoryByDevice((prev) => prev[nodeId] ? prev : { ...prev, [nodeId]: [welcome] });
     if (activeBundle.isSandbox) persistCliNow(engineRef.current.getState(), nodeId, hostShellsRef.current);
@@ -884,7 +932,14 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
   function runCommandLine(raw: string) {
     if (terminalLocked || training.checkExamExpiredBeforeCommand()) return;
     const trimmed = raw.trim();
-    if (!trimmed) return;
+    if (!trimmed) {
+      // At the Eltex overwrite prompt, bare Enter accepts the documented default N.
+      if (eltexActive && !isLinuxNode && isEltexSavePending(engineRef.current)) {
+        appendLines([{ kind: 'output', text: engineRef.current.execute('').output }]);
+        setInput('');
+      }
+      return;
+    }
 
     const deviceId = selectedNodeId;
     setCommandHistoryByDevice((prev) => ({
@@ -1123,14 +1178,16 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
 
   const dynamicHint = useMemo(
     () =>
-      computeDynamicCommandHint(
+      eltexActive
+        ? buildEltexTeachingHint(activeBundle.scenario, completedStepIds, engineRef.current.getPrompt(), lastCommandError)
+        : computeDynamicCommandHint(
         activeBundle.scenario,
         netState,
         selectedNodeId,
         completedStepIds,
         lastCommandError
       ),
-    [activeBundle.scenario, netState, selectedNodeId, completedStepIds, lastCommandError]
+    [activeBundle.scenario, netState, selectedNodeId, completedStepIds, lastCommandError, eltexActive]
   );
 
   // The command coach belongs to Learn. Drill only renders outcome milestones.
@@ -1350,7 +1407,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
   const renderTasksAndGoals = (summary = false) => (
     <div className="space-y-3 text-xs">
       {!summary && (
-        <WorkbenchTaskCondition key={selectedId} brief={taskBrief} description={taskDescription} />
+        <WorkbenchTaskCondition key={activeBundle.scenario.id} brief={taskBrief} description={taskDescription} />
       )}
 
       {/* Exam Verdict Panel (appears after submission or timeout) */}
@@ -1819,7 +1876,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
                   key={iface.name}
                   className="border-b border-[#ece5d7] dark:border-slate-800/60 text-stone-800 dark:text-slate-200"
                 >
-                  <td className="py-1.5 pr-3 font-medium">{iface.name}</td>
+                  <td className="py-1.5 pr-3 font-medium">{eltexActive ? iface.name.replace(/^GigabitEthernet/i, 'gi') : iface.name}</td>
                   <td className="py-1.5 pr-3">
                     <span className={iface.adminUp ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}>
                       {iface.adminUp ? 'UP' : 'DOWN'}
@@ -1829,6 +1886,8 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
                   <td className="py-1.5 pr-3">
                     {iface.switchport?.mode === 'access'
                       ? `VLAN ${iface.switchport.accessVlan ?? 1}`
+                      : eltexActive && iface.switchport
+                      ? iface.switchport.trunkAllowed?.join(',') || (iface.switchport.trunkAllowed ? 'none' : '—')
                       : iface.switchport?.mode === 'trunk'
                       ? (iface.switchport.trunkAllowed ?? []).join(',') || 'none'
                       : '—'}
@@ -1876,11 +1935,11 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
         <div className="space-y-2">
           <div className="flex items-center justify-between text-slate-500 dark:text-slate-400">
             <span>
-              {selectedDevice.vendor === 'cisco-ios'
+              {selectedDevice.vendor !== 'linux-host'
                 ? `running-config · ${selectedDevice.hostname}`
                 : `Linux Host · ${selectedDevice.hostname}`}
             </span>
-            {selectedDevice.vendor === 'cisco-ios' && (
+            {selectedDevice.vendor !== 'linux-host' && (
               <span
                 className={
                   hasUnsavedChanges(selectedDevice)
@@ -1889,14 +1948,14 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
                 }
               >
                 {hasUnsavedChanges(selectedDevice)
-                  ? 'Есть несохранённые изменения (wr)'
+                  ? eltexActive ? 'Есть несохранённые изменения (write)' : 'Есть несохранённые изменения (wr)'
                   : 'Синхронизировано со startup-config'}
               </span>
             )}
           </div>
           <pre className="p-3 rounded-md bg-slate-950 text-slate-100 font-mono text-[11px] leading-relaxed overflow-x-auto">
-            {selectedDevice.vendor === 'cisco-ios'
-              ? getDeviceRunningConfig(selectedDevice)
+            {selectedDevice.vendor !== 'linux-host'
+              ? selectedDevice.vendor === 'eltex-mes' ? formatEltexRunningConfig(selectedDevice) : getDeviceRunningConfig(selectedDevice)
               : `# Linux host ${selectedDevice.hostname}\n# Интерфейсы: ${Object.values(selectedDevice.interfaces)
                   .map((i) => `${i.name}=${i.ipv4 ? `${i.ipv4.address}/${i.ipv4.prefix}` : 'unassigned'}`)
                   .join(', ')}`}
@@ -2105,10 +2164,30 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
         data-console-device={selectedNodeId}
         className={`min-w-0 truncate font-mono text-[11px] font-semibold ${isLinuxNode ? 'text-emerald-300' : 'text-sky-300'}`}
       >
-        {isLinuxNode ? 'Linux' : 'Cisco IOS'} · {selectedDevice?.hostname ?? selectedNodeId}
+        {isLinuxNode ? 'Linux' : eltexActive ? 'Eltex MES' : 'Cisco IOS'} · {selectedDevice?.hostname ?? selectedNodeId}
       </span>
     );
   }
+
+  const renderVendorSwitch = () => eltexPilot && (
+    <div role="group" aria-label="Вендор оборудования" className="shrink-0 flex items-center gap-1">
+      {(['cisco-ios', 'eltex-mes'] as const).map((id) => {
+        const active = id === (eltexActive ? 'eltex-mes' : 'cisco-ios');
+        return (
+          <button key={id} type="button" aria-pressed={active}
+            onClick={() => {
+              if (active) return;
+              vendorSwitchTarget.current = id === 'eltex-mes' ? eltexPilot.id : baseBundle.scenario.id;
+              setSelectedVendor(id);
+            }}
+            className={`min-h-7 px-2 py-1 rounded text-[11px] font-semibold whitespace-nowrap focus-visible:outline focus-visible:outline-sky-300 ${active
+              ? 'bg-sky-800 text-white' : 'bg-slate-800 text-slate-200 hover:bg-slate-700'}`}>
+            {id === 'cisco-ios' ? 'Cisco IOS' : 'Eltex MES'}
+          </button>
+        );
+      })}
+    </div>
+  );
 
   const renderTerminalPane = (fullHeight: boolean, mobileMode = false) => (
     <div
@@ -2216,6 +2295,12 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
         </div>
       )}
 
+      {eltexPilot && (
+        <div className="shrink-0 px-2.5 py-1 bg-[#10192b] border-b border-slate-800">
+          {renderVendorSwitch()}
+        </div>
+      )}
+
       {/* Scrollback Terminal Buffer */}
       <div
         ref={scrollContainerRef}
@@ -2264,6 +2349,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
         <DrillGuidance
           key={activeBundle.scenario.id + ':' + resetIndex}
           scenarioId={activeBundle.scenario.id}
+          vendorHints={eltexActive && baseBundle.scenario.id === 'cisco-trunk-basic' ? ELTEX_TRUNK_DRILL_HINTS : undefined}
           finished={drill.finished}
           onFinish={drill.finish}
           onRestart={handleResetClick}
@@ -2440,7 +2526,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
     const { nextCommand, targetDeviceId, targetDeviceHostname, needsDeviceSwitch } = dynamicHint;
     const missionStrip = (
       <FullscreenMissionHud
-        key={`${selectedId}:${training.mode}`}
+        key={`${activeBundle.scenario.id}:${training.mode}`}
         brief={taskBrief}
         description={taskDescription}
         mode={training.mode}
@@ -2601,7 +2687,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
           <>
             <section id="network-cli-tasks" aria-label="Задание и цели"
               className="max-h-[40%] shrink-0 overflow-y-auto border-b border-[#dfd8c8] px-3 py-1.5 text-xs dark:border-slate-800">
-              <WorkbenchTaskCondition key={selectedId} brief={taskBrief} description={taskDescription} />
+              <WorkbenchTaskCondition key={activeBundle.scenario.id} brief={taskBrief} description={taskDescription} />
               {isDrill && displayedGoals.length > 0 && (
                 <details className="mt-1">
                   <summary className="cursor-pointer font-semibold">Вехи: {displayedPassedCount}/{displayedGoals.length}</summary>
@@ -2793,7 +2879,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
       }`}>
         {/* LEFT STAGE: Primary Full-Height CLI / Linux Console */}
         <div className="flex flex-col gap-3 min-w-0">
-          <WorkbenchTaskSummary key={selectedId} id="network-cli-tasks" brief={taskBrief} description={taskDescription}
+          <WorkbenchTaskSummary key={activeBundle.scenario.id} id="network-cli-tasks" brief={taskBrief} description={taskDescription}
             goals={displayedGoals} showStatus={training.showLiveGoalStatus} passedCount={displayedPassedCount}>
             {training.mode === 'learn' && (
               <TaskSteps

@@ -243,7 +243,7 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
 
   const stpTree = useMemo(() => deriveSpanningTree(state), [state]);
   const switchCount = useMemo(
-    () => Object.values(state.devices).filter((d) => d.vendor === 'cisco-ios').length,
+    () => Object.values(state.devices).filter((d) => d.vendor === 'cisco-ios' || d.vendor === 'eltex-mes').length,
     [state]
   );
 
@@ -396,6 +396,9 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
   }, [activeTrace]);
 
   const singleDevice = fullscreen && isDesktop && graph.nodes.length === 1 ? state.devices[graph.nodes[0].id] : undefined;
+  const eltexPorts = Object.values(state.devices)
+    .filter((device) => device.vendor === 'eltex-mes')
+    .flatMap((device) => Object.values(device.interfaces).filter((port) => /^GigabitEthernet\d/i.test(port.name)));
   const physicalPorts = singleDevice
     ? Object.values(singleDevice.interfaces).filter((port) => /^(FastEthernet|GigabitEthernet|Ethernet|eth)\d/i.test(port.name) && !port.name.includes('.'))
     : [];
@@ -894,7 +897,16 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
         </svg>
       </div>
 
-      {singleDevice && (
+      {eltexPorts.length > 0 && (
+        <ul aria-label="Порты Eltex" className="shrink-0 flex flex-wrap gap-2 px-3 py-1.5 text-xs text-stone-700 dark:text-slate-200">
+          {eltexPorts.map((port) => (
+            <li key={port.name} className="font-mono">
+              {port.name.replace(/^GigabitEthernet/i, 'gi')} · admin {port.adminUp ? 'up' : 'down'}
+            </li>
+          ))}
+        </ul>
+      )}
+      {singleDevice && singleDevice.vendor !== 'eltex-mes' && (
         <aside aria-label="Состояние портов" className="self-center mb-3 mx-3 px-3 py-2 shrink-0 rounded-lg border border-[#dfd8c8] dark:border-slate-700 bg-[#fcfaf4] dark:bg-slate-900 text-xs text-stone-700 dark:text-slate-200">
           <p className="font-semibold">{singleDevice.hostname} · Порты включены {enabledPorts.length}/{physicalPorts.length}</p>
           {enabledPorts.length > 0 && (

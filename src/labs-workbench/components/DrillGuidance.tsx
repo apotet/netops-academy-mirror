@@ -83,13 +83,14 @@ interface DrillGuidanceProps {
   onFinish: () => void;
   onRestart: () => void;
   reference: readonly string[];
+  vendorHints?: readonly [string, string];
 }
 
 const quiet = 'px-2 py-1 rounded text-left font-semibold hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-300';
 
-export function DrillGuidance({ scenarioId, finished, onFinish, onRestart, reference }: DrillGuidanceProps) {
+export function DrillGuidance({ scenarioId, finished, onFinish, onRestart, reference, vendorHints }: DrillGuidanceProps) {
   const [reveal, setReveal] = useState<0 | 1 | 2>(0);
-  const hints = Object.hasOwn(DRILL_PILOT_HINTS, scenarioId) ? DRILL_PILOT_HINTS[scenarioId] : undefined;
+  const hints = vendorHints ?? (Object.hasOwn(DRILL_PILOT_HINTS, scenarioId) ? DRILL_PILOT_HINTS[scenarioId] : undefined);
   const sample = reference.filter((line) => line.trim().length > 0);
   return (
     <section aria-label="Отработка" className="shrink-0 max-h-44 overflow-y-auto border-t border-slate-800 bg-[#10192b] px-2.5 py-1.5 text-xs text-slate-200">

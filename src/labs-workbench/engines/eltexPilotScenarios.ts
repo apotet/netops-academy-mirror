@@ -1,0 +1,202 @@
+import type { DeviceState, GoalPredicate, NetworkState, Scenario, ScenarioStep } from '../../cli-lab/engine/types';
+
+// Eltex MES23xx/MES33xx 4.0.22 operating manual, §§ 5.5, 5.7.2, 5.10.1 and 5.10.2.
+// https://api.prod.eltex-co.ru/storage/upload_center/files/35/MES_Series_user_manual_4.0.22_en.pdf
+const DEVICE = 'sw1';
+const UPLINK = 'GigabitEthernet1/0/1';
+const SELECT_UPLINK = 'interface gigabitethernet 1/0/1';
+const INSPECT_UPLINK = 'show interfaces switchport gigabitethernet 1/0/1';
+
+export const ELTEX_TRUNK_DRILL_HINTS: readonly [string, string] = [
+  'На MES1 сопоставьте таблицу VLAN с состоянием аплинка gi1/0/1. Новый сегмент не должен вытеснить уже работающий.',
+  'VLAN 10 и 20 должны существовать. На gi1/0/1 проверьте режим trunk, список тегированных VLAN 10 и 20 и административное состояние порта.',
+];
+
+type EltexExercise = 'modes' | 'access' | 'trunk';
+
+function initialState(exercise: EltexExercise): NetworkState {
+  const vlans: DeviceState['vlans'] = { 1: { id: 1, name: 'default', active: true } };
+  if (exercise === 'trunk') vlans[10] = { id: 10, name: 'VLAN0010', active: true };
+  return {
+    activeDeviceId: DEVICE,
+    links: [],
+    devices: {
+      [DEVICE]: {
+        id: DEVICE,
+        hostname: 'MES1',
+        vendor: 'eltex-mes',
+        privilege: 0,
+        modeCtx: { mode: 'exec' },
+        interfaces: {
+          [UPLINK]: {
+            name: UPLINK, adminUp: false, operUp: false,
+            // The seeded list represents tagged VLANs, independent of the native VLAN.
+            switchport: exercise === 'trunk' ? { mode: 'unset', trunkAllowed: [10] } : { mode: 'unset' },
+          },
+          ...(exercise === 'modes' ? {} : {
+            'GigabitEthernet1/0/2': {
+              name: 'GigabitEthernet1/0/2', adminUp: false, operUp: false, switchport: { mode: 'unset' },
+            },
+          }),
+        },
+        vlans,
+        routes: [],
+      },
+    },
+  };
+}
+
+function beginSteps(): ScenarioStep[] {
+  return [
+    {
+      id: 'mes-enable',
+      instruction: 'Перейдите в привилегированный режим MES1#.',
+      hint: 'enable',
+      accept: [{ type: 'privilege', device: DEVICE, min: 15 }],
+    },
+    {
+      id: 'mes-configure',
+      instruction: 'Откройте глобальную конфигурацию.',
+      hint: 'configure',
+      accept: [{ type: 'mode', device: DEVICE, modes: ['config', 'config-if', 'config-vlan'] }],
+    },
+  ];
+}
+
+function modesScenario(): Pick<Scenario, 'title' | 'brief' | 'description' | 'initialState' | 'steps' | 'goals' | 'examGoalLabels' | 'successMessage'> {
+  const name: GoalPredicate = { type: 'hostname', device: DEVICE, hostname: 'NETOPS' };
+  const saved: GoalPredicate = { type: 'config.saved', device: DEVICE };
+  return {
+    title: '1.1 · Режимы Eltex MES и сохранение',
+    brief: 'Назовите коммутатор NETOPS и сохраните текущую конфигурацию в загрузочную.',
+    description: 'На MES1 научитесь отличать привилегированный режим, глобальную конфигурацию и настройку порта gi1/0/1. Измените имя на NETOPS и сохраните конфигурацию, которая используется при загрузке.',
+    initialState: initialState('modes'),
+    steps: [
+      ...beginSteps(),
+      {
+        id: 'mes-select-port',
+        instruction: 'Выберите gi1/0/1 и найдите в приглашении (config-if)#.',
+        hint: SELECT_UPLINK,
+        accept: [{ type: 'mode', device: DEVICE, modes: ['config-if'] }],
+      },
+      {
+        id: 'mes-leave-port',
+        instruction: 'Вернитесь из настроек порта ровно на один уровень, в глобальную конфигурацию.',
+        hint: 'exit',
+        accept: [{ type: 'mode', device: DEVICE, modes: ['config'] }],
+      },
+      {
+        id: 'mes-name',
+        instruction: 'Назовите коммутатор NETOPS, затем вернитесь к приглашению NETOPS#.',
+        hint: 'hostname NETOPS → exit',
+        accept: [name, { type: 'mode', device: DEVICE, modes: ['privileged'] }],
+      },
+      {
+        id: 'mes-save',
+        instruction: 'Запишите текущую конфигурацию в загрузочную.',
+        explanation: 'Если появится запрос на подтверждение записи, ответьте Y.',
+        hint: 'copy running-config startup-config',
+        accept: [saved],
+      },
+    ],
+    goals: [name, saved],
+    examGoalLabels: ['Коммутатор назван NETOPS', 'Текущая конфигурация записана в загрузочную'],
+    successMessage: 'Имя NETOPS задано. Текущая конфигурация записана в загрузочную.',
+  };
+}
+
+function accessScenario(): ReturnType<typeof modesScenario> {
+  const vlan: GoalPredicate = { type: 'vlan.exists', device: DEVICE, vlanId: 10, name: 'Users' };
+  const access: GoalPredicate = { type: 'if.switchportMode', device: DEVICE, ifName: UPLINK, mode: 'access' };
+  const membership: GoalPredicate = { type: 'if.accessVlan', device: DEVICE, ifName: UPLINK, vlanId: 10 };
+  const up: GoalPredicate = { type: 'if.admin', device: DEVICE, ifName: UPLINK, up: true };
+  return {
+    title: '2.1 · Access VLAN на Eltex MES',
+    brief: 'Создайте VLAN 10 с именем Users. Настройте gi1/0/1 как access-порт VLAN 10 и административно включите его.',
+    description: 'Подготовьте порт gi1/0/1 коммутатора MES1 для подключения конечного устройства к сети Users. Нужна VLAN 10; порт должен переносить её нетегированные кадры. Административное включение не гарантирует, что физическое соединение уже поднялось.',
+    initialState: initialState('access'),
+    steps: [
+      ...beginSteps(),
+      {
+        id: 'mes-access-create-vlan',
+        instruction: 'Создайте VLAN 10 в базе VLAN, задайте имя Users в настройках VLAN 10 и вернитесь в глобальную конфигурацию.',
+        hint: 'vlan database → vlan 10 → exit → interface vlan 10 → name Users → exit',
+        accept: [vlan, { type: 'mode', device: DEVICE, modes: ['config'] }],
+      },
+      {
+        id: 'mes-access-mode',
+        instruction: 'Выберите gi1/0/1 и назначьте режим access.',
+        hint: SELECT_UPLINK + ' → switchport mode access',
+        accept: [access],
+      },
+      {
+        id: 'mes-access-membership',
+        instruction: 'Назначьте VLAN 10, включите порт и проверьте его параметры из привилегированного режима.',
+        hint: 'switchport access vlan 10 → no shutdown',
+        explanation: 'После выхода в привилегированный режим посмотрите параметры порта: ' + INSPECT_UPLINK + '.',
+        accept: [membership, up],
+      },
+    ],
+    goals: [vlan, access, membership, up],
+    examGoalLabels: ['VLAN 10 Users существует', 'gi1/0/1 настроен как access-порт', 'gi1/0/1 назначен в VLAN 10', 'gi1/0/1 административно включён'],
+    successMessage: 'VLAN 10 Users создана, gi1/0/1 настроен как access-порт VLAN 10 и административно включён.',
+  };
+}
+
+function trunkScenario(): ReturnType<typeof modesScenario> {
+  const oldVlan: GoalPredicate = { type: 'vlan.exists', device: DEVICE, vlanId: 10 };
+  const newVlan: GoalPredicate = { type: 'vlan.exists', device: DEVICE, vlanId: 20 };
+  const trunk: GoalPredicate = { type: 'if.switchportMode', device: DEVICE, ifName: UPLINK, mode: 'trunk' };
+  const allowed: GoalPredicate = { type: 'if.trunkAllowed', device: DEVICE, ifName: UPLINK, vlans: [10, 20] };
+  const up: GoalPredicate = { type: 'if.admin', device: DEVICE, ifName: UPLINK, up: true };
+  return {
+    title: '2.2 · Trunk 802.1Q на Eltex MES',
+    brief: 'На gi1/0/1 сохраните VLAN 10 и добавьте VLAN 20 в список тегированных VLAN. Порт должен работать в режиме trunk и быть административно включён.',
+    description: 'VLAN 10 уже создана и есть в списке тегированных VLAN порта gi1/0/1 на MES1. Подготовьте аплинк для нового сегмента: на коммутаторе должны существовать обе VLAN, а на порту в режиме trunk должны остаться только тегированные VLAN 10 и 20. Native VLAN не входит в эту проверку. Порт должен быть административно включён.',
+    initialState: initialState('trunk'),
+    steps: [
+      ...beginSteps(),
+      {
+        id: 'mes-trunk-create-vlan',
+        instruction: 'Создайте VLAN 20 в базе VLAN, не удаляя VLAN 10, затем вернитесь в глобальную конфигурацию.',
+        hint: 'vlan database → vlan 20 → exit',
+        accept: [oldVlan, newVlan, { type: 'mode', device: DEVICE, modes: ['config'] }],
+      },
+      {
+        id: 'mes-trunk-mode',
+        instruction: 'Выберите gi1/0/1 и настройте его как trunk.',
+        hint: SELECT_UPLINK + ' → switchport mode trunk',
+        accept: [trunk],
+      },
+      {
+        id: 'mes-trunk-allow-and-up',
+        instruction: 'Дополните список тегированных VLAN и включите аплинк.',
+        explanation: 'В Eltex MES расширяйте список через add: VLAN 20 добавится, а VLAN 10 останется. Не переносите форму Cisco без подкоманды. После выхода в привилегированный режим проверьте параметры: ' + INSPECT_UPLINK + '.',
+        hint: 'switchport trunk allowed vlan add 20 → no shutdown',
+        accept: [allowed, up],
+      },
+    ],
+    goals: [oldVlan, newVlan, trunk, allowed, up],
+    examGoalLabels: ['VLAN 10 сохранена', 'VLAN 20 существует', 'gi1/0/1 настроен как trunk', 'На gi1/0/1 разрешены только тегированные VLAN 10 и 20', 'gi1/0/1 административно включён'],
+    successMessage: 'gi1/0/1 административно включён и настроен как trunk для тегированных VLAN 10 и 20.',
+  };
+}
+
+export function getEltexPilotScenario(cisco: Scenario): Scenario | undefined {
+  if (cisco.vendor !== 'cisco-ios') return undefined;
+  let exercise: ReturnType<typeof modesScenario>;
+  switch (cisco.id) {
+    case 'cisco-ios-modes-basic': exercise = modesScenario(); break;
+    case 'cisco-vlan-access-basic': exercise = accessScenario(); break;
+    case 'cisco-trunk-basic': exercise = trunkScenario(); break;
+    default: return undefined;
+  }
+  return {
+    ...exercise,
+    id: `${cisco.id}-eltex`,
+    vendor: 'eltex-mes',
+    concepts: cisco.concepts.map((concept) => concept === 'cisco-ios-modes' ? 'eltex-mes-modes' : concept),
+    difficulty: cisco.difficulty,
+    modesAllowed: [...cisco.modesAllowed],
+  };
+}
