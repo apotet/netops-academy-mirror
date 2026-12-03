@@ -130,14 +130,43 @@ function getDefaultPingTarget(scenarioId: string): string {
   return '127.0.0.1';
 }
 
+type ConsoleDeviceId = 'linux' | 'switch';
+
+function createInitialOutputByDevice(
+  scenario: (typeof LINUX_SCENARIO_CATALOG)[number],
+  nextSeq: () => number,
+  restored: boolean
+): Record<ConsoleDeviceId, TermEntry[]> {
+  return {
+    linux: [
+      {
+        id: nextSeq(),
+        kind: 'info',
+        text: restored
+          ? `Linux Lab · ${scenario.title} · Состояние хоста восстановлено после перезагрузки.`
+          : `Linux Lab · ${scenario.title} · Введите help для списка команд, Tab для дополнения.`,
+      },
+    ],
+    switch: [
+      {
+        id: nextSeq(),
+        kind: 'info',
+        text: restored
+          ? 'Cisco IOS · SW1 · Состояние коммутатора восстановлено. Введите enable или ? для справки.'
+          : 'Cisco IOS · SW1 · Консоль коммутатора. Введите enable, conf t или ? для справки.',
+      },
+    ],
+  };
+}
+
 interface BootstrappedLinuxSession {
   readonly scenarioId: string;
   readonly hostState: LinuxHostState;
   readonly switchEngine: LabEngine;
   readonly switchState: NetworkState;
-  readonly activeConsole: 'linux' | 'switch';
+  readonly activeConsole: ConsoleDeviceId;
   readonly restored: boolean;
-  readonly initialEntries: TermEntry[];
+  readonly initialOutputByDevice: Record<ConsoleDeviceId, TermEntry[]>;
 }
 
 function bootstrapLinuxSession(
@@ -154,13 +183,7 @@ function bootstrapLinuxSession(
       switchState: swEng.getState(),
       activeConsole: scenario.linkedSwitchScenario ? saved.activeConsole : 'linux',
       restored: true,
-      initialEntries: [
-        {
-          id: nextSeq(),
-          kind: 'info',
-          text: `Linux Lab · ${scenario.title} · Состояние хоста восстановлено после перезагрузки.`,
-        },
-      ],
+      initialOutputByDevice: createInitialOutputByDevice(scenario, nextSeq, true),
     };
   }
   const swEng = createCrossTopologySwitchEngine();
@@ -171,13 +194,7 @@ function bootstrapLinuxSession(
     switchState: swEng.getState(),
     activeConsole: 'linux',
     restored: false,
-    initialEntries: [
-      {
-        id: nextSeq(),
-        kind: 'info',
-        text: `Linux Lab · ${scenario.title} · Введите help для списка команд, Tab для дополнения.`,
-      },
-    ],
+    initialOutputByDevice: createInitialOutputByDevice(scenario, nextSeq, false),
   };
 }
 
@@ -277,14 +294,26 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
   // Cross-topology live Cisco SW1 bridge
   const switchEngineRef = useRef(initialBoot.switchEngine);
   const [switchState, setSwitchState] = useState<NetworkState>(initialBoot.switchState);
-  const [activeConsole, setActiveConsole] = useState<'linux' | 'switch'>(initialBoot.activeConsole);
+  const [activeConsole, setActiveConsole] = useState<ConsoleDeviceId>(initialBoot.activeConsole);
   const hydratedScenarioIdRef = useRef<string>(initialBoot.scenarioId);
   const hasPersistedEditsRef = useRef<boolean>(initialBoot.restored);
 
   const [input, setInput] = useState('');
-  const [history, setHistory] = useState<string[]>([]);
-  const [histIdx, setHistIdx] = useState(-1);
-  const [entries, setEntries] = useState<TermEntry[]>(initialBoot.initialEntries);
+  const [commandHistoryByDevice, setCommandHistoryByDevice] = useState<Record<ConsoleDeviceId, string[]>>({
+    linux: [],
+    switch: [],
+  });
+  const [histIdxByDevice, setHistIdxByDevice] = useState<Record<ConsoleDeviceId, number>>({
+    linux: -1,
+    switch: -1,
+  });
+  const [outputHistoryByDevice, setOutputHistoryByDevice] = useState<Record<ConsoleDeviceId, TermEntry[]>>(
+    initialBoot.initialOutputByDevice
+  );
+  const activeEntries = outputHistoryByDevice[activeConsole];
+  const activeCommandHistory = commandHistoryByDevice[activeConsole];
+  const activeHistIdx = histIdxByDevice[activeConsole];
+
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -328,8 +357,21 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
     [scenario, effectiveHostState, switchState, cableUp]
   );
 
-  const pushEntries = useCallback((items: Omit<TermEntry, 'id'>[]) => {
-    setEntries((prev) => [...prev.slice(-140), ...items.map((x) => ({ ...x, id: ++seqRef.current }))]);
+  const pushEntries = useCallback(
+    (items: Omit<TermEntry, 'id'>[], targetDevice?: ConsoleDeviceId) => {
+      const device = targetDevice ?? activeConsole;
+      setOutputHistoryByDevice((prev) => ({
+        ...prev,
+        [device]: [...prev[device].slice(-140), ...items.map((x) => ({ ...x, id: ++seqRef.current }))],
+      }));
+    },
+    [activeConsole]
+  );
+
+  const switchActiveConsole = useCallback((nextConsole: ConsoleDeviceId, nextInput = '') => {
+    setActiveConsole(nextConsole);
+    setInput(nextInput);
+    setHistIdxByDevice((prev) => ({ ...prev, [nextConsole]: -1 }));
   }, []);
 
   // Hydrate when switching to a DIFFERENT scenario (initial mount is hydrated synchronously!)
@@ -343,7 +385,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
     switchEngineRef.current = nextBoot.switchEngine;
     setSwitchState(nextBoot.switchState);
     setActiveConsole(nextBoot.activeConsole);
-    setEntries(nextBoot.initialEntries);
+    setOutputHistoryByDevice(nextBoot.initialOutputByDevice);
     setCableUp(true);
     setSelectedLinkIndex(null);
     setOverlay(scenario.linkedSwitchScenario ? 'vlan' : 'l3');
@@ -351,13 +393,14 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
     setAttemptId(createAttemptId('linux'));
     setResetIndex(0);
     setReceiptMsg(null);
-    setHistory([]);
-    setHistIdx(-1);
+    setInput('');
+    setCommandHistoryByDevice({ linux: [], switch: [] });
+    setHistIdxByDevice({ linux: -1, switch: -1 });
   }, [scenario]);
 
   useEffect(() => {
     scrollTerminalToBottom(isMobile);
-  }, [entries, isFullscreen, isMobile, mobileDockTab, scrollTerminalToBottom]);
+  }, [activeEntries, activeConsole, isFullscreen, isMobile, mobileDockTab, scrollTerminalToBottom]);
 
   // Scroll terminal to bottom whenever iOS/mobile visualViewport shrinks (keyboard opens)
   useEffect(() => {
@@ -377,13 +420,20 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
     return () => window.cancelAnimationFrame(id);
   }, [isFullscreen]);
 
-  const clearConsoleView = useCallback((bannerText?: string) => {
-    setEntries(bannerText ? [{ id: ++seqRef.current, kind: 'info', text: bannerText }] : []);
-  }, []);
+  const clearConsoleView = useCallback(
+    (bannerText?: string, targetDevice?: ConsoleDeviceId) => {
+      const device = targetDevice ?? activeConsole;
+      setOutputHistoryByDevice((prev) => ({
+        ...prev,
+        [device]: bannerText ? [{ id: ++seqRef.current, kind: 'info', text: bannerText }] : [],
+      }));
+    },
+    [activeConsole]
+  );
 
   const resetHostCore = useCallback(
     (
-      bannerText = 'Хост сброшен в начальное состояние (консоль и история команд очищены).',
+      bannerText = 'Хост сброшен в начальное состояние (консоли и история команд очищены).',
       clearScreen = true
     ) => {
       clearLinuxSession(scenario.id);
@@ -398,12 +448,21 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
       setResetIndex((r) => r + 1);
       setReceiptMsg(null);
       setInput('');
-      setHistory([]);
-      setHistIdx(-1);
+      setCommandHistoryByDevice({ linux: [], switch: [] });
+      setHistIdxByDevice({ linux: -1, switch: -1 });
       if (clearScreen) {
-        setEntries([{ id: ++seqRef.current, kind: 'info', text: bannerText }]);
+        setOutputHistoryByDevice({
+          linux: [{ id: ++seqRef.current, kind: 'info', text: bannerText }],
+          switch: [
+            {
+              id: ++seqRef.current,
+              kind: 'info',
+              text: 'Cisco IOS · SW1 · Консоль коммутатора сброшена. Введите enable, conf t или ? для справки.',
+            },
+          ],
+        });
       } else {
-        pushEntries([{ kind: 'info', text: bannerText }]);
+        pushEntries([{ kind: 'info', text: bannerText }], 'linux');
       }
     },
     [scenario, pushEntries]
@@ -413,23 +472,38 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
     (nextMode: TrainingMode) => {
       if (nextMode === 'exam') {
         resetHostCore(
-          'Режим проверки: хост сброшен, консоль и история команд очищены. Выполните задание без подсказок и нажмите «Зафиксировать и проверить».',
+          'Режим проверки: хост сброшен, консоли и история команд очищены. Выполните задание без подсказок и нажмите «Зафиксировать и проверить».',
           true
         );
       } else if (nextMode === 'drill') {
         resetHostCore(
-          'Режим отработки: хост сброшен, консоль и история команд очищены. Подсказки скрыты — выполняйте команды по памяти.',
+          'Режим отработки: хост сброшен, консоли и история команд очищены. Подсказки скрыты — выполняйте команды по памяти.',
           true
         );
       } else {
-        setHistory([]);
-        setHistIdx(-1);
+        setCommandHistoryByDevice({ linux: [], switch: [] });
+        setHistIdxByDevice({ linux: -1, switch: -1 });
         setInput('');
-        clearConsoleView('Режим обучения: консоль и история команд очищены. Включены подсказки.');
+        setOutputHistoryByDevice({
+          linux: [
+            {
+              id: ++seqRef.current,
+              kind: 'info',
+              text: 'Режим обучения: консоли и история команд очищены. Включены подсказки.',
+            },
+          ],
+          switch: [
+            {
+              id: ++seqRef.current,
+              kind: 'info',
+              text: 'Cisco IOS · SW1 · Режим обучения. Введите enable, conf t или ? для справки.',
+            },
+          ],
+        });
       }
       window.requestAnimationFrame(() => inputRef.current?.focus());
     },
-    [clearConsoleView, resetHostCore]
+    [resetHostCore]
   );
 
   const evaluateCrossPingFor = useCallback(
@@ -600,15 +674,23 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
     return evaluateCrossPingFor(switchEngineRef.current.getState(), cableUp, targetIp);
   }
 
-  function runLine(raw: string, forceConsole?: 'linux' | 'switch') {
+  function runLine(raw: string, forceConsole?: ConsoleDeviceId) {
     if (training.isExamLocked || training.checkExamExpiredBeforeCommand()) return;
     const trimmed = raw.trim();
     if (!trimmed) return;
     const targetConsole = forceConsole ?? activeConsole;
-    setHistory((prev) => [trimmed, ...prev.filter((h) => h !== trimmed)].slice(0, 40));
-    setHistIdx(-1);
+    setCommandHistoryByDevice((prev) => ({
+      ...prev,
+      [targetConsole]: [trimmed, ...prev[targetConsole].filter((h) => h !== trimmed)].slice(0, 40),
+    }));
+    setHistIdxByDevice((prev) => ({ ...prev, [targetConsole]: -1 }));
 
     if (targetConsole === 'switch') {
+      if (trimmed === 'clear') {
+        clearConsoleView(undefined, 'switch');
+        setInput('');
+        return;
+      }
       const pBefore = switchEngineRef.current.getPrompt();
       const res = switchEngineRef.current.execute(trimmed);
       const nextSwState = switchEngineRef.current.getState();
@@ -628,7 +710,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
       persistLinuxNow(nextHostForPersist, nextSwState, 'switch');
       const out: Omit<TermEntry, 'id'>[] = [{ kind: 'cmd', prompt: pBefore, cmd: trimmed, text: '' }];
       if (res.output) out.push({ kind: res.error ? 'stderr' : 'stdout', text: res.output });
-      pushEntries(out);
+      pushEntries(out, 'switch');
       setInput('');
       return;
     }
@@ -645,12 +727,12 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
     persistLinuxNow(nextState, switchEngineRef.current.getState(), 'linux');
 
     if (result.cleared) {
-      setEntries([]);
+      clearConsoleView(undefined, 'linux');
     } else {
       const out: Omit<TermEntry, 'id'>[] = [{ kind: 'cmd', prompt: hostPrompt, cmd: trimmed, text: '' }];
       if (result.stdout.length) out.push({ kind: 'stdout', text: result.stdout.join('\n') });
       if (result.stderr.length) out.push({ kind: 'stderr', text: result.stderr.join('\n') });
-      pushEntries(out);
+      pushEntries(out, 'linux');
     }
 
     if (training.mode !== 'exam' && !receiptMsg) {
@@ -661,13 +743,13 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
 
   function handleSelectTopologyDevice(deviceId: string, keepTopologyFocus = false) {
     if (deviceId === 'sw1' && scenario.linkedSwitchScenario) {
-      setActiveConsole('switch');
+      switchActiveConsole('switch');
       if (isMobile && !keepTopologyFocus) setMobileDockTab('terminal');
       if (!keepTopologyFocus) inputRef.current?.focus();
       return;
     }
     if (deviceId === 'linux-host') {
-      setActiveConsole('linux');
+      switchActiveConsole('linux');
       if (isMobile && !keepTopologyFocus) setMobileDockTab('terminal');
       if (!keepTopologyFocus) inputRef.current?.focus();
       return;
@@ -687,7 +769,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
     if (!pingTarget.trim()) {
       setPingTarget(ip);
     }
-    setActiveConsole('linux');
+    switchActiveConsole('linux');
     runLine(`ping -c 3 ${ip}`, 'linux');
     if (isMobile) setMobileDockTab('terminal');
   }
@@ -710,24 +792,24 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
         const comp = completeLinuxInput(effectiveHostState, input);
         if (comp.line !== input) setInput(comp.line);
         else if (comp.options.length > 1) {
-          pushEntries([{ kind: 'info', text: `Дополнения: ${comp.options.join('  ')}` }]);
+          pushEntries([{ kind: 'info', text: `Дополнения: ${comp.options.join('  ')}` }], 'linux');
         }
       }
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
-      if (!history.length) return;
-      const idx = Math.min(histIdx + 1, history.length - 1);
-      setHistIdx(idx);
-      setInput(history[idx]);
+      if (!activeCommandHistory.length) return;
+      const idx = Math.min(activeHistIdx + 1, activeCommandHistory.length - 1);
+      setHistIdxByDevice((prev) => ({ ...prev, [activeConsole]: idx }));
+      setInput(activeCommandHistory[idx]);
     } else if (e.key === 'ArrowDown') {
       e.preventDefault();
-      if (histIdx <= 0) {
-        setHistIdx(-1);
+      if (activeHistIdx <= 0) {
+        setHistIdxByDevice((prev) => ({ ...prev, [activeConsole]: -1 }));
         setInput('');
       } else {
-        const idx = histIdx - 1;
-        setHistIdx(idx);
-        setInput(history[idx]);
+        const idx = activeHistIdx - 1;
+        setHistIdxByDevice((prev) => ({ ...prev, [activeConsole]: idx }));
+        setInput(activeCommandHistory[idx]);
       }
     }
   }
@@ -1192,16 +1274,34 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
     >
       {/* Console Header (omitted on mobile where top bar already displays scenario + device tabs) */}
       {!mobileMode && (
-        <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 bg-[#10192b] border-b border-slate-800">
-          <div className="flex items-center gap-2 text-xs font-mono">
-            <TerminalIcon className="w-4 h-4 text-emerald-400 shrink-0" />
-            <span className="font-semibold text-white">
+        <div
+          className={`shrink-0 flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 border-b transition-colors ${
+            activeConsole === 'switch'
+              ? 'bg-[#0c1a30] border-sky-500/35'
+              : 'bg-[#10192b] border-emerald-500/25'
+          }`}
+        >
+          <div className="flex items-center gap-2 text-xs font-mono min-w-0">
+            <TerminalIcon
+              className={`w-4 h-4 shrink-0 ${
+                activeConsole === 'switch' ? 'text-sky-400' : 'text-emerald-400'
+              }`}
+            />
+            <span
+              className={`px-2 py-0.5 rounded text-[11px] font-semibold border whitespace-nowrap ${
+                activeConsole === 'switch'
+                  ? 'bg-sky-500/15 text-sky-300 border-sky-500/40'
+                  : 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35'
+              }`}
+            >
               {activeConsole === 'switch'
-                ? 'SW1 · Cisco IOS'
-                : `${effectiveHostState.user}@${effectiveHostState.hostname}`}
+                ? 'Cisco IOS · SW1'
+                : `Linux · ${effectiveHostState.hostname}`}
             </span>
-            <span className="text-slate-400">
-              · {activeConsole === 'switch' ? 'switchport / vlan' : `cwd: ${effectiveHostState.cwd}`}
+            <span className="text-slate-400 truncate">
+              {activeConsole === 'switch'
+                ? 'switchport / vlan'
+                : `${effectiveHostState.user} · cwd: ${effectiveHostState.cwd}`}
             </span>
           </div>
 
@@ -1211,7 +1311,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
                 <button
                   type="button"
                   onClick={() => {
-                    setActiveConsole('linux');
+                    switchActiveConsole('linux');
                     inputRef.current?.focus();
                   }}
                   className={`px-2 py-0.5 rounded text-[11px] font-mono transition-colors ${
@@ -1225,7 +1325,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
                 <button
                   type="button"
                   onClick={() => {
-                    setActiveConsole('switch');
+                    switchActiveConsole('switch');
                     inputRef.current?.focus();
                   }}
                   className={`px-2 py-0.5 rounded text-[11px] font-mono transition-colors ${
@@ -1245,7 +1345,9 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
                 clearConsoleView();
                 inputRef.current?.focus();
               }}
-              title="Очистить экран терминала (Ctrl+L)"
+              title={`Очистить консоль ${
+                activeConsole === 'switch' ? 'SW1' : effectiveHostState.hostname
+              } (Ctrl+L)`}
               className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium rounded border border-slate-700 bg-slate-800/90 text-slate-300 hover:bg-slate-700 hover:text-white whitespace-nowrap transition-colors"
             >
               <Eraser className="w-3 h-3" />
@@ -1267,6 +1369,33 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
         </div>
       )}
 
+      {/* Mobile inline console context bar for multi-device scenarios */}
+      {mobileMode && scenario.linkedSwitchScenario && (
+        <div
+          className={`shrink-0 flex items-center justify-between gap-2 px-2.5 py-1 border-b text-[11px] font-mono ${
+            activeConsole === 'switch'
+              ? 'bg-[#0c1a30] border-sky-500/35 text-sky-300'
+              : 'bg-[#10192b] border-emerald-500/25 text-emerald-300'
+          }`}
+        >
+          <span className="font-semibold">
+            {activeConsole === 'switch'
+              ? 'Cisco IOS · SW1'
+              : `Linux · ${effectiveHostState.hostname}`}
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              clearConsoleView();
+              inputRef.current?.focus();
+            }}
+            className="text-slate-400 hover:text-white transition-colors"
+          >
+            Очистить
+          </button>
+        </div>
+      )}
+
       {/* Scrollback Terminal Buffer */}
       <div
         ref={scrollContainerRef}
@@ -1279,13 +1408,17 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
         }`}
         onClick={() => inputRef.current?.focus()}
         role="log"
-        aria-label="Вывод Linux терминала"
+        aria-label={
+          activeConsole === 'switch'
+            ? 'Вывод консоли Cisco IOS SW1'
+            : `Вывод Linux терминала ${effectiveHostState.hostname}`
+        }
       >
-        {entries.map((entry) => (
+        {activeEntries.map((entry) => (
           <div key={entry.id} className="whitespace-pre-wrap break-words">
             {entry.kind === 'cmd' && (
               <div>
-                <span className={entry.prompt?.includes('#') || entry.prompt?.includes('>') ? 'text-sky-400' : 'text-emerald-400'}>
+                <span className={activeConsole === 'switch' ? 'text-sky-400' : 'text-emerald-400'}>
                   {entry.prompt}{' '}
                 </span>
                 <span className="text-white font-medium">{entry.cmd}</span>
@@ -1344,7 +1477,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
               const comp = completeLinuxInput(effectiveHostState, input);
               if (comp.line !== input) setInput(comp.line);
               else if (comp.options.length > 1) {
-                pushEntries([{ kind: 'info', text: `Дополнения: ${comp.options.join('  ')}` }]);
+                pushEntries([{ kind: 'info', text: `Дополнения: ${comp.options.join('  ')}` }], 'linux');
               }
             }
             inputRef.current?.focus();
@@ -1352,27 +1485,30 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
           onHelp={() => {
             if (activeConsole !== 'switch') return;
             const helpText = switchEngineRef.current.help(input);
-            pushEntries([
-              { kind: 'cmd', prompt, cmd: `${input}?`, text: '' },
-              { kind: 'stdout', text: helpText },
-            ]);
+            pushEntries(
+              [
+                { kind: 'cmd', prompt, cmd: `${input}?`, text: '' },
+                { kind: 'stdout', text: helpText },
+              ],
+              'switch'
+            );
             inputRef.current?.focus();
           }}
           onUp={() => {
-            if (!history.length) return;
-            const idx = Math.min(histIdx + 1, history.length - 1);
-            setHistIdx(idx);
-            setInput(history[idx]);
+            if (!activeCommandHistory.length) return;
+            const idx = Math.min(activeHistIdx + 1, activeCommandHistory.length - 1);
+            setHistIdxByDevice((prev) => ({ ...prev, [activeConsole]: idx }));
+            setInput(activeCommandHistory[idx]);
             inputRef.current?.focus();
           }}
           onDown={() => {
-            if (histIdx <= 0) {
-              setHistIdx(-1);
+            if (activeHistIdx <= 0) {
+              setHistIdxByDevice((prev) => ({ ...prev, [activeConsole]: -1 }));
               setInput('');
             } else {
-              const idx = histIdx - 1;
-              setHistIdx(idx);
-              setInput(history[idx]);
+              const idx = activeHistIdx - 1;
+              setHistIdxByDevice((prev) => ({ ...prev, [activeConsole]: idx }));
+              setInput(activeCommandHistory[idx]);
             }
             inputRef.current?.focus();
           }}
@@ -1392,9 +1528,11 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
           e.preventDefault();
           runLine(input);
         }}
-        className={`shrink-0 flex items-center gap-2 bg-[#080e1a] border-t border-slate-800 ${
-          mobileMode ? 'px-2.5 py-1.5' : 'px-3.5 py-2.5'
-        }`}
+        className={`shrink-0 flex items-center gap-2 border-t transition-colors ${
+          activeConsole === 'switch'
+            ? 'bg-[#071122] border-sky-500/30'
+            : 'bg-[#080e1a] border-slate-800'
+        } ${mobileMode ? 'px-2.5 py-1.5' : 'px-3.5 py-2.5'}`}
       >
         <span
           className={`font-mono text-xs whitespace-nowrap select-none ${
@@ -1430,7 +1568,11 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
           autoCapitalize="none"
           enterKeyHint="send"
           spellCheck={false}
-          aria-label="Команда Linux терминала"
+          aria-label={
+            activeConsole === 'switch'
+              ? 'Команда консоли Cisco IOS SW1'
+              : `Команда Linux терминала ${effectiveHostState.hostname}`
+          }
           className="flex-1 min-w-0 bg-transparent text-white font-mono text-[16px] leading-tight md:text-[13px] placeholder:text-slate-500 focus:outline-none disabled:opacity-50"
         />
         <button
@@ -1439,7 +1581,11 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
           onMouseDown={(e) => {
             if (mobileMode) e.preventDefault();
           }}
-          className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded bg-emerald-600 text-white hover:bg-emerald-500 whitespace-nowrap shrink-0 disabled:opacity-40"
+          className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded text-white whitespace-nowrap shrink-0 disabled:opacity-40 transition-colors ${
+            activeConsole === 'switch'
+              ? 'bg-sky-600 hover:bg-sky-500'
+              : 'bg-emerald-600 hover:bg-emerald-500'
+          }`}
         >
           <Play className="w-3 h-3" />
           Enter
@@ -1510,12 +1656,11 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
           actions: missionCommand && (
             <div className="flex shrink-0 gap-1">
               <button type="button" className={taskButton} onClick={() => {
-                setActiveConsole(missionStep.console);
-                setInput(missionCommand);
+                switchActiveConsole(missionStep.console, missionCommand);
                 inputRef.current?.focus();
               }}>Вставить</button>
               <button type="button" className={taskButton} onClick={() => {
-                setActiveConsole(missionStep.console);
+                switchActiveConsole(missionStep.console);
                 runLine(missionCommand, missionStep.console);
               }}>Выполнить</button>
             </div>
@@ -1652,7 +1797,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
         deviceTabs={mobileDeviceTabs}
         activeDeviceId={activeConsole}
         onSelectDevice={(id) => {
-          setActiveConsole(id === 'switch' ? 'switch' : 'linux');
+          switchActiveConsole(id === 'switch' ? 'switch' : 'linux');
         }}
         activeDockTab={mobileDockTab}
         onChangeDockTab={setMobileDockTab}
@@ -1964,13 +2109,12 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
                     command={stepCommand}
                     onInsert={() => {
                       if (!stepCommand || !activeStep) return;
-                      setActiveConsole(activeStep.console);
-                      setInput(stepCommand);
+                      switchActiveConsole(activeStep.console, stepCommand);
                       inputRef.current?.focus();
                     }}
                     onRun={() => {
                       if (!stepCommand || !activeStep) return;
-                      setActiveConsole(activeStep.console);
+                      switchActiveConsole(activeStep.console);
                       runLine(stepCommand, activeStep.console);
                     }}
                   />
