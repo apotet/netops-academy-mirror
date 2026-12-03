@@ -5709,10 +5709,10 @@ show ip arp 192.168.10.140</pre>
 
       function initAnchorDrills() {
         var drills = [
-          { prompt: "4-й октет: один сетевой бит назад от 192. Какое число маски?", answer: 128, detail: "128 → /25, шаг 128." },
-          { prompt: "4-й октет: один сетевой бит вперёд от 240. Какой шаг?", answer: 8, detail: "248 → /29, шаг 256 − 248 = 8, 6 хостов." },
-          { prompt: "3-й октет: один сетевой бит вперёд от 192. Какой шаг?", answer: 32, detail: "224 → /19, шаг 32 в третьем октете." },
-          { prompt: "3-й октет: два сетевых бита вперёд от 240. Сколько рабочих хостов?", answer: 1022, detail: "252 → /22, шаг 4; 4 × 256 − 2 = 1 022." }
+          { prompt: "4-й октет: один сетевой бит назад от 192. Введите <strong>октет маски</strong>.", placeholder: "Введите октет", answer: 128, wording: "Нужен ", result: "октет маски 128", detail: "префикс /25, шаг 256 − 128 = 128" },
+          { prompt: "4-й октет: один сетевой бит вперёд от 240. Введите <strong>шаг</strong>.", placeholder: "Введите шаг", answer: 8, wording: "Нужен ", result: "шаг 8", detail: "октет 248 → /29, 256 − 248 = 8" },
+          { prompt: "3-й октет: один сетевой бит вперёд от 192. Введите <strong>шаг</strong>.", placeholder: "Введите шаг", answer: 32, wording: "Нужен ", result: "шаг 32", detail: "октет 224 → /19, 256 − 224 = 32" },
+          { prompt: "3-й октет: два сетевых бита вперёд от 240. Введите число рабочих <strong>хостов</strong>.", placeholder: "Введите число хостов", answer: 1022, wording: "Нужно ", result: "1 022 хоста", detail: "октет 252 → /22, шаг 4; 4 × 256 − 2 = 1 022" }
         ];
         var host = document.getElementById("anchorDrills");
         drills.forEach(function (drill, i) {
@@ -5722,7 +5722,7 @@ show ip arp 192.168.10.140</pre>
           var id = "anchor-answer-" + i;
           form.innerHTML = '<div class="anchor-drill-controls"><div class="field-group">' +
             '<label for="' + id + '">' + (i + 1) + '. ' + drill.prompt + '</label>' +
-            '<input class="text-input" id="' + id + '" type="text" inputmode="numeric" autocomplete="off" aria-describedby="' + id + '-result">' +
+            '<input class="text-input" id="' + id + '" type="text" inputmode="numeric" autocomplete="off" placeholder="' + drill.placeholder + '" aria-describedby="' + id + '-result">' +
             '</div><button class="btn-secondary" type="submit">Проверить</button></div>' +
             '<p class="anchor-drill-result" id="' + id + '-result" role="status" aria-atomic="true"></p>';
           var input = form.querySelector("input");
@@ -5737,7 +5737,9 @@ show ip arp 192.168.10.140</pre>
               return;
             }
             input.removeAttribute("aria-invalid");
-            status.textContent = (Number(value) === drill.answer ? "Верно. " : "Не совсем. ") + drill.detail;
+            var answer = document.createElement("strong");
+            answer.textContent = drill.result;
+            status.replaceChildren(Number(value) === drill.answer ? "Верно: " : drill.wording, answer, " (" + drill.detail + ").");
           });
           input.addEventListener("input", function () {
             input.removeAttribute("aria-invalid");
