@@ -1,10 +1,10 @@
 {
   "branch": "gennady-labs-src",
-  "commit": "7eb7b91143ec44a5edc2d82609257905f91fb68d",
-  "shortCommit": "7eb7b91",
-  "builtAt": "2026-12-03T06:02:34.555Z",
-  "notes": "End-to-end § 5.2 -> IP Lab -> result -> return loop (netops_practice_progress_v1 + URL fallback ?practice=done&solved=5; 15/15 Linux Lab + 56/56 Network CLI)",
+  "commit": "301c03aaf7be2b0bf7e3e8fdf871f2b2c3478db1",
+  "shortCommit": "301c03a",
   "sourceBranch": "gennady-labs-src",
-  "sourceCommit": "5787b96a9e57cfee502f90616ee460e151aec9b2",
-  "sourceShortCommit": "5787b96"
+  "sourceCommit": "301c03aaf7be2b0bf7e3e8fdf871f2b2c3478db1",
+  "sourceShortCommit": "301c03a",
+  "builtAt": "2026-12-03T06:21:20.382Z",
+  "notes": "Studio navigation: IP Lab without a secondary label; return is available only in lesson context. Chromium 390/1440 light and dark; 15/15 Linux Lab, 56/56 Network CLI."
 }

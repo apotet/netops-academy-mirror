@@ -44299,7 +44299,7 @@ function Ic(e, t, n, r) {
 		}
 	};
 }
-// node_modules/react/cjs/react-jsx-runtime.production.js
+// ../../../workspace/scratch/1f211b65d97a/topology-release/source/node_modules/react/cjs/react-jsx-runtime.production.js
 var Lc = /* @__PURE__ */ o(((e) => {
 	var t = Symbol.for("react.transitional.element"), n = Symbol.for("react.fragment");
 	function r(e, n, r) {
@@ -55326,8 +55326,8 @@ var Qu = ({ receiptCount: e, onSelectLab: t }) => {
 			})
 		]
 	});
-}, $u = "netops_labs_lesson_return_v1", ed = "https://apotet.github.io/netops-academy-mirror/net05-5-1-preview-v2/", td = /^net05-(5\.[1-5])$/i, nd = /^sys01-(1\.[1-9])$/i, rd = /^[a-z0-9._-]{1,64}$/i, id = /\/(net05-5-1-preview(?:-v2)?|net05-[a-z0-9._-]+)(?:\/|$)/i;
-function ad(e) {
+}, $u = "https://apotet.github.io/netops-academy-mirror/net05-5-1-preview-v2/", ed = /^net05-(5\.[1-5])$/i, td = /^sys01-(1\.[1-9])$/i, nd = /^[a-z0-9._-]{1,64}$/i, rd = /\/(net05-5-1-preview(?:-v2)?|net05-[a-z0-9._-]+)(?:\/|$)/i;
+function id(e) {
 	if (!e) return null;
 	try {
 		let t = new URL(e);
@@ -55336,11 +55336,11 @@ function ad(e) {
 		return null;
 	}
 }
-function od(e) {
-	return !/\/gennady-labs-preview(?:\/|$)/i.test(e.pathname) && id.test(e.pathname);
+function ad(e) {
+	return !/\/gennady-labs-preview(?:\/|$)/i.test(e.pathname) && rd.test(e.pathname);
 }
-function sd(e) {
-	let t = ad(e);
+function od(e) {
+	let t = id(e);
 	if (!t) return null;
 	if (/\/gennady-labs-preview(?:\/|$)/i.test(t.pathname)) {
 		let e = t.pathname.replace(/\/gennady-labs-preview(?:\/.*)?$/i, "/");
@@ -55352,16 +55352,16 @@ function sd(e) {
 	}
 	return null;
 }
-function cd(e, t) {
-	if (t && od(t)) {
+function sd(e, t) {
+	if (t && ad(t)) {
 		let e = new URL(t.href);
 		return e.search = "", e.hash = "", e.pathname.endsWith("/") || (e.pathname = e.pathname.replace(/\/index\.html$/i, "/"), e.pathname.endsWith("/") || (e.pathname += "/")), e.href;
 	}
-	let n = sd(e);
-	return n ? `${n}net05-5-1-preview-v2/` : ed;
+	let n = od(e);
+	return n ? `${n}net05-5-1-preview-v2/` : $u;
 }
-function ld(e, t, n, r) {
-	let i = cd(n, r);
+function cd(e, t, n, r) {
+	let i = sd(n, r);
 	return {
 		href: e === "5.1" ? i : `${i}?section=${encodeURIComponent(e)}`,
 		label: `← К § ${e}`,
@@ -55372,9 +55372,9 @@ function ld(e, t, n, r) {
 		goal: t
 	};
 }
-function ud(e, t, n) {
+function ld(e, t, n) {
 	return {
-		href: `${sd(n) ?? "https://apotet.github.io/netops-academy-mirror/"}#textbook`,
+		href: `${od(n) ?? "https://apotet.github.io/netops-academy-mirror/"}#textbook`,
 		label: `← К § ${e}`,
 		title: `Вернуться к главе SYS-01 (§ ${e}) в учебнике`,
 		source: "from-param",
@@ -55383,73 +55383,36 @@ function ud(e, t, n) {
 		goal: t
 	};
 }
-function dd() {
+function ud() {
 	if (typeof window > "u") return null;
-	try {
-		let e = window.sessionStorage.getItem($u);
-		if (!e) return null;
-		let t = JSON.parse(e);
-		if (!t || typeof t.href != "string" || typeof t.label != "string") return null;
-		let n = ad(t.href);
-		if (!n) return null;
-		let r = typeof t.paragraph == "string" ? t.paragraph : void 0, i = typeof t.fromId == "string" ? t.fromId : r ? `net05-${r}` : void 0, a = typeof t.goal == "number" && Number.isFinite(t.goal) && t.goal >= 1 ? Math.min(20, Math.floor(t.goal)) : i ? 5 : void 0;
-		return {
+	let e = window.location.href, t = id(document.referrer), n = t?.origin === window.location.origin && ad(t) ? t : null, r = new URLSearchParams(window.location.search), i = r.get("from")?.trim() ?? "", a = Ru(r.get("goal"), 5);
+	if (i) {
+		let t = ed.exec(i);
+		if (t) return cd(t[1], a, e, n);
+		let r = td.exec(i);
+		if (r) return ld(r[1], a, e);
+		if (n && nd.test(i)) return {
 			href: n.href,
-			label: t.label,
-			title: typeof t.title == "string" ? t.title : t.label,
-			source: t.source === "referrer" ? "referrer" : "from-param",
-			paragraph: r,
+			label: "← К уроку",
+			title: "Вернуться к уроку",
+			source: "from-param",
 			fromId: i,
 			goal: a
 		};
-	} catch {
-		return null;
 	}
-}
-function fd(e) {
-	if (typeof window < "u") try {
-		window.sessionStorage.setItem($u, JSON.stringify(e));
-	} catch {}
-}
-function pd() {
-	if (typeof window > "u") return null;
-	let e = window.location.href, t = ad(document.referrer), n = new URLSearchParams(window.location.search), r = n.get("from")?.trim() ?? "", i = Ru(n.get("goal"), 5);
-	if (r) {
-		let n = td.exec(r);
-		if (n) {
-			let r = ld(n[1], i, e, t);
-			return fd(r), r;
-		}
-		let a = nd.exec(r);
-		if (a) {
-			let t = ud(a[1], i, e);
-			return fd(t), t;
-		}
-		if (rd.test(r)) {
-			let n = {
-				href: t && od(t) ? t.href : cd(e, null),
-				label: "← К уроку",
-				title: "Вернуться к уроку",
-				source: "from-param",
-				fromId: r,
-				goal: i
-			};
-			return fd(n), n;
-		}
-	}
-	if (t && od(t)) {
-		let e = {
-			href: t.href,
-			label: "← Учебник",
-			title: "Вернуться в учебник",
+	if (n) {
+		let e = new URLSearchParams(n.search).get("section");
+		return {
+			href: n.href,
+			label: e && ed.test("net05-" + e) ? `← К § ${e}` : "← К уроку",
+			title: "Вернуться к открытому уроку",
 			source: "referrer"
 		};
-		return fd(e), e;
 	}
-	return dd();
+	return null;
 }
 // src/labs-workbench/LabsStudioApp.tsx
-var md = [
+var dd = [
 	{
 		id: "network-cli",
 		label: "Network CLI",
@@ -55463,7 +55426,6 @@ var md = [
 	{
 		id: "ip-lab",
 		label: "IP Lab",
-		navSubtitle: "Подсети",
 		accent: !0,
 		shortMeta: "Тренажёр и разбор IPv4 / IPv6 · 14 режимов, калькулятор 32 бит, 8 бит октета и RFC 5952"
 	},
@@ -55492,11 +55454,11 @@ var md = [
 		label: "Архитектура",
 		shortMeta: "Карта переиспользования · Lab Core v1→v2 · миграция"
 	}
-], hd = [{
+], fd = [{
 	id: "hub",
 	label: "Все стенды",
 	shortMeta: "Обзор всех 7 интерактивных тренажёров NetOps Studio"
-}, ...md.filter((e) => e.id !== "architecture")], gd = {
+}, ...dd.filter((e) => e.id !== "architecture")], pd = {
 	hub: "hub",
 	all: "hub",
 	"network-cli": "network-cli",
@@ -55515,22 +55477,22 @@ var md = [
 	cloud: "cloud-lab",
 	architecture: "architecture"
 };
-function _d(e, t) {
+function md(e, t) {
 	if (!e) return null;
-	let n = gd[e.trim().toLowerCase()];
+	let n = pd[e.trim().toLowerCase()];
 	return !n || !t && n === "hub" ? null : t && n === "architecture" ? "hub" : n;
 }
-function vd() {
+function hd() {
 	return typeof document > "u" ? !1 : document.documentElement.dataset.theme === "dark" || document.documentElement.classList.contains("dark");
 }
-var yd = ({ embedded: e = !1, onRequestThemeToggle: t }) => {
+var gd = ({ embedded: e = !1, onRequestThemeToggle: t }) => {
 	let [n, r] = (0, x.useState)(() => {
 		try {
-			return _d(new URLSearchParams(window.location.search).get("tab"), e) || (e ? "hub" : _d(window.location.hash.replace(/^#/, ""), !1) || (_d(window.localStorage.getItem("netops_labs_active_tab"), !1) ?? "network-cli"));
+			return md(new URLSearchParams(window.location.search).get("tab"), e) || (e ? "hub" : md(window.location.hash.replace(/^#/, ""), !1) || (md(window.localStorage.getItem("netops_labs_active_tab"), !1) ?? "network-cli"));
 		} catch {
 			return e ? "hub" : "network-cli";
 		}
-	}), [i, a] = (0, x.useState)(vd), [o, s] = (0, x.useState)(!1), [c, l] = (0, x.useState)(it), [u, d] = (0, x.useState)(() => xt().length), [f, p] = (0, x.useState)(pd), [m, h] = (0, x.useState)(0), g = i ? "dark" : "light", _ = (() => {
+	}), [i, a] = (0, x.useState)(hd), [o, s] = (0, x.useState)(!1), [c, l] = (0, x.useState)(it), [u, d] = (0, x.useState)(() => xt().length), [f, p] = (0, x.useState)(ud), [m, h] = (0, x.useState)(0), g = i ? "dark" : "light", _ = (() => {
 		if (!f) return null;
 		let e = f.fromId ? Vu(f.fromId) : null, t = Uu(f.href, e, {
 			paragraph: f.paragraph,
@@ -55544,7 +55506,7 @@ var yd = ({ embedded: e = !1, onRequestThemeToggle: t }) => {
 	(0, x.useEffect)(() => {
 		if (e) {
 			let e = () => {
-				let e = vd();
+				let e = hd();
 				a(e);
 			};
 			e();
@@ -55565,14 +55527,14 @@ var yd = ({ embedded: e = !1, onRequestThemeToggle: t }) => {
 		} catch {}
 	}, [n]), (0, x.useEffect)(() => {
 		function t() {
-			let t = _d(new URLSearchParams(window.location.search).get("tab"), e);
+			let t = md(new URLSearchParams(window.location.search).get("tab"), e);
 			if (t) r(t), s(!1);
 			else if (e && window.location.hash === "#practice") r("hub"), s(!1);
 			else if (!e) {
-				let e = _d(window.location.hash.replace(/^#/, ""), !1);
+				let e = md(window.location.hash.replace(/^#/, ""), !1);
 				e && (r(e), s(!1));
 			}
-			p(pd());
+			p(ud());
 		}
 		return window.addEventListener("hashchange", t), window.addEventListener("popstate", t), () => {
 			window.removeEventListener("hashchange", t), window.removeEventListener("popstate", t);
@@ -55590,7 +55552,7 @@ var yd = ({ embedded: e = !1, onRequestThemeToggle: t }) => {
 	function ee() {
 		e && t ? t() : a((e) => !e);
 	}
-	let te = e ? hd : md, S = te.find((e) => e.id === n) ?? te[0], C = {
+	let te = e ? fd : dd, S = te.find((e) => e.id === n) ?? te[0], C = {
 		activeLabTab: n,
 		labItems: te,
 		onSwitchLabTab: (e) => y(e),
@@ -55614,7 +55576,7 @@ var yd = ({ embedded: e = !1, onRequestThemeToggle: t }) => {
 						className: "inline-flex items-center px-2.5 py-1.5 rounded-md border border-[#c7d4ec] dark:border-[#2c4469] bg-[#ecf0fa] dark:bg-[#142238] text-xs font-medium text-[#1e3a8a] dark:text-[#93c5fd] hover:bg-[#dfe7f7] dark:hover:bg-[#1b2e4b] whitespace-nowrap shrink-0 transition-colors",
 						children: _.label
 					}), /* @__PURE__ */ (0, Z.jsx)(Hl, {
-						labs: hd,
+						labs: fd,
 						activeLab: n,
 						onSelect: y,
 						singleLineScroll: !0
@@ -55715,7 +55677,7 @@ var yd = ({ embedded: e = !1, onRequestThemeToggle: t }) => {
 							children: _.label
 						})]
 					}), /* @__PURE__ */ (0, Z.jsx)(Hl, {
-						labs: md,
+						labs: dd,
 						activeLab: n === "hub" ? "network-cli" : n,
 						onSelect: y
 					})]
@@ -55815,14 +55777,14 @@ var yd = ({ embedded: e = !1, onRequestThemeToggle: t }) => {
 	});
 };
 // src/labs-workbench/practiceEmbedEntry.tsx
-function bd(e, t) {
+function _d(e, t) {
 	e.classList.add("netops-studio-embed");
 	let n = (0, He.createRoot)(e);
-	return n.render(/* @__PURE__ */ (0, Z.jsx)(x.StrictMode, { children: /* @__PURE__ */ (0, Z.jsx)(yd, {
+	return n.render(/* @__PURE__ */ (0, Z.jsx)(x.StrictMode, { children: /* @__PURE__ */ (0, Z.jsx)(gd, {
 		embedded: !0,
 		onRequestThemeToggle: t?.onRequestThemeToggle
 	}) })), { unmount: () => {
 		n.unmount(), e.classList.remove("netops-studio-embed");
 	} };
 }
-export { bd as mountPracticeStudio };
+export { _d as mountPracticeStudio };
