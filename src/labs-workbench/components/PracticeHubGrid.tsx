@@ -554,7 +554,7 @@ export const PracticeHubGrid: React.FC<PracticeHubGridProps> = ({
               <IsometricSchematicPlate id={card.id} />
             </div>
 
-            <div className="flex-1 flex flex-col justify-between p-4 sm:p-5 gap-3">
+            <div className="flex-1 p-4 sm:p-5">
               <div className="space-y-1.5">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono tabular-nums text-[#6e6860] dark:text-[#9e9688]">
                   <span>{card.kicker}</span>
@@ -579,12 +579,6 @@ export const PracticeHubGrid: React.FC<PracticeHubGridProps> = ({
                 </p>
               </div>
 
-              <div className="pt-2.5 border-t border-[#e9e2d6] dark:border-[#282520] flex items-center justify-between text-xs font-semibold text-[#1e3a8a] dark:text-[#93c5fd]">
-                <span>Открыть стенд</span>
-                <span aria-hidden="true" className="transition-transform duration-150 group-hover:translate-x-0.5">
-                  →
-                </span>
-              </div>
             </div>
           </button>
         ))}
@@ -604,7 +598,7 @@ export const PracticeHubGrid: React.FC<PracticeHubGridProps> = ({
               <IsometricSchematicPlate id={card.id} />
             </div>
 
-            <div className="flex-1 flex flex-col justify-between p-4 gap-2.5">
+            <div className="flex-1 p-4">
               <div className="space-y-1">
                 <div className="text-[11px] font-mono tabular-nums text-[#6e6860] dark:text-[#9e9688]">
                   {card.kicker}
@@ -623,12 +617,6 @@ export const PracticeHubGrid: React.FC<PracticeHubGridProps> = ({
                 </p>
               </div>
 
-              <div className="pt-2 border-t border-[#e9e2d6] dark:border-[#282520] flex items-center justify-between text-xs font-semibold text-[#1e3a8a] dark:text-[#93c5fd]">
-                <span>Открыть</span>
-                <span aria-hidden="true" className="transition-transform duration-150 group-hover:translate-x-0.5">
-                  →
-                </span>
-              </div>
             </div>
           </button>
         ))}

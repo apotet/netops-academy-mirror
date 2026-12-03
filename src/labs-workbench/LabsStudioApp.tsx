@@ -132,19 +132,25 @@ export const LabsStudioApp: React.FC<LabsStudioAppProps> = ({
 
   const currentTheme: 'light' | 'dark' = isDark ? 'dark' : 'light';
 
+  // The return belongs to the practice launched by a lesson, not the general hub
+  // or a different lab opened later in the same tab.
+  const activeLessonReturn = lessonReturn?.source === 'from-param' && (
+    lessonReturn.fromId?.startsWith('sys01-') ? activeTab === 'linux-lab' : activeTab === 'ip-lab'
+  ) ? lessonReturn : null;
+
   const effectiveLessonReturn: LessonReturnTarget | null = (() => {
     void practiceProgressRevision;
-    if (!lessonReturn) return null;
-    const progress = lessonReturn.fromId
-      ? readParagraphPracticeProgress(lessonReturn.fromId)
+    if (!activeLessonReturn) return null;
+    const progress = activeLessonReturn.fromId
+      ? readParagraphPracticeProgress(activeLessonReturn.fromId)
       : null;
-    const enrichedHref = buildLessonReturnUrlWithPractice(lessonReturn.href, progress, {
-      paragraph: lessonReturn.paragraph,
+    const enrichedHref = buildLessonReturnUrlWithPractice(activeLessonReturn.href, progress, {
+      paragraph: activeLessonReturn.paragraph,
       theme: currentTheme,
     });
-    if (enrichedHref === lessonReturn.href) return lessonReturn;
+    if (enrichedHref === activeLessonReturn.href) return activeLessonReturn;
     return {
-      ...lessonReturn,
+      ...activeLessonReturn,
       href: enrichedHref,
     };
   })();
@@ -222,15 +228,20 @@ export const LabsStudioApp: React.FC<LabsStudioAppProps> = ({
   function handleSwitchTab(nextTab: StudioTab) {
     setActiveTab(nextTab);
     setConsoleFullscreen(false);
-    if (embedded) {
+    const leavingLessonPractice = nextTab !== activeTab;
+    if (leavingLessonPractice) setLessonReturn(null);
+    if (embedded || leavingLessonPractice) {
       try {
         const url = new URL(window.location.href);
-        if (nextTab === 'hub') {
-          url.searchParams.delete('tab');
-        } else {
-          url.searchParams.set('tab', nextTab);
+        if (leavingLessonPractice) {
+          url.searchParams.delete('from');
+          url.searchParams.delete('goal');
         }
-        url.hash = '#practice';
+        if (embedded) {
+          if (nextTab === 'hub') url.searchParams.delete('tab');
+          else url.searchParams.set('tab', nextTab);
+          url.hash = '#practice';
+        }
         window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
       } catch {
         // ignore history errors
@@ -369,7 +380,7 @@ export const LabsStudioApp: React.FC<LabsStudioAppProps> = ({
                 )}
                 {activeTab === 'ip-lab' && (
                   <IpLabWorkbench
-                    lessonReturn={lessonReturn}
+                    lessonReturn={activeLessonReturn}
                     currentTheme={currentTheme}
                     onPracticeProgressChange={() => setPracticeProgressRevision((v) => v + 1)}
                     onReceiptSaved={() => setReceiptCount(listPracticeReceipts().length)}
@@ -495,7 +506,7 @@ export const LabsStudioApp: React.FC<LabsStudioAppProps> = ({
           )}
           {activeTab === 'ip-lab' && (
             <IpLabWorkbench
-              lessonReturn={lessonReturn}
+              lessonReturn={activeLessonReturn}
               currentTheme={currentTheme}
               onPracticeProgressChange={() => setPracticeProgressRevision((v) => v + 1)}
               onReceiptSaved={() => setReceiptCount(listPracticeReceipts().length)}
