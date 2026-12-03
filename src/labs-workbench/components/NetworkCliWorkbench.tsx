@@ -2278,8 +2278,9 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
       )}
 
       {mobileMode && (
-        <div className="flex items-center justify-between gap-2 shrink-0 px-2.5 py-1 bg-[#10192b] border-b border-slate-800">
+        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 shrink-0 px-2.5 py-1 bg-[#10192b] border-b border-slate-800">
           {renderConsoleContext()}
+          {renderDynamicHintToggle('dark')}
           <button
             type="button"
             onClick={() => {
@@ -2408,6 +2409,27 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
         />
       )}
 
+      {showDynamicCommandHint && (
+        <aside aria-label="Подсказка в консоли"
+          className="shrink-0 min-w-0 max-h-24 overflow-y-auto border-t border-slate-800 bg-[#10192b] px-2.5 py-1.5 text-xs text-slate-200">
+          <div aria-live="polite">
+            {dynamicHint.allDone ? <p>Все шаги выполнены.</p> : (
+              <>
+                <p className="break-words">
+                  <strong className="text-sky-300">Шаг {dynamicHint.activeStepIndex + 1}/{dynamicHint.totalSteps}</strong>
+                  {' · '}{dynamicHint.activeStepInstruction}
+                </p>
+                {dynamicHint.needsDeviceSwitch ? (
+                  <p className="mt-0.5 break-words">Нужная консоль: {dynamicHint.targetDeviceHostname ?? dynamicHint.targetDeviceId}.</p>
+                ) : dynamicHint.nextCommand && (
+                  <code className="mt-0.5 block whitespace-pre-wrap break-words text-sky-200">{dynamicHint.nextCommand}</code>
+                )}
+              </>
+            )}
+          </div>
+        </aside>
+      )}
+
       {/* Real Keyboard Input Line (16px on mobile <768px prevents iOS Safari auto-zoom!) */}
       <form
         onSubmit={(e) => {
@@ -2534,8 +2556,8 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
           number: dynamicHint.activeStepIndex + 1,
           total: dynamicHint.totalSteps,
           label: dynamicHint.activeStepInstruction,
-          command: needsDeviceSwitch ? undefined : nextCommand,
-          actions: needsDeviceSwitch && targetDeviceId ? (
+          command: showDynamicCommandHint && !needsDeviceSwitch ? nextCommand : undefined,
+          actions: showDynamicCommandHint && needsDeviceSwitch && targetDeviceId ? (
             <button type="button" className={taskButton} onClick={() => handleSelectNode(targetDeviceId)}>
               Перейти на {targetDeviceHostname}
             </button>
