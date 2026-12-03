@@ -43,6 +43,29 @@ export function persistSharedTheme(isDark) {
   }
 }
 
+
+function handleSpaPracticeClick(event, href) {
+  if (
+    event.defaultPrevented ||
+    event.button !== 0 ||
+    event.metaKey ||
+    event.ctrlKey ||
+    event.shiftKey ||
+    event.altKey
+  ) {
+    return;
+  }
+  event.preventDefault();
+  try {
+    const resolved = new URL(href, window.location.href);
+    window.history.pushState(null, '', resolved.pathname + resolved.search + resolved.hash);
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  } catch {
+    window.location.href = href;
+  }
+}
+
 function withThemeParam(relativeHref, theme) {
   if (!relativeHref) return relativeHref;
   const hashIdx = relativeHref.indexOf('#');
@@ -124,7 +147,7 @@ export const TEXTBOOK_STAGES = [
         ],
         practice: {
           label: 'Практика доступна · Linux Lab (15 лаб)',
-          href: './gennady-labs-preview/?tab=linux-lab',
+          href: './?tab=linux-lab#practice',
         },
       },
     ],
@@ -149,7 +172,7 @@ export const TEXTBOOK_STAGES = [
         ],
         practice: {
           label: 'Практика доступна · Packet Lab',
-          href: './gennady-labs-preview/?tab=packet-lab',
+          href: './?tab=packet-lab#practice',
         },
       },
       {
@@ -166,7 +189,7 @@ export const TEXTBOOK_STAGES = [
         ],
         practice: {
           label: 'Практика доступна · Network CLI',
-          href: './gennady-labs-preview/?tab=network-cli',
+          href: './?tab=network-cli#practice',
         },
       },
       {
@@ -214,7 +237,7 @@ export const TEXTBOOK_STAGES = [
         ],
         practice: {
           label: 'Практика доступна · IP Lab',
-          href: './gennady-labs-preview/?tab=ip-lab',
+          href: './?tab=ip-lab#practice',
         },
       },
       {
@@ -252,7 +275,7 @@ export const TEXTBOOK_STAGES = [
         ],
         practice: {
           label: 'Практика доступна · Network CLI',
-          href: './gennady-labs-preview/?tab=network-cli',
+          href: './?tab=network-cli#practice',
         },
       },
       {
@@ -269,7 +292,7 @@ export const TEXTBOOK_STAGES = [
         ],
         practice: {
           label: 'Практика доступна · Network CLI',
-          href: './gennady-labs-preview/?tab=network-cli',
+          href: './?tab=network-cli#practice',
         },
       },
       {
@@ -333,7 +356,7 @@ export const TEXTBOOK_STAGES = [
         ],
         practice: {
           label: 'Практика доступна · Network Builder',
-          href: './gennady-labs-preview/?tab=network-builder',
+          href: './?tab=network-builder#practice',
         },
       },
       {
@@ -350,7 +373,7 @@ export const TEXTBOOK_STAGES = [
         ],
         practice: {
           label: 'Практика доступна · Cloud Lab',
-          href: './gennady-labs-preview/?tab=cloud-lab',
+          href: './?tab=cloud-lab#practice',
         },
       },
       {
@@ -367,7 +390,7 @@ export const TEXTBOOK_STAGES = [
         ],
         practice: {
           label: 'Практика доступна · Code Lab',
-          href: './gennady-labs-preview/?tab=code-lab',
+          href: './?tab=code-lab#practice',
         },
       },
       {
@@ -398,7 +421,7 @@ export const TEXTBOOK_STAGES = [
         ],
         practice: {
           label: 'Практика доступна · Network CLI',
-          href: './gennady-labs-preview/?tab=network-cli',
+          href: './?tab=network-cli#practice',
         },
       },
       {
@@ -416,7 +439,7 @@ export const TEXTBOOK_STAGES = [
         ],
         practice: {
           label: 'Практика доступна · Packet Lab',
-          href: './gennady-labs-preview/?tab=packet-lab',
+          href: './?tab=packet-lab#practice',
         },
       },
     ],
@@ -641,6 +664,7 @@ export function createTextbookCatalog(F, l) {
                       ? jsx('a', {
                           className: 'tb-btn-practice',
                           href: withThemeParam(chapter.practice.href, theme),
+                          onClick: (ev) => handleSpaPracticeClick(ev, withThemeParam(chapter.practice.href, theme)),
                           children: `${chapter.practice.label} →`,
                         })
                       : jsx('span', {
@@ -751,7 +775,8 @@ export function createTextbookCatalog(F, l) {
                 }),
                 jsxs('a', {
                   className: 'tb-ready-link',
-                  href: withThemeParam('./gennady-labs-preview/?tab=ip-lab', theme),
+                  href: withThemeParam('./?tab=ip-lab#practice', theme),
+                  onClick: (ev) => handleSpaPracticeClick(ev, withThemeParam('./?tab=ip-lab#practice', theme)),
                   children: [
                     jsxs('span', {
                       className: 'tb-ready-meta',
@@ -775,7 +800,8 @@ export function createTextbookCatalog(F, l) {
                 }),
                 jsxs('a', {
                   className: 'tb-ready-link',
-                  href: withThemeParam('./gennady-labs-preview/?tab=linux-lab', theme),
+                  href: withThemeParam('./?tab=linux-lab#practice', theme),
+                  onClick: (ev) => handleSpaPracticeClick(ev, withThemeParam('./?tab=linux-lab#practice', theme)),
                   children: [
                     jsxs('span', {
                       className: 'tb-ready-meta',
@@ -914,6 +940,64 @@ export function createTextbookCatalog(F, l) {
                 }),
         }),
       ],
+    });
+  };
+}
+
+export function createPracticeSurface(F, l) {
+  const { jsx } = F;
+  const { useEffect, useRef, useState } = l;
+
+  return function PracticeStudioSurface({ onToggleTheme }) {
+    const hostRef = useRef(null);
+    const toggleRef = useRef(onToggleTheme);
+    toggleRef.current = onToggleTheme;
+    const [loadError, setLoadError] = useState(null);
+
+    useEffect(() => {
+      let cancelled = false;
+      let handle = null;
+      const host = hostRef.current;
+      if (!host) return undefined;
+
+      import('./practice-studio.js')
+        .then((mod) => {
+          if (cancelled || !hostRef.current) return;
+          handle = mod.mountPracticeStudio(hostRef.current, {
+            onRequestThemeToggle: () => {
+              if (typeof toggleRef.current === 'function') toggleRef.current();
+            },
+          });
+        })
+        .catch((err) => {
+          if (!cancelled) {
+            setLoadError(err && err.message ? err.message : 'Не удалось загрузить среду практики.');
+          }
+        });
+
+      return () => {
+        cancelled = true;
+        if (handle && typeof handle.unmount === 'function') {
+          handle.unmount();
+        }
+      };
+    }, []);
+
+    if (loadError) {
+      return jsx('div', {
+        className: 'tb-page',
+        children: jsx('p', {
+          className: 'tb-empty',
+          role: 'alert',
+          children: 'Ошибка загрузки NetOps Studio: ' + loadError,
+        }),
+      });
+    }
+
+    return jsx('div', {
+      ref: hostRef,
+      'data-practice-studio-host': 'v1',
+      style: { width: '100%', minHeight: '60vh' },
     });
   };
 }

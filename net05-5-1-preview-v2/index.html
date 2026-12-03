@@ -2446,11 +2446,11 @@
     <div class="topbar-inner">
       <a class="wordmark" href="#top">NetOps Academy</a>
       <nav class="nav-links" aria-label="Разделы платформы">
-        <a class="nav-link" href="https://apotet.github.io/netops-academy-mirror/gennady-labs-preview/">Обзор</a>
-        <a class="nav-link" href="https://apotet.github.io/netops-academy-mirror/gennady-labs-preview/">Карта</a>
+        <a class="nav-link" href="../#overview">Обзор</a>
+        <a class="nav-link" href="../#map">Карта</a>
         <a class="nav-link active" href="#top" aria-current="page">Учебник</a>
-        <a class="nav-link" href="https://apotet.github.io/netops-academy-mirror/gennady-labs-preview/">Практика</a>
-        <a class="nav-link" href="https://apotet.github.io/netops-academy-mirror/gennady-labs-preview/">Прогресс</a>
+        <a class="nav-link" href="../#practice">Практика</a>
+        <a class="nav-link" href="../#progress">Прогресс</a>
       </nav>
       <div class="topbar-actions">
         <button type="button" class="theme-btn" id="themeToggle" aria-label="Переключить цветовую тему">
@@ -2465,7 +2465,7 @@
   <div class="context-ribbon">
     <div class="context-ribbon-inner">
       <div class="ribbon-left">
-        <a class="ribbon-back" href="https://apotet.github.io/netops-academy-mirror/gennady-labs-preview/">&larr; Вернуться на карту компетенций</a>
+        <a class="ribbon-back" href="../#map">&larr; Вернуться на карту компетенций</a>
         <span class="ribbon-sep">&middot;</span>
         <span class="ribbon-crumb" id="ribbonCrumb">Глава NET-05 &middot; IP-адресация &middot; &sect; 5.1</span>
       </div>
@@ -2527,7 +2527,7 @@
         <ul class="outline-list" id="outlineList"></ul>
         <div class="rail-practice-box">
         <p class="rail-heading">Связанные пространства</p>
-        <a class="rail-practice-btn" id="relatedIpLab" href="https://apotet.github.io/netops-academy-mirror/gennady-labs-preview/?tab=ip-lab&from=net05-5.1#ip-lab" style="justify-content:space-between;">
+        <a class="rail-practice-btn" id="relatedIpLab" href="../?tab=ip-lab&from=net05-5.1#practice" style="justify-content:space-between;">
           <span class="rail-practice-main">
             <span>IP Lab · Тренажёр подсетей и масок</span>
             <span class="rail-practice-sub" id="relatedIpLabStatus" hidden></span>
@@ -2565,7 +2565,7 @@
         </div>
         <div class="practice-return-actions">
           <a class="practice-return-link" id="practiceReturnQuizLink" href="#quiz-52">К квизу § 5.2 &darr;</a>
-          <a class="practice-return-link" id="practiceReturnLabLink" href="https://apotet.github.io/netops-academy-mirror/gennady-labs-preview/?tab=ip-lab&from=net05-5.2&goal=5#ip-lab">Ещё задачи в IP Lab &rarr;</a>
+          <a class="practice-return-link" id="practiceReturnLabLink" href="../?tab=ip-lab&from=net05-5.2&goal=5#practice">Ещё задачи в IP Lab &rarr;</a>
         </div>
       </div>
 
@@ -3591,7 +3591,7 @@ show ip arp 192.168.10.140</pre>
             <a class="btn-primary" id="practiceAvailability" href="https://apotet.github.io/netops-academy-mirror/?academy-target=v1.practice.demo-course-net05.1.demo-module-net05-core.1.demo-practice-net05.1#practice">Перейти к упражнению по префиксам &rarr;</a>
             <button type="button" class="btn-secondary" id="completeLessonBtn">Отметить &sect; 5.1 прочитанным</button>
             <button type="button" class="btn-secondary" id="resetQuizBtn">Сбросить задачи</button>
-            <a class="btn-secondary" href="https://apotet.github.io/netops-academy-mirror/gennady-labs-preview/">Каталог лабораторий</a>
+            <a class="btn-secondary" href="../#practice">Каталог лабораторий</a>
           </div>
         </div>
       </section>
@@ -3647,7 +3647,7 @@ show ip arp 192.168.10.140</pre>
       var paragraphKey = "net05-" + paragraph;
       var PRACTICE_GOAL = 5;
       var ipLabLink = document.getElementById("relatedIpLab");
-      var ipLabUrl = new URL(ipLabLink.href);
+      var ipLabUrl = new URL(ipLabLink.getAttribute("href"), location.href);
       ipLabUrl.searchParams.set("tab", "ip-lab");
       ipLabUrl.searchParams.set("from", paragraphKey);
       if (second) {
@@ -3655,7 +3655,7 @@ show ip arp 192.168.10.140</pre>
       } else {
         ipLabUrl.searchParams.delete("goal");
       }
-      ipLabUrl.hash = "ip-lab";
+      ipLabUrl.hash = "practice";
       ipLabLink.href = ipLabUrl.href;
 
       function readPracticeProgressMap() {
