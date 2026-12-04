@@ -77,9 +77,22 @@ function buildNet05Target(
   // § 5.3 grades its own VLSM exercise. IP Lab is only optional warm-up.
   if (paragraph === '5.3') {
     const root = resolveMirrorRootBase(currentHref);
-    const lessonBase = root ? `${root}net05-5-1-preview-v2/` : DEFAULT_NET05_LESSON_URL;
+    let lessonBase = root ? `${root}net05-5-1-preview-v2/` : DEFAULT_NET05_LESSON_URL;
+    if (!root && safeReferrer && isTextbookUrl(safeReferrer)) {
+      const refBase = new URL(safeReferrer.href);
+      refBase.search = '';
+      refBase.hash = '';
+      refBase.pathname = refBase.pathname.replace(/\/[^/]+\.html$/i, '/');
+      if (!refBase.pathname.endsWith('/')) refBase.pathname += '/';
+      lessonBase = refBase.href;
+    }
+    const currentUrl = parseSafeHttpUrl(currentHref);
+    const isDeep =
+      currentUrl?.searchParams.get('mode') === 'deep' ||
+      safeReferrer?.searchParams.get('mode') === 'deep';
+    const modeQuery = isDeep ? '?mode=deep' : '';
     return {
-      href: `${lessonBase}vlsm.html#practice-53`,
+      href: `${lessonBase}vlsm.html${modeQuery}#practice-53`,
       label: '← К § 5.3',
       title: 'Вернуться к самостоятельной нарезке § 5.3',
       source: 'from-param',

@@ -135,7 +135,11 @@ export const LabsStudioApp: React.FC<LabsStudioAppProps> = ({
   // The return belongs to the practice launched by a lesson, not the general hub
   // or a different lab opened later in the same tab.
   const activeLessonReturn = lessonReturn?.source === 'from-param' && (
-    lessonReturn.fromId?.startsWith('sys01-') ? activeTab === 'linux-lab' : activeTab === 'ip-lab'
+    lessonReturn.fromId?.startsWith('sys01-')
+      ? activeTab === 'linux-lab'
+      : lessonReturn.paragraph === '5.3'
+        ? activeTab === 'ip-lab' || activeTab === 'linux-lab'
+        : activeTab === 'ip-lab'
   ) ? lessonReturn : null;
 
   const effectiveLessonReturn: LessonReturnTarget | null = (() => {
