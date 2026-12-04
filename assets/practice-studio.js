@@ -58949,7 +58949,7 @@ var pp = ({ embedded: e = !1, onRequestThemeToggle: t }) => {
 		} catch {
 			return e ? "hub" : "network-cli";
 		}
-	}), [i, a] = (0, x.useState)(fp), [o, s] = (0, x.useState)(!1), [c, l] = (0, x.useState)($e), [u, d] = (0, x.useState)(() => gt().length), [f, p] = (0, x.useState)(sp), [m, h] = (0, x.useState)(0), g = i ? "dark" : "light", _ = f?.source === "from-param" && (f.fromId?.startsWith("sys01-") ? n === "linux-lab" : n === "ip-lab") ? f : null, v = (() => {
+	}), [i, a] = (0, x.useState)(fp), [o, s] = (0, x.useState)(!1), [c, l] = (0, x.useState)($e), [u, d] = (0, x.useState)(() => gt().length), [f, p] = (0, x.useState)(sp), [m, h] = (0, x.useState)(0), g = i ? "dark" : "light", _ = f?.source === "from-param" && (f.fromId?.startsWith("sys01-") ? n === "linux-lab" : n === "ip-lab" || (f.paragraph === "5.3" && n === "linux-lab" && new URLSearchParams(window.location.search).get("lab") === "4.4")) ? f : null, v = (() => {
 		if (!_) return null;
 		let e = _.fromId ? If(_.fromId) : null, t = Rf(_.href, e, {
 			paragraph: _.paragraph,

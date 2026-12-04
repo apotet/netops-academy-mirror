@@ -15,7 +15,7 @@
     $('themeIcon').textContent = theme === 'dark' ? '☀' : '☾';
     $('themeLabel').textContent = theme === 'dark' ? 'Светлая' : 'Тёмная';
     themeKeys.forEach(key => save(key, theme));
-    for (const id of ['lab', 'relatedIpLab']) {
+    for (const id of ['lab', 'linuxLab', 'relatedIpLab']) {
       const link = $(id);
       if (!link) continue;
       const url = new URL(link.getAttribute('href'), location.href);
@@ -225,7 +225,7 @@
       terms: [['RFC 3021', 'На двухточечной линии /31 два адреса назначаются роутерам.'], ['Loopback', 'Логический интерфейс, не привязанный к состоянию одного физического порта.']] },
     { id: 'vlsm-bits', nav: 'Побитовая суммаризация', notes: [['Сначала путь, затем анонс', 'Если части блока разнесены по площадкам, локальный агрегат безопасен лишь при наличии путей к объявляемым подсетям.']],
       terms: [['Supernetting', 'Объединение выровненных префиксов в более короткий.'], ['Blackholing', 'Пакеты привлекаются маршрутом, но не доходят до получателя.']] },
-    { id: 'vlsm-null', nav: 'Суммаризация в OSPF и Null0', notes: [['Проверьте маршрут отбрасывания', 'Перед изменением защиты сверяйте агрегат, более конкретные маршруты и путь по умолчанию.']],
+    { id: 'vlsm-null', nav: 'Суммаризация в OSPF и BGP', notes: [['Проверьте маршрут отбрасывания', 'Перед изменением защиты сверяйте агрегат, более конкретные маршруты и путь по умолчанию.']],
       terms: [['Null0', 'Интерфейс отбрасывания пакетов.'], ['LPM', 'Выбор самого длинного совпавшего префикса.']] },
     { id: 'vlsm-cli', nav: 'Сверка плана с маршрутизатором', notes: [['Сверьте маску, а не только IP', 'Краткий список интерфейсов IOS не показывает маску. Сверьте её с маршрутом и выделенным диапазоном.']],
       terms: [['C и L в Cisco IOS', 'C — подключённая подсеть; L — локальный маршрут /32 к адресу интерфейса.'], ['proto kernel scope link', 'Маршрут ядра Linux к непосредственно подключённой сети.']] },
@@ -233,7 +233,7 @@
       terms: [['Пул адресов', 'Исходный диапазон, из которого нарезаются подсети.']] },
     { id: 'vlsm-incident', nav: 'Мини-инцидент', notes: [freeRange], terms: [['Перекрытие (overlap)', 'Два блока содержат хотя бы один общий адрес.']] },
     { id: 'quiz-53', nav: 'Проверка понимания', notes: [['Не округляйте вверх', 'Для адреса узла ищите ближайшую границу сети, которая не больше этого адреса.']], terms: [['Шаг сети', 'Расстояние между соседними началами блоков одной длины.']] },
-    { id: 'practice-53', nav: 'Самостоятельный расчёт и IP Lab', notes: [freeRange], terms: [['Выровненная граница', 'Адрес сети, кратный размеру её блока. Если участок занят, проверьте следующую такую границу.']] },
+    { id: 'practice-53', nav: 'Самостоятельный расчёт и практика', notes: [freeRange], terms: [['Выровненная граница', 'Адрес сети, кратный размеру её блока. Если участок занят, проверьте следующую такую границу.']] },
   ].map(section => ({ ...section, el: $(section.id) }));
   const visibleSections = () => sections.filter(({ el }) => !el.closest('[hidden]'));
   function renderOutline() {
@@ -292,13 +292,15 @@
 
     const contextual = desktopRail.matches;
     const deep = $('btnModeDeep').getAttribute('aria-pressed') === 'true';
-    const key = contextual ? active.id + ':' + deep : 'overview';
+    const key = contextual ? active.id + ':' + deep : 'overview:' + deep;
     if (key === lastNoteKey) return;
     lastNoteKey = key;
     const label = contextual ? ' · ' + active.el.querySelector('.section-index').textContent.trim() : '';
-    renderRail('marginNotesBlock', 'Заметки на полях' + label, contextual ? active.notes : [boundary], false);
+    const overviewNotes = deep ? [sections[3].notes[0], sections[5].notes[0]] : [boundary, sections[1].notes[0]];
+    const overviewTerms = deep ? [sections[3].terms[1], ...sections[5].terms] : [sections[0].terms[0], sections[0].terms[1], sections[2].terms[0]];
+    renderRail('marginNotesBlock', 'Заметки на полях' + label, contextual ? active.notes : overviewNotes, false);
     renderRail('marginGlossaryBlock', contextual ? 'Термины текущего пункта' + label : 'Ключевые термины',
-      contextual ? [...active.terms, ...(deep ? active.deepTerms ?? [] : [])] : [sections[0].terms[0], sections[2].terms[0]], true);
+      contextual ? active.terms : overviewTerms, true);
   }
   function queueReadingNotes() {
     if (readingFrame) return;
