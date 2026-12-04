@@ -6,7 +6,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,500;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="vlsm.css?v=20261204-53-vlsm-v5"><script defer src="vlsm.js?v=20261204-53-vlsm-v5"></script>
+<link rel="stylesheet" href="vlsm.css?v=20261204-53-vlsm-v6"><script defer src="vlsm.js?v=20261204-53-vlsm-v6"></script>
 </head><body>
   <header class="topbar">
     <div class="topbar-inner">
@@ -120,7 +120,7 @@
         <p class="compare-title">Без VLSM · одинаковые куски (FLSM: четыре /26)</p>
         <p class="compare-meta" data-state="err">Офис не влез · 114 адресов потеряно</p>
       </div>
-      <div class="compare-bar" style="grid-template-columns: repeat(4, minmax(0, 1fr));">
+      <div class="compare-bar" data-proportional="false" style="grid-template-columns: repeat(4, minmax(0, 1fr));">
         <div class="compare-seg" data-tone="err">
           <strong>Офис · нужно 100</strong>
           <span>/26 (62) · не хватает 38!</span>
@@ -146,28 +146,21 @@
         <p class="compare-title">С VLSM · куски под задачу (/25 + /26 + /27 + /30)</p>
         <p class="compare-meta" data-state="ok">Всё поместилось · 28 адресов в резерве</p>
       </div>
-      <div class="compare-bar" style="grid-template-columns: 128fr 64fr 32fr 18fr 28fr;">
-        <div class="compare-seg" data-tone="accent">
-          <strong>Офис · /25</strong>
-          <span>126 раб. (.0–.127)</span>
-        </div>
-        <div class="compare-seg" data-tone="ok">
-          <strong>Серверная · /26</strong>
-          <span>62 раб. (.128–.191)</span>
-        </div>
-        <div class="compare-seg">
-          <strong>Камеры · /27</strong>
-          <span>30 раб. (.192–.223)</span>
-        </div>
-        <div class="compare-seg">
-          <strong>P2P</strong>
-          <span>/30 (2)</span>
-        </div>
-        <div class="compare-seg" data-tone="free">
-          <strong>Резерв</strong>
-          <span>28 адр.</span>
-        </div>
+      <div class="compare-bar-prop" id="introVlsmBar" style="grid-template-columns: 128fr 64fr 32fr 4fr 28fr;" role="img" aria-label="Пропорциональная нарезка 10.20.4.0/24: 128, 64, 32, 4 и 28 адресов">
+        <div class="compare-seg" data-seg="office" data-tone="accent"><strong>/25</strong><span>128</span></div>
+        <div class="compare-seg" data-seg="servers" data-tone="ok"><strong>/26</strong><span>64</span></div>
+        <div class="compare-seg" data-seg="cameras"><strong>/27</strong><span>32</span></div>
+        <div class="compare-seg" data-seg="p2p" data-tone="p2p" data-narrow="true" title="P2P-линк: 10.20.4.224/30 (4 адреса, 2 рабочих)"></div>
+        <div class="compare-seg" data-seg="reserve" data-tone="free"><strong>28</strong></div>
       </div>
+      <div class="vlsm-axis" aria-hidden="true"><span>.0</span><span>.64</span><span>.128</span><span>.192</span><span>.255</span></div>
+      <ul class="vlsm-legend" aria-label="Расшифровка блоков VLSM">
+        <li style="--swatch: var(--accent-tint);"><b>Офис</b> .0–.127 (/25 · 126 раб.)</li>
+        <li style="--swatch: var(--ok-tint);"><b>Серверная</b> .128–.191 (/26 · 62 раб.)</li>
+        <li style="--swatch: var(--stone-tint);"><b>Камеры</b> .192–.223 (/27 · 30 раб.)</li>
+        <li style="--swatch: var(--stone-ink);"><b>P2P-линк</b> .224–.227 (/30 · 4 адр., 2 раб.)</li>
+        <li style="--swatch: repeating-linear-gradient(135deg, var(--surface) 0 4px, var(--surface-subtle) 4px 8px);"><b>Резерв</b> .228–.255 (28 адр.)</li>
+      </ul>
       <p class="compare-verdict" data-state="ok"><strong>Результат:</strong> все 4 отдела легли в одну сеть /24 без потерь, а хвост <code>.228–.255</code> остался свободным на будущее.</p>
     </div>
   </figure>
@@ -206,6 +199,10 @@
 <section id="vlsm-sandbox" class="lesson-section">
   <p class="section-index">02</p>
   <h2>Интерактив по 4-му октету: нарежьте /24 руками</h2>
+  <div class="vlsm-manual-step">
+    <p><strong>Короткий ручной ход (с учётом шлюза):</strong> допустим, Офис уже занял <code>.0–.127</code> (<code>/25</code>), а теперь нужно выделить блок Серверной на <strong>50 устройств</strong>.</p>
+    <p>1) Прибавляем адрес шлюза: <code>50 + 1 = 51</code> адрес → минимальный блок <code>/26</code> (64 адреса, 62 рабочих). 2) Следующая выровненная граница после <code>.127</code> — это <code>.128</code>. 3) Проверяем <em>весь</em> диапазон <code>.128–.191</code>: свободен целиком → назначаем <code>10.20.4.128/26</code>.</p>
+  </div>
   <p>Попробуйте разрезать пул <code>10.20.4.0/24</code> самостоятельно. Кликните по любому отсеку на полосе, чтобы увидеть его точные границы, а затем нажмите <strong>«Поделить пополам»</strong> (или сделайте двойной клик по отсеку) — либо сразу примерьте один из четырёх отделов компании.</p>
 
   <figure class="vlsm-plate vlsm-sandbox-plate" id="vlsmSandboxPlate" aria-labelledby="sandbox-caption">
@@ -216,6 +213,12 @@
 
     <div class="sb-strip" id="sbStrip" role="group" aria-label="Отсеки адресного пула 10.20.4.0/24"></div>
     <div class="vlsm-axis" aria-hidden="true"><span>.0</span><span>.64</span><span>.128</span><span>.192</span><span>.255</span></div>
+
+    <div class="sb-nav" id="sbNav" aria-label="Навигация по отсекам шкафа">
+      <button type="button" class="sb-nav-btn" id="sbPrevBtn">← Предыдущий отсек</button>
+      <p class="sb-nav-info" id="sbNavInfo">Отсек 1 из 1 · .0/24</p>
+      <button type="button" class="sb-nav-btn" id="sbNextBtn">Следующий отсек →</button>
+    </div>
 
     <div class="sb-toolbar" aria-label="Действия с выбранным отсеком">
       <button type="button" class="btn-primary" id="sbSplitBtn">Поделить пополам</button>
@@ -279,7 +282,7 @@
     <ul>
       <li><strong>Не сжигаем адреса впустую:</strong> под линк из двух роутеров уходит 4 адреса (<code>/30</code>), а не 64.</li>
       <li><strong>Без болезненной перенумерации при росте:</strong> свободный резерв и заранее заложенный запас позволяют добавлять новые отделы без перенастройки выдачи адресов и правил доступа.</li>
-      <li><strong>Чистые границы для роутеров:</strong> выровненные подсети никогда не пересекаются — маршрутизатор всегда точно знает, в какой интерфейс отправить пакет.</li>
+      <li><strong>Две проверки до назначения:</strong> сначала проверь границу (кратность шагу блока), затем проверь, что свободен <em>весь</em> диапазон подсети, а не только её первый адрес — например, <code>10.20.4.0/25</code> и <code>10.20.4.64/26</code> обе выровнены, но вторая целиком лежит внутри первой.</li>
     </ul>
   </div>
 </section>
@@ -339,6 +342,7 @@
       <span>Свободный запас под новый этаж или телефонию</span>
     </div>
   </div>
+  <p><strong>Важно:</strong> анонс <code>10.20.4.0/22</code> в таблице маршрутизации <em>не превращает</em> эти четыре сегмента (разные подсети / VLAN) в одну общую локальную сеть — внутри филиала они по-прежнему изолированы друг от друга, просто для внешних маршрутизаторов описаны одной строкой.</p>
 
   <div class="oct3-bridge">
     <p><strong>Что дальше (мостик в «Инженерную глубину»):</strong> когда филиалов много (целый блок <code>/20</code>), роутер филиала сворачивает все 4 сети <code>.4–.7</code> в <strong>одну строку</strong> маршрута <code>10.20.4.0/22</code> (суммаризация) и ставит защиту от петель <code>Null0</code>.</p>
@@ -395,13 +399,21 @@
 
     <div class="hier-connector" aria-hidden="true">↳ нарезка 10.40.6.0/24 внутри 4-го октета:</div>
 
-    <div class="hier-vlsm-bar" role="group" aria-label="Нарезка 10.40.6.0/24">
-      <div class="hier-vlsm-cell" data-tone="accent"><strong>Серверы · VLAN 30</strong><span>.0/25 (126)</span></div>
-      <div class="hier-vlsm-cell" data-tone="ok"><strong>Упр. · VLAN 99</strong><span>.128/26 (62)</span></div>
-      <div class="hier-vlsm-cell"><strong>IoT</strong><span>.192/27 (30)</span></div>
-      <div class="hier-vlsm-cell"><strong>P2P</strong><span>8×/31</span></div>
-      <div class="hier-vlsm-cell"><strong>Lo</strong><span>16×/32</span></div>
+    <div class="hier-vlsm-bar" id="deepHierVlsmBar" role="img" aria-label="Пропорциональная нарезка 10.40.6.0/24: 128, 64, 32, 16 и 16 адресов">
+      <div class="hier-vlsm-cell" data-seg="srv" data-tone="accent"><strong>/25</strong><span>128</span></div>
+      <div class="hier-vlsm-cell" data-seg="mgmt" data-tone="ok"><strong>/26</strong><span>64</span></div>
+      <div class="hier-vlsm-cell" data-seg="iot"><strong>/27</strong><span>32</span></div>
+      <div class="hier-vlsm-cell" data-seg="p2p" data-tone="p2p" data-narrow="true" title="P2P: 10.40.6.224/28 (16 адресов = 8×/31)"></div>
+      <div class="hier-vlsm-cell" data-seg="lo" data-tone="lo" data-narrow="true" title="Loopback: 10.40.6.240/28 (16 адресов = 16×/32)"></div>
     </div>
+    <div class="vlsm-axis" aria-hidden="true"><span>.0</span><span>.64</span><span>.128</span><span>.192</span><span>.255</span></div>
+    <ul class="vlsm-legend" aria-label="Расшифровка подсетей внутри 10.40.6.0/24">
+      <li style="--swatch: var(--accent-tint);"><b>Серверы · VLAN 30</b> .0/25 (128 адр.)</li>
+      <li style="--swatch: var(--ok-tint);"><b>Управление · VLAN 99</b> .128/26 (64 адр.)</li>
+      <li style="--swatch: var(--surface-subtle);"><b>IoT</b> .192/27 (32 адр.)</li>
+      <li style="--swatch: var(--stone-ink);"><b>P2P</b> .224/28 (16 адр. · 8×/31)</li>
+      <li style="--swatch: var(--border-strong);"><b>Loopback</b> .240/28 (16 адр. · 16×/32)</li>
+    </ul>
   </figure>
 <p>Внутри филиала 1 закрепим роли за подблоками. Шаблон помогает узнать площадку по третьему октету, а роль — по позиции внутри блока. В частности, серверы, управление и IoT делят один <code>/24</code> уже в четвёртом октете.</p>
 <div class="table-wrap"><table class="editorial-table vlsm-table" aria-label="Шаблон адресации филиала" role="table"><thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Роль</th><th scope="col" role="columnheader">Префикс</th><th scope="col" role="columnheader">Адреса</th><th scope="col" role="columnheader">Назначение</th></tr></thead><tbody role="rowgroup"><tr role="row"><th scope="row" role="rowheader">Пользователи · VLAN 10</th><td role="cell" data-column="Префикс">10.40.4.0/24</td><td role="cell" data-column="Адреса">.4.1–.4.254</td><td role="cell" data-column="Назначение">Рабочие станции</td></tr><tr role="row"><th scope="row" role="rowheader">Wi-Fi · VLAN 20</th><td role="cell" data-column="Префикс">10.40.5.0/24</td><td role="cell" data-column="Адреса">.5.1–.5.254</td><td role="cell" data-column="Назначение">Беспроводные клиенты</td></tr><tr role="row"><th scope="row" role="rowheader">Серверы · VLAN 30</th><td role="cell" data-column="Префикс">10.40.6.0/25</td><td role="cell" data-column="Адреса">.6.1–.6.126</td><td role="cell" data-column="Назначение">Серверный сегмент</td></tr><tr role="row"><th scope="row" role="rowheader">Управление · VLAN 99</th><td role="cell" data-column="Префикс">10.40.6.128/26</td><td role="cell" data-column="Адреса">.6.129–.6.190</td><td role="cell" data-column="Назначение">Интерфейсы управления</td></tr><tr role="row"><th scope="row" role="rowheader">Камеры · VLAN 40</th><td role="cell" data-column="Префикс">10.40.6.192/27</td><td role="cell" data-column="Адреса">.6.193–.6.222</td><td role="cell" data-column="Назначение">Изолированный IoT</td></tr><tr role="row"><th scope="row" role="rowheader">Линии P2P</th><td role="cell" data-column="Префикс">10.40.6.224/28</td><td role="cell" data-column="Адреса">8 блоков /31</td><td role="cell" data-column="Назначение">.224/31–.238/31</td></tr><tr role="row"><th scope="row" role="rowheader">Loopback</th><td role="cell" data-column="Префикс">10.40.6.240/28</td><td role="cell" data-column="Адреса">16 адресов /32</td><td role="cell" data-column="Назначение">.240/32–.255/32</td></tr><tr role="row"><th scope="row" role="rowheader">Резерв</th><td role="cell" data-column="Префикс">10.40.7.0/24</td><td role="cell" data-column="Адреса">.7.0–.7.255</td><td role="cell" data-column="Назначение">Свободный блок под рост</td></tr></tbody></table></div>
@@ -453,10 +465,11 @@
 <p>На пограничном маршрутизаторе областей OSPF (ABR) Cisco IOS XE команда <code>area 1 range 10.40.4.0 255.255.252.0</code> задаёт агрегат для сети области 1. В другие области вместо деталей уходит сводный префикс. Изменение одной подсети не обязательно меняет анонс агрегата; это зависит от оставшихся маршрутов и параметров свёртки.</p>
 
   <figure class="vlsm-plate deep-loop-plate" id="deepLoopPlate" aria-labelledby="deep-loop-caption">
-    <figcaption id="deep-loop-caption" class="vlsm-kicker">Механика Null0 · пакет к незанятому адресу 10.40.7.55</figcaption>
-    <div class="loop-controls" role="group" aria-label="Сценарий обработки пакета на ABR">
-      <button type="button" class="oct3-step-btn" data-loop-mode="loop" aria-pressed="false">Без Null0 · петля TTL</button>
-      <button type="button" class="oct3-step-btn" data-loop-mode="null0" aria-pressed="true">С Null0 · защита ABR</button>
+    <figcaption id="deep-loop-caption" class="vlsm-kicker">Проверка LPM на ABR филиала 1 · живой адрес vs дыра в агрегате 10.40.4.0/22</figcaption>
+    <div class="loop-controls" role="group" aria-label="Сценарий проверки LPM и Null0 на ABR">
+      <button type="button" class="oct3-step-btn" data-loop-mode="live" aria-pressed="false">Живой 10.40.4.15 (LPM → /24)</button>
+      <button type="button" class="oct3-step-btn" data-loop-mode="null0" aria-pressed="true">Дыра 10.40.7.55 · С Null0</button>
+      <button type="button" class="oct3-step-btn" data-loop-mode="loop" aria-pressed="false">Дыра 10.40.7.55 · Без Null0 (петля)</button>
     </div>
 
     <div class="loop-stage" id="loopStage">
@@ -470,25 +483,26 @@
       </div>
 
       <div class="loop-link-box" id="loopLinkBox">
-        <p class="loop-packet">dst: 10.40.7.55</p>
-        <p class="loop-arrow" data-tone="accent" id="loopStep1">1. Ядро → ABR (по /22)</p>
-        <p class="loop-arrow" data-tone="ok" id="loopStep2">2. ABR → Null0 (сброс)</p>
+        <p class="loop-packet" id="loopPacketDst">dst: 10.40.7.55</p>
+        <p class="loop-arrow" data-tone="accent" id="loopStep1">1. Ядро → ABR по 10.40.4.0/22</p>
+        <p class="loop-arrow" data-tone="ok" id="loopStep2">2. ABR → Null0 по 10.40.4.0/22</p>
+        <p class="loop-arrow" data-tone="err" id="loopStep3" hidden>↻ Ядро → ABR снова (петля до TTL = 0)</p>
       </div>
 
       <div class="loop-router">
         <p class="loop-router-name">ABR филиала 1</p>
-        <p class="loop-router-sub">Агрегат 10.40.4.0/22</p>
+        <p class="loop-router-sub">Агрегат 10.40.4.0/22 (реальные подсети)</p>
         <div class="loop-rib" id="loopAbrRib">
-          <span>10.40.4.0/24 · подключён</span>
-          <span>10.40.5.0/24 · подключён</span>
-          <span>10.40.6.0/24 · подключён</span>
+          <span id="loopVlan10Entry">10.40.4.0/24 · VLAN 10</span>
+          <span>10.40.5.0/24 · VLAN 20 (Wi-Fi)</span>
+          <span>10.40.6.0/25, .128/26, .192/27, .224/28, .240/28</span>
           <span data-hit="ok" id="loopNullEntry">→ 10.40.4.0/22 → Null0</span>
           <span id="loopDefaultEntry">0.0.0.0/0 via Ядро</span>
         </div>
       </div>
     </div>
 
-    <p class="loop-verdict" id="loopVerdict" data-state="ok" role="status"><strong>Петля разорвана:</strong> для пустого 10.40.7.55 более точного /24 нет, но маршрут 10.40.4.0/22 → Null0 длиннее (по LPM), чем 0.0.0.0/0, поэтому пакет тихо отбрасывается на входе. Живой трафик к .4/.5/.6 продолжает уходить по своим /24.</p>
+    <p class="loop-verdict" id="loopVerdict" data-state="ok" role="status"><strong>Петля разорвана:</strong> для незанятого 10.40.7.55 более точного маршрута нет, но 10.40.4.0/22 → Null0 длиннее (по LPM), чем 0.0.0.0/0, поэтому ABR тихо отбрасывает пакет на входе.</p>
   </figure>
 <ol>
 <li>В нашем примере резервный <code>10.40.7.0/24</code> ещё не назначен. Ядро видит <code>10.40.4.0/22</code> и отправляет пакет к <code>10.40.7.55</code> в филиал.</li>

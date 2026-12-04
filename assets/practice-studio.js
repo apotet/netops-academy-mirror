@@ -58807,9 +58807,14 @@ function ip(e, t) {
 }
 function ap(e, t, n, r) {
 	if (e === "5.3") {
-		let t = rp(n);
+		let t = rp(n), i = t ? `${t}net05-5-1-preview-v2/` : Xf;
+		if (!t && r && np(r)) {
+			let e = new URL(r.href);
+			e.search = "", e.hash = "", e.pathname = e.pathname.replace(/\/[^/]+\.html$/i, "/"), e.pathname.endsWith("/") || (e.pathname += "/"), i = e.href;
+		}
+		let a = tp(n)?.searchParams.get("mode") === "deep" || r?.searchParams.get("mode") === "deep" ? "?mode=deep" : "";
 		return {
-			href: `${t ? `${t}net05-5-1-preview-v2/` : Xf}vlsm.html#practice-53`,
+			href: `${i}vlsm.html${a}#practice-53`,
 			label: "← К § 5.3",
 			title: "Вернуться к самостоятельной нарезке § 5.3",
 			source: "from-param",
@@ -58949,7 +58954,7 @@ var pp = ({ embedded: e = !1, onRequestThemeToggle: t }) => {
 		} catch {
 			return e ? "hub" : "network-cli";
 		}
-	}), [i, a] = (0, x.useState)(fp), [o, s] = (0, x.useState)(!1), [c, l] = (0, x.useState)($e), [u, d] = (0, x.useState)(() => gt().length), [f, p] = (0, x.useState)(sp), [m, h] = (0, x.useState)(0), g = i ? "dark" : "light", _ = f?.source === "from-param" && (f.fromId?.startsWith("sys01-") ? n === "linux-lab" : n === "ip-lab" || (f.paragraph === "5.3" && n === "linux-lab" && new URLSearchParams(window.location.search).get("lab") === "4.4")) ? f : null, v = (() => {
+	}), [i, a] = (0, x.useState)(fp), [o, s] = (0, x.useState)(!1), [c, l] = (0, x.useState)($e), [u, d] = (0, x.useState)(() => gt().length), [f, p] = (0, x.useState)(sp), [m, h] = (0, x.useState)(0), g = i ? "dark" : "light", _ = f?.source === "from-param" && (f.fromId?.startsWith("sys01-") ? n === "linux-lab" : f.paragraph === "5.3" ? n === "ip-lab" || n === "linux-lab" : n === "ip-lab") ? f : null, v = (() => {
 		if (!_) return null;
 		let e = _.fromId ? If(_.fromId) : null, t = Rf(_.href, e, {
 			paragraph: _.paragraph,

@@ -9,6 +9,18 @@
   const save = (key, value) => { try { localStorage.setItem(key, value); } catch {} };
   const themeParam = new URLSearchParams(location.search).get('theme');
   let theme = ['light', 'dark'].includes(themeParam) ? themeParam : themeKeys.map(read).find(v => ['light', 'dark'].includes(v)) || 'light';
+  let isDeepMode = false;
+  function syncPracticeLinks() {
+    for (const id of ['lab', 'linuxLab', 'relatedIpLab']) {
+      const link = $(id);
+      if (!link) continue;
+      const url = new URL(link.getAttribute('href'), location.href);
+      url.searchParams.set('theme', theme);
+      if (isDeepMode) url.searchParams.set('mode', 'deep');
+      else url.searchParams.delete('mode');
+      link.setAttribute('href', url.pathname + url.search + url.hash);
+    }
+  }
   const applyTheme = value => {
     theme = value;
     document.documentElement.dataset.theme = theme;
@@ -16,13 +28,7 @@
     $('themeIcon').textContent = theme === 'dark' ? '☀' : '☾';
     $('themeLabel').textContent = theme === 'dark' ? 'Светлая' : 'Тёмная';
     themeKeys.forEach(key => save(key, theme));
-    for (const id of ['lab', 'linuxLab', 'relatedIpLab']) {
-      const link = $(id);
-      if (!link) continue;
-      const url = new URL(link.getAttribute('href'), location.href);
-      url.searchParams.set('theme', theme);
-      link.setAttribute('href', url.pathname + url.search + url.hash);
-    }
+    syncPracticeLinks();
   };
   applyTheme(theme);
   if (['light', 'dark'].includes(themeParam)) {
@@ -34,12 +40,14 @@
 
   const applyMode = value => {
     const deep = value === 'deep';
+    isDeepMode = deep;
     $('theory-basic').hidden = deep;
     document.querySelector('[data-hero=basic]').hidden = deep;
     $('btnModeBasic').setAttribute('aria-pressed', String(!deep));
     $('btnModeDeep').setAttribute('aria-pressed', String(deep));
     document.querySelectorAll('[data-deep-only]').forEach(node => { node.hidden = !deep; });
     document.querySelectorAll('[data-basic-only]').forEach(node => { node.hidden = deep; });
+    syncPracticeLinks();
   };
   const urlMode = () => new URLSearchParams(location.search).get('mode');
   applyMode(urlMode());
@@ -264,7 +272,7 @@
   const blitzInput = $('blitz-network'), blitzFeedback = $('blitz-feedback');
   $('blitz-53').addEventListener('submit', event => {
     event.preventDefault();
-    const correct = blitzInput.value.trim() === '10.20.4.64/26';
+    const correct = blitzInput.value.trim().replace(/\s*\/\s*/g, '/') === '10.20.4.64/26';
     blitzInput.setAttribute('aria-invalid', String(!correct));
     blitzFeedback.textContent = correct
       ? 'Верно. Шаг 64: .96 входит в блок .64–.127.'
@@ -434,6 +442,9 @@
     const mergeBtn = $('sbMergeBtn');
     const freeBtn = $('sbFreeBtn');
     const resetBtn = $('sbResetBtn');
+    const prevBtn = $('sbPrevBtn');
+    const nextBtn = $('sbNextBtn');
+    const navInfo = $('sbNavInfo');
     const presetsWrap = $('sbPresets');
     const statusEl = $('sbStatus');
     const summaryEl = $('sbSummary');
@@ -535,10 +546,16 @@
       mNetBc.textContent = '10.20.4.' + sel.start + ' / .' + end;
       mHosts.textContent = usable + ' рабочих (' + sel.size + ' − 2)';
 
-      // Buttons availability
+      // Buttons availability & mobile block stepper
       splitBtn.disabled = Boolean(sel.dept) || sel.size <= 4;
       mergeBtn.disabled = findFreeBuddyIdx(selIdx) === -1;
       freeBtn.hidden = !sel.dept;
+      if (prevBtn) prevBtn.disabled = selIdx <= 0;
+      if (nextBtn) nextBtn.disabled = selIdx >= blocks.length - 1;
+      if (navInfo) {
+        navInfo.textContent =
+          'Отсек ' + (selIdx + 1) + ' из ' + blocks.length + ' · .' + sel.start + '/' + p + (sel.dept ? ' (' + deptLabels[sel.dept] + ')' : '');
+      }
 
       // Summary & preset placed states
       const assignedAddrs = blocks.reduce((sum, b) => sum + (b.dept ? b.size : 0), 0);
@@ -663,6 +680,18 @@
       blocks[idx].slot = -1;
       renderSandbox('Освободили отсек 10.20.4.' + blocks[idx].start + '/' + prefixOf(blocks[idx].size) + ' (был «' + name + '»).');
     });
+    if (prevBtn) {
+      prevBtn.addEventListener('click', () => {
+        const idx = findSelectedIdx();
+        if (idx > 0) { selectedStart = blocks[idx - 1].start; renderSandbox(); }
+      });
+    }
+    if (nextBtn) {
+      nextBtn.addEventListener('click', () => {
+        const idx = findSelectedIdx();
+        if (idx < blocks.length - 1) { selectedStart = blocks[idx + 1].start; renderSandbox(); }
+      });
+    }
     resetBtn.addEventListener('click', () => {
       blocks = [{ start: 0, size: 256, dept: null, slot: -1 }];
       selectedStart = 0;
@@ -751,35 +780,61 @@
   })();
 
 
-  /* Interactive Null0 vs Routing Loop diagram in Deep mode */
+  /* Interactive LPM + Null0 vs Routing Loop diagram in Deep mode */
   (() => {
     const btns = [...document.querySelectorAll('[data-loop-mode]')];
     if (!btns.length) return;
+    const dstEl = $('loopPacketDst');
+    const step1 = $('loopStep1');
     const step2 = $('loopStep2');
+    const step3 = $('loopStep3');
+    const vlan10Entry = $('loopVlan10Entry');
     const nullEntry = $('loopNullEntry');
     const defEntry = $('loopDefaultEntry');
     const verdict = $('loopVerdict');
 
     function setLoopMode(mode) {
-      const isNull = mode === 'null0';
       btns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.loopMode === mode)));
-      if (isNull) {
+      delete vlan10Entry.dataset.hit;
+      delete nullEntry.dataset.hit;
+      delete defEntry.dataset.hit;
+      vlan10Entry.textContent = '10.40.4.0/24 · VLAN 10';
+      nullEntry.textContent = '10.40.4.0/22 → Null0';
+      defEntry.textContent = '0.0.0.0/0 via Ядро';
+
+      if (mode === 'live') {
+        dstEl.textContent = 'dst: 10.40.4.15 (живой узел)';
+        step1.textContent = '1. Ядро → ABR по 10.40.4.0/22';
         step2.dataset.tone = 'ok';
-        step2.textContent = '2. ABR → Null0 (сброс)';
+        step2.textContent = '2. ABR → VLAN 10 по 10.40.4.0/24';
+        step3.hidden = true;
+        nullEntry.hidden = false;
+        vlan10Entry.dataset.hit = 'ok';
+        vlan10Entry.textContent = '→ 10.40.4.0/24 · VLAN 10 (LPM!)';
+        verdict.dataset.state = 'ok';
+        verdict.textContent = 'Штатная доставка (LPM): на ABR совпали и /24, и /22 → Null0, и 0.0.0.0/0. Побеждает самый длинный префикс 10.40.4.0/24 — пакет уходит прямо в VLAN 10, Null0 его не трогает.';
+      } else if (mode === 'null0') {
+        dstEl.textContent = 'dst: 10.40.7.55 (дыра в агрегате)';
+        step1.textContent = '1. Ядро → ABR по 10.40.4.0/22';
+        step2.dataset.tone = 'ok';
+        step2.textContent = '2. ABR → Null0 по 10.40.4.0/22';
+        step3.hidden = true;
         nullEntry.hidden = false;
         nullEntry.dataset.hit = 'ok';
-        delete defEntry.dataset.hit;
-        defEntry.textContent = '0.0.0.0/0 via Ядро';
+        nullEntry.textContent = '→ 10.40.4.0/22 → Null0 (LPM!)';
         verdict.dataset.state = 'ok';
-        verdict.textContent = 'Петля разорвана: для пустого 10.40.7.55 более точного /24 нет, но маршрут 10.40.4.0/22 → Null0 длиннее (по LPM), чем 0.0.0.0/0, поэтому пакет тихо отбрасывается на входе. Живой трафик к .4/.5/.6 продолжает уходить по своим /24.';
+        verdict.textContent = 'Петля разорвана: сети 10.40.7.0/24 в филиале пока нет, но маршрут 10.40.4.0/22 → Null0 длиннее (по LPM), чем 0.0.0.0/0, поэтому ABR тихо отбрасывает пакет на входе.';
       } else {
+        dstEl.textContent = 'dst: 10.40.7.55 (дыра в агрегате)';
+        step1.textContent = '1. Ядро → ABR по 10.40.4.0/22';
         step2.dataset.tone = 'err';
-        step2.textContent = '2. ABR ⇄ Ядро (по 0.0.0.0/0!)';
+        step2.textContent = '2. ABR → Ядро по 0.0.0.0/0';
+        step3.hidden = false;
         nullEntry.hidden = true;
         defEntry.dataset.hit = 'err';
         defEntry.textContent = '→ 0.0.0.0/0 via Ядро (сработал!)';
         verdict.dataset.state = 'err';
-        verdict.textContent = 'Петля маршрутизации: в филиале нет сети .7.0/24, поэтому ABR отправляет пакет обратно в ядро по 0.0.0.0/0, а ядро снова возвращает его в филиал по /22 — так до исчерпания TTL.';
+        verdict.textContent = 'Петля маршрутизации: Ядро отправляет пакет в филиал по 10.40.4.0/22, а ABR (не найдя .7.0/24) возвращает его обратно в Ядро по 0.0.0.0/0 — так по кругу до обнуления TTL.';
       }
     }
 
