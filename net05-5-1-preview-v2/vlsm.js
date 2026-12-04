@@ -4,6 +4,7 @@
   const themeKeys = ['netops_theme_v1', 'netops_51_theme', 'netops_labs_theme', 'netops-academy-theme-v2'];
   const warmKey = 'netops_53_warmup_v2';
   const practiceKey = 'netops_53_allocation_v1';
+  const deepPracticeKey = 'netops_53_deep_allocation_v1';
   const read = key => { try { return localStorage.getItem(key); } catch { return null; } };
   const save = (key, value) => { try { localStorage.setItem(key, value); } catch {} };
   const themeParam = new URLSearchParams(location.search).get('theme');
@@ -38,6 +39,7 @@
     $('btnModeBasic').setAttribute('aria-pressed', String(!deep));
     $('btnModeDeep').setAttribute('aria-pressed', String(deep));
     document.querySelectorAll('[data-deep-only]').forEach(node => { node.hidden = !deep; });
+    document.querySelectorAll('[data-basic-only]').forEach(node => { node.hidden = deep; });
   };
   const urlMode = () => new URLSearchParams(location.search).get('mode');
   applyMode(urlMode());
@@ -250,12 +252,13 @@
   });
   $('vlsm-form').addEventListener('reset', () => {
     save(practiceKey, '');
-    status.textContent = 'Практика § 5.3 не выполнена';
+    syncPracticeStatus();
     feedback.textContent = '';
     inputs.forEach(input => input.removeAttribute('aria-invalid'));
     drawPractice([]);
   });
-  if (!read(practiceKey)) status.textContent = 'Практика § 5.3 не выполнена';
+  const syncPracticeStatus = () => { status.textContent = (read(practiceKey) || read(deepPracticeKey)) ? 'Практика § 5.3 выполнена ✓' : 'Практика § 5.3 не выполнена'; };
+  syncPracticeStatus();
 
 
   const blitzInput = $('blitz-network'), blitzFeedback = $('blitz-feedback');
@@ -271,6 +274,156 @@
     blitzInput.removeAttribute('aria-invalid');
     blitzFeedback.textContent = '';
   });
+
+  /* Deep-mode blitz check: .6-.9 boundary trap */
+  (() => {
+    const form = $('blitz-53-deep');
+    if (!form) return;
+    const input = $('blitz-deep-input');
+    const fb = $('deep-blitz-feedback');
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      const raw = input.value.trim();
+      const parts = raw.split(/[,;\s]+/).map(s => s.trim()).filter(Boolean);
+      const norm = new Set(parts);
+      if (parts.length === 2 && norm.has('10.40.6.0/23') && norm.has('10.40.8.0/23')) {
+        input.setAttribute('aria-invalid', 'false');
+        fb.dataset.state = 'ok';
+        fb.textContent = 'Точно! 6 не делится на 4, поэтому один /22 невозможен; минимальное точное покрытие — два /23: 10.40.6.0/23 (.6–.7) и 10.40.8.0/23 (.8–.9).';
+        return;
+      }
+      input.setAttribute('aria-invalid', 'true');
+      fb.dataset.state = 'error';
+      if (parts.some(p => /^10\.40\.(6|4)\.0\/22$/.test(p))) {
+        fb.textContent = 'Ловушка границы: 6 не кратно шагу /22 (4)! Префикс 10.40.4.0/22 охватывает .4–.7 и потеряет .8–.9, а .6.0/22 вообще невыровнен. Разбейте диапазон на два чётных /23.';
+      } else if (parts.some(p => /\/20$/.test(p))) {
+        fb.textContent = '10.40.0.0/20 покроет .6–.9, но захватит 12 чужих сетей (.0–.5 и .10–.15). Разбейте на два точных /23.';
+      } else {
+        fb.textContent = 'Проверьте кратность в 3-м октете: для /23 границы чётные (.6+.7 и .8+.9). Запишите оба префикса через запятую.';
+      }
+    });
+    input.addEventListener('input', () => {
+      input.removeAttribute('aria-invalid');
+      fb.textContent = '';
+      delete fb.dataset.state;
+    });
+  })();
+
+  /* Deep-mode multi-octet /21 practice (10.50.0.0/21 -> 8 /24 units: .0..7) */
+  (() => {
+    const form = $('deep-vlsm-form');
+    if (!form) return;
+    const band = $('deep-practice-band');
+    const legend = $('deep-practice-legend');
+    const fb = $('deep-vlsm-feedback');
+    const deepInputs = ['deep-seg-dc', 'deep-seg-branch', 'deep-seg-dmz'].map($);
+    const deepSpecs = [
+      { name: 'ЦОД-А (700)', units: 4, prefix: 22, fill: tones[0] },
+      { name: 'Филиалы (350)', units: 2, prefix: 23, fill: tones[1] },
+      { name: 'DMZ (150)', units: 1, prefix: 24, fill: tones[2] },
+    ];
+
+    function drawDeepBand(placed) {
+      const regions = [];
+      let cursor = 0;
+      for (const b of [...placed].sort((a, b) => a.start - b.start)) {
+        if (b.start > cursor) regions.push({ name: 'Свободно', start: cursor, units: b.start - cursor, fill: freeFill });
+        regions.push(b);
+        cursor = b.start + b.units;
+      }
+      if (cursor < 8) regions.push({ name: 'Свободно', start: cursor, units: 8 - cursor, fill: freeFill });
+      band.style.gridTemplateColumns = regions.map(r => r.units + 'fr').join(' ');
+      band.replaceChildren();
+      legend.replaceChildren();
+      for (const r of regions) {
+        const chip = document.createElement('span');
+        chip.style.background = r.fill;
+        band.append(chip);
+        const li = document.createElement('li');
+        li.style.setProperty('--swatch', r.fill);
+        const bEl = document.createElement('b');
+        bEl.textContent = r.name;
+        const end = r.start + r.units - 1;
+        const rangeTxt = r.units === 1 ? ' .' + r.start + '.0/24' : ' .' + r.start + '–.' + end + (r.prefix ? ' (/ ' + r.prefix + ')'.replace('/ ', '/') : '');
+        li.append(bEl, rangeTxt);
+        legend.append(li);
+      }
+    }
+
+    const parseDeep = text => {
+      const m = /^10\.50\.([0-9]{1,3})\.0\s*\/\s*(2[1-4])$/.exec(text.trim());
+      if (!m) return null;
+      const oct3 = +m[1], prefix = +m[2];
+      const units = 2 ** (24 - prefix);
+      return { start: oct3, units, prefix };
+    };
+
+    const overlapUnits = (a, b) => a.start < b.start + b.units && b.start < a.start + a.units;
+
+    function validateDeep(report) {
+      const placed = [];
+      deepInputs.forEach(inp => inp.removeAttribute('aria-invalid'));
+      for (let i = 0; i < deepInputs.length; i++) {
+        const spec = deepSpecs[i];
+        const blk = parseDeep(deepInputs[i].value);
+        let err = '';
+        if (!blk) err = 'Введите сеть из пула 10.50.0.0/21 в формате 10.50.X.0/prefix (маска /21–/24).';
+        else if (blk.prefix !== spec.prefix) err = 'Для этого сегмента минимальная оптимальная маска — /' + spec.prefix + ' (' + spec.units + ' блока /24).';
+        else if (blk.start < 0 || blk.start + blk.units > 8) err = 'Подсеть выходит за границы выделенного пула 10.50.0.0/21 (третьи октеты .0–.7).';
+        else if (blk.start % blk.units !== 0) err = 'Невыровненная граница: для /' + blk.prefix + ' 3-й октет должен делиться на ' + blk.units + ' (сейчас .' + blk.start + ').';
+        else if (placed.some(ex => overlapUnits(ex, blk))) err = 'Подсеть перекрывается с уже размещённым сегментом.';
+        else {
+          let first = 0;
+          while (placed.some(ex => overlapUnits(ex, { start: first, units: spec.units }))) first += spec.units;
+          if (blk.start !== first) err = 'Блок допустим, но есть более ранняя свободная выровненная граница (10.50.' + first + '.0/' + spec.prefix + ').';
+        }
+        if (err) {
+          if (report) {
+            fb.dataset.state = 'error';
+            fb.textContent = spec.name + ': ' + err;
+            deepInputs[i].setAttribute('aria-invalid', 'true');
+          }
+          drawDeepBand(placed);
+          return false;
+        }
+        placed.push({ ...blk, name: spec.name, fill: spec.fill });
+      }
+      drawDeepBand(placed);
+      fb.dataset.state = 'ok';
+      fb.textContent = 'Инженерный план верен: .0–.3 (/22), .4–.5 (/23), .6 (/24), а 10.50.7.0/24 остался свободным резервом под рост.';
+      if (report) {
+        save(deepPracticeKey, JSON.stringify(deepInputs.map(inp => inp.value.trim())));
+        syncPracticeStatus();
+      }
+      return true;
+    }
+
+    drawDeepBand([]);
+    try {
+      const saved = JSON.parse(read(deepPracticeKey));
+      if (Array.isArray(saved) && saved.length === deepInputs.length && saved.every(x => typeof x === 'string')) {
+        saved.forEach((v, i) => { deepInputs[i].value = v; });
+        if (!validateDeep(false)) { deepInputs.forEach(inp => { inp.value = ''; }); drawDeepBand([]); }
+      }
+    } catch {}
+
+    form.addEventListener('submit', e => { e.preventDefault(); validateDeep(true); });
+    form.addEventListener('input', () => {
+      fb.textContent = '';
+      delete fb.dataset.state;
+      deepInputs.forEach(inp => inp.removeAttribute('aria-invalid'));
+      drawDeepBand([]);
+    });
+    form.addEventListener('reset', () => {
+      save(deepPracticeKey, '');
+      syncPracticeStatus();
+      fb.textContent = '';
+      delete fb.dataset.state;
+      deepInputs.forEach(inp => inp.removeAttribute('aria-invalid'));
+      drawDeepBand([]);
+    });
+  })();
+
 
 
   /* Interactive 4th-octet binary sandbox (10.20.4.0/24) */
@@ -707,7 +860,16 @@
     { id: 'quiz-53', nav: 'Проверка понимания',
       notes: [['Не округляйте вверх', 'Для адреса узла ищите ближайшую границу сети, которая не больше этого адреса.']],
       terms: [['Шаг сети', 'Расстояние между соседними началами блоков одной длины (256 − последний октет маски).']] },
-    { id: 'practice-53', nav: 'Разогрев, задача со звёздочкой и практика',
+    { id: 'vlsm-incident-deep', nav: 'Инженерный инцидент (Null0)',
+      notes: [['Почему возникает петля', 'Агрегат /22 притягивает трафик из ядра, а 0.0.0.0/0 на ABR возвращает пакет обратно, если нужный /24 не поднят.']],
+      terms: [
+        ['Discard-маршрут', 'Маршрут на Null0, который принудительно сбрасывает пакеты к несуществующим подсетям внутри объявленного агрегата.'],
+        ['TTL', 'Счётчик хопов в IP-заголовке: при петле пакет кружится между роутерами, съедая полосу, пока TTL не станет 0.'],
+      ] },
+    { id: 'quiz-53-deep', nav: 'Инженерный блиц-чек',
+      notes: [['Проверяйте кратность до склейки', 'Если начало 3-го октета не делится на 4, свернуть 4 сети в один /22 без утечки невозможно.']],
+      terms: [['Граница /23', 'Всегда чётный 3-й октет (.0, .2, .4, .6, .8) — пара из двух смежных /24.']] },
+    { id: 'practice-53', nav: 'Самостоятельная нарезка и Studio',
       notes: [freeRange],
       terms: [['Выровненная граница', 'Адрес сети, кратный размеру её блока. Если участок занят, проверьте следующую такую границу.']] },
   ].map(section => ({ ...section, el: $(section.id) }));

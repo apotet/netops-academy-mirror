@@ -6,7 +6,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,500;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="vlsm.css?v=20261204-53-vlsm-v4"><script defer src="vlsm.js?v=20261204-53-vlsm-v4"></script>
+<link rel="stylesheet" href="vlsm.css?v=20261204-53-vlsm-v5"><script defer src="vlsm.js?v=20261204-53-vlsm-v5"></script>
 </head><body>
   <header class="topbar">
     <div class="topbar-inner">
@@ -519,7 +519,7 @@ L  10.20.4.225/32 is directly connected, GigabitEthernet0/3</pre>
 % 10.20.4.128 overlaps with GigabitEthernet0/0</pre>
 <p>Команда <code>show ip route connected</code> позволяет сверить подключённые сети с планом. <code>show ip interface brief</code> даст обзор адресов и состояния интерфейсов. Маску Gi0/0 уточните через <code>show ip interface GigabitEthernet0/0</code> или running-config. На Linux сопоставьте адреса и длины префиксов в <code>ip a</code> с маршрутами в <code>ip r</code>.</p></section>
 </div>
-<section id="workbench-53" class="lesson-section">
+<section id="workbench-53" class="lesson-section" data-basic-only>
   <p class="section-index">5.3А</p><h2>Схема адресного пространства</h2>
   <figure class="vlsm-plate">
     <figcaption class="vlsm-kicker">Схема 5.3А · 256 адресов</figcaption>
@@ -533,14 +533,45 @@ L  10.20.4.225/32 is directly connected, GigabitEthernet0/3</pre>
     <ul class="vlsm-legend" id="plan-legend"></ul>
     <p id="plan-note" role="status"></p>
   </figure>
-</section><section class="lesson-section" id="vlsm-incident"><p class="section-index">!</p><h2>Мини-инцидент</h2><h3>Расширение без проверки соседа</h3><p>В другом филиале офис занимает 10.20.4.0/26, а серверная — 10.20.4.64/26. В офис приходят ещё сотрудники, всего потребуется 75 адресов.</p>
+</section><section class="lesson-section" id="vlsm-incident" data-basic-only><p class="section-index">!</p><h2>Мини-инцидент</h2><h3>Расширение без проверки соседа</h3><p>В другом филиале офис занимает 10.20.4.0/26, а серверная — 10.20.4.64/26. В офис приходят ещё сотрудники, всего потребуется 75 адресов.</p>
 <fieldset class="vlsm-incident"><legend>Как расширить офис?</legend>
 <button type="button" class="btn-secondary" data-feedback="Пересечение. Новый /25 охватит .0–.127, включая всю серверную .64–.127. IOS на том же роутере отклонит перекрытие интерфейсов в одной таблице маршрутизации.">Расширить офис до /25 на маршрутизаторе</button>
 <button type="button" class="btn-secondary" data-feedback="Коллизия останется. Узел с /25 сочтёт адрес сервера .70 локальным и отправит ARP в офисный сегмент вместо пакета шлюзу. Linux может принять маску, но это не обеспечит связность.">Поменять маску только на рабочих станциях</button>
-<button type="button" class="btn-secondary" data-feedback="Верно. Выделите свободный выровненный /25, проверьте его целиком и перенесите офис с обновлением шлюза, DHCP и маршрутов. Другой вариант — заранее перенести серверную, освободив .64–.127.">Найти свободный /25 и спланировать перенос</button><p role="status"></p></fieldset></section><section id="quiz-53" class="lesson-section"><p class="section-index">✓</p><h2>Блиц-чек: выравнивание границы</h2>
+<button type="button" class="btn-secondary" data-feedback="Верно. Выделите свободный выровненный /25, проверьте его целиком и перенесите офис с обновлением шлюза, DHCP и маршрутов. Другой вариант — заранее перенести серверную, освободив .64–.127.">Найти свободный /25 и спланировать перенос</button><p role="status"></p></fieldset></section><section id="quiz-53" class="lesson-section" data-basic-only><p class="section-index">✓</p><h2>Блиц-чек: выравнивание границы</h2>
 <form id="blitz-53" class="vlsm-form"><label for="blitz-network"><strong>К какой сети относится хост 10.20.4.96/26?</strong><input id="blitz-network" placeholder="Адрес сети/префикс" autocomplete="off" spellcheck="false" aria-describedby="blitz-feedback"></label><div class="vlsm-actions"><button type="submit" class="btn-primary">Проверить сеть</button></div><p id="blitz-feedback" role="status"></p></form></section>
+
+<section class="lesson-section" id="vlsm-incident-deep" data-deep-only hidden>
+  <p class="section-index">!</p>
+  <h2>Инженерный инцидент</h2>
+  <h3>Петля трафика после суммаризации на ABR</h3>
+  <p>Пограничный маршрутизатор филиала (ABR) анонсирует в ядро суммарный префикс <code>10.40.4.0/22</code> и имеет маршрут по умолчанию <code>0.0.0.0/0</code> обратно в ядро. Резервный блок <code>10.40.7.0/24</code> ещё не назначен, а автоматическую генерацию discard-маршрута отключили. В филиал приходит пакет на <code>10.40.7.55</code>.</p>
+  <fieldset class="vlsm-incident">
+    <legend>Что произойдёт и как это правильно исправить?</legend>
+    <button type="button" class="btn-secondary" data-feedback="Неверно. Пакет не потеряется на первом шаге: ABR не найдёт /24 для .7 и отправит его по 0.0.0.0/0 назад в ядро, а ядро снова вернёт его в филиал по /22 — возникнет петля до обнуления TTL.">Пакет сразу отбросится на ABR, ничего менять не нужно</button>
+    <button type="button" class="btn-secondary" data-feedback="Рискованное решение. Удаление 0.0.0.0/0 оборвёт выход всего филиала во внешние сети и интернет, хотя проблема касается только незанятых подсетей внутри агрегата /22.">Удалить маршрут по умолчанию 0.0.0.0/0 на ABR</button>
+    <button type="button" class="btn-secondary" data-feedback="Верно. Маршрут 10.40.4.0/22 → Null0 на ABR по LPM перебивает 0.0.0.0/0 для незанятых адресов .7.x и разрывает петлю, при этом более точные /24 для .4, .5 и .6 продолжают работать нормально.">Вернуть на ABR защитный маршрут 10.40.4.0/22 → Null0</button>
+    <p role="status"></p>
+  </fieldset>
+</section>
+
+<section id="quiz-53-deep" class="lesson-section" data-deep-only hidden>
+  <p class="section-index">✓</p>
+  <h2>Инженерный блиц-чек: ловушка границы</h2>
+  <form id="blitz-53-deep" class="vlsm-form vlsm-form-one">
+    <label for="blitz-deep-input">
+      <strong>Сверните 4 сети <code>10.40.6.0/24</code>, <code>10.40.7.0/24</code>, <code>10.40.8.0/24</code> и <code>10.40.9.0/24</code> минимальным числом точных префиксов без захвата лишних сетей (через запятую):</strong>
+      <input id="blitz-deep-input" placeholder="Например: 10.40.x.0/xx, 10.40.y.0/yy" autocomplete="off" spellcheck="false" aria-describedby="deep-blitz-feedback">
+    </label>
+    <div class="vlsm-actions">
+      <button type="submit" class="btn-primary">Проверить суммаризацию</button>
+    </div>
+    <p id="deep-blitz-feedback" role="status"></p>
+  </form>
+</section>
+
 <section id="practice-53" class="lesson-section">
   <p class="section-index">→</p><h2>Самостоятельная нарезка</h2>
+  <div data-basic-only>
   <h3>1. Разогрев: два отдела в чистом пуле</h3>
   <p>Новый пул <code>10.20.6.0/24</code> пока полностью свободен. Посчитайте самостоятельно: отведите первый подходящий блок офису на <strong>60 хостов</strong>, а сразу за ним — складу на <strong>25 хостов</strong>. Возьмите минимальные размеры, без запаса. Введите <strong>адрес сети и префикс</strong>, а не первый адрес компьютера.</p>
   <form id="warm-53" class="vlsm-form vlsm-form-two">
@@ -570,6 +601,25 @@ L  10.20.4.225/32 is directly connected, GigabitEthernet0/3</pre>
     <label for="segment-line"><strong>Линия: два конца</strong><input id="segment-line" placeholder="Адрес сети/префикс" autocomplete="off" spellcheck="false" aria-describedby="vlsm-feedback"></label>
     <div class="vlsm-actions"><button type="submit" class="btn-primary">Проверить план</button><button type="reset" class="btn-secondary">Начать заново</button></div>
     <p id="vlsm-feedback" role="status"></p>
+  </form>
+  </div>
+  </div>
+  <div data-deep-only hidden id="deep-practice-wrap">
+  <h3>Инженерная нарезка: мультиоктетный пул 10.50.0.0/21</h3>
+  <p>Выделен блок <code>10.50.0.0/21</code> (восемь смежных <code>/24</code>: третьи октеты <code>.0–.7</code>, всего 2048 адресов). Разместите три крупных сегмента от большего к меньшему, беря <strong>минимальную подходящую маску</strong> и <strong>первую свободную выровненную границу</strong> в 3-м октете.</p>
+  <details class="vlsm-details">
+    <summary>Показать подсказку: шаги в 3-м октете</summary>
+    <p>700 хостов требуют блок на 1024 адреса (<code>/22</code>, шаг 4 в 3-м октете: <code>.0–.3</code>). 350 хостов требуют 512 адресов (<code>/23</code>, шаг 2: <code>.4–.5</code>). 150 хостов помещаются в 256 адресов (<code>/24</code>, шаг 1: <code>.6</code>). Сеть <code>.7/24</code> останется свободным резервом.</p>
+  </details>
+  <div class="vlsm-strip" id="deep-practice-band" aria-hidden="true"></div>
+  <div class="vlsm-axis" aria-hidden="true"><span>.0</span><span>.2</span><span>.4</span><span>.6</span><span>.7</span></div>
+  <ul id="deep-practice-legend" class="vlsm-legend"></ul>
+  <form id="deep-vlsm-form" class="vlsm-form">
+    <label for="deep-seg-dc"><strong>ЦОД-А · 700 хостов</strong><input id="deep-seg-dc" placeholder="Адрес сети/префикс" autocomplete="off" spellcheck="false" aria-describedby="deep-vlsm-feedback"></label>
+    <label for="deep-seg-branch"><strong>Филиалы · 350 хостов</strong><input id="deep-seg-branch" placeholder="Адрес сети/префикс" autocomplete="off" spellcheck="false" aria-describedby="deep-vlsm-feedback"></label>
+    <label for="deep-seg-dmz"><strong>DMZ · 150 хостов</strong><input id="deep-seg-dmz" placeholder="Адрес сети/префикс" autocomplete="off" spellcheck="false" aria-describedby="deep-vlsm-feedback"></label>
+    <div class="vlsm-actions"><button type="submit" class="btn-primary">Проверить план /21</button><button type="reset" class="btn-secondary">Начать заново</button></div>
+    <p id="deep-vlsm-feedback" role="status"></p>
   </form>
   </div>
   <div class="vlsm-actions" aria-label="Практика в Studio">

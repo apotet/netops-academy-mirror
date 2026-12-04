@@ -1708,3 +1708,9 @@
   .bits-compare-grid { grid-template-columns: 1fr; }
   .loop-stage { grid-template-columns: 1fr; }
 }
+#deep-vlsm-feedback, #deep-blitz-feedback { grid-column: 1/-1; margin: 0; }
+#deep-vlsm-feedback:empty, #deep-blitz-feedback:empty { display: none; }
+#deep-vlsm-feedback, #deep-blitz-feedback { padding: 8px 10px; border-radius: 5px; }
+#deep-vlsm-feedback[data-state="ok"], #deep-blitz-feedback[data-state="ok"] { background: var(--ok-tint); color: var(--ok-ink); }
+#deep-vlsm-feedback[data-state="error"], #deep-blitz-feedback[data-state="error"] { background: var(--err-tint); color: var(--err-ink); }
+.vlsm-form-one { grid-template-columns: minmax(0, 1fr); }
