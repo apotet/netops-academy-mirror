@@ -6,7 +6,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,500;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="vlsm.css?v=20261204-53-vlsm-v2"><script defer src="vlsm.js?v=20261204-53-vlsm-v2"></script>
+<link rel="stylesheet" href="vlsm.css?v=20261204-53-vlsm-v3"><script defer src="vlsm.js?v=20261204-53-vlsm-v3"></script>
 </head><body>
   <header class="topbar">
     <div class="topbar-inner">
@@ -263,8 +263,8 @@
     <tbody role="rowgroup">
       <tr role="row"><th scope="row" role="rowheader">Офис</th><td role="cell" data-column="Нужно хостов">100</td><td role="cell" data-column="Маска · ёмкость">/25 · 126</td><td role="cell" data-column="Подсеть"><code>10.20.4.0/25</code></td><td role="cell" data-column="Рабочие адреса">.1–.126</td><td role="cell" data-column="Broadcast">.127</td></tr>
       <tr role="row"><th scope="row" role="rowheader">Серверная</th><td role="cell" data-column="Нужно хостов">50</td><td role="cell" data-column="Маска · ёмкость">/26 · 62</td><td role="cell" data-column="Подсеть"><code>10.20.4.128/26</code></td><td role="cell" data-column="Рабочие адреса">.129–.190</td><td role="cell" data-column="Broadcast">.191</td></tr>
-      <tr role="row"><th scope="row" role="rowheader">Камеры/IoT</th><td role="cell" data-column="Нужно хостов">20</td><td role="cell" data-column="Маска · ёмкость">/27 · 30</td><td role="cell" data-column="Подсеть"><code>10.20.4.192/27</code></td><td role="cell" data-column="Рабочие адреса">.193–.222</td><td role="cell" data-column="Broadcast">.223</td></tr>
-      <tr role="row"><th scope="row" role="rowheader">P2P HQ ↔ Branch</th><td role="cell" data-column="Нужно хостов">2</td><td role="cell" data-column="Маска · ёмкость">/30 · 2</td><td role="cell" data-column="Подсеть"><code>10.20.4.224/30</code></td><td role="cell" data-column="Рабочие адреса">.225–.226</td><td role="cell" data-column="Broadcast">.227</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">Камеры и датчики</th><td role="cell" data-column="Нужно хостов">20</td><td role="cell" data-column="Маска · ёмкость">/27 · 30</td><td role="cell" data-column="Подсеть"><code>10.20.4.192/27</code></td><td role="cell" data-column="Рабочие адреса">.193–.222</td><td role="cell" data-column="Broadcast">.223</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">Линия между роутерами (P2P)</th><td role="cell" data-column="Нужно хостов">2</td><td role="cell" data-column="Маска · ёмкость">/30 · 2</td><td role="cell" data-column="Подсеть"><code>10.20.4.224/30</code></td><td role="cell" data-column="Рабочие адреса">.225–.226</td><td role="cell" data-column="Broadcast">.227</td></tr>
       <tr role="row"><th scope="row" role="rowheader">Свободный резерв</th><td role="cell" data-column="Нужно хостов">28 адресов</td><td role="cell" data-column="Маска · ёмкость">—</td><td role="cell" data-column="Подсеть"><code>.228–.255</code></td><td role="cell" data-column="Рабочие адреса">.228/30, .232/29, .240/28</td><td role="cell" data-column="Broadcast">—</td></tr>
     </tbody>
   </table></div>
@@ -278,7 +278,7 @@
     <h3>Итог: зачем это всё на практике</h3>
     <ul>
       <li><strong>Не сжигаем адреса впустую:</strong> под линк из двух роутеров уходит 4 адреса (<code>/30</code>), а не 64.</li>
-      <li><strong>Без болезненной перенумерации при росте:</strong> свободный резерв и заранее заложенный запас позволяют добавлять отделы без переделки DHCP, ACL и фаерволов.</li>
+      <li><strong>Без болезненной перенумерации при росте:</strong> свободный резерв и заранее заложенный запас позволяют добавлять новые отделы без перенастройки выдачи адресов и правил доступа.</li>
       <li><strong>Чистые границы для роутеров:</strong> выровненные подсети никогда не пересекаются — маршрутизатор всегда точно знает, в какой интерфейс отправить пакет.</li>
     </ul>
   </div>
@@ -312,10 +312,10 @@
 
   <h3>Ступенька 1 · /23 — всего два соседа</h3>
   <p>Когда 254 адресов мало (скажем, в открытом офисе 350 рабочих мест), мы склеиваем <strong>два соседних /24</strong>: <code>10.20.0.0/24</code> и <code>10.20.1.0/24</code>. Получается одна большая сеть <code>10.20.0.0/23</code> на <strong>510 рабочих хостов</strong> (диапазон <code>10.20.0.1 — 10.20.1.254</code>, broadcast <code>10.20.1.255</code>).</p>
-  <p>Почему склеиваются именно <code>.0</code> и <code>.1</code> (а <code>.1</code> и <code>.2</code> — нет)? Шаг маски <code>/23</code> в 3-м октете равен <strong>2</strong>, поэтому пара всегда начинается с <strong>чётного числа</strong>: <code>0+1</code>, <code>2+3</code>, <code>4+5</code>, <code>6+7</code>. В двоичном виде у <code>0</code> (<code>00000000</code>) и <code>1</code> (<code>00000001</code>) совпадают все старшие 7 бит 3-го октета — отличается только последний бит.</p>
+  <p>Почему склеиваются именно <code>.0</code> и <code>.1</code> (а <code>.1</code> и <code>.2</code> — нет)? Представьте тот же шкаф, только разбитый на жёсткие пары соседних <code>/24</code>: <code>0+1</code>, <code>2+3</code>, <code>4+5</code>, <code>6+7</code>. Перегородку между <code>.1</code> и <code>.2</code> сдвинуть нельзя — они лежат в разных парах, поэтому любой <code>/23</code> всегда начинается с <strong>чётного числа</strong> (шаг равен 2). В двоичной записи это видно сразу: у <code>0</code> и <code>1</code> совпадают все старшие 7 бит, а различается только последний бит.</p>
 
   <h3>Ступенька 2 · /22 — четыре соседа под один филиал</h3>
-  <p>Если нужно спланировать целый филиал, ему выделяют блок <strong>/22</strong> — это ровно <strong>четыре соседних /24</strong>, и начало в 3-м октете обязано делиться на <strong>4</strong> (<code>.0</code>, <code>.4</code>, <code>.8</code>, <code>.12</code>…). Например, <code>10.20.4.0/22</code> включает <code>.4</code>, <code>.5</code>, <code>.6</code> и <code>.7</code> — и в жизни их используют так:</p>
+  <p>Если нужно спланировать целый филиал, ему выделяют блок <strong>/22</strong> — это готовые четвёрки соседних <code>/24</code>: <code>0–3</code>, <code>4–7</code>, <code>8–11</code>… Перегородки стоят через каждые 4 сети, поэтому начало <code>/22</code> в 3-м октете всегда делится на <strong>4</strong>. Например, <code>10.20.4.0/22</code> объединяет <code>.4</code>, <code>.5</code>, <code>.6</code> и <code>.7</code> — и в жизни их распределяют так:</p>
 
   <div class="oct3-branch-grid" aria-label="Пример раскладки филиала 10.20.4.0/22">
     <div class="oct3-branch-card">
@@ -326,7 +326,7 @@
     <div class="oct3-branch-card">
       <code>10.20.5.0/24</code>
       <strong>Корпоративный Wi-Fi</strong>
-      <span>Отдельный VLAN под беспроводную сеть</span>
+      <span>Отдельная беспроводная сеть для ноутбуков и телефонов</span>
     </div>
     <div class="oct3-branch-card">
       <code>10.20.6.0/24</code>
@@ -354,7 +354,7 @@
     <li><strong>Забыть о росте.</strong> После 58 компьютеров добавили ещё 10. Расширить <code>.0/26</code> до <code>.0/25</code> нельзя, если с <code>.64</code> уже расположен другой отдел: первые 128 адресов нового блока захватят соседнюю подсеть.</li>
     <li><strong>Принять адрес хоста за адрес сети.</strong> <code>10.20.4.32/26</code> выглядит круглым, но при шаге 64 адрес <code>.32</code> лежит внутри сети <code>10.20.4.0/26</code>.</li>
   </ol>
-  <p><strong>Главное правило суммаризации:</strong> смежность ещё не означает выравнивание. Сети <code>10.20.4.0/24</code>–<code>10.20.7.0/24</code> точно сворачиваются в <code>10.20.4.0/22</code> (потому что <code>4</code> кратно <code>4</code>). А вот <code>10.20.6.0/24</code>–<code>10.20.9.0/24</code> одним <code>/22</code> описать нельзя: <code>6</code> не кратно <code>4</code>, поэтому точное покрытие — два <code>/23</code>: <code>10.20.6.0/23</code> и <code>10.20.8.0/23</code>.</p>
+  <p><strong>Главное правило суммаризации:</strong> просто «стоять рядом» недостаточно — сети должны попадать в одну готовую четвёрку (или пару). Сети <code>10.20.4.0/24</code>–<code>10.20.7.0/24</code> целиком лежат в четвёрке <code>4–7</code>, поэтому сворачиваются в один <code>10.20.4.0/22</code>. А вот <code>10.20.6.0/24</code>–<code>10.20.9.0/24</code> перерезаны перегородкой между <code>7</code> и <code>8</code> (6 не делится на 4), поэтому одним <code>/22</code> их не описать — точный ответ это две чётные пары <code>/23</code>: <code>10.20.6.0/23</code> и <code>10.20.8.0/23</code>.</p>
 </section>
 
 </div>
@@ -435,14 +435,14 @@ L  10.20.4.225/32 is directly connected, GigabitEthernet0/3</pre>
 <section id="practice-53" class="lesson-section">
   <p class="section-index">→</p><h2>Самостоятельная нарезка</h2>
   <h3>1. Разогрев: два отдела в чистом пуле</h3>
-  <p>В <code>10.20.4.0/24</code> пока ничего не занято. Отведите первый подходящий блок офису на <strong>100 хостов</strong>, затем серверной на <strong>50 хостов</strong>. Возьмите минимальные размеры, без запаса. Введите <strong>адрес сети и префикс</strong>, а не первый адрес компьютера.</p>
+  <p>Новый пул <code>10.20.6.0/24</code> пока полностью свободен. Посчитайте самостоятельно: отведите первый подходящий блок офису на <strong>60 хостов</strong>, а сразу за ним — складу на <strong>25 хостов</strong>. Возьмите минимальные размеры, без запаса. Введите <strong>адрес сети и префикс</strong>, а не первый адрес компьютера.</p>
   <form id="warm-53" class="vlsm-form vlsm-form-two">
-    <label for="warm-office"><strong>Офис · 100 хостов</strong><input id="warm-office" placeholder="Адрес сети/префикс" autocomplete="off" spellcheck="false" aria-describedby="warm-result"></label>
-    <label for="warm-servers"><strong>Серверная · 50 хостов</strong><input id="warm-servers" placeholder="Адрес сети/префикс" autocomplete="off" spellcheck="false" aria-describedby="warm-result"></label>
+    <label for="warm-office"><strong>Офис · 60 хостов</strong><input id="warm-office" placeholder="Адрес сети/префикс" autocomplete="off" spellcheck="false" aria-describedby="warm-result"></label>
+    <label for="warm-servers"><strong>Склад · 25 хостов</strong><input id="warm-servers" placeholder="Адрес сети/префикс" autocomplete="off" spellcheck="false" aria-describedby="warm-result"></label>
     <div class="vlsm-actions"><button type="submit" class="btn-primary">Проверить разогрев</button><button id="warm-hint-btn" type="button" class="btn-secondary" aria-expanded="false" aria-controls="warm-hint">Показать подсказку</button></div>
     <p class="vlsm-warm-result" id="warm-result" role="status"></p>
   </form>
-  <p id="warm-hint" hidden>Для 100 хостов офису подходит блок на 128 адресов (126 рабочих): <code>.0–.127</code>. Серверной хватает 62 рабочих мест: её окно <code>.128–.191</code>. Запишите начало каждого окна и его префикс.</p>
+  <p id="warm-hint" hidden>Для 60 хостов офису подходит блок на 64 адреса (62 рабочих): <code>10.20.6.0–.63</code> (<code>/26</code>). Складу на 25 хостов хватает блока на 32 адреса (30 рабочих): сразу после <code>.63</code> начинается ровное окно <code>10.20.6.64–.95</code> (<code>/27</code>). Запишите начало каждого окна и его префикс.</p>
   <div class="vlsm-strip" id="warm-band" aria-hidden="true"></div>
   <div class="vlsm-axis" aria-hidden="true"><span>.0</span><span>.64</span><span>.128</span><span>.192</span><span>.255</span></div>
   <ul class="vlsm-legend" id="warm-legend"></ul>

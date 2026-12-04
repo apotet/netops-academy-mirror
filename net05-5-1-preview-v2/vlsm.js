@@ -2,7 +2,7 @@
   'use strict';
   const $ = id => document.getElementById(id);
   const themeKeys = ['netops_theme_v1', 'netops_51_theme', 'netops_labs_theme', 'netops-academy-theme-v2'];
-  const warmKey = 'netops_53_warmup_v1';
+  const warmKey = 'netops_53_warmup_v2';
   const practiceKey = 'netops_53_allocation_v1';
   const read = key => { try { return localStorage.getItem(key); } catch { return null; } };
   const save = (key, value) => { try { localStorage.setItem(key, value); } catch {} };
@@ -105,8 +105,8 @@
   document.querySelectorAll('[data-plan]').forEach(button => button.addEventListener('click', () => demo(button.dataset.plan === 'reserve')));
 
   const warmPatterns = [
-    { name: 'Офис', start: 0, size: 128, fill: 'var(--stone-ink)', prefix: true, value: '10.20.4.0/25' },
-    { name: 'Серверная', start: 128, size: 64, fill: 'var(--border-strong)', prefix: true, value: '10.20.4.128/26' },
+    { name: 'Офис', start: 0, size: 64, fill: 'var(--stone-ink)', prefix: true, value: '10.20.6.0/26' },
+    { name: 'Склад', start: 64, size: 32, fill: 'var(--border-strong)', prefix: true, value: '10.20.6.64/27' },
   ];
   const warmInputs = [$('warm-office'), $('warm-servers')];
   const warmForm = $('warm-53'), warmResult = $('warm-result'), warmHint = $('warm-hint');
@@ -151,7 +151,7 @@
     save(warmKey, '1');
     showStar();
     warmResult.dataset.state = 'ok';
-    warmResult.textContent = 'Верно: офис .0–.127, серверная .128–.191. Задача со звёздочкой открыта ниже.';
+    warmResult.textContent = 'Верно: офис .0–.63 (/26), склад .64–.95 (/27). Задача со звёздочкой открыта ниже.';
   });
 
   const reserved = [
@@ -549,7 +549,7 @@
         secondary: [2, 3],
         title: '10.20.0.0/23 = .0/24 + .1/24 (шаг 2 · чётный + нечётный)',
         hosts: '512 адресов · 510 рабочих хостов',
-        desc: 'Отдали 1 бит из 3-го октета хостам — и два соседних /24 склеились в один /23. Границы /23 всегда чётные (.0+.1, .2+.3, .4+.5): склеить .1 и .2 в один /23 нельзя, потому что у них различаются старшие биты.',
+        desc: 'Шкаф разбит на жёсткие пары соседних /24: .0+.1, .2+.3, .4+.5, .6+.7. Перегородку между .1 и .2 сдвинуть нельзя — они в разных парах, поэтому /23 всегда начинается с чётного числа.',
         binary: '.0 = 0000000|0   ← 7 общих бит (8 + 8 + 7 = /23)\n.1 = 0000000|1   ✓ пара .0+.1 выровнена на границе 2',
       },
       '22': {
@@ -557,7 +557,7 @@
         secondary: [],
         title: '10.20.4.0/22 = .4/24 + .5/24 + .6/24 + .7/24 (шаг 4 · филиал)',
         hosts: '1024 адреса · 4 блока /24 (1022 хоста как единая сеть)',
-        desc: 'Отдали 2 бита из 3-го октета — получили ровно 4 соседних /24 под один филиал (начало кратно 4: .0, .4, .8…). Внутри него .4 отдают людям, .5 — Wi-Fi, .6 дорезают в 4-м октете под серверы и камеры, .7 держат в резерве.',
+        desc: 'Готовые четвёрки соседних /24: .0–.3, .4–.7, .8–.11 (начало всегда делится на 4). В филиале .4 отдают людям, .5 — Wi-Fi, .6 дорезают в 4-м октете под серверы и камеры, .7 держат в резерве.',
         binary: '.4 = 000001|00   ← 6 общих бит (8 + 8 + 6 = /22)\n.5 = 000001|01\n.6 = 000001|10\n.7 = 000001|11   ✓ 4 кратно 4 (а .6–.9 в один /22 не лягут)',
       },
     };
