@@ -6,7 +6,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,500;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="vlsm.css?v=20261204-53-warmup"><script defer src="vlsm.js?v=20261204-53-warmup"></script>
+<link rel="stylesheet" href="vlsm.css?v=20261204-53-vlsm-v2"><script defer src="vlsm.js?v=20261204-53-vlsm-v2"></script>
 </head><body>
   <header class="topbar">
     <div class="topbar-inner">
@@ -101,76 +101,262 @@
     <button class="depth-btn" type="button" id="btnModeDeep" aria-pressed="false">Инженерная глубина</button>
   </div>
   <h1 class="article-title">Нарезка под задачу: VLSM и суммаризация</h1>
-<div data-hero="basic"><p class="article-lead">Как разделить один блок /24 под разные отделы с запасом на рост, уложить подсети в их границы и понять, зачем маршрутизаторы сворачивают соседние сети в одну запись.</p><blockquote class="pull-quote">Сначала подберите размер с запасом. Затем проверьте границу. Начинайте с самой большой подсети.</blockquote></div>
+<div data-hero="basic"><p class="article-lead">Что такое VLSM и зачем делить сеть кусками разного размера: от понятного примера и интерактивной нарезки в 4-м октете — к плавному выходу в 3-й октет (/23 и /22).</p><blockquote class="pull-quote">Большому отделу — большой блок, маленькому — маленький. Сначала размер с запасом, потом выровненная граница.</blockquote></div>
 <div data-hero="deep" data-deep-only hidden><p class="article-lead">Иерархия площадок, побитовая суммаризация без лишних адресов, защита от маршрутных петель через Null0 и диагностика перекрытий в CLI.</p><blockquote class="pull-quote">Проектируйте адресный план так, чтобы по префиксу читалась площадка, а на её границе было что агрегировать.</blockquote></div>
 <div id="theory-basic">
+
 <section id="vlsm-steps" class="lesson-section">
-<p class="section-index">01</p><h2>Зачем резать под задачу</h2>
-<p>Представьте шкаф на 256 ячеек с номерами от <code>0</code> до <code>255</code>. Шкаф можно разделить <strong>только пополам</strong>. Потом любую половину можно снова поделить пополам. Перегородки, которые уже стоят, не сдвигаем.</p>
-<figure class="vlsm-plate vlsm-cabinet" aria-labelledby="cabinet-caption">
-  <figcaption id="cabinet-caption" class="vlsm-kicker">Как появляются границы</figcaption>
-  <div class="cabinet-row">
-    <p><strong>Целый шкаф:</strong> <code>0–255</code> · 256 ячеек (<code>/24</code>)</p>
-    <div class="vlsm-strip cabinet-strip" style="--sizes:256fr" aria-hidden="true"><span></span></div>
-  </div>
-  <div class="cabinet-row">
-    <p><strong>Первый разрез:</strong> <code>0–127</code> и <code>128–255</code> · по 128 (<code>/25</code>)</p>
-    <div class="vlsm-strip cabinet-strip" style="--sizes:128fr 128fr" aria-hidden="true"><span></span><span></span></div>
-  </div>
-  <div class="cabinet-row">
-    <p><strong>Делим правую половину:</strong> <code>128–191</code> и <code>192–255</code> · по 64 (<code>/26</code>)</p>
-    <div class="vlsm-strip cabinet-strip" style="--sizes:128fr 64fr 64fr" aria-hidden="true"><span></span><span></span><span></span></div>
-  </div>
-  <div class="cabinet-row">
-    <p><strong>Делим остаток:</strong> <code>192–223</code> и <code>224–255</code> · по 32 (<code>/27</code>)</p>
-    <div class="vlsm-strip cabinet-strip" style="--sizes:128fr 64fr 32fr 32fr" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
-  </div>
-  <div class="cabinet-row">
-    <p><strong>Делим правый конец ещё трижды:</strong> 16 (<code>/28</code>), 8 (<code>/29</code>), 4 (<code>/30</code>). Самый маленький выбранный отсек: <code>224–227</code>.</p>
-    <div class="vlsm-strip cabinet-strip" style="--sizes:128fr 64fr 32fr 4fr 4fr 8fr 16fr" aria-hidden="true"><span></span><span></span><span></span><span data-selected></span><span></span><span></span><span></span></div>
-  </div>
-</figure>
-<p>У обычной подсети первая ячейка служит «табличкой на двери»: это адрес сети. Последняя отведена для общего сообщения внутри подсети (<strong>broadcast</strong>). Адреса между ними можно назначать устройствам.</p>
-<p>Новая подсеть начинается <strong>только у стенки отсека нужного размера</strong>. Например, отсеки по 64 ячейки могут начинаться с <code>0</code>, <code>64</code>, <code>128</code> или <code>192</code>. С <code>96</code> такой отсек затронул бы две соседние секции.</p>
-<p>Если все отсеки одинаковые, это <strong>FLSM</strong>. Если крупному отделу отдаём половину, а маленькому достаточно четверти или восьмой части, это <strong>VLSM</strong>. Начинаем с больших отсеков: их труднее разместить, когда часть шкафа уже занята.</p>
+  <p class="section-index">01</p>
+  <h2>Что такое VLSM, зачем и почему</h2>
+  <p><strong>VLSM</strong> (<em>Variable-Length Subnet Mask</em> — маска переменной длины) — это способ нарезать одну общую сеть на подсети <strong>разного размера</strong> под реальные потребности отделов, а не одинаковыми «кирпичами».</p>
+  <p><strong>Зачем это нужно на практике?</strong> Представьте, что вашей компании выделили одну сеть <code>10.20.4.0/24</code> (254 рабочих адреса). Внутри неё нужно разместить четыре очень разных сегмента: <strong>Офис</strong> на 100 компьютеров, <strong>Серверную</strong> на 50 машин, <strong>Камеры</strong> на 20 устройств и <strong>канал между двумя роутерами (P2P)</strong>, которому вообще нужны ровно <strong>2 адреса</strong>.</p>
+  <p>Если резать сеть по старинке — <em>одинаковыми кусками</em> (<strong>FLSM</strong>, например, на четыре <code>/26</code> по 62 хоста), возникает двойная проблема: офису на 100 компьютеров куска на 62 не хватит, а на проводе между роутерами <strong>60 адресов просто сгорят впустую</strong>. <strong>VLSM</strong> решает обе боли сразу: каждому сегменту выдаётся ровно тот размер, который ему нужен.</p>
+
+  <figure class="vlsm-plate vlsm-compare" aria-labelledby="compare-caption">
+    <figcaption id="compare-caption" class="vlsm-kicker">Сравнение на одном пуле 10.20.4.0/24 · 256 адресов</figcaption>
+
+    <div class="compare-case">
+      <div class="compare-head">
+        <p class="compare-title">Без VLSM · одинаковые куски (FLSM: четыре /26)</p>
+        <p class="compare-meta" data-state="err">Офис не влез · 114 адресов потеряно</p>
+      </div>
+      <div class="compare-bar" style="grid-template-columns: repeat(4, minmax(0, 1fr));">
+        <div class="compare-seg" data-tone="err">
+          <strong>Офис · нужно 100</strong>
+          <span>/26 (62) · не хватает 38!</span>
+        </div>
+        <div class="compare-seg">
+          <strong>Серверная · 50</strong>
+          <span>/26 (62) · запас 12</span>
+        </div>
+        <div class="compare-seg">
+          <strong>Камеры · 20</strong>
+          <span>/26 (62) · 42 пустуют</span>
+        </div>
+        <div class="compare-seg" data-tone="err">
+          <strong>P2P-линк · 2</strong>
+          <span>/26 (62) · 60 сгорели!</span>
+        </div>
+      </div>
+      <p class="compare-verdict" data-state="err"><strong>Проблема:</strong> одинаковая маска одновременно слишком тесная для офиса и расточительная для линии из двух роутеров.</p>
+    </div>
+
+    <div class="compare-case">
+      <div class="compare-head">
+        <p class="compare-title">С VLSM · куски под задачу (/25 + /26 + /27 + /30)</p>
+        <p class="compare-meta" data-state="ok">Всё поместилось · 28 адресов в резерве</p>
+      </div>
+      <div class="compare-bar" style="grid-template-columns: 128fr 64fr 32fr 18fr 28fr;">
+        <div class="compare-seg" data-tone="accent">
+          <strong>Офис · /25</strong>
+          <span>126 раб. (.0–.127)</span>
+        </div>
+        <div class="compare-seg" data-tone="ok">
+          <strong>Серверная · /26</strong>
+          <span>62 раб. (.128–.191)</span>
+        </div>
+        <div class="compare-seg">
+          <strong>Камеры · /27</strong>
+          <span>30 раб. (.192–.223)</span>
+        </div>
+        <div class="compare-seg">
+          <strong>P2P</strong>
+          <span>/30 (2)</span>
+        </div>
+        <div class="compare-seg" data-tone="free">
+          <strong>Резерв</strong>
+          <span>28 адр.</span>
+        </div>
+      </div>
+      <p class="compare-verdict" data-state="ok"><strong>Результат:</strong> все 4 отдела легли в одну сеть /24 без потерь, а хвост <code>.228–.255</code> остался свободным на будущее.</p>
+    </div>
+  </figure>
+
+  <h3>Как устроена нарезка: правило деления пополам</h3>
+  <p>Почему офису на 100 компьютеров мы отдали именно 128 адресов, а не «ровно 102»? Адреса IPv4 двоичные, поэтому пространство <code>/24</code> устроено как <strong>шкаф на 256 ячеек</strong> с номерами <code>0–255</code>: любой отсек можно делить <strong>только пополам</strong>, и уже поставленные перегородки нельзя сдвигать вбок.</p>
+
+  <figure class="vlsm-plate vlsm-cabinet" aria-labelledby="cabinet-caption">
+    <figcaption id="cabinet-caption" class="vlsm-kicker">Шкаф на 256 ячеек · как появляются границы подсетей</figcaption>
+    <div class="cabinet-row">
+      <p><strong>Целый шкаф:</strong> <code>0–255</code> · 256 ячеек (<code>/24</code>)</p>
+      <div class="vlsm-strip cabinet-strip" style="--sizes:256fr" aria-hidden="true"><span></span></div>
+    </div>
+    <div class="cabinet-row">
+      <p><strong>Первый разрез:</strong> <code>0–127</code> и <code>128–255</code> · по 128 (<code>/25</code>)</p>
+      <div class="vlsm-strip cabinet-strip" style="--sizes:128fr 128fr" aria-hidden="true"><span></span><span></span></div>
+    </div>
+    <div class="cabinet-row">
+      <p><strong>Делим правую половину:</strong> <code>128–191</code> и <code>192–255</code> · по 64 (<code>/26</code>)</p>
+      <div class="vlsm-strip cabinet-strip" style="--sizes:128fr 64fr 64fr" aria-hidden="true"><span></span><span></span><span></span></div>
+    </div>
+    <div class="cabinet-row">
+      <p><strong>Делим остаток:</strong> <code>192–223</code> и <code>224–255</code> · по 32 (<code>/27</code>)</p>
+      <div class="vlsm-strip cabinet-strip" style="--sizes:128fr 64fr 32fr 32fr" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+    </div>
+    <div class="cabinet-row">
+      <p><strong>Делим хвост ещё трижды:</strong> 16 (<code>/28</code>), 8 (<code>/29</code>), 4 (<code>/30</code>). Первый отсек для P2P-линии: <code>224–227</code>.</p>
+      <div class="vlsm-strip cabinet-strip" style="--sizes:128fr 64fr 32fr 4fr 4fr 8fr 16fr" aria-hidden="true"><span></span><span></span><span></span><span data-selected></span><span></span><span></span><span></span></div>
+    </div>
+  </figure>
+
+  <p>У обычной подсети первая ячейка служит «табличкой на двери» — это <strong>адрес сети</strong>. Последняя отведена для широковещательной рассылки (<strong>broadcast</strong>). Все адреса между ними можно назначать устройствам (поэтому рабочих хостов всегда <code>размер − 2</code>).</p>
+  <p>Новая подсеть начинается <strong>только у перегородки своего размера</strong>: блоки <code>/26</code> (шаг 64) могут начинаться только с <code>.0</code>, <code>.64</code>, <code>.128</code> или <code>.192</code>. Начинайте раскладку <strong>с самого крупного отдела</strong> — крупный блок сложнее уместить, когда шкаф уже фрагментирован.</p>
 </section>
-<section id="vlsm-example" class="lesson-section">
-<p class="section-index">02</p><h2>Разбор на пуле 10.20.4.0/24</h2>
-<p>Наш шкаф теперь называется <code>10.20.4.0/24</code>. Первые три числа не меняются. Номера ячеек от <code>.0</code> до <code>.255</code> читаем в четвёртом октете.</p>
-<h3>Шаг А. Сначала два отдела</h3>
-<p><strong>Офису нужно 100 рабочих адресов, серверной 50.</strong> Офису отдаём левую половину <code>.0–.127</code> (<code>/25</code>, 126 рабочих). Правую половину <code>.128–.255</code> делим надвое: серверная получает <code>.128–.191</code> (<code>/26</code>, 62 рабочих). Свободно <code>.192–.255</code>.</p>
-<h3>Шаг Б. Используем остаток</h3>
-<p><strong>Камерам нужно 20 адресов, линии между роутерами два.</strong> Делим остаток: камеры получают <code>.192–.223</code> (<code>/27</code>, 30 рабочих). В хвосте <code>.224–.255</code> выделяем первый отсек на четыре ячейки: <code>.224–.227</code> (<code>/30</code>). Роутерам остаются <code>.225</code> и <code>.226</code>.</p>
-<p>Запас на рост и адрес шлюза, если он нужен, включайте в потребность <em>до</em> выбора размера. Например, 50 устройств сегодня и ещё 20 позже уже не поместятся в <code>/26</code> с 62 рабочими адресами.</p>
-<div class="vlsm-size-key" aria-label="Шпаргалка размеров блока">
-<p class="vlsm-kicker">Шпаргалка · размеры блоков в адресах</p>
-<ul class="vlsm-size-list">
-  <li><code>/25</code> = 128</li><li><code>/26</code> = 64</li><li><code>/27</code> = 32</li>
-  <li><code>/28</code> = 16</li><li><code>/29</code> = 8</li><li><code>/30</code> = 4</li>
-</ul>
-</div>
-<p>Итоговый план. В столбце «Хосты» уже исключены адрес сети и broadcast.</p>
-<div class="table-wrap"><table class="editorial-table vlsm-table" aria-label="Адресный план 10.20.4.0/24" role="table">
-<thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Сегмент</th><th scope="col" role="columnheader">Нужно хостов</th><th scope="col" role="columnheader">Маска · ёмкость</th><th scope="col" role="columnheader">Подсеть</th><th scope="col" role="columnheader">Хосты</th><th scope="col" role="columnheader">Broadcast</th></tr></thead>
-<tbody role="rowgroup">
-<tr role="row"><th scope="row" role="rowheader">Офис</th><td role="cell" data-column="Нужно хостов">100</td><td role="cell" data-column="Маска · ёмкость">/25 · 126</td><td role="cell" data-column="Подсеть">10.20.4.0/25</td><td role="cell" data-column="Хосты">.1–.126</td><td role="cell" data-column="Broadcast">.127</td></tr>
-<tr role="row"><th scope="row" role="rowheader">Серверная</th><td role="cell" data-column="Нужно хостов">50</td><td role="cell" data-column="Маска · ёмкость">/26 · 62</td><td role="cell" data-column="Подсеть">10.20.4.128/26</td><td role="cell" data-column="Хосты">.129–.190</td><td role="cell" data-column="Broadcast">.191</td></tr>
-<tr role="row"><th scope="row" role="rowheader">Камеры/IoT</th><td role="cell" data-column="Нужно хостов">20</td><td role="cell" data-column="Маска · ёмкость">/27 · 30</td><td role="cell" data-column="Подсеть">10.20.4.192/27</td><td role="cell" data-column="Хосты">.193–.222</td><td role="cell" data-column="Broadcast">.223</td></tr>
-<tr role="row"><th scope="row" role="rowheader">P2P HQ ↔ Branch</th><td role="cell" data-column="Нужно хостов">2</td><td role="cell" data-column="Маска · ёмкость">/30 · 2</td><td role="cell" data-column="Подсеть">10.20.4.224/30</td><td role="cell" data-column="Хосты">.225–.226</td><td role="cell" data-column="Broadcast">.227</td></tr>
-<tr role="row"><th scope="row" role="rowheader">Свободный резерв</th><td role="cell" data-column="Нужно хостов">28 адресов</td><td role="cell" data-column="Маска · ёмкость">—</td><td role="cell" data-column="Диапазон">.228–.255</td><td role="cell" data-column="Хосты">—</td><td role="cell" data-column="Broadcast">—</td></tr>
-</tbody></table></div>
-<p>Свободные 28 адресов можно разложить на <code>10.20.4.228/30</code>, <code>10.20.4.232/29</code> и <code>10.20.4.240/28</code>.</p>
-<aside class="margin-note" aria-label="Врезка про двухточечную линию"><p class="margin-note-title">Когда вместо /30 подойдёт /31?</p><p class="margin-note-body">На двухточечной линии, если оба конца поддерживают <a href="https://www.rfc-editor.org/rfc/rfc3021.html#section-2">RFC 3021</a>. Например, в <code>10.20.4.224/31</code> оба адреса, <code>.224</code> и <code>.225</code>, принадлежат маршрутизаторам. Для обычной сети отдела этот приём не применяем; в разборе выше оставляем <code>/30</code>.</p></aside>
+
+<section id="vlsm-sandbox" class="lesson-section">
+  <p class="section-index">02</p>
+  <h2>Интерактив по 4-му октету: нарежьте /24 руками</h2>
+  <p>Попробуйте разрезать пул <code>10.20.4.0/24</code> самостоятельно. Кликните по любому отсеку на полосе, чтобы увидеть его точные границы, а затем нажмите <strong>«Поделить пополам»</strong> (или сделайте двойной клик по отсеку) — либо сразу примерьте один из четырёх отделов компании.</p>
+
+  <figure class="vlsm-plate vlsm-sandbox-plate" id="vlsmSandboxPlate" aria-labelledby="sandbox-caption">
+    <div class="sb-header">
+      <figcaption id="sandbox-caption" class="vlsm-kicker">Песочница 4-го октета · 10.20.4.0/24 (0..255)</figcaption>
+      <p class="sb-summary" id="sbSummary">Назначено: 0 из 256 · Свободно: 256 · Отделов: 0/4</p>
+    </div>
+
+    <div class="sb-strip" id="sbStrip" role="group" aria-label="Отсеки адресного пула 10.20.4.0/24"></div>
+    <div class="vlsm-axis" aria-hidden="true"><span>.0</span><span>.64</span><span>.128</span><span>.192</span><span>.255</span></div>
+
+    <div class="sb-toolbar" aria-label="Действия с выбранным отсеком">
+      <button type="button" class="btn-primary" id="sbSplitBtn">Поделить пополам</button>
+      <button type="button" class="btn-secondary" id="sbMergeBtn">Склеить обратно</button>
+      <button type="button" class="btn-secondary" id="sbFreeBtn" hidden>Освободить отсек</button>
+      <button type="button" class="btn-secondary" id="sbResetBtn">Сбросить шкаф</button>
+    </div>
+
+    <div class="sb-presets-wrap">
+      <p class="sb-presets-label">Или выберите отдел — он встанет в выделенный свободный отсек (если отсек крупнее, нарежется сам):</p>
+      <div class="sb-presets" id="sbPresets">
+        <button type="button" class="sb-preset-btn" data-dept="office" data-size="128" data-hosts="100" data-slot="0">Офис · 100 хостов <code>/25</code></button>
+        <button type="button" class="sb-preset-btn" data-dept="servers" data-size="64" data-hosts="50" data-slot="1">Серверная · 50 хостов <code>/26</code></button>
+        <button type="button" class="sb-preset-btn" data-dept="cameras" data-size="32" data-hosts="20" data-slot="2">Камеры · 20 хостов <code>/27</code></button>
+        <button type="button" class="sb-preset-btn" data-dept="p2p" data-size="4" data-hosts="2" data-slot="3">P2P-линк · 2 хоста <code>/30</code></button>
+      </div>
+    </div>
+
+    <div class="sb-inspector" id="sbInspector" aria-live="polite">
+      <div class="sb-metric"><span class="sb-metric-label">Выбранный отсек</span><span class="sb-metric-val" data-emphasis="accent" id="sbMetricCidr">10.20.4.0/24</span></div>
+      <div class="sb-metric"><span class="sb-metric-label">Маска подсети</span><span class="sb-metric-val" id="sbMetricMask">255.255.255.0</span></div>
+      <div class="sb-metric"><span class="sb-metric-label">Размер блока</span><span class="sb-metric-val" id="sbMetricSize">256 адресов</span></div>
+      <div class="sb-metric"><span class="sb-metric-label">Диапазон (Старт..Конец)</span><span class="sb-metric-val" id="sbMetricRange">.0 — .255</span></div>
+      <div class="sb-metric"><span class="sb-metric-label">Адрес сети / Broadcast</span><span class="sb-metric-val" id="sbMetricNetBc">.0 / .255</span></div>
+      <div class="sb-metric"><span class="sb-metric-label">Сколько устройств влезет</span><span class="sb-metric-val" data-emphasis="ok" id="sbMetricHosts">254 хоста</span></div>
+    </div>
+
+    <p class="sb-status" id="sbStatus" role="status">Выбран целый пул 10.20.4.0/24. Нажмите «Поделить пополам» или выберите первый отдел (Офис · /25).</p>
+  </figure>
+
+  <h3>Закрепление на чистом пуле 10.20.4.0/24</h3>
+  <p>Зафиксируем порядок раскладки: сначала кладём <strong>два крупных блока</strong> — Офис 100 хостов (<code>10.20.4.0/25</code>, 126 рабочих) и Серверная 50 хостов (<code>10.20.4.128/26</code>, 62 рабочих). Затем делим правый остаток <code>.192–.255</code> под <strong>ещё два блока</strong>: Камеры 20 хостов (<code>10.20.4.192/27</code>) и P2P-линк (<code>10.20.4.224/30</code>). В хвосте остаётся 28 свободных адресов (<code>.228–.255</code>).</p>
+  <p>Запас на рост и адрес шлюза закладывайте <em>до</em> выбора маски: 50 устройств сегодня и ещё 20 через полгода уже не поместятся в <code>/26</code> (62 рабочих адреса).</p>
+
+  <div class="vlsm-size-key" aria-label="Шпаргалка размеров блока">
+    <p class="vlsm-kicker">Шпаргалка · размеры блоков в 4-м октете</p>
+    <ul class="vlsm-size-list">
+      <li><code>/25</code> = 128 (126 раб.)</li><li><code>/26</code> = 64 (62 раб.)</li><li><code>/27</code> = 32 (30 раб.)</li>
+      <li><code>/28</code> = 16 (14 раб.)</li><li><code>/29</code> = 8 (6 раб.)</li><li><code>/30</code> = 4 (2 раб.)</li>
+    </ul>
+  </div>
+
+  <div class="table-wrap"><table class="editorial-table vlsm-table" aria-label="Адресный план 10.20.4.0/24" role="table">
+    <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Сегмент</th><th scope="col" role="columnheader">Нужно хостов</th><th scope="col" role="columnheader">Маска · ёмкость</th><th scope="col" role="columnheader">Подсеть</th><th scope="col" role="columnheader">Рабочие адреса</th><th scope="col" role="columnheader">Broadcast</th></tr></thead>
+    <tbody role="rowgroup">
+      <tr role="row"><th scope="row" role="rowheader">Офис</th><td role="cell" data-column="Нужно хостов">100</td><td role="cell" data-column="Маска · ёмкость">/25 · 126</td><td role="cell" data-column="Подсеть"><code>10.20.4.0/25</code></td><td role="cell" data-column="Рабочие адреса">.1–.126</td><td role="cell" data-column="Broadcast">.127</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">Серверная</th><td role="cell" data-column="Нужно хостов">50</td><td role="cell" data-column="Маска · ёмкость">/26 · 62</td><td role="cell" data-column="Подсеть"><code>10.20.4.128/26</code></td><td role="cell" data-column="Рабочие адреса">.129–.190</td><td role="cell" data-column="Broadcast">.191</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">Камеры/IoT</th><td role="cell" data-column="Нужно хостов">20</td><td role="cell" data-column="Маска · ёмкость">/27 · 30</td><td role="cell" data-column="Подсеть"><code>10.20.4.192/27</code></td><td role="cell" data-column="Рабочие адреса">.193–.222</td><td role="cell" data-column="Broadcast">.223</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">P2P HQ ↔ Branch</th><td role="cell" data-column="Нужно хостов">2</td><td role="cell" data-column="Маска · ёмкость">/30 · 2</td><td role="cell" data-column="Подсеть"><code>10.20.4.224/30</code></td><td role="cell" data-column="Рабочие адреса">.225–.226</td><td role="cell" data-column="Broadcast">.227</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">Свободный резерв</th><td role="cell" data-column="Нужно хостов">28 адресов</td><td role="cell" data-column="Маска · ёмкость">—</td><td role="cell" data-column="Подсеть"><code>.228–.255</code></td><td role="cell" data-column="Рабочие адреса">.228/30, .232/29, .240/28</td><td role="cell" data-column="Broadcast">—</td></tr>
+    </tbody>
+  </table></div>
+
+  <aside class="margin-note" aria-label="Врезка про двухточечную линию">
+    <p class="margin-note-title">Когда вместо /30 подойдёт /31?</p>
+    <p class="margin-note-body">На двухточечной линии, если оба конца поддерживают <a href="https://www.rfc-editor.org/rfc/rfc3021.html" target="_blank" rel="noopener">RFC 3021</a>, используют маску <code>/31</code>: оба адреса назначаются роутерам без отдельного адреса сети и broadcast. Для учебных задач на этой странице используем классический <code>/30</code>.</p>
+  </aside>
+
+  <div class="vlsm-takeaway">
+    <h3>Итог: зачем это всё на практике</h3>
+    <ul>
+      <li><strong>Не сжигаем адреса впустую:</strong> под линк из двух роутеров уходит 4 адреса (<code>/30</code>), а не 64.</li>
+      <li><strong>Без болезненной перенумерации при росте:</strong> свободный резерв и заранее заложенный запас позволяют добавлять отделы без переделки DHCP, ACL и фаерволов.</li>
+      <li><strong>Чистые границы для роутеров:</strong> выровненные подсети никогда не пересекаются — маршрутизатор всегда точно знает, в какой интерфейс отправить пакет.</li>
+    </ul>
+  </div>
 </section>
+
+<section id="vlsm-octet3" class="lesson-section">
+  <p class="section-index">03</p>
+  <h2>Плавный выход в 3-й октет: зачем, /23 и /22</h2>
+  <p><strong>Зачем и почему мы вообще выходим из 4-го октета?</strong> Пока в отделе до 254 устройств, нам хватает одного <code>/24</code> и деления 4-го октета (<code>/25–/30</code>). Но как только в одной сети нужно <strong>больше 254 адресов</strong> (например, 400 ноутбуков в большом Wi-Fi) или нужно выдать <strong>несколько отдельных /24</strong> под этажи и филиалы, 4-й октет заканчивается на числе <code>.255</code>.</p>
+  <p>Тогда мы делаем ровно один шаг влево — в <strong>3-й октет</strong> (<code>10.20.[X].0</code>). Главное, что снимает весь страх: <strong>правило ровно то же самое</strong> (деление и склейка пополам: 2, 4, 8…), просто теперь единицей счёта становится не 1 адрес, а целый блок <code>/24</code>.</p>
+
+  <figure class="vlsm-plate vlsm-oct3-plate" id="vlsmOct3Plate" aria-labelledby="oct3-caption">
+    <figcaption id="oct3-caption" class="vlsm-kicker">Ступеньки 3-го октета · 8 соседних сетей /24 (10.20.0.0 — 10.20.7.255)</figcaption>
+    <div class="oct3-steps" role="group" aria-label="Масштаб в 3-м октете">
+      <button type="button" class="oct3-step-btn" data-oct3="24" aria-pressed="false">1 · Один /24 (до 254 хостов)</button>
+      <button type="button" class="oct3-step-btn" data-oct3="23" aria-pressed="true">2 · /23 = 2 соседа (510 хостов)</button>
+      <button type="button" class="oct3-step-btn" data-oct3="22" aria-pressed="false">3 · /22 = 4 соседа на филиал</button>
+    </div>
+
+    <div class="oct3-grid" id="oct3Grid" aria-label="Восемь соседних сетей /24"></div>
+
+    <div class="oct3-readout" id="oct3Readout" aria-live="polite">
+      <div class="oct3-readout-head">
+        <p class="oct3-readout-title" id="oct3Title">10.20.0.0/23 = .0/24 + .1/24</p>
+        <p class="oct3-readout-hosts" id="oct3Hosts">512 адресов · 510 рабочих хостов</p>
+      </div>
+      <p id="oct3Desc"></p>
+      <pre class="oct3-binary" id="oct3Binary"></pre>
+    </div>
+  </figure>
+
+  <h3>Ступенька 1 · /23 — всего два соседа</h3>
+  <p>Когда 254 адресов мало (скажем, в открытом офисе 350 рабочих мест), мы склеиваем <strong>два соседних /24</strong>: <code>10.20.0.0/24</code> и <code>10.20.1.0/24</code>. Получается одна большая сеть <code>10.20.0.0/23</code> на <strong>510 рабочих хостов</strong> (диапазон <code>10.20.0.1 — 10.20.1.254</code>, broadcast <code>10.20.1.255</code>).</p>
+  <p>Почему склеиваются именно <code>.0</code> и <code>.1</code> (а <code>.1</code> и <code>.2</code> — нет)? Шаг маски <code>/23</code> в 3-м октете равен <strong>2</strong>, поэтому пара всегда начинается с <strong>чётного числа</strong>: <code>0+1</code>, <code>2+3</code>, <code>4+5</code>, <code>6+7</code>. В двоичном виде у <code>0</code> (<code>00000000</code>) и <code>1</code> (<code>00000001</code>) совпадают все старшие 7 бит 3-го октета — отличается только последний бит.</p>
+
+  <h3>Ступенька 2 · /22 — четыре соседа под один филиал</h3>
+  <p>Если нужно спланировать целый филиал, ему выделяют блок <strong>/22</strong> — это ровно <strong>четыре соседних /24</strong>, и начало в 3-м октете обязано делиться на <strong>4</strong> (<code>.0</code>, <code>.4</code>, <code>.8</code>, <code>.12</code>…). Например, <code>10.20.4.0/22</code> включает <code>.4</code>, <code>.5</code>, <code>.6</code> и <code>.7</code> — и в жизни их используют так:</p>
+
+  <div class="oct3-branch-grid" aria-label="Пример раскладки филиала 10.20.4.0/22">
+    <div class="oct3-branch-card">
+      <code>10.20.4.0/24</code>
+      <strong>Сотрудники</strong>
+      <span>Рабочие станции и ноутбуки (до 254 хостов)</span>
+    </div>
+    <div class="oct3-branch-card">
+      <code>10.20.5.0/24</code>
+      <strong>Корпоративный Wi-Fi</strong>
+      <span>Отдельный VLAN под беспроводную сеть</span>
+    </div>
+    <div class="oct3-branch-card">
+      <code>10.20.6.0/24</code>
+      <strong>VLSM в 4-м октете</strong>
+      <span>Дорезаем на серверы (/26), камеры (/27) и принтеры (/28)</span>
+    </div>
+    <div class="oct3-branch-card">
+      <code>10.20.7.0/24</code>
+      <strong>Резерв роста</strong>
+      <span>Свободный запас под новый этаж или телефонию</span>
+    </div>
+  </div>
+
+  <div class="oct3-bridge">
+    <p><strong>Что дальше (мостик в «Инженерную глубину»):</strong> когда филиалов много (целый блок <code>/20</code>), роутер филиала сворачивает все 4 сети <code>.4–.7</code> в <strong>одну строку</strong> маршрута <code>10.20.4.0/22</code> (суммаризация) и ставит защиту от петель <code>Null0</code>.</p>
+    <button type="button" class="btn-secondary" id="btnJumpDeep">Открыть «Инженерную глубину» →</button>
+  </div>
+</section>
+
 <section id="vlsm-summary" class="lesson-section">
-<p class="section-index">03</p><h2>Три ошибки новичка и идея суммаризации</h2>
-<ol>
-<li><strong>Начать с маленькой подсети.</strong> Если занять <code>.0–.3</code> блоком <code>/30</code>, подсеть <code>/26</code> не начнётся с <code>.4</code>. Адрес <code>.4/26</code> годится как адрес интерфейса, но его сеть <code>.0/26</code> пересечётся с уже выделенной <code>.0/30</code>. На другом интерфейсе в той же таблице IOS отклонит такое пересечение.</li>
-<li><strong>Забыть о росте.</strong> После 58 компьютеров добавили ещё 10. Расширить <code>.0/26</code> до <code>.0/25</code> нельзя, если с <code>.64</code> уже расположен другой отдел: первые 128 адресов нового блока включат соседнюю подсеть.</li>
-<li><strong>Принять адрес хоста за адрес сети.</strong> <code>10.20.4.32/26</code> выглядит круглым, но при шаге 64 адрес <code>.32</code> лежит внутри сети <code>10.20.4.0/26</code>.</li>
-</ol>
-<p><strong>Суммаризация</strong> работает в другую сторону: вместо нескольких маршрутов соседу можно объявить один общий. Четыре смежные сети <code>10.20.4.0/24</code>–<code>10.20.7.0/24</code> точно покрывает <code>10.20.4.0/22</code>: 4 кратно 4. Здесь <code>/24</code> из нашего разбора входит в более крупный блок, а не превращается в <code>/22</code> на интерфейсе. Объявляющий маршрутизатор должен иметь путь к тем подсетям, которые обещает обслуживать.</p>
+  <p class="section-index">04</p>
+  <h2>Три ошибки новичка и правило суммаризации</h2>
+  <ol>
+    <li><strong>Начать с маленькой подсети.</strong> Если занять <code>.0–.3</code> блоком <code>/30</code>, подсеть <code>/26</code> не начнётся с <code>.4</code>. Адрес <code>.4/26</code> годится как адрес интерфейса, но его сеть <code>.0/26</code> пересечётся с занятым <code>.0/30</code>.</li>
+    <li><strong>Забыть о росте.</strong> После 58 компьютеров добавили ещё 10. Расширить <code>.0/26</code> до <code>.0/25</code> нельзя, если с <code>.64</code> уже расположен другой отдел: первые 128 адресов нового блока захватят соседнюю подсеть.</li>
+    <li><strong>Принять адрес хоста за адрес сети.</strong> <code>10.20.4.32/26</code> выглядит круглым, но при шаге 64 адрес <code>.32</code> лежит внутри сети <code>10.20.4.0/26</code>.</li>
+  </ol>
+  <p><strong>Главное правило суммаризации:</strong> смежность ещё не означает выравнивание. Сети <code>10.20.4.0/24</code>–<code>10.20.7.0/24</code> точно сворачиваются в <code>10.20.4.0/22</code> (потому что <code>4</code> кратно <code>4</code>). А вот <code>10.20.6.0/24</code>–<code>10.20.9.0/24</code> одним <code>/22</code> описать нельзя: <code>6</code> не кратно <code>4</code>, поэтому точное покрытие — два <code>/23</code>: <code>10.20.6.0/23</code> и <code>10.20.8.0/23</code>.</p>
 </section>
+
 </div>
 <div id="theory-deep" data-deep-only hidden>
 <section id="vlsm-sites" class="lesson-section">

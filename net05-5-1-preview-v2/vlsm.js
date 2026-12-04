@@ -272,15 +272,342 @@
     blitzFeedback.textContent = '';
   });
 
+
+  /* Interactive 4th-octet binary sandbox (10.20.4.0/24) */
+  (() => {
+    const strip = $('sbStrip');
+    if (!strip) return;
+    const splitBtn = $('sbSplitBtn');
+    const mergeBtn = $('sbMergeBtn');
+    const freeBtn = $('sbFreeBtn');
+    const resetBtn = $('sbResetBtn');
+    const presetsWrap = $('sbPresets');
+    const statusEl = $('sbStatus');
+    const summaryEl = $('sbSummary');
+    const mCidr = $('sbMetricCidr');
+    const mMask = $('sbMetricMask');
+    const mSize = $('sbMetricSize');
+    const mRange = $('sbMetricRange');
+    const mNetBc = $('sbMetricNetBc');
+    const mHosts = $('sbMetricHosts');
+
+    const deptLabels = {
+      office: 'Офис',
+      servers: 'Серверная',
+      cameras: 'Камеры',
+      p2p: 'P2P',
+    };
+
+    let blocks = [{ start: 0, size: 256, dept: null, slot: -1 }];
+    let selectedStart = 0;
+
+    const prefixOf = size => 32 - Math.round(Math.log2(size));
+    const maskOctetOf = size => 256 - size;
+    const findSelectedIdx = () => {
+      let idx = blocks.findIndex(b => b.start === selectedStart);
+      if (idx === -1) { idx = 0; selectedStart = blocks[0].start; }
+      return idx;
+    };
+
+    function findFreeBuddyIdx(idx) {
+      const b = blocks[idx];
+      if (!b || b.dept || b.size >= 256) return -1;
+      const buddyStart = b.start ^ b.size;
+      const buddyIdx = blocks.findIndex(x => x.start === buddyStart && x.size === b.size && !x.dept);
+      return buddyIdx;
+    }
+
+    function setStatus(msg, state) {
+      statusEl.textContent = msg;
+      if (state) statusEl.dataset.state = state;
+      else delete statusEl.dataset.state;
+    }
+
+    function renderSandbox(customMsg, customState) {
+      const selIdx = findSelectedIdx();
+      const sel = blocks[selIdx];
+
+      strip.style.gridTemplateColumns = blocks.map(b => b.size + 'fr').join(' ');
+      strip.replaceChildren();
+
+      blocks.forEach((b, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'sb-block';
+        btn.dataset.start = String(b.start);
+        btn.dataset.size = String(b.size);
+        btn.dataset.selected = String(idx === selIdx);
+        btn.dataset.assigned = String(Boolean(b.dept));
+        if (b.dept) btn.dataset.slot = String(b.slot);
+        if (b.size <= 16) btn.dataset.compact = 'true';
+        if (b.size <= 8) btn.dataset.tiny = 'true';
+
+        const p = prefixOf(b.size);
+        const end = b.start + b.size - 1;
+        btn.setAttribute('aria-pressed', String(idx === selIdx));
+        btn.setAttribute(
+          'aria-label',
+          (b.dept ? deptLabels[b.dept] + ' · ' : 'Свободно · ') +
+            '10.20.4.' + b.start + '/' + p + ', диапазон .' + b.start + '–.' + end
+        );
+
+        const top = document.createElement('span');
+        top.className = 'sb-block-prefix';
+        top.textContent = b.size >= 16 ? '.' + b.start + '/' + p : '/' + p;
+
+        const sub = document.createElement('span');
+        sub.className = 'sb-block-sub';
+        sub.textContent = b.dept ? deptLabels[b.dept] : (b.size - 2) + ' хост.';
+
+        btn.append(top, sub);
+        btn.addEventListener('click', () => {
+          selectedStart = b.start;
+          renderSandbox();
+        });
+        btn.addEventListener('dblclick', () => {
+          selectedStart = b.start;
+          splitSelected();
+        });
+        strip.append(btn);
+      });
+
+      // Inspector metrics
+      const p = prefixOf(sel.size);
+      const end = sel.start + sel.size - 1;
+      const usable = Math.max(0, sel.size - 2);
+      mCidr.textContent = '10.20.4.' + sel.start + '/' + p + (sel.dept ? ' · ' + deptLabels[sel.dept] : '');
+      mMask.textContent = '255.255.255.' + maskOctetOf(sel.size);
+      mSize.textContent = sel.size + ' адресов (шаг ' + sel.size + ')';
+      mRange.textContent = '.' + sel.start + ' — .' + end;
+      mNetBc.textContent = '10.20.4.' + sel.start + ' / .' + end;
+      mHosts.textContent = usable + ' рабочих (' + sel.size + ' − 2)';
+
+      // Buttons availability
+      splitBtn.disabled = Boolean(sel.dept) || sel.size <= 4;
+      mergeBtn.disabled = findFreeBuddyIdx(selIdx) === -1;
+      freeBtn.hidden = !sel.dept;
+
+      // Summary & preset placed states
+      const assignedAddrs = blocks.reduce((sum, b) => sum + (b.dept ? b.size : 0), 0);
+      const placedDepts = new Set(blocks.filter(b => b.dept).map(b => b.dept));
+      summaryEl.textContent =
+        'Назначено: ' + assignedAddrs + ' из 256 · Свободно: ' + (256 - assignedAddrs) + ' · Отделов: ' + placedDepts.size + '/4';
+
+      presetsWrap.querySelectorAll('.sb-preset-btn').forEach(btn => {
+        const placed = placedDepts.has(btn.dataset.dept);
+        btn.dataset.placed = String(placed);
+      });
+
+      if (customMsg !== undefined) {
+        setStatus(customMsg, customState);
+      } else if (placedDepts.size === 4) {
+        setStatus(
+          'Отлично: все 4 отдела уложены в 10.20.4.0/24 без перекрытий! Осталось ' + (256 - assignedAddrs) + ' свободных адресов на будущее.',
+          'ok'
+        );
+      } else if (sel.dept) {
+        setStatus('Выбран назначенный отсек «' + deptLabels[sel.dept] + '» (10.20.4.' + sel.start + '/' + p + '). Нажмите «Освободить отсек», чтобы вернуть его в пул.');
+      } else if (sel.size <= 4) {
+        setStatus('Отсек 10.20.4.' + sel.start + '/30 минимальный (4 адреса, 2 хоста). Можно назначить P2P-линк или склеить обратно с соседним /30.');
+      } else {
+        setStatus('Свободный отсек 10.20.4.' + sel.start + '/' + p + ' (.' + sel.start + '–.' + end + '). Поделите его пополам или назначьте подходящий отдел.');
+      }
+    }
+
+    function splitSelected() {
+      const idx = findSelectedIdx();
+      const b = blocks[idx];
+      if (b.dept) {
+        setStatus('Нельзя делить уже занятый отсек — сначала освободите его.', 'error');
+        return;
+      }
+      if (b.size <= 4) {
+        setStatus('Минимальный шаг в этой песочнице — /30 (4 адреса, 2 рабочих хоста).', 'error');
+        return;
+      }
+      const half = b.size / 2;
+      blocks.splice(idx, 1,
+        { start: b.start, size: half, dept: null, slot: -1 },
+        { start: b.start + half, size: half, dept: null, slot: -1 }
+      );
+      selectedStart = b.start;
+      const p = prefixOf(half);
+      renderSandbox('Разрезали пополам на два /' + p + ': .' + b.start + '–.' + (b.start + half - 1) + ' и .' + (b.start + half) + '–.' + (b.start + b.size - 1) + '.');
+    }
+
+    function mergeSelected() {
+      const idx = findSelectedIdx();
+      const buddyIdx = findFreeBuddyIdx(idx);
+      if (buddyIdx === -1) return;
+      const lo = Math.min(idx, buddyIdx);
+      const mergedStart = Math.min(blocks[idx].start, blocks[buddyIdx].start);
+      const mergedSize = blocks[idx].size * 2;
+      blocks.splice(lo, 2, { start: mergedStart, size: mergedSize, dept: null, slot: -1 });
+      selectedStart = mergedStart;
+      renderSandbox('Склеили обратно в 10.20.4.' + mergedStart + '/' + prefixOf(mergedSize) + ' (' + mergedSize + ' адресов).');
+    }
+
+    function assignDept(dept, reqSize, hosts, slot) {
+      // If already placed, select it and inform
+      const existing = blocks.find(b => b.dept === dept);
+      if (existing) {
+        selectedStart = existing.start;
+        renderSandbox('Отдел «' + deptLabels[dept] + '» уже стоит в 10.20.4.' + existing.start + '/' + prefixOf(existing.size) + '. Нажмите «Освободить отсек», если хотите переставить.');
+        return;
+      }
+
+      // Try selected block first; if occupied or too small, find first free block >= reqSize
+      let idx = findSelectedIdx();
+      if (blocks[idx].dept || blocks[idx].size < reqSize) {
+        const candidate = blocks.findIndex(b => !b.dept && b.size >= reqSize);
+        if (candidate === -1) {
+          renderSandbox(
+            'Для «' + deptLabels[dept] + '» (' + hosts + ' хостов) нужен свободный выровненный отсек минимум /' + prefixOf(reqSize) + ' (' + reqSize + ' адресов). Склейте соседние свободные блоки или освободите место.',
+            'error'
+          );
+          return;
+        }
+        idx = candidate;
+      }
+
+      // Split down cleanly by halves until size === reqSize
+      let cuts = 0;
+      while (blocks[idx].size > reqSize) {
+        const b = blocks[idx];
+        const half = b.size / 2;
+        blocks.splice(idx, 1,
+          { start: b.start, size: half, dept: null, slot: -1 },
+          { start: b.start + half, size: half, dept: null, slot: -1 }
+        );
+        cuts++;
+      }
+
+      blocks[idx].dept = dept;
+      blocks[idx].slot = slot;
+      selectedStart = blocks[idx].start;
+      const p = prefixOf(reqSize);
+      const nextFree = blocks.find(b => !b.dept);
+      const cutNote = cuts > 0 ? ' (автоматически поделили свободный блок пополам ' + cuts + '×)' : '';
+      const placedCount = blocks.filter(b => b.dept).length;
+      if (placedCount === 4) {
+        renderSandbox();
+      } else {
+        if (nextFree) selectedStart = nextFree.start;
+        renderSandbox(
+          'Разместили «' + deptLabels[dept] + '» в 10.20.4.' + blocks[idx].start + '/' + p + cutNote + '. Следующий свободный отсек уже выделен.',
+          'ok'
+        );
+      }
+    }
+
+    splitBtn.addEventListener('click', splitSelected);
+    mergeBtn.addEventListener('click', mergeSelected);
+    freeBtn.addEventListener('click', () => {
+      const idx = findSelectedIdx();
+      if (!blocks[idx].dept) return;
+      const name = deptLabels[blocks[idx].dept];
+      blocks[idx].dept = null;
+      blocks[idx].slot = -1;
+      renderSandbox('Освободили отсек 10.20.4.' + blocks[idx].start + '/' + prefixOf(blocks[idx].size) + ' (был «' + name + '»).');
+    });
+    resetBtn.addEventListener('click', () => {
+      blocks = [{ start: 0, size: 256, dept: null, slot: -1 }];
+      selectedStart = 0;
+      renderSandbox('Шкаф сброшен к целому пулу 10.20.4.0/24.');
+    });
+
+    presetsWrap.querySelectorAll('.sb-preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        assignDept(btn.dataset.dept, Number(btn.dataset.size), Number(btn.dataset.hosts), Number(btn.dataset.slot));
+      });
+    });
+
+    renderSandbox();
+  })();
+
+  /* Interactive 3rd-octet progressive explorer (/24 -> /23 -> /22) */
+  (() => {
+    const grid = $('oct3Grid');
+    if (!grid) return;
+    const titleEl = $('oct3Title');
+    const hostsEl = $('oct3Hosts');
+    const descEl = $('oct3Desc');
+    const binEl = $('oct3Binary');
+    const stepBtns = [...document.querySelectorAll('[data-oct3]')];
+
+    const modes = {
+      '24': {
+        active: [0],
+        secondary: [],
+        title: '10.20.0.0/24 · один блок (работаем в 4-м октете)',
+        hosts: '256 адресов · 254 рабочих хоста',
+        desc: 'Пока хватает 254 устройств, 3-й октет заморожен на .0, а всё деление идёт внутри 4-го октета (.0–.255). Как только нужен 255-й компьютер или второй этаж — выходим в 3-й октет.',
+        binary: '3-й октет .0 = 00000000  (все 24 бита сети зафиксированы)',
+      },
+      '23': {
+        active: [0, 1],
+        secondary: [2, 3],
+        title: '10.20.0.0/23 = .0/24 + .1/24 (шаг 2 · чётный + нечётный)',
+        hosts: '512 адресов · 510 рабочих хостов',
+        desc: 'Отдали 1 бит из 3-го октета хостам — и два соседних /24 склеились в один /23. Границы /23 всегда чётные (.0+.1, .2+.3, .4+.5): склеить .1 и .2 в один /23 нельзя, потому что у них различаются старшие биты.',
+        binary: '.0 = 0000000|0   ← 7 общих бит (8 + 8 + 7 = /23)\n.1 = 0000000|1   ✓ пара .0+.1 выровнена на границе 2',
+      },
+      '22': {
+        active: [4, 5, 6, 7],
+        secondary: [],
+        title: '10.20.4.0/22 = .4/24 + .5/24 + .6/24 + .7/24 (шаг 4 · филиал)',
+        hosts: '1024 адреса · 4 блока /24 (1022 хоста как единая сеть)',
+        desc: 'Отдали 2 бита из 3-го октета — получили ровно 4 соседних /24 под один филиал (начало кратно 4: .0, .4, .8…). Внутри него .4 отдают людям, .5 — Wi-Fi, .6 дорезают в 4-м октете под серверы и камеры, .7 держат в резерве.',
+        binary: '.4 = 000001|00   ← 6 общих бит (8 + 8 + 6 = /22)\n.5 = 000001|01\n.6 = 000001|10\n.7 = 000001|11   ✓ 4 кратно 4 (а .6–.9 в один /22 не лягут)',
+      },
+    };
+
+    function renderOct3(key) {
+      const m = modes[key] || modes['23'];
+      stepBtns.forEach(btn => btn.setAttribute('aria-pressed', String(btn.dataset.oct3 === key)));
+      grid.replaceChildren();
+      for (let i = 0; i < 8; i++) {
+        const cell = document.createElement('div');
+        cell.className = 'oct3-cell';
+        if (m.active.includes(i)) cell.dataset.active = 'true';
+        else if (m.secondary.includes(i)) cell.dataset.active = 'secondary';
+        const label = document.createElement('strong');
+        label.textContent = '.' + i + '.0/24';
+        const sub = document.createElement('span');
+        sub.textContent = i.toString(2).padStart(4, '0') + '₂';
+        cell.append(label, sub);
+        grid.append(cell);
+      }
+      titleEl.textContent = m.title;
+      hostsEl.textContent = m.hosts;
+      descEl.textContent = m.desc;
+      binEl.textContent = m.binary;
+    }
+
+    stepBtns.forEach(btn => btn.addEventListener('click', () => renderOct3(btn.dataset.oct3)));
+    renderOct3('23');
+
+    const jumpDeep = $('btnJumpDeep');
+    if (jumpDeep) {
+      jumpDeep.addEventListener('click', () => {
+        selectMode('deep');
+        const target = $('vlsm-sites');
+        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    }
+  })();
+
   const boundary = ['Сначала размер, потом граница', 'Подберите маску по потребности. Затем проверьте, где блок может начаться целиком.'];
   const freeRange = ['Проверяйте весь блок', 'Свободного первого адреса мало: до конца новой подсети не должно быть занятых адресов.'];
   const sections = [
-    { id: 'vlsm-steps', nav: 'Зачем резать под задачу', notes: [boundary, ['Почему от большего к меньшему?', 'Если занять .0–.3, первый свободный старт /25 будет только .128.']],
-      terms: [['FLSM', 'Одинаковая длина маски у выделенных подсетей.'], ['VLSM', 'Разные длины масок для подсетей одного пула.'], ['P2P', 'Канал с двумя концами.']] },
-    { id: 'vlsm-example', nav: 'Разбор на пуле 10.20.4.0/24', notes: [['Проверка суммы', '128 + 64 + 32 + 4 + 28 = 256. Отдельно проверьте границы и отсутствие пересечений.']],
-      terms: [['RFC 3021', 'На двухточечной линии с /31 оба адреса назначаются концам, если оборудование поддерживает такой режим.']] },
-    { id: 'vlsm-summary', nav: 'Три ошибки и идея суммаризации', notes: [['Смежность ещё не выравнивание', 'Чтобы четыре соседние /24 образовали один /22, третий октет первой сети должен делиться на 4.']],
-      terms: [['Суммаризация', 'Один маршрут охватывает несколько более мелких префиксов. Проверьте, какие ещё адреса он охватывает.']] },
+    { id: 'vlsm-steps', nav: 'Что такое VLSM и зачем оно нужно', notes: [boundary, ['Почему от большего к меньшему?', 'Если занять .0–.3 под P2P, первый свободный старт /25 сдвинется аж на .128.']],
+      terms: [['FLSM', 'Одинаковая длина маски у всех подсетей — тратит адреса впустую на малых сегментах.'], ['VLSM', 'Маска переменной длины: разный размер блока под реальную задачу каждого отдела.'], ['P2P', 'Канал точка-точка между двумя роутерами (нужны 2 адреса).']] },
+    { id: 'vlsm-sandbox', nav: 'Песочница 4-го октета и закрепление', notes: [['Проверка суммы', '128 + 64 + 32 + 4 + 28 = 256. Отдельно сверяйте выравнивание каждой границы.'], ['Двойной клик делит блок', 'В песочнице можно резать свободные отсеки пополам вплоть до /30 и склеивать пары обратно.']],
+      terms: [['Broadcast', 'Последний адрес подсети для широковещательной рассылки; устройствам не назначается.'], ['RFC 3021', 'На двухточечной линии /31 оба адреса назначаются концам без потерь на сеть и broadcast.']] },
+    { id: 'vlsm-octet3', nav: 'Плавный выход в 3-й октет (/23 → /22)', notes: [['Правило то же самое', 'В 3-м октете блоки тоже удваиваются: /23 имеет шаг 2 (чётные), /22 — шаг 4 (кратные 4).']],
+      terms: [['/23 (шаг 2)', 'Два соседних /24 (чётный + нечётный), 510 рабочих хостов в одной сети.'], ['/22 (шаг 4)', 'Четыре соседних /24 под филиал: обычно люди, Wi-Fi, VLSM-серверы и резерв.']] },
+    { id: 'vlsm-summary', nav: 'Три ошибки и правило суммаризации', notes: [['Смежность ещё не выравнивание', 'Чтобы четыре соседние /24 образовали один /22, третий октет первой сети должен делиться на 4.']],
+      terms: [['Суммаризация', 'Один маршрут охватывает несколько выровненных префиксов. Всегда проверяйте кратность начала.']] },
     { id: 'vlsm-sites', nav: 'Мультиоктетный VLSM и филиалы', notes: [['Цена фрагментации', 'Перенумерация затрагивает DHCP, ACL, правила межсетевых экранов и мониторинг.']],
       terms: [['RFC 3021', 'На двухточечной линии /31 два адреса назначаются роутерам.'], ['Loopback', 'Логический интерфейс, не привязанный к состоянию одного физического порта.']] },
     { id: 'vlsm-bits', nav: 'Побитовая суммаризация', notes: [['Сначала путь, затем анонс', 'Если части блока разнесены по площадкам, локальный агрегат безопасен лишь при наличии путей к объявляемым подсетям.']],
@@ -356,8 +683,8 @@
     if (key === lastNoteKey) return;
     lastNoteKey = key;
     const label = contextual ? ' · ' + active.el.querySelector('.section-index').textContent.trim() : '';
-    const overviewNotes = deep ? [sections[3].notes[0], sections[5].notes[0]] : [boundary, sections[1].notes[0]];
-    const overviewTerms = deep ? [sections[3].terms[1], ...sections[5].terms] : [sections[0].terms[0], sections[0].terms[1], sections[2].terms[0]];
+    const overviewNotes = deep ? [sections[4].notes[0], sections[6].notes[0]] : [boundary, sections[1].notes[0]];
+    const overviewTerms = deep ? [sections[4].terms[1], ...sections[6].terms] : [sections[0].terms[0], sections[0].terms[1], sections[2].terms[0]];
     renderRail('marginNotesBlock', 'Заметки на полях' + label, contextual ? active.notes : overviewNotes, false);
     renderRail('marginGlossaryBlock', contextual ? 'Термины текущего пункта' + label : 'Ключевые термины',
       contextual ? active.terms : overviewTerms, true);
