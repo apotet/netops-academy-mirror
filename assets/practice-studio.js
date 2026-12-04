@@ -49373,6 +49373,22 @@ var pd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 	(0, x.useEffect)(() => {
 		Ye(o);
 	}, [o]);
+	(0, x.useEffect)(() => {
+		function syncLab() {
+			try {
+				let t = new URLSearchParams(window.location.search).get("lab")?.trim();
+				if (!t) return;
+				let n = a.find((e) => e.scenario.id === t || e.scenario.title.startsWith(t + " ") || e.scenario.title.startsWith(t + "·"));
+				if (n) s(n.scenario.id);
+			} catch {}
+		}
+		window.addEventListener("popstate", syncLab);
+		window.addEventListener("hashchange", syncLab);
+		return () => {
+			window.removeEventListener("popstate", syncLab);
+			window.removeEventListener("hashchange", syncLab);
+		};
+	}, [a]);
 	let te = (0, x.useMemo)(() => u === "all" ? a : a.filter((e) => e.category === u), [a, u]), ne = (0, x.useMemo)(() => a.find((e) => e.scenario.id === o) ?? a[0], [a, o]), S = (0, x.useMemo)(() => ne.isSandbox ? void 0 : Vc(ne.scenario), [ne]), [ie, oe] = (0, x.useState)("cisco-ios"), ce = (0, x.useRef)(null), le = !!(S && ie === "eltex-mes"), w = (0, x.useMemo)(() => le && S ? {
 		...ne,
 		scenario: S
@@ -51597,7 +51613,24 @@ var Cd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 		} catch {}
 		let e = it();
 		return e && Pl.some((t) => t.id === e) ? e : Pl[0].id;
-	}), o = (0, x.useMemo)(() => Pl.find((e) => e.id === i) ?? Pl[0], [i]), s = Zu(), c = ql(), [l, u] = (0, x.useState)("terminal"), [d, f] = (0, x.useState)(!1), p = t ?? d, m = (0, x.useCallback)((e) => {
+	});
+	(0, x.useEffect)(() => {
+		function syncLinuxLab() {
+			try {
+				let e = new URLSearchParams(window.location.search).get("lab")?.trim();
+				if (!e) return;
+				let t = Pl.find((t) => t.id === e || t.code === e);
+				if (t) a(t.id);
+			} catch {}
+		}
+		window.addEventListener("popstate", syncLinuxLab);
+		window.addEventListener("hashchange", syncLinuxLab);
+		return () => {
+			window.removeEventListener("popstate", syncLinuxLab);
+			window.removeEventListener("hashchange", syncLinuxLab);
+		};
+	}, []);
+	let o = (0, x.useMemo)(() => Pl.find((e) => e.id === i) ?? Pl[0], [i]), s = Zu(), c = ql(), [l, u] = (0, x.useState)("terminal"), [d, f] = (0, x.useState)(!1), p = t ?? d, m = (0, x.useCallback)((e) => {
 		n ? n(e) : f(e);
 	}, [n]), [h, g] = (0, x.useState)(!1), [_, v] = (0, x.useState)("tasks"), y = (0, x.useRef)(1), b = (0, x.useRef)(null);
 	b.current ||= Sd(o, () => ++y.current);
