@@ -1632,3 +1632,79 @@
   .sb-toolbar button, .sb-preset-btn, .oct3-step-btn { min-height: 44px; }
   .oct3-branch-grid { grid-template-columns: 1fr; }
 }
+
+/* § 5.3 Deep mode visuals: /20 hierarchy map, bitwise alignment matrix, Null0 loop diagram */
+.deep-hier-plate { display: grid; gap: 14px; }
+.hier-tier { display: grid; gap: 6px; }
+.hier-tier-label { margin: 0; font: 600 12.5px/1.4 var(--font-sans); color: var(--ink-secondary); }
+.hier-grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.hier-node { padding: 9px 10px; border: 1px solid var(--border-strong); border-radius: 5px; background: var(--surface-subtle); display: grid; gap: 2px; min-width: 0; }
+.hier-node code { font: 600 12px/1.3 var(--font-mono); font-variant-numeric: tabular-nums; color: var(--ink); background: transparent; padding: 0; overflow-wrap: anywhere; }
+.hier-node strong { font: 600 13px/1.3 var(--font-sans); color: var(--ink); }
+.hier-node span { font: 400 11.5px/1.35 var(--font-sans); color: var(--ink-secondary); }
+.hier-node[data-focus="primary"] { background: var(--accent-tint); border-color: var(--accent); }
+.hier-node[data-focus="primary"] code, .hier-node[data-focus="primary"] strong { color: var(--accent); }
+.hier-node[data-focus="secondary"] { background: var(--ok-tint); border-color: var(--ok-border); }
+.hier-node[data-focus="secondary"] code, .hier-node[data-focus="secondary"] strong { color: var(--ok-ink); }
+.hier-node[data-focus="reserve"] { background: repeating-linear-gradient(135deg, var(--surface) 0 4px, var(--surface-subtle) 4px 8px); }
+.hier-connector { font: 500 12px/1.35 var(--font-mono); color: var(--ink-muted); padding-inline-start: 6px; }
+.hier-vlsm-bar { display: grid; grid-template-columns: 128fr 64fr 32fr 24fr 24fr; min-height: 46px; border: 1px solid var(--border-strong); border-radius: 5px; overflow: hidden; }
+.hier-vlsm-cell { min-width: 0; padding: 6px 7px; border-inline-end: 1px solid var(--border-strong); background: var(--surface-subtle); display: flex; flex-direction: column; justify-content: center; gap: 1px; overflow: hidden; }
+.hier-vlsm-cell:last-child { border-inline-end: 0; }
+.hier-vlsm-cell strong { font: 600 11.5px/1.2 var(--font-sans); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hier-vlsm-cell span { font: 500 10.5px/1.2 var(--font-mono); font-variant-numeric: tabular-nums; color: var(--ink-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hier-vlsm-cell[data-tone="accent"] { background: var(--accent-tint); }
+.hier-vlsm-cell[data-tone="accent"] strong, .hier-vlsm-cell[data-tone="accent"] span { color: var(--accent); }
+.hier-vlsm-cell[data-tone="ok"] { background: var(--ok-tint); }
+.hier-vlsm-cell[data-tone="ok"] strong, .hier-vlsm-cell[data-tone="ok"] span { color: var(--ok-ink); }
+
+/* Bitwise alignment matrix (.4-.7 vs .6-.9) */
+.deep-bits-plate { display: grid; gap: 12px; }
+.bits-compare-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.bits-card { padding: 12px 14px; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--surface-subtle); display: grid; gap: 8px; min-width: 0; }
+.bits-card[data-state="ok"] { border-color: var(--ok-border); }
+.bits-card[data-state="err"] { border-color: var(--err-border); }
+.bits-card-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 10px; }
+.bits-card-title { margin: 0; font: 600 13.5px/1.35 var(--font-sans); color: var(--ink); }
+.bits-card-tag { margin: 0; font: 600 12px/1.35 var(--font-mono); }
+.bits-card[data-state="ok"] .bits-card-tag { color: var(--ok-ink); }
+.bits-card[data-state="err"] .bits-card-tag { color: var(--err-ink); }
+.bits-matrix { display: grid; gap: 4px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 4px; background: var(--surface-code); font: 500 12.5px/1.5 var(--font-mono); font-variant-numeric: tabular-nums; }
+.bits-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; }
+.bits-ip { color: var(--ink-secondary); white-space: nowrap; }
+.bits-oct { display: inline-flex; align-items: center; letter-spacing: 0.04em; white-space: nowrap; }
+.bits-common { color: var(--accent); font-weight: 600; }
+.bits-sep { color: var(--ink-muted); padding-inline: 2px; font-weight: 600; }
+.bits-var { color: var(--ink-secondary); }
+.bits-flip { color: var(--err-ink); font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+.bits-note { margin: 0; font: 400 13px/1.5 var(--font-sans); color: var(--ink-body); }
+.bits-note strong { color: var(--ink); }
+
+/* Null0 routing loop vs discard interactive diagram */
+.deep-loop-plate { display: grid; gap: 14px; }
+.loop-controls { display: flex; flex-wrap: wrap; gap: 6px; }
+.loop-stage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(130px, 0.9fr) minmax(0, 1fr); gap: 10px; align-items: stretch; }
+.loop-router { padding: 12px; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--surface-subtle); display: grid; gap: 6px; align-content: start; min-width: 0; }
+.loop-router-name { margin: 0; font: 600 13.5px/1.35 var(--font-sans); color: var(--ink); }
+.loop-router-sub { margin: 0; font: 500 11.5px/1.35 var(--font-mono); color: var(--ink-secondary); }
+.loop-rib { margin: 2px 0 0; padding: 7px 8px; border: 1px solid var(--border); border-radius: 4px; background: var(--surface-code); font: 500 11.5px/1.5 var(--font-mono); font-variant-numeric: tabular-nums; color: var(--ink); display: grid; gap: 2px; }
+.loop-rib span[data-hit="ok"] { color: var(--ok-ink); font-weight: 600; }
+.loop-rib span[data-hit="err"] { color: var(--err-ink); font-weight: 600; }
+.loop-rib span[data-hit="accent"] { color: var(--accent); font-weight: 600; }
+.loop-link-box { display: grid; align-content: center; gap: 8px; padding: 10px 8px; border: 1px dashed var(--border-strong); border-radius: 6px; background: var(--surface); text-align: center; min-width: 0; }
+.loop-packet { margin: 0; font: 600 12px/1.35 var(--font-mono); font-variant-numeric: tabular-nums; color: var(--ink); }
+.loop-arrow { margin: 0; font: 600 12.5px/1.4 var(--font-sans); padding: 4px 6px; border-radius: 4px; }
+.loop-arrow[data-tone="accent"] { background: var(--accent-tint); color: var(--accent); }
+.loop-arrow[data-tone="err"] { background: var(--err-tint); color: var(--err-ink); }
+.loop-arrow[data-tone="ok"] { background: var(--ok-tint); color: var(--ok-ink); }
+.loop-verdict { margin: 0; padding: 10px 12px; border-radius: 5px; font: 500 13.5px/1.55 var(--font-sans); }
+.loop-verdict[data-state="ok"] { background: var(--ok-tint); color: var(--ok-ink); }
+.loop-verdict[data-state="err"] { background: var(--err-tint); color: var(--err-ink); }
+
+@media (max-width: 720px) {
+  .hier-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hier-vlsm-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hier-vlsm-cell { border-bottom: 1px solid var(--border-strong); }
+  .bits-compare-grid { grid-template-columns: 1fr; }
+  .loop-stage { grid-template-columns: 1fr; }
+}
