@@ -1501,3 +1501,23 @@
 @media (max-width: 700px) {
   .context-ribbon .ribbon-right { min-width: 0; white-space: normal; text-align: left; }
 }
+
+/* § 5.3 beginner ladder: neutral partitions and a two-field warm-up. */
+.vlsm-cabinet .cabinet-row { margin-block: 12px; }
+.vlsm-cabinet .cabinet-row p { margin: 0 0 4px; font: 14px/1.55 var(--font-sans); }
+.cabinet-strip { grid-template-columns: var(--sizes); min-height: 18px; }
+.cabinet-strip > span { background: var(--stone-tint); border-inline-end: 1px solid var(--border-strong); }
+.cabinet-strip > span:nth-child(even) { background: var(--surface-code); }
+.cabinet-strip > span:last-child { border: 0; box-shadow: none; }
+.cabinet-strip > span[data-selected] { background: var(--stone-ink); }
+.vlsm-size-key { border-block: 1px solid var(--border); padding-block: 8px; margin-block: 14px; }
+.lesson-section .vlsm-size-list { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 0; margin: 4px 0; list-style: none; }
+.vlsm-size-list li { margin: 0; white-space: nowrap; }
+.vlsm-form-two { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.vlsm-warm-result { grid-column: 1/-1; margin: 0; }
+.vlsm-warm-result:empty { display: none; }
+.vlsm-warm-result[data-state="error"] { color: var(--err-ink); }
+.vlsm-warm-result[data-state="ok"] { color: var(--ok-ink); }
+#vlsm-star { margin-block: 24px; padding-top: 10px; border-top: 1px solid var(--border); }
+#vlsm-star-locked { color: var(--ink-secondary); }
+@media (max-width: 620px) { .vlsm-form-two { grid-template-columns: minmax(0,1fr); } }

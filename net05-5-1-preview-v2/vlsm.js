@@ -2,7 +2,7 @@
   'use strict';
   const $ = id => document.getElementById(id);
   const themeKeys = ['netops_theme_v1', 'netops_51_theme', 'netops_labs_theme', 'netops-academy-theme-v2'];
-  const modeKey = 'netops_51_mode';
+  const warmKey = 'netops_53_warmup_v1';
   const practiceKey = 'netops_53_allocation_v1';
   const read = key => { try { return localStorage.getItem(key); } catch { return null; } };
   const save = (key, value) => { try { localStorage.setItem(key, value); } catch {} };
@@ -38,11 +38,21 @@
     $('btnModeBasic').setAttribute('aria-pressed', String(!deep));
     $('btnModeDeep').setAttribute('aria-pressed', String(deep));
     document.querySelectorAll('[data-deep-only]').forEach(node => { node.hidden = !deep; });
-    save(modeKey, deep ? 'deep' : 'basic');
   };
-  applyMode(read(modeKey));
-  $('btnModeBasic').addEventListener('click', () => { applyMode('basic'); renderOutline(); queueReadingNotes(); });
-  $('btnModeDeep').addEventListener('click', () => { applyMode('deep'); renderOutline(); queueReadingNotes(); });
+  const urlMode = () => new URLSearchParams(location.search).get('mode');
+  applyMode(urlMode());
+  function selectMode(mode) {
+    const url = new URL(location.href);
+    if (mode === 'deep') url.searchParams.set('mode', 'deep');
+    else url.searchParams.delete('mode');
+    applyMode(mode);
+    if (url.hash && document.getElementById(url.hash.slice(1))?.closest('[hidden]')) url.hash = '';
+    history.replaceState(history.state, '', url);
+    renderOutline();
+    queueReadingNotes();
+  }
+  $('btnModeBasic').addEventListener('click', () => selectMode('basic'));
+  $('btnModeDeep').addEventListener('click', () => selectMode('deep'));
 
   const tones = [
     'var(--accent)', 'var(--ink-secondary)', 'var(--border-strong)', 'var(--stone-ink)',
@@ -93,6 +103,56 @@
   }
   demo(false);
   document.querySelectorAll('[data-plan]').forEach(button => button.addEventListener('click', () => demo(button.dataset.plan === 'reserve')));
+
+  const warmPatterns = [
+    { name: 'Офис', start: 0, size: 128, fill: 'var(--stone-ink)', prefix: true, value: '10.20.4.0/25' },
+    { name: 'Серверная', start: 128, size: 64, fill: 'var(--border-strong)', prefix: true, value: '10.20.4.128/26' },
+  ];
+  const warmInputs = [$('warm-office'), $('warm-servers')];
+  const warmForm = $('warm-53'), warmResult = $('warm-result'), warmHint = $('warm-hint');
+  const warmHintBtn = $('warm-hint-btn');
+  let openedStar = read(warmKey) === '1', warmCorrect = openedStar ? warmPatterns : [];
+  const drawWarmup = () => draw($('warm-band'), $('warm-legend'), warmHint.hidden ? warmCorrect : warmPatterns);
+  function showStar() {
+    $('vlsm-star').hidden = !openedStar;
+    $('vlsm-star-locked').hidden = openedStar;
+  }
+  if (openedStar) warmInputs.forEach((input, i) => { input.value = warmPatterns[i].value; });
+  showStar();
+  drawWarmup();
+  warmHintBtn.addEventListener('click', () => {
+    warmHint.hidden = !warmHint.hidden;
+    warmHintBtn.setAttribute('aria-expanded', String(!warmHint.hidden));
+    warmHintBtn.textContent = warmHint.hidden ? 'Показать подсказку' : 'Скрыть подсказку';
+    drawWarmup();
+  });
+  warmForm.addEventListener('input', () => {
+    warmInputs.forEach(input => input.removeAttribute('aria-invalid'));
+    warmCorrect = [];
+    warmResult.textContent = '';
+    drawWarmup();
+  });
+  warmForm.addEventListener('submit', event => {
+    event.preventDefault();
+    warmCorrect = [];
+    warmInputs.forEach((input, i) => {
+      const entered = input.value.trim().replace(/\s*\/\s*/, '/');
+      const correct = entered === warmPatterns[i].value;
+      input.setAttribute('aria-invalid', String(!correct));
+      if (correct) warmCorrect.push(warmPatterns[i]);
+    });
+    drawWarmup();
+    if (warmCorrect.length !== warmInputs.length) {
+      warmResult.dataset.state = 'error';
+      warmResult.textContent = 'Проверьте отмеченные поля. Нужны адрес сети и минимальный префикс; следующий блок начинается у перегородки.';
+      return;
+    }
+    openedStar = true;
+    save(warmKey, '1');
+    showStar();
+    warmResult.dataset.state = 'ok';
+    warmResult.textContent = 'Верно: офис .0–.127, серверная .128–.191. Задача со звёздочкой открыта ниже.';
+  });
 
   const reserved = [
     { name: 'Занято', start: 64, size: 64, fill: reservedFill, prefix: true },
@@ -233,7 +293,7 @@
       terms: [['Пул адресов', 'Исходный диапазон, из которого нарезаются подсети.']] },
     { id: 'vlsm-incident', nav: 'Мини-инцидент', notes: [freeRange], terms: [['Перекрытие (overlap)', 'Два блока содержат хотя бы один общий адрес.']] },
     { id: 'quiz-53', nav: 'Проверка понимания', notes: [['Не округляйте вверх', 'Для адреса узла ищите ближайшую границу сети, которая не больше этого адреса.']], terms: [['Шаг сети', 'Расстояние между соседними началами блоков одной длины.']] },
-    { id: 'practice-53', nav: 'Самостоятельный расчёт и практика', notes: [freeRange], terms: [['Выровненная граница', 'Адрес сети, кратный размеру её блока. Если участок занят, проверьте следующую такую границу.']] },
+    { id: 'practice-53', nav: 'Разогрев, задача со звёздочкой и практика', notes: [freeRange], terms: [['Выровненная граница', 'Адрес сети, кратный размеру её блока. Если участок занят, проверьте следующую такую границу.']] },
   ].map(section => ({ ...section, el: $(section.id) }));
   const visibleSections = () => sections.filter(({ el }) => !el.closest('[hidden]'));
   function renderOutline() {
