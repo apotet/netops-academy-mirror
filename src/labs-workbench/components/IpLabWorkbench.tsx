@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { VlsmTrainerPanel } from './VlsmTrainerPanel';
 import { ArrowRight, CheckCircle2, RotateCcw, XCircle } from 'lucide-react';
 import {
   generateIpv4Task,
@@ -35,7 +36,7 @@ function formatTasksRemaining(count: number): string {
 }
 
 type StackTab = 'ipv4' | 'ipv6';
-type Ipv4SubTab = 'practice' | 'calculator' | 'bits' | 'cheatsheet';
+type Ipv4SubTab = 'practice' | 'vlsm' | 'calculator' | 'bits' | 'cheatsheet';
 type Ipv6SubTab = 'practice' | 'inspector' | 'guide';
 
 const BIT_WEIGHTS = [128, 64, 32, 16, 8, 4, 2, 1] as const;
@@ -111,7 +112,23 @@ export const IpLabWorkbench: React.FC<IpLabWorkbenchProps> = ({
   const [stack, setStack] = useState<StackTab>('ipv4');
 
   // IPv4 state
-  const [v4Tab, setV4Tab] = useState<Ipv4SubTab>('practice');
+  const [v4Tab, setV4Tab] = useState<Ipv4SubTab>(() => {
+    if (lessonReturn?.paragraph === '5.3') return 'vlsm';
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      const fromVal = params.get('from')?.trim().toLowerCase();
+      const toolVal = params.get('tool')?.trim().toLowerCase();
+      if (fromVal === 'net05-5.3' || toolVal === 'vlsm') return 'vlsm';
+    }
+    return 'practice';
+  });
+
+  useEffect(() => {
+    if (lessonReturn?.paragraph === '5.3') {
+      setStack('ipv4');
+      setV4Tab('vlsm');
+    }
+  }, [lessonReturn?.paragraph]);
   const [v4Mode, setV4Mode] = useState<Ipv4PracticeMode>('network');
   const [v4Task, setV4Task] = useState<Ipv4Task>(() => generateIpv4Task('network'));
   const [v4Selected, setV4Selected] = useState<string>('');
@@ -369,6 +386,33 @@ export const IpLabWorkbench: React.FC<IpLabWorkbenchProps> = ({
         </div>
       )}
 
+      {/* Direct Lesson Return Strip for non-goal paragraphs such as § 5.3 */}
+      {lessonReturn && !missionParagraphId && (
+        <div
+          data-practice-lesson-strip="true"
+          className="rounded-[10px] border border-[#c7d4ec] dark:border-[#2f466b] bg-[#fffdf9] dark:bg-[#141d2c] px-3.5 py-2.5 sm:px-5 sm:py-3 flex items-center justify-between gap-3"
+        >
+          <div className="min-w-0 space-y-0.5">
+            <p className="text-xs font-semibold text-[#1e3a8a] dark:text-[#8cb4f0]">
+              Практика к {missionParagraphLabel} · Нарезка VLSM
+            </p>
+            <p className="hidden sm:block text-xs text-[#57534e] dark:text-[#a5b1c4]">
+              Отработайте подбор масок, обход занятых блоков, мультиоктетный VLSM и суммаризацию, затем вернитесь к § 5.3.
+            </p>
+          </div>
+          <a
+            href={buildLessonReturnUrlWithPractice(lessonReturn.href, null, {
+              paragraph: lessonReturn.paragraph,
+              theme: currentTheme,
+            })}
+            data-practice-return-cta="true"
+            className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-md border border-[#c7d4ec] dark:border-[#2f466b] bg-[#ecf0fa] dark:bg-[#19263c] text-[#1e3a8a] dark:text-[#8cb4f0] hover:bg-[#dfe7f7] dark:hover:bg-[#223350] text-xs font-semibold whitespace-nowrap transition-colors"
+          >
+            <span>{lessonReturn.label}</span>
+          </a>
+        </div>
+      )}
+
       {/* Top Stack Switcher: IPv4 vs IPv6 */}
       <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#dfd8ca] dark:border-[#253349]">
         <div
@@ -434,11 +478,12 @@ export const IpLabWorkbench: React.FC<IpLabWorkbenchProps> = ({
           <div
             role="tablist"
             aria-label="Инструменты IPv4"
-            className="grid grid-cols-2 sm:inline-flex items-center gap-1.5"
+            className="flex flex-wrap items-center gap-1.5"
           >
             {(
               [
                 ['practice', 'Тренажёр · 9 навыков'],
+                ['vlsm', 'Нарезка VLSM · 4 уровня'],
                 ['calculator', 'Калькулятор и 32 бита'],
                 ['bits', '8 бит октета'],
                 ['cheatsheet', 'Таблица CIDR'],
@@ -460,6 +505,17 @@ export const IpLabWorkbench: React.FC<IpLabWorkbenchProps> = ({
               </button>
             ))}
           </div>
+
+          {/* 1V: 4-Level VLSM & Summarization Trainer */}
+          {v4Tab === 'vlsm' && (
+            <VlsmTrainerPanel
+              onSolved={(lvl, taskId) => {
+                setV4Score((s) => s + 1);
+                recordLessonPracticeSolved();
+                recordIpReceipt(`ipv4-vlsm-l${lvl}`, `vlsm-${taskId}`);
+              }}
+            />
+          )}
 
           {/* 1A: IPv4 Drill Trainer */}
           {v4Tab === 'practice' && (

@@ -346,10 +346,48 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
   }, [customScenario]);
 
   const [selectedId, setSelectedId] = useState<string>(() => {
+    try {
+      const labParam = new URLSearchParams(window.location.search).get('lab')?.trim();
+      if (labParam) {
+        const hit = scenarios.find(
+          (s) =>
+            s.scenario.id === labParam ||
+            s.scenario.title.startsWith(labParam + ' ') ||
+            s.scenario.title.startsWith(labParam + '·')
+        );
+        if (hit) return hit.scenario.id;
+      }
+    } catch {
+      // ignore
+    }
     const savedId = loadActiveCliScenarioId();
     if (savedId && scenarios.some((s) => s.scenario.id === savedId)) return savedId;
     return scenarios[0].scenario.id;
   });
+
+  useEffect(() => {
+    const syncLabFromUrl = () => {
+      try {
+        const labParam = new URLSearchParams(window.location.search).get('lab')?.trim();
+        if (!labParam) return;
+        const hit = scenarios.find(
+          (s) =>
+            s.scenario.id === labParam ||
+            s.scenario.title.startsWith(labParam + ' ') ||
+            s.scenario.title.startsWith(labParam + '·')
+        );
+        if (hit) setSelectedId(hit.scenario.id);
+      } catch {
+        // ignore
+      }
+    };
+    window.addEventListener('popstate', syncLabFromUrl);
+    window.addEventListener('hashchange', syncLabFromUrl);
+    return () => {
+      window.removeEventListener('popstate', syncLabFromUrl);
+      window.removeEventListener('hashchange', syncLabFromUrl);
+    };
+  }, [scenarios]);
   const [catalogOpen, setCatalogOpen] = useState(false);
   const [activeTierFilter, setActiveTierFilter] = useState<'all' | CliMasteryCategory>('all');
   const [completedIds, setCompletedIds] = useState<Set<string>>(() => {

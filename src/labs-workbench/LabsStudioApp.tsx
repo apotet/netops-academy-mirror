@@ -236,6 +236,7 @@ export const LabsStudioApp: React.FC<LabsStudioAppProps> = ({
         if (leavingLessonPractice) {
           url.searchParams.delete('from');
           url.searchParams.delete('goal');
+          url.searchParams.delete('lab');
         }
         if (embedded) {
           if (nextTab === 'hub') url.searchParams.delete('tab');

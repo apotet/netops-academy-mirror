@@ -235,10 +235,38 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
   mobileStudioProps,
 }) => {
   const [scenarioId, setScenarioId] = useState<string>(() => {
+    try {
+      const labParam = new URLSearchParams(window.location.search).get('lab')?.trim();
+      if (labParam) {
+        const hit = LINUX_SCENARIO_CATALOG.find((s) => s.id === labParam || s.code === labParam);
+        if (hit) return hit.id;
+      }
+    } catch {
+      // ignore
+    }
     const saved = loadActiveLinuxScenarioId();
     if (saved && LINUX_SCENARIO_CATALOG.some((s) => s.id === saved)) return saved;
     return LINUX_SCENARIO_CATALOG[0].id;
   });
+
+  useEffect(() => {
+    const syncLabFromUrl = () => {
+      try {
+        const labParam = new URLSearchParams(window.location.search).get('lab')?.trim();
+        if (!labParam) return;
+        const hit = LINUX_SCENARIO_CATALOG.find((s) => s.id === labParam || s.code === labParam);
+        if (hit) setScenarioId(hit.id);
+      } catch {
+        // ignore
+      }
+    };
+    window.addEventListener('popstate', syncLabFromUrl);
+    window.addEventListener('hashchange', syncLabFromUrl);
+    return () => {
+      window.removeEventListener('popstate', syncLabFromUrl);
+      window.removeEventListener('hashchange', syncLabFromUrl);
+    };
+  }, []);
 
   const scenario = useMemo(
     () => LINUX_SCENARIO_CATALOG.find((s) => s.id === scenarioId) ?? LINUX_SCENARIO_CATALOG[0],
