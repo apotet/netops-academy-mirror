@@ -1331,13 +1331,13 @@ export function createTextbookCatalog(F, l) {
                       className: 'tb-ready-meta',
                       children: [
                         jsx('span', { children: 'SYS-01 / SYS-02 · NetOps' }),
-                        jsx('span', { className: 'tb-ready-state', children: '21 лаба' }),
+                        jsx('span', { className: 'tb-ready-state', children: '24 лабы' }),
                       ],
                     }),
                     jsxs('span', {
                       className: 'tb-ready-title',
                       children: [
-                        jsx('span', { children: 'Linux Lab · 6 треков' }),
+                        jsx('span', { children: 'Linux Lab · 7 треков' }),
                         jsx('span', {
                           className: 'tb-ready-arrow',
                           'aria-hidden': 'true',
@@ -1484,7 +1484,7 @@ export function createPracticeSurface(F, l) {
       const host = hostRef.current;
       if (!host) return undefined;
 
-      import('./practice-studio.js?v=20261205-linux-b2-fix53')
+      import('./practice-studio.js?v=20261206-linux-b3')
         .then((mod) => {
           if (cancelled || !hostRef.current) return;
           handle = mod.mountPracticeStudio(hostRef.current, {
