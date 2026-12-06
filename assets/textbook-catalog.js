@@ -348,7 +348,8 @@ const TEXTBOOK_STAGES = [
             code: '§ 5.4',
             title: 'Частные и специальные адреса IPv4',
             summary: 'Диапазоны RFC 1918, APIPA 169.254/16, CGNAT 100.64/10, loopback и фильтрация bogon-префиксов.',
-            status: 'wip',
+            status: 'ready',
+            href: './net05-5-1-preview-v2/special-ipv4.html',
           },
           {
             code: '§ 5.5',

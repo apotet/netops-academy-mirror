@@ -6,8 +6,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,500;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="vlsm.css?v=20261204-53-vlsm-v6"><script defer src="special-ipv4.js"></script>
-</head><body>
+<link rel="stylesheet" href="vlsm.css?v=20261204-53-vlsm-v6"><script defer src="special-ipv4.js?v=20261206-54-1"></script>
+<style>
+.lesson-section pre {max-width:100%; overflow:auto; padding:1rem; background:var(--surface); border:1px solid var(--border); font: .85rem/1.6 "JetBrains Mono",monospace}
+.article-main {min-width:0} input {max-width:100%} #lookup, #prefix-check {display:flex; flex-wrap:wrap; align-items:center; gap:.5rem}
+</style></head><body>
   <header class="topbar">
     <div class="topbar-inner">
       <a class="wordmark" href="#top">NetOps Academy</a>
@@ -36,7 +39,7 @@
         <span class="ribbon-crumb" id="ribbonCrumb">Глава NET-05 &middot; IP-адресация &middot; &sect; 5.4</span>
       </div>
       <div class="ribbon-right">
-        Редакционное издание &middot; <span id="ribbonStatus">Прогресс: не прочитано</span><span id="ribbonPracticeSep" hidden> &middot; </span><span id="ribbonPracticeStatus" hidden></span>
+        Редакционное издание
       </div>
     </div>
   </div>
@@ -72,7 +75,7 @@
           <span class="toc-time">7 мин</span>
         </a>
         <a class="chapter-toc-item" href="./?section=5.3"><span>§ 5.3 &nbsp;VLSM и суммаризация</span><span class="toc-time">8 мин</span></a>
-        <div class="chapter-toc-item active" aria-current="page"><span>§ 5.4 &nbsp;Частные и специальные адреса IPv4</span><span class="toc-time">В разработке</span></div>
+        <div class="chapter-toc-item active" aria-current="page"><span>§ 5.4 &nbsp;Частные и специальные адреса IPv4</span><span class="toc-time">Готов →</span></div>
         <div class="chapter-toc-item"><span>§ 5.5 &nbsp;IPv6, EUI-64 и SLAAC</span><span class="toc-time">В разработке</span></div>
       </nav>
       <p class="preview-notice" id="chapterPreviewNotice"></p>
@@ -107,11 +110,44 @@
 <section class="lesson-section" id="collisions"><h2>03 · VPN, слияния и Docker</h2>
 <p>Дом и офис используют одинаковый /24. У двух маршрутов одной длины LPM ничью не разрешит. Сначала выясните контекст поиска (политики и таблицу), затем сравните приоритеты и метрики в данной ОС. Проверьте также обратный путь. При слияниях спланируйте перенумерацию; временная трансляция требует согласования с владельцами обеих сетей.</p><p>Типичный docker0 использует 172.17.0.0/16. В одной таблице он точнее корпоративного 172.16.0.0/12 для 172.17.9.8. Выбирайте пулы контейнеров по IPAM с учётом VPN и партнёров. Даже редко встречающийся /16 внутри 10/8 нужно проверить на пересечения.</p></section>
 <section class="lesson-section" id="edge"><h2>04 · Bogons на периметре</h2>
-<p>Проверка исходного адреса зависит от стороны интерфейса. Петлевой источник на внешнем канале подозрителен; частный адрес на согласованном частном WAN или shared address на стыке CGNAT может быть штатным. Реестр специальных назначений не является готовой ingress ACL. Для пока не выделенного пространства сверяют обновляемые списки или BGP-фиды, их происхождение и свежесть.</p><p>CLI-разбор ожидает продолжения задания.</p></section>
+<p>Проверка исходного адреса зависит от стороны интерфейса. Петлевой источник на внешнем канале подозрителен; частный адрес на согласованном частном WAN или shared address на стыке CGNAT может быть штатным. Реестр специальных назначений не является готовой ingress ACL. Для пока не выделенного пространства сверяют обновляемые списки или BGP-фиды, их происхождение и свежесть.</p><h3>Лаборатория Cisco IOS · вход со стороны публичного интернета</h3>
+<p>У модели один публичный WAN. Сосед не использует частные, shared или документальные адреса. Фрагмент отсекает перечисленные источники; остальной трафик проходит к последующим проверкам. Для частного WAN, облачного стыка или CGNAT условия другие. Пример предназначен для изолированной лаборатории.</p>
+<pre tabindex="0">ip access-list extended LAB-WAN-IN
+ deny ip 10.0.0.0 0.255.255.255 any
+ deny ip 172.16.0.0 0.15.255.255 any
+ deny ip 192.168.0.0 0.0.255.255 any
+ deny ip 100.64.0.0 0.63.255.255 any
+ deny ip 127.0.0.0 0.255.255.255 any
+ deny ip 169.254.0.0 0.0.255.255 any
+ deny ip 198.51.100.0 0.0.0.255 any
+ permit ip any any
+interface GigabitEthernet0/0
+ ip access-group LAB-WAN-IN in</pre>
+<p><code>show ip interface brief</code> показывает адреса и состояние интерфейсов. Проверьте направление ACL через <code>show ip interface GigabitEthernet0/0</code>, счётчики через <code>show access-lists LAB-WAN-IN</code>, а обратный путь через <code>show ip route</code>.</p>
+<h3>Linux · шлюз NAT на изолированном стенде</h3>
+<pre tabindex="0">$ ip -br a
+lo       UNKNOWN  127.0.0.1/8
+lan0     UP       10.30.0.1/24
+wan0     UP       203.0.113.2/30
+$ ss -tulpn
+Netid State  Recv-Q Send-Q Local Address:Port Peer Address:Port Process
+tcp   LISTEN 0      128    0.0.0.0:80         0.0.0.0:*         users:(("nginx",pid=510,fd=6))
+tcp   LISTEN 0      128    127.0.0.1:8080     0.0.0.0:*         users:(("app",pid=610,fd=3))
+udp   UNCONN 0      0      127.0.0.53:53     0.0.0.0:*         users:(("systemd-resolve",pid=420,fd=9))
+$ iptables -t nat -L POSTROUTING -n -v
+Chain POSTROUTING (policy ACCEPT)
+ pkts bytes target      prot opt in out  source        destination
+   12   720 MASQUERADE  all  --  *  wan0 10.30.0.0/24  0.0.0.0/0</pre>
+<p>Условный сокращённый вывод: HTTP слушает все локальные IPv4, приложение и DNS доступны через loopback. Ненулевой счётчик показывает совпадения с правилом NAT. При выходе через wan0 источник получает адрес этого интерфейса. TEST-NET-3 здесь имитирует внешний сегмент только в лаборатории.</p>
+<h3>Фильтр периметра · шесть входящих пакетов</h3>
+<p>Выберите адрес источника. Какое правило лабораторной ACL сработает на публичном WAN?</p>
+<div id="wan-packets"></div><p id="wan-result" role="status"></p></section>
 <section class="lesson-section" id="deepincident"><h2>Мини-инцидент · Контейнерный мост</h2>
-<fieldset class="vlsm-incident"><legend>До VPN узел работал. Для 172.17.9.8 есть /16 через docker0 и корпоративный /12 в одной таблице. Какой путь проверить?</legend><button type="button" class="btn-secondary" data-answer="Верно. При совпадении обоих маршрутов /16 длиннее /12.">docker0</button><button type="button" class="btn-secondary" data-answer="Маршрут /12 покрывает цель, но /16 описывает её точнее.">VPN по /12</button><p role="status"></p></fieldset></section>
-<section class="lesson-section" id="deepblitz"><h2>Блиц · Приоритеты маршрутов</h2>
-<fieldset class="vlsm-incident"><legend>Два одинаковых /24 ведут к домашней и офисной сети. Достаточно ли LPM?</legend><button type="button" class="btn-secondary" data-answer="Длина совпала. Правила выбора зависят от таблицы и ОС.">Да, connected всегда победит</button><button type="button" class="btn-secondary" data-answer="Верно. Установите, в какой таблице происходит поиск и какие маршруты реально установлены.">Нужны политика, таблица и метрика</button><p role="status"></p></fieldset></section>
+<p>Разработчик из дома подключился к VPN. После запуска Docker адрес 10.40.4.10 доступен, а 172.17.5.20 перестал отвечать. В одной таблице видны корпоративный 172.16.0.0/12 через tun0 и 172.17.0.0/16 через docker0.</p>
+<fieldset class="vlsm-incident"><legend>Как проверить гипотезу о пересечении?</legend>
+<button class="btn-secondary" data-answer="Верно. В этих условиях /16 длиннее /12. Вывод с dev docker0 подтвердит выбор моста. При другой таблице результат может отличаться.">Сверить ip rule и ip route get 172.17.5.20</button>
+<button class="btn-secondary" data-answer="Наличие Docker само по себе не доказывает путь. Проверьте выбранный интерфейс и правила маршрутизации.">Считать запуск Docker доказательством</button><p role="status"></p></fieldset></section>
+<section class="lesson-section" id="deepblitz"><h2>Инженерный блиц · Граница CGNAT</h2><form id="prefix-check"><label for="prefix-input">Какой одиночный префикс точно покрывает 100.64.0.0–100.127.255.255?</label><input id="prefix-input" autocomplete="off" placeholder="Адрес сети/префикс"><button class="btn-primary">Проверить префикс</button></form><p role="status" id="prefix-result"></p></section>
 <section class="lesson-section" id="deepcheck"><h2>Самостоятельная диагностика</h2>
 <details><summary>Discover дошёл через relay, сервер выдал Offer, клиент его не увидел. Где проверять дальше?</summary><p>Проследите обратный путь от сервера через relay до клиентского VLAN. Сопоставьте захваты и счётчики отбрасывания DHCP Snooping на стыках; только после локализации исправляйте настройки.</p></details></section>
-</div><nav><a href="./?section=5.3">← § 5.3 · Нарезка под задачу (VLSM)</a><p>§ 5.5 · IPv6, EUI-64 и SLAAC — в разработке</p></nav></main><aside class="rail-right"><p class="rail-heading">Заметки и термины</p><p id="notes"></p></aside></div></body></html>
+</div><section class="lesson-section" id="studio"><h2>Практика в Studio</h2><a class="btn-secondary" data-lab href="../?tab=ip-lab&amp;from=net05-5.4#practice" rel="noreferrer">IP Lab</a> <a class="btn-secondary" data-lab href="../?tab=linux-lab&amp;lab=5.3&amp;from=net05-5.4#practice" rel="noreferrer">Linux Lab · 5.3 · Шлюз NAT</a></section><nav><a href="./?section=5.3">← § 5.3 · Нарезка под задачу (VLSM)</a><p>§ 5.5 · IPv6, EUI-64 и SLAAC — в разработке</p></nav></main><aside class="rail-right"><p class="rail-heading">Заметки и термины</p><p id="notes"></p></aside></div></body></html>

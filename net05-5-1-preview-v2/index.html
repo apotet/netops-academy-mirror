@@ -2,6 +2,9 @@
 <html lang="ru">
 <head>
   <script>
+    if (new URLSearchParams(location.search).get("section") === "5.4") {
+      location.replace("./special-ipv4.html" + location.search + location.hash);
+    }
     if (new URLSearchParams(location.search).get("section") === "5.3") {
       location.replace("./vlsm.html" + location.search + location.hash);
     }
@@ -2515,7 +2518,7 @@
           <span class="toc-time">7 мин</span>
         </a>
         <a class="chapter-toc-item" href="./?section=5.3"><span>§ 5.3 &nbsp;Нарезка под задачу (VLSM)</span><span class="toc-time">Готов</span></a>
-        <a class="chapter-toc-item" href="./special-ipv4.html"><span>§ 5.4 &nbsp;Частные и специальные адреса IPv4</span><span class="toc-time">Черновик</span></a>
+        <a class="chapter-toc-item" href="./special-ipv4.html"><span>§ 5.4 &nbsp;Частные и специальные адреса IPv4</span><span class="toc-time">Готов →</span></a>
         <div class="chapter-toc-item"><span>§ 5.5 &nbsp;IPv6, EUI-64 и SLAAC</span><span class="toc-time">В разработке</span></div>
       </nav>
       <p class="preview-notice" id="chapterPreviewNotice"></p>

@@ -161,6 +161,12 @@ const registry = [
 const byId = id => document.getElementById(id);
 const url = new URL(location.href);
 function setMode(deep) {
+  for (const link of document.querySelectorAll('[data-lab]')) {
+    const target = new URL(link.href);
+    if (deep) target.searchParams.set('mode','deep');
+    else target.searchParams.delete('mode');
+    link.href = target.href;
+  }
   byId('deep').hidden = !deep;
   byId('basic').hidden = deep;
   byId('basicBtn').setAttribute('aria-pressed', String(!deep));
@@ -279,4 +285,30 @@ for (const [address, correct, reason] of cases) {
 }
 for (const button of document.querySelectorAll('[data-answer]')) button.onclick = () => {
   button.closest('fieldset').querySelector('[role=status]').textContent = button.dataset.answer;
+};
+
+const packets = [
+  ['10.0.0.5','deny · 10.0.0.0/8 — частный источник.'],
+  ['172.32.1.10','permit · второй октет выше 31. Этот ACL не блокирует пакет; остальные политики проверяются отдельно.'],
+  ['100.64.5.2','deny · адрес оператора из 100.64.0.0/10 на этом публичном стыке.'],
+  ['198.51.100.4','deny · TEST-NET-2 служит для документации.'],
+  ['127.0.0.2','deny · loopback не должен приходить от внешнего соседа.'],
+  ['8.8.8.8','permit · источник не совпал с deny. Этот ACL не удостоверяет отправителя и не гарантирует доставку.']
+];
+for (const [address, explanation] of packets) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'btn-secondary';
+  button.textContent = address;
+  button.onclick = () => { byId('wan-result').textContent = address + ' → ' + explanation; };
+  byId('wan-packets').append(button);
+}
+byId('prefix-check').onsubmit = event => {
+  event.preventDefault();
+  const input = byId('prefix-input');
+  const correct = input.value.trim().replace(/\s*\/\s*/g, '/') === '100.64.0.0/10';
+  input.setAttribute('aria-invalid', String(!correct));
+  byId('prefix-result').textContent = correct
+    ? 'Верно. Во втором октете фиксированы два старших бита 01: это значения 64–127.'
+    : 'Сравните 01000000 и 01111111 во втором октете. Прибавьте общие старшие биты к первым восьми и укажите начало диапазона.';
 };
