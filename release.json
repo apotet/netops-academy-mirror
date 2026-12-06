@@ -3,19 +3,19 @@
   "commit": "66e582faa5f37e39cf9d388f3dac3d940a968a46",
   "tree": "2090a9aab88860c1e1ccee9977dc0956a066de89",
   "base": "/netops-academy-mirror/",
-  "sourceDelta": "NET-05 § 5.3 audit fixes (v=20261204-53-vlsm-v6): accurate two-step boundary+range rule, strictly proportional /30 and /28 bars with legends, consistent ABR carved subnets + exact loop leg labels + 3-mode LPM/Null0 toggle, gateway walkthrough + /22 clarification, mobile sandbox prev/next stepper, blitz whitespace normalization, and mode=deep round-trip across IP Lab & Linux Lab 4.4",
+  "sourceDelta": "Linux Lab Wave 1 Batch 2 (v=20261205-linux-b2): added labs 4.6 (DNS + /etc/hosts + tcpdump), 5.1 (SSH hardening + StrictModes lockout), and 5.3 (ip_forward + iptables NAT MASQUERADE) — 21/21 Linux Lab scenarios with negative traps, 2-level drill hints, and manual-only console canon",
   "surface": "public test mirror, no course credit",
   "interactiveReview": true,
   "manifestSha256": "8068360e1c0f2d2ac1ba2cb12bdf32b45cb9e695dd038ff7c8ddd9cc11aefaf5",
   "scenarioCount": 12,
   "reviewVersion": 3,
-  "updatedAt": "2026-12-04T10:59:36.840Z",
+  "updatedAt": "2026-12-06T00:55:04.558Z",
   "studioSourceBranch": "gennady-labs-src",
   "studioDrill": {
     "networkCli": 56,
-    "linuxLab": 18,
-    "linuxNegative": 15,
-    "pilotLabs": 9,
+    "linuxLab": 21,
+    "linuxNegative": 22,
+    "pilotLabs": 12,
     "notes": "Live milestones; six two-level conceptual hints; command examples after attempt completion only."
   },
   "studioManualInput": true,
@@ -29,5 +29,5 @@
     "firmwareReference": "MES 4.0.22",
     "credit": "none"
   },
-  "studioSourceCommit": "7f7839c4dbd232ba68d4541ee27efe53fa077ceb"
+  "studioSourceCommit": "5a4dc3163871ed67154f52b12acefe6d967a5d26"
 }
