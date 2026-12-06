@@ -3,13 +3,13 @@
   "commit": "66e582faa5f37e39cf9d388f3dac3d940a968a46",
   "tree": "2090a9aab88860c1e1ccee9977dc0956a066de89",
   "base": "/netops-academy-mirror/",
-  "sourceDelta": "Linux Lab Wave 1 Batch 2 (v=20261205-linux-b2): added labs 4.6 (DNS + /etc/hosts + tcpdump), 5.1 (SSH hardening + StrictModes lockout), and 5.3 (ip_forward + iptables NAT MASQUERADE) — 21/21 Linux Lab scenarios with negative traps, 2-level drill hints, and manual-only console canon",
+  "sourceDelta": "fix(linux-lab): prevent 5.3 Missing link endpoint linux-host/eth1 crash on scenario switch, add WorkbenchErrorBoundary, sync ?lab=, preventScroll on mode switch, update SYS-02 links (21 labs)",
   "surface": "public test mirror, no course credit",
   "interactiveReview": true,
   "manifestSha256": "8068360e1c0f2d2ac1ba2cb12bdf32b45cb9e695dd038ff7c8ddd9cc11aefaf5",
   "scenarioCount": 12,
   "reviewVersion": 3,
-  "updatedAt": "2026-12-06T00:55:04.558Z",
+  "updatedAt": "2026-12-06T02:17:42.550Z",
   "studioSourceBranch": "gennady-labs-src",
   "studioDrill": {
     "networkCli": 56,
@@ -29,5 +29,5 @@
     "firmwareReference": "MES 4.0.22",
     "credit": "none"
   },
-  "studioSourceCommit": "5a4dc3163871ed67154f52b12acefe6d967a5d26"
+  "studioSourceCommit": "a5d180612755c56ff9d54870c37cd9f2568f06c0"
 }

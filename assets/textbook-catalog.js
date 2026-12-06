@@ -433,11 +433,10 @@ const TEXTBOOK_STAGES = [
         ],
         practiceLinks: [
           {
-            label: 'Linux Lab · 4.1–4.5 и 5.2',
+            label: 'Linux Lab · 4.1–4.6 и 5.1–5.3',
             href: './?tab=linux-lab&lab=4.1#practice',
           },
         ],
-        practiceWipNote: 'Linux Lab · 4.6, 5.1, 5.3 — в разработке',
       },
     ],
   },
@@ -1331,7 +1330,7 @@ export function createTextbookCatalog(F, l) {
                       className: 'tb-ready-meta',
                       children: [
                         jsx('span', { children: 'SYS-01 / SYS-02 · NetOps' }),
-                        jsx('span', { className: 'tb-ready-state', children: '18 лаб' }),
+                        jsx('span', { className: 'tb-ready-state', children: '21 лаба' }),
                       ],
                     }),
                     jsxs('span', {
@@ -1484,7 +1483,7 @@ export function createPracticeSurface(F, l) {
       const host = hostRef.current;
       if (!host) return undefined;
 
-      import('./practice-studio.js?v=20261205-linux-b2')
+      import('./practice-studio.js?v=20261205-linux-b2-fix53')
         .then((mod) => {
           if (cancelled || !hostRef.current) return;
           handle = mod.mountPracticeStudio(hostRef.current, {
