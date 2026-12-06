@@ -103,10 +103,43 @@ const LINUX_DRILL_BRIEFS: Readonly<Record<string, string>> = {
   'linux-sec-nat-gateway': 'На шлюзе nat-gw01 (WAN eth0 203.0.113.2/30, LAN eth1 10.30.0.1/24) включите IPv4-форвардинг в рантайме и закрепите его в конфиге sysctl, добавьте NAT MASQUERADE в POSTROUTING для 10.30.0.0/24 с выходом через WAN eth0, проверьте таблицу NAT и подтвердите выход из LAN к 8.8.8.8.',
 };
 
-function createCrossTopologySwitchEngine(initialOverride?: NetworkState): LabEngine {
+function createCrossTopologySwitchEngine(initialOverride?: NetworkState, scenarioId?: string): LabEngine {
+  const isBridge92 = scenarioId === 'linux-cisco-trunk-ssh-bridge';
   const initial: NetworkState = initialOverride
     ? structuredClone(initialOverride)
-    : {
+    : isBridge92
+      ? {
+          activeDeviceId: 'sw1',
+          devices: {
+            sw1: {
+              id: 'sw1',
+              hostname: 'SW-EDGE',
+              vendor: 'cisco-ios',
+              privilege: 0,
+              modeCtx: { mode: 'exec' },
+              interfaces: {
+                'FastEthernet0/1': {
+                  name: 'FastEthernet0/1',
+                  adminUp: false,
+                  switchport: { mode: 'access', accessVlan: 1 },
+                },
+                'FastEthernet0/2': {
+                  name: 'FastEthernet0/2',
+                  adminUp: true,
+                  switchport: { mode: 'access', accessVlan: 20 },
+                },
+              },
+              vlans: {
+                1: { id: 1, name: 'default', active: true },
+                10: { id: 10, name: 'MGMT', active: true },
+                20: { id: 20, name: 'PROD_VLAN', active: true },
+              },
+              routes: [],
+            },
+          },
+          links: [],
+        }
+      : {
         activeDeviceId: 'sw1',
         devices: {
           sw1: {
@@ -141,6 +174,9 @@ function createCrossTopologySwitchEngine(initialOverride?: NetworkState): LabEng
 
 function getDefaultPingTarget(scenarioId: string): string {
   if (scenarioId === 'linux-cross-topology-vlan') return '10.10.10.20';
+  if (scenarioId === 'linux-cisco-trunk-ssh-bridge') return '10.20.20.20';
+  if (scenarioId === 'linux-perm-sudoers-delegation') return '10.20.1.1';
+  if (scenarioId === 'linux-svc-cron-systemd-timers') return '172.18.0.1';
   if (scenarioId === 'linux-net-vlsm-mask-expand') return '10.20.4.70';
   if (scenarioId === 'linux-net-vlan-8021q') return '192.168.10.1';
   if (scenarioId === 'linux-net-dns-tcpdump') return '10.20.4.2';
@@ -180,9 +216,12 @@ function createInitialOutputByDevice(
       {
         id: nextSeq(),
         kind: 'info',
-        text: restored
-          ? 'Cisco IOS · SW1 · Состояние коммутатора восстановлено. Введите enable или ? для справки.'
-          : 'Cisco IOS · SW1 · Консоль коммутатора. Введите enable, conf t или ? для справки.',
+        text: (() => {
+          const swLabel = scenario.id === 'linux-cisco-trunk-ssh-bridge' ? 'SW-EDGE' : 'SW1';
+          return restored
+            ? `Cisco IOS · ${swLabel} · Состояние коммутатора восстановлено. Введите enable или ? для справки.`
+            : `Cisco IOS · ${swLabel} · Консоль коммутатора. Введите enable, conf t или ? для справки.`;
+        })(),
       },
     ],
   };
@@ -204,7 +243,7 @@ function bootstrapLinuxSession(
 ): BootstrappedLinuxSession {
   const saved = loadLinuxSession(scenario.id);
   if (saved) {
-    const swEng = createCrossTopologySwitchEngine(saved.switchState);
+    const swEng = createCrossTopologySwitchEngine(saved.switchState, scenario.id);
     return {
       scenarioId: scenario.id,
       hostState: saved.hostState,
@@ -215,7 +254,7 @@ function bootstrapLinuxSession(
       initialOutputByDevice: createInitialOutputByDevice(scenario, nextSeq, true),
     };
   }
-  const swEng = createCrossTopologySwitchEngine();
+  const swEng = createCrossTopologySwitchEngine(undefined, scenario.id);
   return {
     scenarioId: scenario.id,
     hostState: scenario.initialState(),
@@ -516,7 +555,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
       const freshHost = scenario.initialState();
       setHostScenarioId(scenario.id);
       setHostState(freshHost);
-      switchEngineRef.current = createCrossTopologySwitchEngine();
+      switchEngineRef.current = createCrossTopologySwitchEngine(undefined, scenario.id);
       setSwitchState(switchEngineRef.current.getState());
       setActiveConsole('linux');
       setCableUp(true);
@@ -533,7 +572,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
             {
               id: ++seqRef.current,
               kind: 'info',
-              text: 'Cisco IOS · SW1 · Консоль коммутатора сброшена. Введите enable, conf t или ? для справки.',
+              text: `Cisco IOS · ${scenario.id === 'linux-cisco-trunk-ssh-bridge' ? 'SW-EDGE' : 'SW1'} · Консоль коммутатора сброшена. Введите enable, conf t или ? для справки.`,
             },
           ],
         });
@@ -572,7 +611,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
             {
               id: ++seqRef.current,
               kind: 'info',
-              text: 'Cisco IOS · SW1 · Режим обучения. Введите enable, conf t или ? для справки.',
+              text: `Cisco IOS · ${scenario.id === 'linux-cisco-trunk-ssh-bridge' ? 'SW-EDGE' : 'SW1'} · Режим обучения. Введите enable, conf t или ? для справки.`,
             },
           ],
         });
@@ -584,6 +623,41 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
 
   const evaluateCrossPingFor = useCallback(
     (swState: NetworkState, isCableUp: boolean, targetIp: string): { ok: boolean; detail: string } => {
+      if (scenario.id === 'linux-cisco-trunk-ssh-bridge') {
+        if (!isCableUp) {
+          return {
+            ok: false,
+            detail: 'Физический линк между gw-srv01 (eth0) и SW-EDGE (Fa0/1) разомкнут (L1 NO-CARRIER).',
+          };
+        }
+        const sw = swState.devices.sw1;
+        const fa1 = sw?.interfaces['FastEthernet0/1'];
+        const fa2 = sw?.interfaces['FastEthernet0/2'];
+        if (!fa1?.adminUp) {
+          return {
+            ok: false,
+            detail: 'Односторонняя ошибка: порт Cisco SW-EDGE FastEthernet0/1 выключен (shutdown -> eth0 NO-CARRIER). Переключитесь на консоль SW-EDGE.',
+          };
+        }
+        const trunkAllowed = fa1.switchport?.trunkAllowed;
+        const vlan20Permitted = trunkAllowed === undefined || trunkAllowed.includes(20);
+        if (fa1.switchport?.mode !== 'trunk' || !vlan20Permitted) {
+          return {
+            ok: false,
+            detail: `Изоляция L2 на SW-EDGE Fa0/1: порт в режиме ${fa1.switchport?.mode ?? 'access'} (VLAN ${fa1.switchport?.accessVlan ?? 1}), а Linux eth0.20 шлёт тег 802.1Q VLAN 20. Настройте trunk с разрешённым VLAN 20 на SW-EDGE.`,
+          };
+        }
+        if (!fa2?.adminUp || fa2.switchport?.accessVlan !== 20) {
+          return { ok: false, detail: 'Порт core-srv01 на SW-EDGE Fa0/2 не готов в VLAN 20' };
+        }
+        if (!['10.20.20.1', '10.20.20.20', '10.99.20.5'].includes(targetIp)) {
+          return { ok: false, detail: `Узел ${targetIp} не найден за SW-EDGE VLAN 20 (целевые: 10.20.20.1, 10.20.20.20, 10.99.20.5)` };
+        }
+        return {
+          ok: true,
+          detail: 'gw-srv01 (eth0.20 VLAN 20) → SW-EDGE Fa0/1 (trunk VLAN 20) → Fa0/2 (VLAN 20) → core-srv01',
+        };
+      }
       if (!isCableUp) {
         return {
           ok: false,
@@ -621,7 +695,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
         detail: 'app-01 (eth0 UP) → SW1 Fa0/1 (VLAN 10) → SW1 Fa0/2 (VLAN 10) → db-01',
       };
     },
-    []
+    [scenario.id]
   );
 
   const crossExternalReachable = useMemo(
@@ -774,14 +848,32 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
       const nextSwState = switchEngineRef.current.getState();
       setSwitchState(nextSwState);
       let nextHostForPersist = hostState;
-      if (
-        scenario.linkedSwitchScenario &&
-        hostState.flags.successfulPings.length > 0 &&
-        !evaluateCrossPingFor(nextSwState, cableUp, '10.10.10.20').ok
-      ) {
+      const isBridge92 = scenario.id === 'linux-cisco-trunk-ssh-bridge';
+      const probeTarget = isBridge92 ? '10.20.20.20' : '10.10.10.20';
+      const isCiscoShowDiag =
+        !res.error &&
+        /^(?:do\s+)?sh(?:ow)?\s+(?:int|vlan|mac|run|ip|ver)/i.test(trimmed);
+      let hostChanged = false;
+      let updatedRan = hostState.flags.ranCommands ?? [];
+      let updatedPings = hostState.flags.successfulPings;
+      if (isBridge92 && isCiscoShowDiag && !updatedRan.includes('cisco-diag')) {
+        updatedRan = [...updatedRan, 'cisco-diag'];
+        hostChanged = true;
+      }
+      if (scenario.linkedSwitchScenario && !evaluateCrossPingFor(nextSwState, cableUp, probeTarget).ok) {
+        if (updatedPings.length > 0) {
+          updatedPings = [];
+          hostChanged = true;
+        }
+        if (isBridge92 && (updatedRan.includes('ip-neigh-reachable') || updatedRan.includes('ssh-verify:10.20.20.20'))) {
+          updatedRan = updatedRan.filter((x) => x !== 'ip-neigh-reachable' && x !== 'ssh-verify:10.20.20.20');
+          hostChanged = true;
+        }
+      }
+      if (hostChanged) {
         nextHostForPersist = {
           ...hostState,
-          flags: { ...hostState.flags, successfulPings: [] },
+          flags: { ...hostState.flags, successfulPings: updatedPings, ranCommands: updatedRan },
         };
         setHostState(nextHostForPersist);
       }
@@ -1483,7 +1575,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
               }`}
             >
               {activeConsole === 'switch'
-                ? 'Cisco IOS · SW1'
+                ? `Cisco IOS · ${switchState.devices.sw1?.hostname ?? 'SW1'}`
                 : `Linux · ${effectiveHostState.hostname}`}
             </span>
             <span className="text-slate-400 truncate">
@@ -1522,7 +1614,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
                       : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
                   }`}
                 >
-                  SW1
+                  {switchState.devices.sw1?.hostname ?? 'SW1'}
                 </button>
               </div>
             )}
@@ -1534,7 +1626,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
                 inputRef.current?.focus();
               }}
               title={`Очистить консоль ${
-                activeConsole === 'switch' ? 'SW1' : effectiveHostState.hostname
+                activeConsole === 'switch' ? (switchState.devices.sw1?.hostname ?? 'SW1') : effectiveHostState.hostname
               } (Ctrl+L)`}
               className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium rounded border border-slate-700 bg-slate-800/90 text-slate-300 hover:bg-slate-700 hover:text-white whitespace-nowrap transition-colors"
             >
@@ -1568,7 +1660,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
         >
           <span className="font-semibold">
             {activeConsole === 'switch'
-              ? 'Cisco IOS · SW1'
+              ? `Cisco IOS · ${switchState.devices.sw1?.hostname ?? 'SW1'}`
               : `Linux · ${effectiveHostState.hostname}`}
           </span>
           <button
@@ -1598,7 +1690,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
         role="log"
         aria-label={
           activeConsole === 'switch'
-            ? 'Вывод консоли Cisco IOS SW1'
+            ? `Вывод консоли Cisco IOS ${switchState.devices.sw1?.hostname ?? 'SW1'}`
             : `Вывод Linux терминала ${effectiveHostState.hostname}`
         }
       >
@@ -1743,7 +1835,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
           spellCheck={false}
           aria-label={
             activeConsole === 'switch'
-              ? 'Команда консоли Cisco IOS SW1'
+              ? `Команда консоли Cisco IOS ${switchState.devices.sw1?.hostname ?? 'SW1'}`
               : `Команда Linux терминала ${effectiveHostState.hostname}`
           }
           className="flex-1 min-w-0 bg-transparent text-white font-mono text-[16px] leading-tight md:text-[13px] placeholder:text-slate-500 focus:outline-none disabled:opacity-50"
@@ -1825,7 +1917,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
         step={missionStep ? {
           number: missionSteps.indexOf(missionStep) + 1,
           total: missionSteps.length,
-          label: missionStep.console === 'switch' ? `SW1 · ${missionStep.instruction}` : missionStep.instruction,
+          label: missionStep.console === 'switch' ? `${switchState.devices.sw1?.hostname ?? 'SW1'} · ${missionStep.instruction}` : missionStep.instruction,
           command: missionCommand,
         } : undefined}
         stepsComplete={missionSteps.length > 0 && !missionStep}
@@ -1866,7 +1958,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
     const mobileDeviceTabs = scenario.linkedSwitchScenario
       ? [
           { id: 'linux', label: effectiveHostState.hostname, isHost: true },
-          { id: 'switch', label: 'SW1', isHost: false },
+          { id: 'switch', label: switchState.devices.sw1?.hostname ?? 'SW1', isHost: false },
         ]
       : [{ id: 'linux', label: effectiveHostState.hostname, isHost: true }];
 

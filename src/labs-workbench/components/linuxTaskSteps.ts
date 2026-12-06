@@ -1,5 +1,5 @@
 import type { DeviceState } from '../../cli-lab/engine/types';
-import { getInterfaceIpv4List, isLinuxInterfaceOperUp, type LinuxHostState } from '../engines/linuxEngine';
+import { evaluateSchedulerConfig, evaluateSudoersPolicy, getInterfaceIpv4List, isBridgeL3Ready, isLinuxInterfaceOperUp, type LinuxHostState } from '../engines/linuxEngine';
 
 const commandsByGoal: Readonly<Record<string, string>> = {
   // Трек 0 · Первые шаги (0.1–0.5)
@@ -80,6 +80,21 @@ const commandsByGoal: Readonly<Record<string, string>> = {
   'nat-ip-forward-enabled': 'echo "net.ipv4.ip_forward=1" >> /etc/sysctl.conf',
   'nat-masquerade-wan': 'iptables -t nat -A POSTROUTING -s 10.30.0.0/24 -o eth0 -j MASQUERADE',
   'nat-verify-lan-egress': 'ping -c 2 -I eth1 8.8.8.8',
+  // Трек 1 · 1.4 sudoers
+  'sudoers-inspect-baseline': 'sudo cat /etc/sudoers',
+  'sudoers-dropin-policy-safe': 'echo "deploy ALL=(root) NOPASSWD: /usr/bin/systemctl restart nginx" | sudo tee /etc/sudoers.d/deploy',
+  'sudoers-visudo-validated': 'sudo visudo -cf /etc/sudoers.d/deploy',
+  'sudoers-verify-allow-deny': 'sudo -u deploy sudo /usr/bin/systemctl restart nginx',
+  // Трек 2 · 2.4 cron & systemd timers
+  'sched-diagnose-failure': 'journalctl -u netops-health.service',
+  'sched-fix-paths-and-env': "sudo sed -i 's|ExecStart=scripts/netops-health.sh|ExecStart=/usr/local/bin/netops-health.sh|' /etc/systemd/system/netops-health.service",
+  'sched-reload-enable-timer': 'sudo systemctl daemon-reload',
+  'sched-verify-run-logs-artifact': 'systemctl list-timers',
+  // Трек 9 · 9.2 Linux + Cisco SW-EDGE
+  'bridge-diagnose-both-sides': 'ip a',
+  'bridge-cisco-trunk-up': 'enable',
+  'bridge-linux-l3-fixed': 'ip addr add 10.20.20.10/24 dev eth0.20',
+  'bridge-verify-l2-l3-ssh': 'ping -c 2 10.20.20.20',
 };
 
 function resolveDynamicCommand(goalId: string, hostState?: LinuxHostState): string | undefined {
@@ -177,6 +192,80 @@ function resolveDynamicCommand(goalId: string, hostState?: LinuxHostState): stri
     if (!hostState.nat?.lanNatVerified) return 'ping -c 2 -I eth1 8.8.8.8';
     return 'iptables -t nat -L POSTROUTING -n -v';
   }
+  // 1.4 · sudoers
+  if (goalId === 'sudoers-inspect-baseline') {
+    if (!hostState.flags.readFiles.includes('/etc/sudoers')) return 'sudo cat /etc/sudoers';
+    return 'sudo ls -la /etc/sudoers.d';
+  }
+  if (goalId === 'sudoers-dropin-policy-safe') {
+    const pol = evaluateSudoersPolicy(hostState);
+    const target = pol.dropinPath ?? '/etc/sudoers.d/deploy';
+    if (!pol.dropinPath || !pol.syntaxOk || pol.excessiveAll || pol.dangerousShellBin || pol.wildcardSystemctl || !pol.allowsTargetCmd) {
+      return 'echo "deploy ALL=(root) NOPASSWD: /usr/bin/systemctl restart nginx" | sudo tee /etc/sudoers.d/deploy';
+    }
+    if (!pol.modeOk) return `sudo chmod 0440 ${target}`;
+  }
+  if (goalId === 'sudoers-visudo-validated') {
+    const pol = evaluateSudoersPolicy(hostState);
+    return `sudo visudo -cf ${pol.dropinPath ?? '/etc/sudoers.d/deploy'}`;
+  }
+  if (goalId === 'sudoers-verify-allow-deny') {
+    if (!hostState.sudoers?.testedAllowedOk) return 'sudo -u deploy sudo /usr/bin/systemctl restart nginx';
+    return 'sudo -u deploy sudo /usr/bin/cat /etc/shadow';
+  }
+  // 2.4 · cron & systemd timers
+  if (goalId === 'sched-diagnose-failure') {
+    if (!ran.includes('journalctl')) return 'journalctl -u netops-health.service';
+    if (!hostState.flags.readFiles.includes('/etc/systemd/system/netops-health.service')) {
+      return 'cat /etc/systemd/system/netops-health.service';
+    }
+    return 'cat /usr/local/bin/netops-health.sh';
+  }
+  if (goalId === 'sched-fix-paths-and-env') {
+    const ev = evaluateSchedulerConfig(hostState);
+    if (!ev.execStartAbsolute) {
+      return "sudo sed -i 's|ExecStart=scripts/netops-health.sh|ExecStart=/usr/local/bin/netops-health.sh|' /etc/systemd/system/netops-health.service";
+    }
+    if (!ev.pathSafe || !ev.artifactAbsolute) {
+      return "sudo sed -i 's|netops-probe --status > health.stamp|/usr/local/bin/netops-probe --status > /var/lib/netops/health.stamp|' /usr/local/bin/netops-health.sh";
+    }
+  }
+  if (goalId === 'sched-reload-enable-timer') {
+    const ev = evaluateSchedulerConfig(hostState);
+    if (ev.needsDaemonReload) return 'sudo systemctl daemon-reload';
+    return 'sudo systemctl enable --now netops-health.timer';
+  }
+  if (goalId === 'sched-verify-run-logs-artifact') {
+    const sc = hostState.scheduler;
+    if (!sc?.lastRunOk) return 'sudo systemctl start netops-health.service';
+    if (!sc?.timersListed) return 'systemctl list-timers';
+    if (!sc?.journalCheckedAfterSuccess) return 'journalctl -u netops-health.service -n 5';
+    return 'cat /var/lib/netops/health.stamp';
+  }
+  // 9.2 · Linux + Cisco SW-EDGE
+  if (goalId === 'bridge-diagnose-both-sides') {
+    if (!ran.includes('ip-addr') && !ran.includes('ip-link')) return 'ip a';
+    if (!ran.includes('ip-route')) return 'ip r';
+    if (!ran.includes('ip-neigh')) return 'ip neigh';
+    return 'show interfaces status';
+  }
+  if (goalId === 'bridge-linux-l3-fixed') {
+    const l3 = isBridgeL3Ready(hostState);
+    if (!l3.hasSlash24) return 'ip addr add 10.20.20.10/24 dev eth0.20';
+    if (l3.hasStaleSlash28) return 'ip addr del 10.20.20.10/28 dev eth0.20';
+    const eth020 = hostState.interfaces.find((i) => i.name === 'eth0.20');
+    const conflict = eth020
+      ? getInterfaceIpv4List(eth020).find((a) => a.address === '10.20.20.1' || a.address === '10.20.20.20')
+      : undefined;
+    if (conflict) return `ip addr del ${conflict.address}/${conflict.prefix} dev eth0.20`;
+    if (!l3.gwOk) return 'ip route replace default via 10.20.20.1 dev eth0.20';
+  }
+  if (goalId === 'bridge-verify-l2-l3-ssh') {
+    if (!hostState.flags.successfulPings.includes('10.20.20.20')) return 'ping -c 2 10.20.20.20';
+    if (!ran.includes('ip-neigh-reachable')) return 'ip neigh';
+    if (!hostState.flags.successfulPings.includes('10.99.20.5')) return 'ping -c 2 10.99.20.5';
+    return 'ssh netops@10.20.20.20';
+  }
   return commandsByGoal[goalId];
 }
 
@@ -201,6 +290,37 @@ export function buildLinuxTaskSteps(
       command: resolveDynamicCommand(goal.id, hostState),
       console: 'linux',
     };
+    if (goal.id === 'bridge-diagnose-both-sides' && switchDevice && hostState) {
+      const ran = hostState.flags.ranCommands ?? [];
+      const linuxDiag = (ran.includes('ip-addr') || ran.includes('ip-link')) && ran.includes('ip-route') && ran.includes('ip-neigh');
+      if (linuxDiag && !ran.includes('cisco-diag')) {
+        return [{
+          ...step,
+          command: 'show interfaces status',
+          console: 'switch',
+        }];
+      }
+      return [step];
+    }
+    if (goal.id === 'bridge-cisco-trunk-up' && switchDevice) {
+      const port = switchDevice.interfaces['FastEthernet0/1'];
+      const trunkAllowed = port?.switchport?.trunkAllowed;
+      const vlan20Permitted = trunkAllowed === undefined || trunkAllowed.includes(20);
+      const { mode, ifName } = switchDevice.modeCtx;
+      let command;
+      if (mode === 'exec') command = 'enable';
+      else if (mode === 'privileged') command = 'configure terminal';
+      else if (mode === 'config') command = 'interface FastEthernet0/1';
+      else if (mode !== 'config-if' || ifName !== 'FastEthernet0/1') command = 'exit';
+      else if (port?.switchport?.mode !== 'trunk') command = 'switchport mode trunk';
+      else if (!vlan20Permitted) command = 'switchport trunk allowed vlan 20';
+      else command = 'no shutdown';
+      return [{
+        ...step,
+        command,
+        console: 'switch',
+      }];
+    }
     if (goal.id !== 'cross-vlan-ping-ok' || !switchDevice) return [step];
 
     const port = switchDevice.interfaces['FastEthernet0/1'];

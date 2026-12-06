@@ -842,11 +842,236 @@ console.log('PASS: Stage 2 PASS & FAIL checks for 2.1, 2.2, 3.1, 3.2');
   console.log('PASS [Wave 1 · 5.3]: NAT Gateway PASS + Trap 1 (-o eth1) + Trap 2 (runtime/file split) + Trap 3 (ip_forward=0)');
 }
 
+
+// 5d. Wave 1 Batch 3 — 1.4 sudoers delegation: PASS + Traps 1..4
+{
+  const s14 = LINUX_SCENARIO_CATALOG.find((s) => s.id === 'linux-perm-sudoers-delegation');
+  assert(s14, '1.4 scenario missing');
+  const opts14 = { peerTargets: s14.peerTargets };
+  const goalOf14 = (st, id) => buildLinuxObservation(s14, st, 'a', 0).goalResults.find((g) => g.id === id);
+
+  // Trap 1: direct edit of /etc/sudoers must fail safePolicyReady with failHint
+  {
+    let st = s14.initialState();
+    st = executeLinuxCommand(st, 'sudo cat /etc/sudoers', opts14).nextState;
+    st = executeLinuxCommand(st, 'sudo ls -la /etc/sudoers.d', opts14).nextState;
+    st = executeLinuxCommand(st, 'echo "deploy ALL=(root) NOPASSWD: /usr/bin/systemctl restart nginx" | sudo tee -a /etc/sudoers', opts14).nextState;
+    const g = goalOf14(st, 'sudoers-dropin-policy-safe');
+    assert.equal(g.passed, false, '1.4 Trap 1: direct /etc/sudoers edit must fail');
+    assert(g.failHint?.includes('Ловушка 1'), '1.4 Trap 1 failHint expected');
+  }
+
+  // Trap 2: insecure mode 0644 / 0666 on /etc/sudoers.d/deploy must fail
+  {
+    let st = s14.initialState();
+    st = executeLinuxCommand(st, 'echo "deploy ALL=(root) NOPASSWD: /usr/bin/systemctl restart nginx" | sudo tee /etc/sudoers.d/deploy', opts14).nextState;
+    st = executeLinuxCommand(st, 'sudo chmod 0666 /etc/sudoers.d/deploy', opts14).nextState;
+    const g = goalOf14(st, 'sudoers-dropin-policy-safe');
+    assert.equal(g.passed, false, '1.4 Trap 2: mode 0666 must fail');
+    assert(g.failHint?.includes('Ловушка 2'), '1.4 Trap 2 failHint expected');
+  }
+
+  // Trap 3a & 3b: excessive ALL or GTFOBins shell/editor (vim / bash) must fail
+  for (const badRule of [
+    'deploy ALL=(ALL) NOPASSWD: ALL',
+    'deploy ALL=(root) NOPASSWD: /usr/bin/vim',
+    'deploy ALL=(root) NOPASSWD: /bin/bash',
+    'deploy ALL=(root) NOPASSWD: /usr/bin/systemctl *',
+  ]) {
+    let st = s14.initialState();
+    st = executeLinuxCommand(st, `echo "${badRule}" | sudo tee /etc/sudoers.d/deploy`, opts14).nextState;
+    st = executeLinuxCommand(st, 'sudo chmod 0440 /etc/sudoers.d/deploy', opts14).nextState;
+    const g = goalOf14(st, 'sudoers-dropin-policy-safe');
+    assert.equal(g.passed, false, `1.4 Trap 3 must fail for: ${badRule}`);
+    assert(g.failHint?.includes('Ловушка 3'), `1.4 Trap 3 failHint expected for: ${badRule}`);
+  }
+
+  // Trap 4: skipping visudo -cf after edit blocks validation & completion; running it + verifying allow/deny passes
+  {
+    let st = s14.initialState();
+    st = executeLinuxCommand(st, 'sudo cat /etc/sudoers', opts14).nextState;
+    st = executeLinuxCommand(st, 'sudo ls -la /etc/sudoers.d', opts14).nextState;
+    st = executeLinuxCommand(st, 'echo "deploy ALL=(root) NOPASSWD: /usr/bin/systemctl restart nginx" | sudo tee /etc/sudoers.d/deploy', opts14).nextState;
+    st = executeLinuxCommand(st, 'sudo chmod 0440 /etc/sudoers.d/deploy', opts14).nextState;
+    assert.equal(goalOf14(st, 'sudoers-dropin-policy-safe').passed, true);
+    const gValBefore = goalOf14(st, 'sudoers-visudo-validated');
+    assert.equal(gValBefore.passed, false, '1.4 Trap 4: missing visudo -cf must fail');
+    assert(gValBefore.failHint?.includes('Ловушка 4'), '1.4 Trap 4 failHint expected');
+
+    const vis = executeLinuxCommand(st, 'sudo visudo -cf /etc/sudoers.d/deploy', opts14);
+    assert.equal(vis.result.exitCode, 0, '1.4 visudo -cf must succeed');
+    st = vis.nextState;
+    assert.equal(goalOf14(st, 'sudoers-visudo-validated').passed, true);
+
+    const allow = executeLinuxCommand(st, 'sudo -u deploy sudo /usr/bin/systemctl restart nginx', opts14);
+    assert.equal(allow.result.exitCode, 0, '1.4 allowed nginx restart must pass');
+    st = allow.nextState;
+    assert.equal(goalOf14(st, 'sudoers-verify-allow-deny').passed, false, '1.4 must also verify denied command');
+
+    const deny = executeLinuxCommand(st, 'sudo -u deploy sudo /usr/bin/cat /etc/shadow', opts14);
+    assert.notEqual(deny.result.exitCode, 0, '1.4 denied /etc/shadow must be rejected');
+    st = deny.nextState;
+    assert.equal(buildLinuxObservation(s14, st, 'a', 0).observation.passed, true, '1.4 PASS');
+  }
+  console.log('PASS [Wave 1 · 1.4]: sudoers PASS + Trap 1 (direct /etc/sudoers) + Trap 2 (0666) + Trap 3 (ALL/vim/bash/systemctl*) + Trap 4 (skipped visudo)');
+}
+
+// 5e. Wave 1 Batch 3 — 2.4 cron & systemd timers: PASS + Traps 1..4
+{
+  const s24 = LINUX_SCENARIO_CATALOG.find((s) => s.id === 'linux-svc-cron-systemd-timers');
+  assert(s24, '2.4 scenario missing');
+  const opts24 = { peerTargets: s24.peerTargets };
+  const goalOf24 = (st, id) => buildLinuxObservation(s24, st, 'a', 0).goalResults.find((g) => g.id === id);
+
+  // Trap 2 & Trap 1: relative ExecStart, then non-interactive PATH, then relative artifact
+  {
+    let st = s24.initialState();
+    st = executeLinuxCommand(st, 'journalctl -u netops-health.service', opts24).nextState;
+    st = executeLinuxCommand(st, 'cat /etc/systemd/system/netops-health.service', opts24).nextState;
+    st = executeLinuxCommand(st, 'cat /usr/local/bin/netops-health.sh', opts24).nextState;
+    assert.equal(goalOf24(st, 'sched-diagnose-failure').passed, true);
+    assert(goalOf24(st, 'sched-fix-paths-and-env').failHint?.includes('Ловушка 2'), '2.4 Trap 2 relative ExecStart');
+
+    st = executeLinuxCommand(st, "sudo sed -i 's|ExecStart=scripts/netops-health.sh|ExecStart=/usr/local/bin/netops-health.sh|' /etc/systemd/system/netops-health.service", opts24).nextState;
+    assert(goalOf24(st, 'sched-fix-paths-and-env').failHint?.includes('Ловушка 1'), '2.4 Trap 1 non-interactive PATH');
+
+    st = executeLinuxCommand(st, "sudo sed -i 's|netops-probe --status|/usr/local/bin/netops-probe --status|' /usr/local/bin/netops-health.sh", opts24).nextState;
+    assert(goalOf24(st, 'sched-fix-paths-and-env').failHint?.includes('Ловушка 2'), '2.4 Trap 2 relative health.stamp');
+
+    st = executeLinuxCommand(st, "sudo sed -i 's|> health.stamp|> /var/lib/netops/health.stamp|' /usr/local/bin/netops-health.sh", opts24).nextState;
+    assert.equal(goalOf24(st, 'sched-fix-paths-and-env').passed, true);
+
+    // Trap 3a: forgot daemon-reload
+    assert.equal(goalOf24(st, 'sched-reload-enable-timer').passed, false);
+    assert(goalOf24(st, 'sched-reload-enable-timer').failHint?.includes('Ловушка 3'), '2.4 Trap 3 daemon-reload');
+
+    // Trap 3b: missing paired .service
+    const stNoSvc = executeLinuxCommand(st, 'sudo rm /etc/systemd/system/netops-health.service', opts24).nextState;
+    assert(goalOf24(stNoSvc, 'sched-reload-enable-timer').failHint?.includes('парный .service'), '2.4 Trap 3 missing paired .service');
+
+    // Reload + enable without --now (Trap 3c)
+    st = executeLinuxCommand(st, 'sudo systemctl daemon-reload', opts24).nextState;
+    st = executeLinuxCommand(st, 'sudo systemctl enable netops-health.timer', opts24).nextState;
+    assert.equal(goalOf24(st, 'sched-reload-enable-timer').passed, false, '2.4 Trap 3: enabled but not active');
+    assert(goalOf24(st, 'sched-reload-enable-timer').failHint?.includes('Ловушка 3'));
+
+    st = executeLinuxCommand(st, 'sudo systemctl enable --now netops-health.timer', opts24).nextState;
+    assert.equal(goalOf24(st, 'sched-reload-enable-timer').passed, true);
+
+    // Trap 4: stopping without list-timers / fresh journalctl / reading artifact
+    assert.equal(goalOf24(st, 'sched-verify-run-logs-artifact').passed, false);
+    assert(goalOf24(st, 'sched-verify-run-logs-artifact').failHint?.includes('Ловушка 4'), '2.4 Trap 4 verification');
+
+    st = executeLinuxCommand(st, 'systemctl list-timers', opts24).nextState;
+    st = executeLinuxCommand(st, 'journalctl -u netops-health.service -n 5', opts24).nextState;
+    st = executeLinuxCommand(st, 'cat /var/lib/netops/health.stamp', opts24).nextState;
+    assert.equal(buildLinuxObservation(s24, st, 'a', 0).observation.passed, true, '2.4 PASS');
+  }
+  console.log('PASS [Wave 1 · 2.4]: systemd timer PASS + Trap 1 (PATH) + Trap 2 (relative paths) + Trap 3 (daemon-reload/paired/active) + Trap 4 (verify)');
+}
+
+// 5f. Wave 1 Batch 3 — 9.2 Linux + Cisco SW-EDGE: PASS + Traps 1..3
+{
+  const s92 = LINUX_SCENARIO_CATALOG.find((s) => s.id === 'linux-cisco-trunk-ssh-bridge');
+  assert(s92, '9.2 scenario missing');
+  const makeSw92 = () =>
+    new LabEngine(ciscoIosProfile, ciscoIosCommands, {
+      activeDeviceId: 'sw1',
+      links: [],
+      devices: {
+        sw1: {
+          id: 'sw1', hostname: 'SW-EDGE', vendor: 'cisco-ios', privilege: 0, modeCtx: { mode: 'exec' },
+          interfaces: {
+            'FastEthernet0/1': { name: 'FastEthernet0/1', adminUp: false, switchport: { mode: 'access', accessVlan: 1 } },
+            'FastEthernet0/2': { name: 'FastEthernet0/2', adminUp: true, switchport: { mode: 'access', accessVlan: 20 } },
+          },
+          vlans: {
+            1: { id: 1, name: 'default', active: true },
+            10: { id: 10, name: 'MGMT', active: true },
+            20: { id: 20, name: 'PROD_VLAN', active: true },
+          },
+          routes: [],
+        },
+      },
+    });
+  const eval92 = (sw) => (target) => {
+    const ports = sw.getState().devices.sw1.interfaces;
+    const fa1 = ports['FastEthernet0/1'];
+    const fa2 = ports['FastEthernet0/2'];
+    const ta = fa1.switchport?.trunkAllowed;
+    const vlan20Ok = ta === undefined || ta.includes(20);
+    const ok =
+      ['10.20.20.1', '10.20.20.20', '10.99.20.5'].includes(target) &&
+      fa1.adminUp &&
+      fa1.switchport.mode === 'trunk' &&
+      vlan20Ok &&
+      fa2.adminUp &&
+      fa2.switchport.accessVlan === 20;
+    return { ok, detail: 'SW-EDGE trunk VLAN 20' };
+  };
+
+  let st = s92.initialState();
+  const sw = makeSw92();
+  const ext = eval92(sw);
+  const opts = { peerTargets: s92.peerTargets, externalPing: ext };
+  const goalOf92 = (state, id) => buildLinuxObservation(s92, state, 'a', 0, ext).goalResults.find((g) => g.id === id);
+
+  // Trap 1a: Linux-only diagnosis triggers one-sided failHint
+  st = executeLinuxCommand(st, 'ip a', opts).nextState;
+  st = executeLinuxCommand(st, 'ip r', opts).nextState;
+  st = executeLinuxCommand(st, 'ip neigh', opts).nextState;
+  assert.equal(goalOf92(st, 'bridge-diagnose-both-sides').passed, false, '9.2 Trap 1: Linux-only diag must fail');
+  assert(goalOf92(st, 'bridge-diagnose-both-sides').failHint?.includes('Ловушка 1'));
+
+  // Trap 2: IP conflict (10.20.20.1) & stale /28 & wrong GW
+  const stConflict = executeLinuxCommand(st, 'ip addr add 10.20.20.1/24 dev eth0.20', opts).nextState;
+  assert(goalOf92(stConflict, 'bridge-linux-l3-fixed').failHint?.includes('конфликт'), '9.2 Trap 2 IP conflict');
+
+  st = executeLinuxCommand(st, 'ip addr add 10.20.20.10/24 dev eth0.20', opts).nextState;
+  assert(goalOf92(st, 'bridge-linux-l3-fixed').failHint?.includes('/28'), '9.2 Trap 2 stale /28');
+  st = executeLinuxCommand(st, 'ip addr del 10.20.20.10/28 dev eth0.20', opts).nextState;
+  assert(goalOf92(st, 'bridge-linux-l3-fixed').failHint?.includes('шлюз'), '9.2 Trap 2 wrong GW');
+  st = executeLinuxCommand(st, 'ip route replace default via 10.20.20.1 dev eth0.20', opts).nextState;
+  assert.equal(goalOf92(st, 'bridge-linux-l3-fixed').passed, true);
+
+  // Trap 1b: Linux L3 fixed, but Cisco SW-EDGE Fa0/1 still shutdown/access -> ping fails & failHint fires
+  const failPing = executeLinuxCommand(st, 'ping -c 2 10.20.20.20', opts);
+  assert.notEqual(failPing.result.exitCode, 0, '9.2 Trap 1: ping must fail while SW-EDGE Fa0/1 is shutdown');
+  assert(goalOf92(st, 'bridge-cisco-trunk-up').failHint?.includes('Ловушка 1'));
+
+  // Diagnose & fix Cisco SW-EDGE
+  assert(!sw.execute('show interfaces status').error);
+  st = { ...st, flags: { ...st.flags, ranCommands: [...(st.flags.ranCommands ?? []), 'cisco-diag'] } };
+  assert.equal(goalOf92(st, 'bridge-diagnose-both-sides').passed, true);
+  for (const cmd of ['enable', 'configure terminal', 'interface FastEthernet0/1', 'switchport mode trunk', 'switchport trunk allowed vlan 20', 'no shutdown']) {
+    const r = sw.execute(cmd);
+    assert(!r.error, `SW-EDGE ${cmd}: ${r.output}`);
+  }
+  assert.equal(goalOf92(st, 'bridge-cisco-trunk-up').passed, true);
+
+  // Trap 3: ping-only is insufficient without ip neigh REACHABLE + routed 10.99.20.5 + ssh
+  const pCore = executeLinuxCommand(st, 'ping -c 2 10.20.20.20', opts);
+  assert.equal(pCore.result.exitCode, 0, '9.2 ping 10.20.20.20 must pass after both sides fixed');
+  st = pCore.nextState;
+  assert.equal(goalOf92(st, 'bridge-verify-l2-l3-ssh').passed, false, '9.2 Trap 3: ping-only must fail');
+  assert(goalOf92(st, 'bridge-verify-l2-l3-ssh').failHint?.includes('Ловушка 3'));
+
+  st = executeLinuxCommand(st, 'ip neigh', opts).nextState;
+  const pRouted = executeLinuxCommand(st, 'ping -c 2 10.99.20.5', opts);
+  assert.equal(pRouted.result.exitCode, 0, '9.2 routed ping 10.99.20.5 must pass');
+  st = pRouted.nextState;
+  const sshOk = executeLinuxCommand(st, 'ssh netops@10.20.20.20', opts);
+  assert.equal(sshOk.result.exitCode, 0, '9.2 SSH to 10.20.20.20 must pass');
+  st = sshOk.nextState;
+  assert.equal(buildLinuxObservation(s92, st, 'a', 0, ext).observation.passed, true, '9.2 PASS');
+  console.log('PASS [Wave 1 · 9.2]: Linux+Cisco PASS + Trap 1 (one-sided) + Trap 2 (/28 & conflict & GW) + Trap 3 (ping-only)');
+}
+
 // 6. Track catalog integrity & preserved scenarioRef contracts
 assert.equal(LINUX_LAB_ADAPTER_REF.id, 'netops-posix-vfs-net-adapter');
 assert.equal(LINUX_LAB_ADAPTER_REF.revision, 2);
-assert.equal(LINUX_TRACKS.length, 6);
-assert.equal(LINUX_SCENARIO_CATALOG.length, 21);
+assert.equal(LINUX_TRACKS.length, 7);
+assert.equal(LINUX_SCENARIO_CATALOG.length, 24);
 for (const s of LINUX_SCENARIO_CATALOG) {
   const visibleBrief = s.brief ?? s.description;
   assert(
@@ -867,36 +1092,68 @@ const preservedRefs = [
   'linux-sec-ssh-hardening@1',
   'linux-sec-ufw-perimeter@1',
   'linux-sec-nat-gateway@1',
+  'linux-perm-sudoers-delegation@1',
+  'linux-svc-cron-systemd-timers@1',
+  'linux-cisco-trunk-ssh-bridge@1',
 ];
 const actualRefs = new Set(LINUX_SCENARIO_CATALOG.map((s) => `${s.id}@${s.revision}`));
 for (const ref of preservedRefs) {
   assert(actualRefs.has(ref), `Preserved scenarioRef missing: ${ref}`);
 }
 
-function makeLinkedSwitch() {
+function makeLinkedSwitch(scenarioId) {
+  const is92 = scenarioId === 'linux-cisco-trunk-ssh-bridge';
   return new LabEngine(ciscoIosProfile, ciscoIosCommands, {
     activeDeviceId: 'sw1',
     links: [],
     devices: {
-      sw1: {
-        id: 'sw1', hostname: 'SW1', vendor: 'cisco-ios', privilege: 0, modeCtx: { mode: 'exec' },
-        interfaces: {
-          'FastEthernet0/1': { name: 'FastEthernet0/1', adminUp: true, switchport: { mode: 'access', accessVlan: 1 } },
-          'FastEthernet0/2': { name: 'FastEthernet0/2', adminUp: true, switchport: { mode: 'access', accessVlan: 10 } },
-        },
-        vlans: { 1: { id: 1, name: 'default', active: true }, 10: { id: 10, name: 'APP_VLAN', active: true } },
-        routes: [],
-      },
+      sw1: is92
+        ? {
+            id: 'sw1', hostname: 'SW-EDGE', vendor: 'cisco-ios', privilege: 0, modeCtx: { mode: 'exec' },
+            interfaces: {
+              'FastEthernet0/1': { name: 'FastEthernet0/1', adminUp: false, switchport: { mode: 'access', accessVlan: 1 } },
+              'FastEthernet0/2': { name: 'FastEthernet0/2', adminUp: true, switchport: { mode: 'access', accessVlan: 20 } },
+            },
+            vlans: {
+              1: { id: 1, name: 'default', active: true },
+              10: { id: 10, name: 'MGMT', active: true },
+              20: { id: 20, name: 'PROD_VLAN', active: true },
+            },
+            routes: [],
+          }
+        : {
+            id: 'sw1', hostname: 'SW1', vendor: 'cisco-ios', privilege: 0, modeCtx: { mode: 'exec' },
+            interfaces: {
+              'FastEthernet0/1': { name: 'FastEthernet0/1', adminUp: true, switchport: { mode: 'access', accessVlan: 1 } },
+              'FastEthernet0/2': { name: 'FastEthernet0/2', adminUp: true, switchport: { mode: 'access', accessVlan: 10 } },
+            },
+            vlans: { 1: { id: 1, name: 'default', active: true }, 10: { id: 10, name: 'APP_VLAN', active: true } },
+            routes: [],
+          },
     },
   });
 }
 
 for (const scenario of LINUX_SCENARIO_CATALOG) {
   let state = scenario.initialState();
-  const sw = scenario.linkedSwitchScenario ? makeLinkedSwitch() : undefined;
+  const sw = scenario.linkedSwitchScenario ? makeLinkedSwitch(scenario.id) : undefined;
   const evalSwitchReachable = sw
     ? (target) => {
         const ports = sw.getState().devices.sw1.interfaces;
+        if (scenario.id === 'linux-cisco-trunk-ssh-bridge') {
+          const fa1 = ports['FastEthernet0/1'];
+          const fa2 = ports['FastEthernet0/2'];
+          const ta = fa1.switchport?.trunkAllowed;
+          const vlan20Ok = ta === undefined || ta.includes(20);
+          const ok =
+            ['10.20.20.1', '10.20.20.20', '10.99.20.5'].includes(target) &&
+            fa1.adminUp &&
+            fa1.switchport.mode === 'trunk' &&
+            vlan20Ok &&
+            fa2.adminUp &&
+            fa2.switchport.accessVlan === 20;
+          return { ok, detail: 'SW-EDGE trunk VLAN 20' };
+        }
         const ok =
           target === '10.10.10.20' &&
           ['FastEthernet0/1', 'FastEthernet0/2'].every(
@@ -909,7 +1166,7 @@ for (const scenario of LINUX_SCENARIO_CATALOG) {
       }
     : undefined;
   let passes = 0;
-  for (; passes < 25; passes++) {
+  for (; passes < 30; passes++) {
     const goals = scenario.goals.map((goal) => ({ id: goal.id, label: goal.label, passed: goal.check(state, evalSwitchReachable) }));
     const step = buildLinuxTaskSteps(goals, sw?.getState().devices.sw1, state).find((item) => !item.completed);
     if (!step) break;
@@ -917,16 +1174,31 @@ for (const scenario of LINUX_SCENARIO_CATALOG) {
     if (step.console === 'switch') {
       const result = sw.execute(step.command);
       assert(!result.error, `${step.command}: ${result.output}`);
+      if (/^show\b/i.test(step.command)) {
+        state = {
+          ...state,
+          flags: {
+            ...state.flags,
+            ranCommands: Array.from(new Set([...(state.flags.ranCommands ?? []), 'cisco-diag'])),
+          },
+        };
+      }
     } else {
       const { nextState, result } = executeLinuxCommand(state, step.command, {
         peerTargets: scenario.peerTargets,
         externalPing: evalSwitchReachable,
       });
-      assert.equal(result.exitCode, 0, `${scenario.id}: ${step.command}: ${result.stderr.join('; ')}`);
+      const isExpectedDenyTest =
+        scenario.id === 'linux-perm-sudoers-delegation' && step.command.includes('/etc/shadow');
+      if (isExpectedDenyTest) {
+        assert.notEqual(result.exitCode, 0, `${scenario.id}: expected sudo deny exitCode != 0`);
+      } else {
+        assert.equal(result.exitCode, 0, `${scenario.id}: ${step.command}: ${result.stderr.join('; ')}`);
+      }
       state = nextState;
     }
   }
-  assert(passes < 25, scenario.id);
+  assert(passes < 30, scenario.id);
   const finalObs = buildLinuxObservation(scenario, state, 'test-attempt', 0, evalSwitchReachable);
   assert(finalObs.observation.passed, `Final observation must pass for ${scenario.id}`);
   const snap = buildLinuxSnapshot(scenario, state, 'test-attempt', 0);
@@ -962,9 +1234,12 @@ for (const scenario of LINUX_SCENARIO_CATALOG) {
 // and switching into them from other single-NIC scenarios (0.1, 4.1, 5.2).
 {
   const targetIds = [
+    'linux-perm-sudoers-delegation',
+    'linux-svc-cron-systemd-timers',
     'linux-net-dns-tcpdump',
     'linux-sec-ssh-hardening',
     'linux-sec-nat-gateway',
+    'linux-cisco-trunk-ssh-bridge',
   ];
   const emptySwitchState = makeLinkedSwitch().getState();
   const prevHosts = [
@@ -980,18 +1255,46 @@ for (const scenario of LINUX_SCENARIO_CATALOG) {
     const scenario = LINUX_SCENARIO_CATALOG.find((s) => s.id === id);
     assert(scenario, `Scenario not found: ${id}`);
     let state = scenario.initialState();
-    for (let i = 0; i < 25; i += 1) {
-      const goals = scenario.goals.map((g) => ({ id: g.id, label: g.label, passed: g.check(state) }));
-      const nextStep = buildLinuxTaskSteps(goals, undefined, state).find((item) => !item.completed);
+    const swR = scenario.linkedSwitchScenario ? makeLinkedSwitch(scenario.id) : undefined;
+    const extR = swR
+      ? (target) => {
+          const ports = swR.getState().devices.sw1.interfaces;
+          const fa1 = ports['FastEthernet0/1'];
+          const fa2 = ports['FastEthernet0/2'];
+          const ta = fa1.switchport?.trunkAllowed;
+          const ok =
+            ['10.20.20.1', '10.20.20.20', '10.99.20.5'].includes(target) &&
+            fa1.adminUp &&
+            fa1.switchport.mode === 'trunk' &&
+            (ta === undefined || ta.includes(20)) &&
+            fa2.adminUp &&
+            fa2.switchport.accessVlan === 20;
+          return { ok, detail: 'SW-EDGE trunk VLAN 20' };
+        }
+      : undefined;
+    for (let i = 0; i < 30; i += 1) {
+      const goals = scenario.goals.map((g) => ({ id: g.id, label: g.label, passed: g.check(state, extR) }));
+      const nextStep = buildLinuxTaskSteps(goals, swR?.getState().devices.sw1, state).find((item) => !item.completed);
       if (!nextStep) break;
-      const { nextState, result } = executeLinuxCommand(state, nextStep.command, {
-        peerTargets: scenario.peerTargets,
-      });
-      assert.equal(result.exitCode, 0, `Re-open test solve failed ${id}: ${nextStep.command}`);
-      state = nextState;
+      if (nextStep.console === 'switch') {
+        const res = swR.execute(nextStep.command);
+        assert(!res.error, `Re-open switch failed ${id}: ${nextStep.command}`);
+        if (/^show\b/i.test(nextStep.command)) {
+          state = { ...state, flags: { ...state.flags, ranCommands: Array.from(new Set([...(state.flags.ranCommands ?? []), 'cisco-diag'])) } };
+        }
+      } else {
+        const { nextState, result } = executeLinuxCommand(state, nextStep.command, {
+          peerTargets: scenario.peerTargets,
+          externalPing: extR,
+        });
+        if (!(id === 'linux-perm-sudoers-delegation' && nextStep.command.includes('/etc/shadow'))) {
+          assert.equal(result.exitCode, 0, `Re-open test solve failed ${id}: ${nextStep.command}`);
+        }
+        state = nextState;
+      }
     }
     const restoredSolved = JSON.parse(JSON.stringify(state));
-    const obs = buildLinuxObservation(scenario, restoredSolved, 'reopen-attempt', 0);
+    const obs = buildLinuxObservation(scenario, restoredSolved, 'reopen-attempt', 0, extR);
     assert(obs.observation.passed, `Restored completed state must still pass for ${id}`);
     for (const hostVariant of [restoredSolved, ...prevHosts]) {
       const topo = buildLinuxScenarioTopology(scenario, hostVariant, emptySwitchState, true);
@@ -1003,4 +1306,4 @@ for (const scenario of LINUX_SCENARIO_CATALOG) {
   }
 }
 
-console.log('PASS: 21/21 Linux Lab scenarios across 6 tracks + 13 Wave-1 traps + 9/9 audit hardening negative tests + topology link guards + completed 4.6/5.1/5.3 reopen + snapshot budgets OK');
+console.log('PASS: 24/24 Linux Lab scenarios across 7 tracks + 24 Wave-1 traps + 9/9 audit hardening negative tests + topology link guards + completed 1.4/2.4/4.6/5.1/5.3/9.2 reopen + snapshot budgets OK');

@@ -95,6 +95,18 @@ const stateGoalLabels: Readonly<Record<string, string>> = {
   'nat-ip-forward-enabled': 'Форвардинг IPv4 включён в ядре и закреплён после перезагрузки',
   'nat-masquerade-wan': 'Настроена подмена адресов (MASQUERADE) для 10.30.0.0/24 на WAN eth0',
   'nat-verify-lan-egress': 'Таблица NAT проверена, выход LAN к 8.8.8.8 подтверждён ростом счётчиков',
+  'sudoers-inspect-baseline': 'Изучена базовая политика привилегий и каталог drop-in правил',
+  'sudoers-dropin-policy-safe': 'Создан безопасный drop-in файл (0440) только на перезапуск nginx без правки основного файла и лишних прав',
+  'sudoers-visudo-validated': 'Пройдена проверка синтаксиса актуального drop-in файла перед завершением',
+  'sudoers-verify-allow-deny': 'Подтверждены права deploy: разрешённая операция выполняется, запрещённая отклоняется',
+  'sched-diagnose-failure': 'Продиагностированы журнал службы, юнит сервиса и скрипт периодической задачи',
+  'sched-fix-paths-and-env': 'Устранены относительные пути и зависимость от интерактивного окружения PATH',
+  'sched-reload-enable-timer': 'Конфигурация демона перечитана, таймер с парным сервисом включён и активен',
+  'sched-verify-run-logs-artifact': 'Подтверждено реальное срабатывание: проверены таймеры, свежий журнал и артефакт задачи',
+  'bridge-diagnose-both-sides': 'Проведена двусторонняя диагностика на Linux (адреса, маршруты, ARP) и на Cisco SW-EDGE',
+  'bridge-cisco-trunk-up': 'Порт Cisco SW-EDGE Fa0/1 поднят, переведён в режим trunk и пропускает VLAN 20',
+  'bridge-linux-l3-fixed': 'На Linux eth0.20 задана чистая маска 10.20.20.10/24 без /28 и шлюз 10.20.20.1',
+  'bridge-verify-l2-l3-ssh': 'Подтверждены ARP (REACHABLE), связность с 10.20.20.20 и 10.99.20.5 и доступ по SSH',
 };
 
 export function drillGoalLabel(id: string, label: string): string {

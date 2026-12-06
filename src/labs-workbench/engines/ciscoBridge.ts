@@ -1023,6 +1023,66 @@ export function buildLinuxScenarioTopology(
       .map((r) => ({ prefix: '0.0.0.0', mask: '0.0.0.0', prefixLen: 0, nextHop: r.gateway! })),
   };
 
+  if (scenario.id === 'linux-cisco-trunk-ssh-bridge') {
+    if (!hostDevice.interfaces.eth0) {
+      hostDevice.interfaces.eth0 = { name: 'eth0', adminUp: true };
+    }
+    const sw1 = switchState.devices.sw1;
+    const swClone: DeviceState = sw1
+      ? structuredClone(sw1)
+      : {
+          id: 'sw1',
+          hostname: 'SW-EDGE',
+          vendor: 'cisco-ios',
+          privilege: 0,
+          modeCtx: { mode: 'exec' },
+          interfaces: {
+            'FastEthernet0/1': { name: 'FastEthernet0/1', adminUp: false, switchport: { mode: 'access', accessVlan: 1 } },
+            'FastEthernet0/2': { name: 'FastEthernet0/2', adminUp: true, switchport: { mode: 'access', accessVlan: 20 } },
+          },
+          vlans: {
+            1: { id: 1, name: 'default', active: true },
+            10: { id: 10, name: 'MGMT', active: true },
+            20: { id: 20, name: 'PROD_VLAN', active: true },
+          },
+          routes: [],
+        };
+    if (!swClone.interfaces['FastEthernet0/1']) {
+      swClone.interfaces['FastEthernet0/1'] = { name: 'FastEthernet0/1', adminUp: false, switchport: { mode: 'access', accessVlan: 1 } };
+    }
+    if (!swClone.interfaces['FastEthernet0/2']) {
+      swClone.interfaces['FastEthernet0/2'] = { name: 'FastEthernet0/2', adminUp: true, switchport: { mode: 'access', accessVlan: 20 } };
+    }
+    const coreSrv: DeviceState = {
+      id: 'core-srv01',
+      hostname: 'core-srv01 (VLAN 20)',
+      vendor: 'linux-host',
+      privilege: 15,
+      modeCtx: { mode: 'exec' },
+      interfaces: {
+        eth0: {
+          name: 'eth0',
+          adminUp: true,
+          ipv4: { address: '10.20.20.20', mask: '255.255.255.0', prefix: 24 },
+        },
+      },
+      vlans: {},
+      routes: [],
+    };
+    return {
+      activeDeviceId: 'linux-host',
+      devices: {
+        'linux-host': hostDevice,
+        sw1: swClone,
+        'core-srv01': coreSrv,
+      },
+      links: [
+        { a: 'linux-host', aIf: 'eth0', b: 'sw1', bIf: 'FastEthernet0/1', up: cableUp && Boolean(swClone.interfaces['FastEthernet0/1']?.adminUp) },
+        { a: 'sw1', aIf: 'FastEthernet0/2', b: 'core-srv01', bIf: 'eth0', up: true },
+      ],
+    };
+  }
+
   if (scenario.linkedSwitchScenario) {
     const sw1 = switchState.devices.sw1;
     const sw1Clone: DeviceState = sw1

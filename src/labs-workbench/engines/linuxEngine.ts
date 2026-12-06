@@ -100,6 +100,275 @@ export interface LinuxNatState {
   lanNatVerified?: boolean;
 }
 
+export interface LinuxSudoersState {
+  readonly targetUser: string;
+  readonly allowedCommand: string;
+  readonly deniedSampleCommand: string;
+  readonly baseEtcSudoers: string;
+  validatedFiles: Record<string, string>;
+  testedAllowedOk?: boolean;
+  testedDeniedOk?: boolean;
+}
+
+export interface LinuxSchedulerState {
+  readonly timerUnit: string;
+  readonly serviceUnit: string;
+  readonly scriptPath: string;
+  readonly artifactPath: string;
+  timerEnabled: boolean;
+  timerActive: boolean;
+  loadedUnitSnapshots: Record<string, string>;
+  lastRunOk?: boolean;
+  lastRunError?: string;
+  journalEntries: string[];
+  timersListed?: boolean;
+  journalCheckedAfterSuccess?: boolean;
+}
+
+const DANGEROUS_SUDO_BINS = new Set([
+  'vim', 'vi', 'nano', 'less', 'more', 'bash', 'sh', 'zsh',
+  'dash', 'python', 'python3', 'perl', 'awk', 'find', 'env', 'su', 'sudo',
+]);
+
+export function evaluateSudoersPolicy(state: LinuxHostState): {
+  directEtcEdited: boolean;
+  dropinPath?: string;
+  dropinMode?: string;
+  modeOk: boolean;
+  ownerOk: boolean;
+  syntaxOk: boolean;
+  syntaxError?: string;
+  excessiveAll: boolean;
+  dangerousShellBin?: string;
+  wildcardSystemctl: boolean;
+  allowsTargetCmd: boolean;
+  validatedFresh: boolean;
+  safePolicyReady: boolean;
+} {
+  const s = state.sudoers;
+  if (!s) {
+    return {
+      directEtcEdited: false,
+      modeOk: false,
+      ownerOk: false,
+      syntaxOk: false,
+      excessiveAll: false,
+      wildcardSystemctl: false,
+      allowsTargetCmd: false,
+      validatedFresh: false,
+      safePolicyReady: false,
+    };
+  }
+  const etcContent = state.vfs['/etc/sudoers']?.content ?? '';
+  const directEtcEdited = etcContent.trim() !== s.baseEtcSudoers.trim();
+  const dropinPaths = Object.keys(state.vfs)
+    .filter((k) => {
+      if (!k.startsWith('/etc/sudoers.d/')) return false;
+      const name = k.slice('/etc/sudoers.d/'.length);
+      if (!name || name.includes('/') || name === 'README' || name.includes('.') || name.endsWith('~')) return false;
+      return state.vfs[k].kind === 'file';
+    })
+    .sort();
+
+  const dropinPath = dropinPaths[0];
+  if (!dropinPath) {
+    return {
+      directEtcEdited,
+      modeOk: false,
+      ownerOk: false,
+      syntaxOk: false,
+      excessiveAll: false,
+      wildcardSystemctl: false,
+      allowsTargetCmd: false,
+      validatedFresh: false,
+      safePolicyReady: false,
+    };
+  }
+
+  const node = state.vfs[dropinPath];
+  const modeOk = node.mode === '0440' || node.mode === '0400';
+  const ownerOk = node.owner === 'root' && node.group === 'root';
+  const rawLines = (node.content ?? '')
+    .split('\n')
+    .map((l) => l.trim())
+    .filter((l) => l && !l.startsWith('#'));
+
+  let syntaxOk = rawLines.length > 0;
+  let syntaxError: string | undefined = rawLines.length === 0 ? `${dropinPath}: файл пуст` : undefined;
+  let excessiveAll = false;
+  let dangerousShellBin: string | undefined;
+  let wildcardSystemctl = false;
+  let allowsTargetCmd = false;
+  let hasExtraUnauthorizedCmd = false;
+
+  const lineRe = /^([a-zA-Z0-9_%-]+)\s+([a-zA-Z0-9_.*-]+)\s*=\s*\(([^)]+)\)\s*(?:(NOPASSWD|PASSWD):\s*)?(.+)$/;
+  for (let i = 0; i < rawLines.length; i += 1) {
+    const line = rawLines[i];
+    const m = line.match(lineRe);
+    if (!m) {
+      syntaxOk = false;
+      syntaxError = `${dropinPath}: syntax error near line ${i + 1}: "${line}"`;
+      break;
+    }
+    const [, userSpec, , , , cmdListRaw] = m;
+    const cmds = cmdListRaw.split(',').map((c) => c.trim()).filter(Boolean);
+    for (const c of cmds) {
+      const normalized = c.replace(/\s+/g, ' ');
+      if (normalized === 'ALL' || /\bALL\b/.test(normalized)) {
+        excessiveAll = true;
+        continue;
+      }
+      const firstTok = normalized.split(' ')[0];
+      const binName = firstTok.includes('/') ? firstTok.slice(firstTok.lastIndexOf('/') + 1) : firstTok;
+      if (DANGEROUS_SUDO_BINS.has(binName)) {
+        dangerousShellBin = binName;
+        continue;
+      }
+      if (/systemctl/.test(binName)) {
+        if (
+          normalized === '/usr/bin/systemctl restart nginx' ||
+          normalized === '/bin/systemctl restart nginx'
+        ) {
+          if (userSpec === s.targetUser) allowsTargetCmd = true;
+        } else {
+          wildcardSystemctl = true;
+        }
+        continue;
+      }
+      hasExtraUnauthorizedCmd = true;
+    }
+  }
+
+  const validatedFresh = Boolean(dropinPath && s.validatedFiles[dropinPath] === (node.content ?? ''));
+  const safePolicyReady =
+    !directEtcEdited &&
+    modeOk &&
+    ownerOk &&
+    syntaxOk &&
+    !excessiveAll &&
+    !dangerousShellBin &&
+    !wildcardSystemctl &&
+    !hasExtraUnauthorizedCmd &&
+    allowsTargetCmd;
+
+  return {
+    directEtcEdited,
+    dropinPath,
+    dropinMode: node.mode,
+    modeOk,
+    ownerOk,
+    syntaxOk,
+    syntaxError,
+    excessiveAll,
+    dangerousShellBin,
+    wildcardSystemctl,
+    allowsTargetCmd,
+    validatedFresh,
+    safePolicyReady,
+  };
+}
+
+export function evaluateSchedulerConfig(state: LinuxHostState, useLoadedSnapshot = false): {
+  timerExists: boolean;
+  serviceExists: boolean;
+  pairedServiceName?: string;
+  needsDaemonReload: boolean;
+  execStartAbsolute: boolean;
+  execStartTarget?: string;
+  pathSafe: boolean;
+  artifactAbsolute: boolean;
+  configReady: boolean;
+  firstError?: string;
+} {
+  const sc = state.scheduler;
+  if (!sc) {
+    return {
+      timerExists: false,
+      serviceExists: false,
+      needsDaemonReload: false,
+      execStartAbsolute: false,
+      pathSafe: false,
+      artifactAbsolute: false,
+      configReady: false,
+    };
+  }
+  const timerPath = `/etc/systemd/system/${sc.timerUnit}`;
+  const timerNode = state.vfs[timerPath];
+  const timerExists = Boolean(timerNode && timerNode.kind === 'file');
+  const timerContent = timerNode?.content ?? '';
+  const unitMatch = timerContent.match(/^\s*Unit\s*=\s*(\S+)/m);
+  const pairedServiceName = unitMatch ? unitMatch[1] : sc.timerUnit.replace(/\.timer$/, '.service');
+  const servicePath = `/etc/systemd/system/${pairedServiceName}`;
+  const serviceNode = state.vfs[servicePath];
+  const serviceExists = Boolean(serviceNode && serviceNode.kind === 'file');
+
+  const needsDaemonReload =
+    (timerExists && sc.loadedUnitSnapshots[timerPath] !== timerContent) ||
+    (serviceExists && sc.loadedUnitSnapshots[servicePath] !== (serviceNode?.content ?? ''));
+
+  const activeServiceContent = useLoadedSnapshot ? (sc.loadedUnitSnapshots[servicePath] ?? '') : (serviceNode?.content ?? '');
+  const execMatch = activeServiceContent.match(/^\s*ExecStart\s*=\s*(.+)$/m);
+  const execStartTarget = execMatch ? execMatch[1].trim().split(/\s+/)[0] : undefined;
+  const execStartAbsolute = Boolean(execStartTarget && execStartTarget.startsWith('/') && execStartTarget === sc.scriptPath);
+
+  const scriptContent = state.vfs[sc.scriptPath]?.content ?? '';
+  const hasEnvPathInUnit = /^\s*Environment\s*=\s*["']?PATH=[^\n]*\/usr\/local\/bin/m.test(activeServiceContent);
+  const hasPathInScript = /^\s*(?:export\s+)?PATH\s*=.*\/usr\/local\/bin/m.test(scriptContent);
+  const usesAbsProbe = /\/usr\/local\/bin\/netops-probe\b/.test(scriptContent);
+  const pathSafe = Boolean(usesAbsProbe || hasEnvPathInUnit || hasPathInScript);
+
+  const writesAbsArtifact = scriptContent.includes(sc.artifactPath);
+  const hasRelativeStamp = /(?:>|>>)\s*health\.stamp\b/.test(scriptContent);
+  const artifactAbsolute = writesAbsArtifact && !hasRelativeStamp;
+
+  let firstError: string | undefined;
+  if (!timerExists) firstError = `Юнит таймера ${sc.timerUnit} отсутствует.`;
+  else if (!serviceExists) firstError = `Таймер ${sc.timerUnit} ссылается на отсутствующий сервис ${pairedServiceName} (нет парного .service).`;
+  else if (!execStartAbsolute) firstError = `Относительный или неверный путь ExecStart=${execStartTarget ?? '(пусто)'} в ${pairedServiceName}: укажите абсолютный путь ${sc.scriptPath}.`;
+  else if (!pathSafe) firstError = `Сбой окружения (PATH): фоновый запуск не видит netops-probe в /usr/local/bin — укажите абсолютный путь /usr/local/bin/netops-probe или задайте PATH в скрипте / Environment=PATH= в .service.`;
+  else if (!artifactAbsolute) firstError = `Относительный путь артефакта в ${sc.scriptPath}: перенаправьте вывод в абсолютный путь ${sc.artifactPath}.`;
+
+  const configReady = timerExists && serviceExists && execStartAbsolute && pathSafe && artifactAbsolute;
+  return {
+    timerExists,
+    serviceExists,
+    pairedServiceName,
+    needsDaemonReload,
+    execStartAbsolute,
+    execStartTarget,
+    pathSafe,
+    artifactAbsolute,
+    configReady,
+    firstError,
+  };
+}
+
+export function isBridgeL3Ready(state: LinuxHostState): {
+  eth20Up: boolean;
+  hasSlash24: boolean;
+  hasStaleSlash28: boolean;
+  hasIpConflict: boolean;
+  gwOk: boolean;
+  ready: boolean;
+} {
+  const v20 = state.interfaces.find((i) => i.name === 'eth0.20' && i.vlanId === 20);
+  const eth20Up = Boolean(v20 && isLinuxInterfaceOperUp(v20, state.interfaces));
+  const addrs = v20 ? getInterfaceIpv4List(v20) : [];
+  const hasSlash24 = addrs.some((a) => a.address === '10.20.20.10' && a.prefix === 24);
+  const hasStaleSlash28 = addrs.some((a) => a.prefix === 28);
+  const hasIpConflict = addrs.some((a) => a.address === '10.20.20.1' || a.address === '10.20.20.20');
+  const def = state.routes.find((r) => r.destination === 'default');
+  const gwOk = Boolean(def && def.gateway === '10.20.20.1' && def.dev === 'eth0.20');
+  return {
+    eth20Up,
+    hasSlash24,
+    hasStaleSlash28,
+    hasIpConflict,
+    gwOk,
+    ready: Boolean(v20?.adminUp && hasSlash24 && !hasStaleSlash28 && !hasIpConflict && addrs.length === 1 && gwOk),
+  };
+}
+
 export function getInterfaceIpv4List(iface: LinuxInterface): LinuxIpv4Addr[] {
   return [...(iface.ipv4 ? [iface.ipv4] : []), ...(iface.secondaryIpv4 ?? [])];
 }
@@ -559,6 +828,8 @@ export interface LinuxHostState {
   dns?: LinuxDnsConfig;
   sshHardening?: LinuxSshState;
   nat?: LinuxNatState;
+  sudoers?: LinuxSudoersState;
+  scheduler?: LinuxSchedulerState;
   logs: string[];
   flags: {
     readFiles: string[];
@@ -581,7 +852,8 @@ export type LinuxTrackId =
   | 'track-2-services'
   | 'track-3-networking'
   | 'track-4-cross-topology'
-  | 'track-5-security-firewall';
+  | 'track-5-security-firewall'
+  | 'track-9-integration';
 
 export interface LinuxTrackMeta {
   readonly id: LinuxTrackId;
@@ -633,6 +905,13 @@ export const LINUX_TRACKS: readonly LinuxTrackMeta[] = [
     shortLabel: 'Трек 5 · Firewall и NAT',
     title: 'Трек 5 · Безопасность, Firewall и NAT',
     description: 'Харденинг SSH (ключи и StrictModes), периметр UFW, ip_forward и NAT MASQUERADE.',
+  },
+  {
+    id: 'track-9-integration',
+    code: 'Трек 9',
+    shortLabel: 'Трек 9 · Linux + Cisco',
+    title: 'Трек 9 · Интеграция Linux + Cisco (кросс-слой)',
+    description: 'Двусторонняя диагностика и починка стыка Linux VLAN/L3 + Cisco trunk/VLAN, ARP/MAC и SSH.',
   },
 ] as const;
 
@@ -833,6 +1112,12 @@ export const LINUX_COMMANDS_CATALOG = [
   'ufw',
   'sysctl',
   'iptables',
+  'visudo',
+  'journalctl',
+  'crontab',
+  'arp',
+  'ssh',
+  'nc',
   'sudo',
   'id',
   'whoami',
@@ -994,8 +1279,29 @@ export function executeLinuxCommand(
     return { nextState: state, result: { stdout: [], stderr: [], exitCode: 0, mutated: false } };
   }
 
-  // Support simple pipeline `cmd | grep <term>` or `cmd | head -n N` or `cmd | tail -n N`
-  const pipeParts = trimmed.split('|').map((s) => s.trim());
+  // Support simple pipeline `cmd | grep <term>` or `cmd | sudo tee ...` (quote-aware so sed 's|a|b|' and grep -E 'a|b' work)
+  const pipeParts: string[] = [];
+  {
+    let buf = '';
+    let inSingle = false;
+    let inDouble = false;
+    for (let i = 0; i < trimmed.length; i += 1) {
+      const ch = trimmed[i];
+      if (ch === "'" && !inDouble) {
+        inSingle = !inSingle;
+        buf += ch;
+      } else if (ch === '"' && !inSingle) {
+        inDouble = !inDouble;
+        buf += ch;
+      } else if (ch === '|' && !inSingle && !inDouble) {
+        pipeParts.push(buf.trim());
+        buf = '';
+      } else {
+        buf += ch;
+      }
+    }
+    pipeParts.push(buf.trim());
+  }
   const primaryCmd = pipeParts[0];
   const next = structuredClone(state);
 
@@ -1011,17 +1317,30 @@ export function executeLinuxCommand(
   };
   let tokens = rawTokens;
   let isSudo = false;
+  let sudoRunAsUser: string | undefined;
+  let sudoListUser: string | undefined;
   if (tokens[0] === 'sudo') {
     if (tokens.length < 2) {
       return {
         nextState: state,
-        result: { stdout: [], stderr: ['usage: sudo <command> [args...]'], exitCode: 1, mutated: false },
+        result: { stdout: [], stderr: ['usage: sudo [-l [-U user]] [-u user] <command> [args...]'], exitCode: 1, mutated: false },
       };
     }
     isSudo = true;
     tokens = tokens.slice(1);
-    if (tokens[0] === '-u' && tokens[1]) {
+    if (tokens[0] === '-l' || tokens[0] === '-ll') {
+      if (tokens[1] === '-U' && tokens[2]) sudoListUser = tokens[2];
+      tokens = ['__sudo_list__'];
+    } else if (tokens[0] === '-U' && tokens[1] && tokens[2] === '-l') {
+      sudoListUser = tokens[1];
+      tokens = ['__sudo_list__'];
+    } else if (tokens[0] === '-u' && tokens[1]) {
+      sudoRunAsUser = tokens[1];
       tokens = tokens.slice(2);
+      if (next.sudoers && sudoRunAsUser === next.sudoers.targetUser) {
+        if (tokens[0] === 'sudo') tokens = tokens.slice(1);
+        tokens = ['__sudo_test__', ...tokens];
+      }
     }
   }
   const canSudo = originalUser === 'root' || next.groups.includes('sudo') || next.groups.includes('wheel');
@@ -1146,9 +1465,9 @@ export function executeLinuxCommand(
         'Доступные команды учебного Linux-хоста (детерминированная VFS + сетевой стек):',
         '  Файлы и поиск:  pwd, cd <dir>, ls [-la] [path], stat <path>, cat/head/tail [-n N] <file>, grep [-in] <pat> <file>, find [path] [-name <glob>]',
         '  Изменение ФС:   mkdir [-p] <dir>, touch <file>, cp [-r] <src> <dst>, mv <src> <dst>, rm [-rf] <path>, echo/printf/sed -i/tee',
-        '  Права доступа:  chmod [-R] <0600|700|u+r> <path>, chown [-R] <user[:group]> <path>',
-        '  Сеть / DNS:     ip a|l|r | ping [-c N] [-I if] <host> | dig/nslookup/getent hosts | tcpdump -ni eth0 port 53 | ss -tulpn',
-        '  Сервисы / SSH:  ps aux | systemctl|service status|start|restart|reload <svc> | sshd -t',
+        '  Права доступа:  chmod [-R] <0600|700|u+r> <path>, chown [-R] <user[:group]> <path>, visudo -c[f], sudo -l -U <user>',
+        '  Сеть / DNS:     ip a|l|r|neigh | arp -n | ping [-c N] [-I if] <host> | ssh/nc | dig/nslookup/getent | tcpdump | ss -tulpn',
+        '  Сервисы / Тайм: ps aux | systemctl status|start|restart|reload|enable --now|daemon-reload|list-timers | journalctl -u <unit> | sshd -t',
         '  FW / NAT:       [sudo] ufw ... | sysctl [-w|-p] net.ipv4.ip_forward | iptables -t nat -L|-A|-D POSTROUTING ...',
         '  Прочее:         id, whoami, hostname, uname -a, clear, конвейер `| grep <text>`, `| head -n N`, `| tail -n N`',
       ];
@@ -1181,7 +1500,7 @@ export function executeLinuxCommand(
       const homeFallback = next.vfs[`/home/${next.user}`] ? `/home/${next.user}` : next.vfs['/lab'] ? '/lab' : '/';
       const rawDest = args[0] ?? homeFallback;
       const target = normalizePath(next.cwd, rawDest);
-      const travErr = checkTraversal(next, target);
+      const travErr = checkTraversal(permState(), target);
       if (travErr) {
         fail(`cd: ${travErr}`);
         break;
@@ -1189,7 +1508,7 @@ export function executeLinuxCommand(
       const node = next.vfs[target];
       if (!node) fail(`cd: ${args[0] ?? target}: No such file or directory`);
       else if (node.kind !== 'dir') fail(`cd: ${args[0]}: Not a directory`);
-      else if (!hasPerm(next, node, 1)) fail(`cd: ${args[0]}: Permission denied (каталог ${target} требует бит +x, текущий режим ${node.mode})`);
+      else if (!hasPerm(permState(), node, 1)) fail(`cd: ${args[0]}: Permission denied (каталог ${target} требует бит +x, текущий режим ${node.mode})`);
       else {
         next.cwd = target;
         pushUniqueFlag(next.flags, 'ranCommands', 'cd');
@@ -1232,7 +1551,7 @@ export function executeLinuxCommand(
         if (longMode && pushUniqueFlag(next.flags, 'inspectedPaths', target)) mutated = true;
         break;
       }
-      if (!hasPerm(next, node, 4)) {
+      if (!hasPerm(permState(), node, 4)) {
         fail(`ls: cannot open directory '${pathArg ?? target}': Permission denied (нет бита +r)`);
         break;
       }
@@ -1380,7 +1699,7 @@ export function executeLinuxCommand(
       const rawPattern = parsed.positional[0];
       const needle = parsed.ignoreCase ? rawPattern.toLowerCase() : rawPattern;
       const target = normalizePath(next.cwd, parsed.positional[1]);
-      const travErr = checkTraversal(next, target);
+      const travErr = checkTraversal(permState(), target);
       if (travErr) {
         fail(`grep: ${travErr}`, 2);
         break;
@@ -1390,7 +1709,7 @@ export function executeLinuxCommand(
         fail(`grep: ${parsed.positional[1]}: файл не найден`, 2);
         break;
       }
-      if (!hasPerm(next, node, 4)) {
+      if (!hasPerm(permState(), node, 4)) {
         fail(`grep: ${parsed.positional[1]}: Permission denied`, 2);
         break;
       }
@@ -1449,7 +1768,7 @@ export function executeLinuxCommand(
         }
       }
       const target = normalizePath(next.cwd, startArg);
-      const travErr = checkTraversal(next, target);
+      const travErr = checkTraversal(permState(), target);
       if (travErr) {
         fail(`find: ${travErr}`);
         break;
@@ -1471,7 +1790,7 @@ export function executeLinuxCommand(
         const dirNode = next.vfs[dirPath];
         if (!dirNode || dirNode.kind !== 'dir') return;
         // POSIX find requires BOTH +r (list entries) and +x (traverse/stat children) to descend
-        if (!hasPerm(next, dirNode, 4) || !hasPerm(next, dirNode, 1)) {
+        if (!hasPerm(permState(), dirNode, 4) || !hasPerm(permState(), dirNode, 1)) {
           stderr.push(`find: '${dirPath}': Permission denied`);
           exitCode = 1;
           return;
@@ -1620,7 +1939,7 @@ export function executeLinuxCommand(
       }
       const src = normalizePath(next.cwd, positional[0]);
       const rawDst = normalizePath(next.cwd, positional[1]);
-      const srcTrav = checkTraversal(next, src);
+      const srcTrav = checkTraversal(permState(), src);
       if (srcTrav) {
         fail(`cp: ${srcTrav}`);
         break;
@@ -1634,11 +1953,11 @@ export function executeLinuxCommand(
         fail(`cp: -r not specified; omitting directory '${positional[0]}'`);
         break;
       }
-      if (!hasPerm(next, srcNode, 4)) {
+      if (!hasPerm(permState(), srcNode, 4)) {
         fail(`cp: cannot open '${positional[0]}' for reading: Permission denied`);
         break;
       }
-      const dstTrav = checkTraversal(next, rawDst);
+      const dstTrav = checkTraversal(permState(), rawDst);
       if (dstTrav) {
         fail(`cp: ${dstTrav}`);
         break;
@@ -1670,11 +1989,11 @@ export function executeLinuxCommand(
         break;
       }
       if (existingTarget) {
-        if (existingTarget.kind === 'file' && !hasPerm(next, existingTarget, 2)) {
+        if (existingTarget.kind === 'file' && !hasPerm(permState(), existingTarget, 2)) {
           fail(`cp: cannot create regular file '${finalDst}': Permission denied`);
           break;
         }
-      } else if (!hasPerm(next, dstParent, 2) || !hasPerm(next, dstParent, 1)) {
+      } else if (!hasPerm(permState(), dstParent, 2) || !hasPerm(permState(), dstParent, 1)) {
         fail(`cp: cannot create '${finalDst}': Permission denied`);
         break;
       }
@@ -1697,7 +2016,7 @@ export function executeLinuxCommand(
         let cpErr: string | null = null;
         for (const p of subtree) {
           const orig = next.vfs[p];
-          if (!hasPerm(next, orig, 4) || (orig.kind === 'dir' && !hasPerm(next, orig, 1))) {
+          if (!hasPerm(permState(), orig, 4) || (orig.kind === 'dir' && !hasPerm(permState(), orig, 1))) {
             cpErr = `cp: cannot open '${p}': Permission denied`;
             break;
           }
@@ -1709,7 +2028,7 @@ export function executeLinuxCommand(
               cpErr = `cp: cannot overwrite '${targetPath}' with incompatible file type`;
               break;
             }
-            if (existingSub.kind === 'file' && !hasPerm(next, existingSub, 2)) {
+            if (existingSub.kind === 'file' && !hasPerm(permState(), existingSub, 2)) {
               cpErr = `cp: cannot create regular file '${targetPath}': Permission denied`;
               break;
             }
@@ -1750,7 +2069,7 @@ export function executeLinuxCommand(
         fail(`mv: cannot move '/'`);
         break;
       }
-      const srcTrav = checkTraversal(next, src);
+      const srcTrav = checkTraversal(permState(), src);
       if (srcTrav) {
         fail(`mv: ${srcTrav}`);
         break;
@@ -1761,11 +2080,11 @@ export function executeLinuxCommand(
         break;
       }
       const srcParent = next.vfs[parentPath(src)];
-      if (!srcParent || !hasPerm(next, srcParent, 2) || !hasPerm(next, srcParent, 1)) {
+      if (!srcParent || !hasPerm(permState(), srcParent, 2) || !hasPerm(permState(), srcParent, 1)) {
         fail(`mv: cannot move '${positional[0]}': Permission denied`);
         break;
       }
-      const dstTrav = checkTraversal(next, rawDst);
+      const dstTrav = checkTraversal(permState(), rawDst);
       if (dstTrav) {
         fail(`mv: ${dstTrav}`);
         break;
@@ -1802,7 +2121,7 @@ export function executeLinuxCommand(
         fail(`mv: cannot move to '${positional[1]}': No such file or directory`);
         break;
       }
-      if (!hasPerm(next, dstParent, 2) || !hasPerm(next, dstParent, 1)) {
+      if (!hasPerm(permState(), dstParent, 2) || !hasPerm(permState(), dstParent, 1)) {
         fail(`mv: cannot move to '${finalDst}': Permission denied`);
         break;
       }
@@ -1847,7 +2166,7 @@ export function executeLinuxCommand(
           .filter((p) => p !== '/' && parentPath(p) === dirPath)
           .sort();
         if (!children.length) return null;
-        if (!hasPerm(next, dirNode, 4) || !hasPerm(next, dirNode, 1) || !hasPerm(next, dirNode, 2)) {
+        if (!hasPerm(permState(), dirNode, 4) || !hasPerm(permState(), dirNode, 1) || !hasPerm(permState(), dirNode, 2)) {
           return `cannot remove '${children[0]}': Permission denied (нет права записи в каталог ${dirPath})`;
         }
         for (const child of children) {
@@ -1864,7 +2183,7 @@ export function executeLinuxCommand(
           fail(`rm: отказ в удалении корневого каталога '/'`);
           break;
         }
-        const travErr = checkTraversal(next, target);
+        const travErr = checkTraversal(permState(), target);
         if (travErr) {
           fail(`rm: ${travErr}`);
           break;
@@ -1878,7 +2197,7 @@ export function executeLinuxCommand(
           continue;
         }
         const pNode = next.vfs[parentPath(target)];
-        if (!pNode || !hasPerm(next, pNode, 2) || !hasPerm(next, pNode, 1)) {
+        if (!pNode || !hasPerm(permState(), pNode, 2) || !hasPerm(permState(), pNode, 1)) {
           fail(`rm: cannot remove '${rawTarget}': Permission denied`);
           break;
         }
@@ -1933,7 +2252,7 @@ export function executeLinuxCommand(
             cur += '/' + seg;
             if (!next.vfs[cur]) {
               const prevNode = next.vfs[prev];
-              if (!prevNode || prevNode.kind !== 'dir' || !hasPerm(next, prevNode, 2) || !hasPerm(next, prevNode, 1)) {
+              if (!prevNode || prevNode.kind !== 'dir' || !hasPerm(permState(), prevNode, 2) || !hasPerm(permState(), prevNode, 1)) {
                 fail(`mkdir: cannot create directory '${cur}': Permission denied`);
                 break;
               }
@@ -1942,7 +2261,7 @@ export function executeLinuxCommand(
             }
           }
         } else {
-          const travErr = checkTraversal(next, target);
+          const travErr = checkTraversal(permState(), target);
           if (travErr) {
             fail(`mkdir: ${travErr}`);
             continue;
@@ -1952,7 +2271,7 @@ export function executeLinuxCommand(
             fail(`mkdir: cannot create directory '${dirArg}': No such file or directory`);
             continue;
           }
-          if (!hasPerm(next, pNode, 2) || !hasPerm(next, pNode, 1)) {
+          if (!hasPerm(permState(), pNode, 2) || !hasPerm(permState(), pNode, 1)) {
             fail(`mkdir: cannot create directory '${dirArg}': Permission denied`);
             continue;
           }
@@ -1972,7 +2291,7 @@ export function executeLinuxCommand(
         break;
       }
       const target = normalizePath(next.cwd, args[0]);
-      const travErr = checkTraversal(next, target);
+      const travErr = checkTraversal(permState(), target);
       if (travErr) {
         fail(`touch: ${travErr}`);
         break;
@@ -1983,7 +2302,7 @@ export function executeLinuxCommand(
           fail(`touch: cannot touch '${args[0]}': No such file or directory`);
           break;
         }
-        if (!hasPerm(next, pNode, 2) || !hasPerm(next, pNode, 1)) {
+        if (!hasPerm(permState(), pNode, 2) || !hasPerm(permState(), pNode, 1)) {
           fail(`touch: cannot touch '${args[0]}': Permission denied`);
           break;
         }
@@ -2483,11 +2802,38 @@ export function executeLinuxCommand(
         } else {
           fail(`Command "${action}" is unknown, try "ip route help".`);
         }
+      } else if (sub === 'n' || sub === 'neigh' || sub === 'neighbor' || sub === 'neighbour') {
+        if (pushUniqueFlag(next.flags, 'ranCommands', 'ip-neigh')) mutated = true;
+        const lines: string[] = [];
+        const bridgeReady = next.interfaces.some((i) => i.name === 'eth0.20' && i.vlanId === 20);
+        if (bridgeReady) {
+          const l3 = isBridgeL3Ready(next);
+          const extGw = options?.externalPing ? options.externalPing('10.20.20.1') : { ok: true, detail: '' };
+          const extSrv = options?.externalPing ? options.externalPing('10.20.20.20') : { ok: true, detail: '' };
+          if (l3.eth20Up && l3.hasSlash24 && !l3.hasIpConflict && extGw.ok && extSrv.ok) {
+            lines.push('10.20.20.1 dev eth0.20 lladdr 00:1a:2b:3c:20:01 REACHABLE');
+            lines.push('10.20.20.20 dev eth0.20 lladdr 00:1a:2b:3c:20:20 REACHABLE');
+            if (pushUniqueFlag(next.flags, 'ranCommands', 'ip-neigh-reachable')) mutated = true;
+          } else {
+            lines.push('10.20.20.1 dev eth0.20 FAILED');
+            lines.push('10.20.20.20 dev eth0.20 INCOMPLETE');
+          }
+        } else {
+          for (const iface of next.interfaces) {
+            if (iface.name === 'lo' || !isLinuxInterfaceOperUp(iface, next.interfaces)) continue;
+            const def = next.routes.find((r) => r.destination === 'default' && r.dev === iface.name && r.gateway);
+            if (def?.gateway) {
+              lines.push(`${def.gateway} dev ${iface.name} lladdr 00:50:79:66:68:01 REACHABLE`);
+            }
+          }
+          if (!lines.length) lines.push('(таблица ARP/соседей пуста)');
+        }
+        stdout = lines;
       } else {
         fail(
           sub
             ? `Object "${sub}" is unknown, try "ip help".`
-            : 'ip: используйте ip a|addr | ip l|link | ip r|route'
+            : 'ip: используйте ip a|addr | ip l|link | ip r|route | ip n|neigh'
         );
       }
       break;
@@ -2616,18 +2962,45 @@ export function executeLinuxCommand(
 
       if (options?.externalPing) {
         if (peer) {
-          const sameL3 = nicAddrs.some(
-            (a) =>
-              inSubnet(targetIp, `${a.address}/${a.prefix}`) &&
-              inSubnet(a.address, peer.subnet) &&
-              a.address !== targetIp
-          );
-          if (!sameL3) {
+          if (peer.vlanId !== undefined && primaryNic.vlanId !== peer.vlanId) {
             pingOk = false;
             fail(
-              `PING ${targetIp} (${targetIp}) 56(84) bytes of data.\n--- ${targetIp} ping statistics ---\n${count} packets transmitted, 0 received, 100% packet loss — L3-подсеть ${localCidr} не совпадает с сегментом ${peer.label} (${peer.subnet})`
+              `PING ${targetIp} (${targetIp}) 56(84) bytes of data.\n--- ${targetIp} ping statistics ---\n${count} packets transmitted, 0 received, 100% packet loss — интерфейс ${primaryNic.name} не использует 802.1Q VLAN ${peer.vlanId}`
             );
             break;
+          }
+          if (nicAddrs.some((a) => a.address === targetIp || (peer.gatewayIp && a.address === peer.gatewayIp))) {
+            pingOk = false;
+            fail(
+              `PING ${targetIp} (${targetIp}) 56(84) bytes of data.\n--- ${targetIp} ping statistics ---\n${count} packets transmitted, 0 received, 100% packet loss — конфликт IP-адресов на интерфейсе ${primaryNic.name}`
+            );
+            break;
+          }
+          if (peer.requiresGateway) {
+            const defRoute = next.routes.find((r) => r.destination === 'default');
+            const gwIp = defRoute?.gateway;
+            const gwInSub = Boolean(gwIp) && nicAddrs.some((a) => inSubnet(gwIp!, `${a.address}/${a.prefix}`));
+            if (!defRoute || defRoute.dev !== primaryNic.name || !gwIp || (peer.gatewayIp && gwIp !== peer.gatewayIp) || !gwInSub) {
+              pingOk = false;
+              fail(
+                `PING ${targetIp} (${targetIp}) 56(84) bytes of data.\n--- ${targetIp} ping statistics ---\n${count} packets transmitted, 0 received, 100% packet loss — неверный или недостижимый default gateway (ожидается ${peer.gatewayIp ?? 'шлюз'} через ${primaryNic.name})`
+              );
+              break;
+            }
+          } else {
+            const sameL3 = nicAddrs.some(
+              (a) =>
+                inSubnet(targetIp, `${a.address}/${a.prefix}`) &&
+                inSubnet(a.address, peer.subnet) &&
+                a.address !== targetIp
+            );
+            if (!sameL3) {
+              pingOk = false;
+              fail(
+                `PING ${targetIp} (${targetIp}) 56(84) bytes of data.\n--- ${targetIp} ping statistics ---\n${count} packets transmitted, 0 received, 100% packet loss — L3-подсеть ${localCidr} не совпадает с сегментом ${peer.label} (${peer.subnet})`
+              );
+              break;
+            }
           }
         }
         const res = options.externalPing(targetIp);
@@ -3676,11 +4049,175 @@ export function executeLinuxCommand(
     case 'systemctl': {
       const isServiceCmd = cmd === 'service';
       const action = isServiceCmd ? args[1] : args[0];
-      const rawSvcName = (isServiceCmd ? args[0] : args[1])?.replace(/\.service$/, '');
       if (!action && !isServiceCmd) {
         stdout = next.services.map((s) => `${s.name.padEnd(18)} ${s.status.padEnd(10)} ${s.description}`);
         break;
       }
+      if (!isServiceCmd && action === 'daemon-reload') {
+        if (effectiveUser !== 'root') {
+          fail('systemctl: требуется повышение привилегий (используйте sudo systemctl daemon-reload)');
+          break;
+        }
+        if (next.scheduler) {
+          for (const fp of Object.keys(next.vfs)) {
+            if (fp.startsWith('/etc/systemd/system/') && (fp.endsWith('.service') || fp.endsWith('.timer'))) {
+              next.scheduler.loadedUnitSnapshots[fp] = next.vfs[fp].content ?? '';
+            }
+          }
+          next.scheduler.journalEntries.push('systemd[1]: Reloading requested from client PID 4102 (daemon-reload OK).');
+        }
+        pushUniqueFlag(next.flags, 'ranCommands', 'systemctl-daemon-reload');
+        mutated = true;
+        stdout = ['systemd: конфигурация юнитов перечитана (daemon-reload OK).'];
+        break;
+      }
+      if (!isServiceCmd && action === 'list-timers') {
+        pushUniqueFlag(next.flags, 'ranCommands', 'systemctl-list-timers');
+        if (next.scheduler) {
+          next.scheduler.timersListed = true;
+          const sc = next.scheduler;
+          stdout = [
+            'NEXT                        LEFT     LAST                        PASSED   UNIT                ACTIVATES',
+            sc.timerActive
+              ? `Sat 2026-12-05 19:30:00 UTC 4min left Sat 2026-12-05 19:25:00 UTC 12s ago  ${sc.timerUnit.padEnd(19)} ${sc.serviceUnit}`
+              : `n/a                         n/a      n/a                         n/a      ${sc.timerUnit.padEnd(19)} ${sc.serviceUnit} (inactive)`,
+            '',
+            `${sc.timerActive ? 1 : 0} timers listed.`,
+          ];
+        } else {
+          stdout = ['0 timers listed.'];
+        }
+        mutated = true;
+        break;
+      }
+      const nonFlagArgs = (isServiceCmd ? [args[0]] : args.slice(1)).filter((a) => a && !a.startsWith('-'));
+      const rawUnitArg = nonFlagArgs[0] ?? '';
+      const hasNowFlag = !isServiceCmd && args.includes('--now');
+      if (
+        !isServiceCmd &&
+        next.scheduler &&
+        (rawUnitArg === next.scheduler.timerUnit ||
+          rawUnitArg === next.scheduler.serviceUnit ||
+          rawUnitArg === next.scheduler.serviceUnit.replace(/\.service$/, '') ||
+          rawUnitArg.endsWith('.timer'))
+      ) {
+        const sc = next.scheduler;
+        const evalSc = evaluateSchedulerConfig(next);
+        const isTimerTarget = rawUnitArg.endsWith('.timer');
+        const runScheduledServiceOnce = (): boolean => {
+          const check = evaluateSchedulerConfig(next, true);
+          if (!check.configReady) {
+            sc.lastRunOk = false;
+            sc.lastRunError = check.firstError;
+            sc.journalEntries.push('systemd[1]: Starting NetOps Health Snapshot...');
+            sc.journalEntries.push(`netops-health.service: FAILED — ${check.firstError}`);
+            sc.journalEntries.push('systemd[1]: Failed to start NetOps Health Snapshot.');
+            const svcObj = next.services.find((s) => s.name === 'netops-health');
+            if (svcObj) svcObj.status = 'failed';
+            return false;
+          }
+          next.vfs[sc.artifactPath] = {
+            kind: 'file',
+            owner: 'root',
+            group: 'root',
+            mode: '0644',
+            content: 'OK host=sched-01 probe=healthy path=/usr/local/bin/netops-probe status=active',
+          };
+          sc.lastRunOk = true;
+          sc.lastRunError = undefined;
+          sc.journalEntries.push('systemd[1]: Starting NetOps Health Snapshot...');
+          sc.journalEntries.push(`netops-health.sh: probe healthy -> wrote ${sc.artifactPath}`);
+          sc.journalEntries.push('systemd[1]: Finished NetOps Health Snapshot.');
+          const svcObj = next.services.find((s) => s.name === 'netops-health');
+          if (svcObj) svcObj.status = 'active';
+          return true;
+        };
+
+        if (action === 'status') {
+          if (isTimerTarget) {
+            stdout = [
+              `● ${sc.timerUnit} - Run NetOps Health Snapshot every 5 minutes`,
+              `   Loaded: loaded (/etc/systemd/system/${sc.timerUnit}; ${sc.timerEnabled ? 'enabled' : 'disabled'})`,
+              `   Active: ${sc.timerActive ? 'active (waiting)' : 'inactive (dead)'}`,
+              `   Trigger: ${sc.timerActive ? 'OnCalendar=*:0/5' : 'n/a'}`,
+              `   Triggers: ● ${evalSc.pairedServiceName ?? sc.serviceUnit}`,
+              ...(evalSc.needsDaemonReload ? ['Warning: The unit file changed on disk. Run "sudo systemctl daemon-reload" to reload units.'] : []),
+            ];
+          } else {
+            stdout = [
+              `● ${sc.serviceUnit} - NetOps Health Snapshot`,
+              `   Loaded: loaded (/etc/systemd/system/${sc.serviceUnit}; static)`,
+              `   Active: ${sc.lastRunOk ? 'inactive (dead) — last run SUCCESS' : 'failed (Result: exit-code)'}`,
+              ...(sc.lastRunError ? [`   Error: ${sc.lastRunError}`] : []),
+              ...(evalSc.needsDaemonReload ? ['Warning: The unit file changed on disk. Run "sudo systemctl daemon-reload" to reload units.'] : []),
+            ];
+          }
+          pushUniqueFlag(next.flags, 'ranCommands', `systemctl-status:${rawUnitArg}`);
+          mutated = true;
+          break;
+        }
+        if (action === 'enable' || action === 'start' || action === 'restart' || action === 'disable') {
+          if (effectiveUser !== 'root') {
+            fail(`systemctl: требуется повышение привилегий (используйте sudo systemctl ${args.join(' ')})`);
+            break;
+          }
+          if (isTimerTarget) {
+            if (!evalSc.timerExists) {
+              fail(`Unit ${rawUnitArg} could not be found.`);
+              break;
+            }
+            if (!evalSc.serviceExists) {
+              fail(`Ловушка: таймер ${rawUnitArg} ссылается на отсутствующий юнит ${evalSc.pairedServiceName} — без парного .service таймер не может запускать задачу.`);
+              break;
+            }
+            if (evalSc.needsDaemonReload) {
+              stdout.push(`Warning: The unit file of ${sc.timerUnit} / ${sc.serviceUnit} changed on disk. Run 'sudo systemctl daemon-reload' to reload units.`);
+            }
+            if (action === 'disable') {
+              sc.timerEnabled = false;
+              if (hasNowFlag) sc.timerActive = false;
+              stdout.push(`Removed /etc/systemd/system/timers.target.wants/${sc.timerUnit}.`);
+              mutated = true;
+              break;
+            }
+            if (action === 'enable') {
+              sc.timerEnabled = true;
+              stdout.push(`Created symlink /etc/systemd/system/timers.target.wants/${sc.timerUnit} → /etc/systemd/system/${sc.timerUnit}.`);
+              if (hasNowFlag) {
+                sc.timerActive = true;
+                const ok = runScheduledServiceOnce();
+                if (ok) stdout.push(`Таймер ${sc.timerUnit} включён и запущен; первый прогон ${sc.serviceUnit} выполнен успешно.`);
+                else stdout.push(`Таймер ${sc.timerUnit} запущен, но первый прогон ${sc.serviceUnit} завершился ошибкой (проверьте journalctl -u ${sc.serviceUnit}).`);
+              } else {
+                stdout.push('Таймер включён в автозагрузку, но ещё не запущен (используйте --now или start).');
+              }
+              mutated = true;
+              break;
+            }
+            if (action === 'start' || action === 'restart') {
+              sc.timerActive = true;
+              const ok = runScheduledServiceOnce();
+              if (ok) stdout.push(`Таймер ${sc.timerUnit} активен; прогон ${sc.serviceUnit} успешен.`);
+              else stdout.push(`Таймер ${sc.timerUnit} активен, но прогон ${sc.serviceUnit} упал (смотрите journalctl -u ${sc.serviceUnit}).`);
+              mutated = true;
+              break;
+            }
+          } else {
+            if (evalSc.needsDaemonReload) {
+              stdout.push(`Warning: The unit file of ${sc.serviceUnit} changed on disk. Run 'sudo systemctl daemon-reload' to reload units.`);
+            }
+            const ok = runScheduledServiceOnce();
+            mutated = true;
+            if (!ok) {
+              fail(`Job for ${sc.serviceUnit} failed: ${sc.lastRunError ?? 'ошибка выполнения'} (смотрите journalctl -u ${sc.serviceUnit})`);
+            } else {
+              stdout.push(`Сервис ${sc.serviceUnit} (oneshot) выполнен успешно — артефакт ${sc.artifactPath} обновлён.`);
+            }
+            break;
+          }
+        }
+      }
+      const rawSvcName = (isServiceCmd ? args[0] : args[1])?.replace(/\.service$/, '');
       const svcName =
         rawSvcName === 'ssh' && !next.services.some((s) => s.name === 'ssh') && next.services.some((s) => s.name === 'sshd')
           ? 'sshd'
@@ -3796,6 +4333,289 @@ export function executeLinuxCommand(
         stdout = [`Сервис ${svc.name}.service остановлен.`];
       } else {
         fail(`${cmd}: неизвестное действие '${action}' (доступно: status, start, restart, reload, stop)`);
+      }
+      break;
+    }
+
+    case 'visudo': {
+      if (effectiveUser !== 'root') {
+        fail('visudo: требуется повышение привилегий (используйте sudo visudo -c или sudo visudo -cf /etc/sudoers.d/<файл>)');
+        break;
+      }
+      const hasCheck = args.some((a) => a === '-c' || a === '-cf' || a === '-fc');
+      if (!hasCheck) {
+        fail('visudo: в неинтерактивной консоли используйте проверку синтаксиса: sudo visudo -c или sudo visudo -cf /etc/sudoers.d/<файл>');
+        break;
+      }
+      let targetFile: string | undefined;
+      for (let i = 0; i < args.length; i += 1) {
+        if ((args[i] === '-f' || args[i] === '-cf' || args[i] === '-fc') && args[i + 1]) {
+          targetFile = resolveArgPath(args[i + 1]);
+          break;
+        }
+      }
+      if (!next.sudoers) {
+        stdout = ['/etc/sudoers: parsed OK'];
+        break;
+      }
+      const pol = evaluateSudoersPolicy(next);
+      if (targetFile) {
+        const node = next.vfs[targetFile];
+        if (!node || node.kind !== 'file') {
+          fail(`visudo: ${targetFile}: No such file or directory`);
+          break;
+        }
+        if (targetFile === '/etc/sudoers') {
+          stdout = ['/etc/sudoers: parsed OK'];
+          if (pol.directEtcEdited) {
+            stdout.push('Предупреждение: /etc/sudoers был изменён напрямую — по стандарту делегирования правила следует выносить в /etc/sudoers.d/<файл>.');
+          }
+          break;
+        }
+        if (!pol.syntaxOk) {
+          fail(`visudo: ${pol.syntaxError ?? 'syntax error'}`);
+          break;
+        }
+        next.sudoers.validatedFiles[targetFile] = node.content ?? '';
+        pushUniqueFlag(next.flags, 'ranCommands', 'visudo-check');
+        mutated = true;
+        stdout = [`${targetFile}: parsed OK`];
+        if (!pol.modeOk) {
+          stdout.push(`Предупреждение: небезопасные права ${node.mode} на ${targetFile} — задайте chmod 0440.`);
+        }
+        if (pol.excessiveAll) {
+          stdout.push('Предупреждение безопасности: правило содержит ALL — выдайте только точечную команду.');
+        }
+        if (pol.dangerousShellBin) {
+          stdout.push(`Предупреждение безопасности: команда ${pol.dangerousShellBin} позволяет получить интерактивный root-shell (GTFOBins).`);
+        }
+      } else {
+        stdout = ['/etc/sudoers: parsed OK'];
+        if (pol.dropinPath) {
+          if (!pol.syntaxOk) {
+            fail(`visudo: ${pol.syntaxError ?? 'syntax error'}`);
+            break;
+          }
+          next.sudoers.validatedFiles[pol.dropinPath] = next.vfs[pol.dropinPath]?.content ?? '';
+          pushUniqueFlag(next.flags, 'ranCommands', 'visudo-check');
+          mutated = true;
+          stdout.push(`${pol.dropinPath}: parsed OK`);
+          if (!pol.modeOk) {
+            stdout.push(`Предупреждение: небезопасные права ${pol.dropinMode} на ${pol.dropinPath} — задайте chmod 0440.`);
+          }
+          if (pol.excessiveAll || pol.dangerousShellBin || pol.wildcardSystemctl) {
+            stdout.push('Предупреждение безопасности: политика содержит избыточные права — ограничьте её до /usr/bin/systemctl restart nginx.');
+          }
+        }
+      }
+      break;
+    }
+
+    case '__sudo_list__': {
+      const target = sudoListUser ?? originalUser;
+      pushUniqueFlag(next.flags, 'ranCommands', `sudo-list:${target}`);
+      mutated = true;
+      if (next.sudoers && target === next.sudoers.targetUser) {
+        const pol = evaluateSudoersPolicy(next);
+        if (!pol.dropinPath) {
+          stdout = [`User ${target} is not allowed to run sudo on ${next.hostname}.`];
+          break;
+        }
+        if (!pol.modeOk) {
+          fail(`sudo: ${pol.dropinPath} has insecure mode ${pol.dropinMode} (expected 0440) — файл проигнорирован sudo.`);
+          break;
+        }
+        if (!pol.syntaxOk) {
+          fail(`sudo: syntax error in ${pol.dropinPath}`);
+          break;
+        }
+        stdout = [
+          `Matching Defaults entries for ${target} on ${next.hostname}:`,
+          '    env_reset, mail_badpass, secure_path=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin',
+          '',
+          `User ${target} may run the following commands on ${next.hostname}:`,
+          ...(next.vfs[pol.dropinPath]?.content ?? '')
+            .split('\n')
+            .map((l) => l.trim())
+            .filter((l) => l && !l.startsWith('#'))
+            .map((l) => `    ${l}`),
+        ];
+      } else {
+        stdout = [
+          `User ${target} may run the following commands on ${next.hostname}:`,
+          '    (ALL : ALL) ALL',
+        ];
+      }
+      break;
+    }
+
+    case '__sudo_test__': {
+      const targetUser = sudoRunAsUser ?? next.sudoers?.targetUser ?? 'deploy';
+      const testCmdStr = args.join(' ').trim();
+      if (!testCmdStr) {
+        fail(`sudo: укажите проверяемую команду, например: sudo -u ${targetUser} sudo /usr/bin/systemctl restart nginx`);
+        break;
+      }
+      if (!next.sudoers) {
+        fail('sudo: тестовый контур sudoers не активен в этом сценарии');
+        break;
+      }
+      const pol = evaluateSudoersPolicy(next);
+      if (pol.directEtcEdited) {
+        fail('Ловушка: /etc/sudoers отредактирован напрямую. Верните /etc/sudoers в исходный вид и настройте правило через /etc/sudoers.d/.');
+        break;
+      }
+      if (!pol.dropinPath) {
+        fail(`Sorry, user ${targetUser} is not allowed to execute '${testCmdStr}' as root on ${next.hostname} (нет drop-in файла в /etc/sudoers.d/).`);
+        break;
+      }
+      if (!pol.modeOk) {
+        fail(`sudo: ${pol.dropinPath} проигнорирован из-за небезопасных прав ${pol.dropinMode} (требуется 0440).`);
+        break;
+      }
+      if (!pol.syntaxOk) {
+        fail(`sudo: синтаксическая ошибка в ${pol.dropinPath}.`);
+        break;
+      }
+      if (pol.excessiveAll || pol.dangerousShellBin || pol.wildcardSystemctl) {
+        fail(`Проверка отклонена аудитом безопасности: политика в ${pol.dropinPath} содержит избыточные права (${pol.dangerousShellBin ?? (pol.excessiveAll ? 'ALL' : 'широкий systemctl')}). Ограничьте правило только до /usr/bin/systemctl restart nginx.`);
+        break;
+      }
+      const normCmd = testCmdStr.replace(/\s+/g, ' ');
+      const isAllowedTarget =
+        normCmd === '/usr/bin/systemctl restart nginx' ||
+        normCmd === '/bin/systemctl restart nginx' ||
+        normCmd === 'systemctl restart nginx';
+      if (isAllowedTarget && pol.allowsTargetCmd) {
+        next.sudoers.testedAllowedOk = true;
+        pushUniqueFlag(next.flags, 'ranCommands', 'sudo-test-allowed');
+        mutated = true;
+        stdout = [`[sudo] ${targetUser} -> root: ${normCmd} — разрешено политикой (nginx.service restarted OK).`];
+      } else {
+        if (pol.safePolicyReady) {
+          next.sudoers.testedDeniedOk = true;
+          pushUniqueFlag(next.flags, 'ranCommands', 'sudo-test-denied');
+          mutated = true;
+        }
+        fail(`Sorry, user ${targetUser} is not allowed to execute '${normCmd}' as root on ${next.hostname}.`);
+      }
+      break;
+    }
+
+    case 'journalctl': {
+      let unitFilter: string | undefined;
+      for (let i = 0; i < args.length; i += 1) {
+        if ((args[i] === '-u' || args[i] === '-xeu' || args[i] === '-eu') && args[i + 1]) {
+          unitFilter = args[i + 1];
+          break;
+        }
+        if (args[i].startsWith('--unit=')) {
+          unitFilter = args[i].slice(7);
+          break;
+        }
+      }
+      pushUniqueFlag(next.flags, 'ranCommands', 'journalctl');
+      if (unitFilter) pushUniqueFlag(next.flags, 'ranCommands', `journalctl:${unitFilter.replace(/\.service$/, '')}`);
+      if (next.scheduler) {
+        stdout = next.scheduler.journalEntries.length
+          ? [...next.scheduler.journalEntries]
+          : ['-- No entries --'];
+        if (next.scheduler.lastRunOk) {
+          next.scheduler.journalCheckedAfterSuccess = true;
+        }
+      } else {
+        stdout = next.logs.length ? [...next.logs] : ['-- No entries --'];
+      }
+      mutated = true;
+      break;
+    }
+
+    case 'crontab': {
+      pushUniqueFlag(next.flags, 'ranCommands', 'crontab');
+      mutated = true;
+      if (args.includes('-l')) {
+        stdout = [
+          `# no user crontab for ${effectiveUser}`,
+          '# Проверьте системные таймеры systemd (/etc/systemd/system/*.timer) и /etc/cron.d/',
+        ];
+      } else {
+        stdout = ['crontab: используйте crontab -l для просмотра или systemd-таймеры в /etc/systemd/system/'];
+      }
+      break;
+    }
+
+    case 'arp': {
+      pushUniqueFlag(next.flags, 'ranCommands', 'ip-neigh');
+      mutated = true;
+      const bridgeReady = next.interfaces.some((i) => i.name === 'eth0.20' && i.vlanId === 20);
+      if (bridgeReady) {
+        const l3 = isBridgeL3Ready(next);
+        const extGw = options?.externalPing ? options.externalPing('10.20.20.1') : { ok: true, detail: '' };
+        const extSrv = options?.externalPing ? options.externalPing('10.20.20.20') : { ok: true, detail: '' };
+        if (l3.eth20Up && l3.hasSlash24 && !l3.hasIpConflict && extGw.ok && extSrv.ok) {
+          stdout = [
+            'Address                  HWtype  HWaddress           Flags Mask            Iface',
+            '10.20.20.1               ether   00:1a:2b:3c:20:01   C                     eth0.20',
+            '10.20.20.20              ether   00:1a:2b:3c:20:20   C                     eth0.20',
+          ];
+          pushUniqueFlag(next.flags, 'ranCommands', 'ip-neigh-reachable');
+        } else {
+          stdout = [
+            'Address                  HWtype  HWaddress           Flags Mask            Iface',
+            '10.20.20.1                       (incomplete)                              eth0.20',
+            '10.20.20.20                      (incomplete)                              eth0.20',
+          ];
+        }
+      } else {
+        stdout = ['Address                  HWtype  HWaddress           Flags Mask            Iface'];
+      }
+      break;
+    }
+
+    case 'ssh':
+    case 'nc': {
+      let hostArg: string | undefined;
+      let portArg = 22;
+      if (cmd === 'ssh') {
+        for (let i = 0; i < args.length; i += 1) {
+          if (args[i] === '-p' && args[i + 1]) {
+            portArg = Number(args[++i]) || 22;
+          } else if (!args[i].startsWith('-')) {
+            hostArg = args[i].includes('@') ? args[i].split('@')[1] : args[i];
+            break;
+          }
+        }
+      } else {
+        const pos = args.filter((a) => !a.startsWith('-'));
+        hostArg = pos[0];
+        if (pos[1]) portArg = Number(pos[1]) || 22;
+      }
+      if (!hostArg) {
+        fail(cmd === 'ssh' ? 'ssh: укажите хост (например: ssh netops@10.20.20.20)' : 'nc: укажите хост и порт (например: nc -zv 10.20.20.20 22)');
+        break;
+      }
+      const l3 = isBridgeL3Ready(next);
+      const extRes = options?.externalPing ? options.externalPing(hostArg) : { ok: false, detail: 'нет сквозного пути' };
+      if (hostArg === '10.20.20.20' && portArg === 22) {
+        if (!extRes.ok) {
+          fail(`${cmd}: connect to host 10.20.20.20 port 22: No route to host (${extRes.detail})`);
+          break;
+        }
+        if (!l3.ready) {
+          fail('ssh: connect to host 10.20.20.20 port 22: Network is unreachable (проверьте маску /24 и шлюз 10.20.20.1 на eth0.20)');
+          break;
+        }
+        pushUniqueFlag(next.flags, 'ranCommands', 'ssh-verify:10.20.20.20');
+        mutated = true;
+        stdout =
+          cmd === 'ssh'
+            ? [
+                'Connected to core-srv01 (10.20.20.20:22) — OpenSSH_9.6p1 Debian',
+                'Authenticated as netops (publickey) · SSH management access verified (OK).',
+              ]
+            : ['Connection to 10.20.20.20 22 port [tcp/ssh] succeeded!'];
+      } else {
+        fail(`${cmd}: connect to host ${hostArg} port ${portArg}: Connection timed out`);
       }
       break;
     }
@@ -4527,8 +5347,168 @@ export const LINUX_SCENARIO_CATALOG: readonly LinuxScenarioSpec[] = [
     ],
   },
 
+  {
+    id: 'linux-perm-sudoers-delegation',
+    revision: 1,
+    code: '1.4',
+    trackId: 'track-1-permissions',
+    title: '1.4 · sudoers и делегирование прав: drop-in, 0440 и visudo',
+    subtitle: 'Трек 1 · /etc/sudoers.d · chmod 0440 · visudo -cf · sudo -l',
+    difficulty: 2,
+    brief:
+      'Выдайте deploy право перезапускать только nginx через drop-in в /etc/sudoers.d/ (0440), проверьте синтаксис и протестируйте разрешённый и запрещённый запуски.',
+    description:
+      'Инженеру deploy нужен безопасный перезапуск nginx на сервере ops-srv01 без полного доступа root. Осмотрите /etc/sudoers и /etc/sudoers.d, НЕ правьте /etc/sudoers напрямую: создайте drop-in файл /etc/sudoers.d/deploy только с командой /usr/bin/systemctl restart nginx (без ALL и интерактивных оболочек/редакторов), задайте права 0440, проверьте синтаксис через sudo visudo -cf и подтвердите, что перезапуск nginx разрешён, а чтение /etc/shadow запрещено.',
+    hint: 'Осмотрите /etc/sudoers и /etc/sudoers.d, создайте /etc/sudoers.d/deploy с правилом deploy ALL=(root) NOPASSWD: /usr/bin/systemctl restart nginx, задайте chmod 0440, выполните sudo visudo -cf /etc/sudoers.d/deploy, затем проверьте sudo -l -U deploy и обе тестовые команды через sudo -u deploy sudo ...',
+    referenceSolution: [
+      'cat /etc/sudoers && ls -la /etc/sudoers.d',
+      'echo "deploy ALL=(root) NOPASSWD: /usr/bin/systemctl restart nginx" | sudo tee /etc/sudoers.d/deploy',
+      'sudo chmod 0440 /etc/sudoers.d/deploy',
+      'sudo visudo -cf /etc/sudoers.d/deploy',
+      'sudo -l -U deploy',
+      'sudo -u deploy sudo /usr/bin/systemctl restart nginx',
+      'sudo -u deploy sudo /usr/bin/cat /etc/shadow',
+    ],
+    suggestedCommands: [
+      'cat /etc/sudoers',
+      'ls -la /etc/sudoers.d',
+      'echo "deploy ALL=(root) NOPASSWD: /usr/bin/systemctl restart nginx" | sudo tee /etc/sudoers.d/deploy',
+      'sudo chmod 0440 /etc/sudoers.d/deploy',
+      'sudo visudo -cf /etc/sudoers.d/deploy',
+      'sudo -l -U deploy',
+      'sudo -u deploy sudo /usr/bin/systemctl restart nginx',
+      'sudo -u deploy sudo /usr/bin/cat /etc/shadow',
+    ],
+    initialState: () => {
+      const baseEtcSudoers = [
+        'Defaults env_reset',
+        'Defaults mail_badpass',
+        'Defaults secure_path="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"',
+        'root    ALL=(ALL:ALL) ALL',
+        '%sudo   ALL=(ALL:ALL) ALL',
+        '#includedir /etc/sudoers.d',
+      ].join('\n');
+      return {
+        hostname: 'ops-srv01',
+        user: 'netops',
+        groups: ['netops', 'sudo'],
+        cwd: '/home/netops',
+        vfs: {
+          '/': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+          '/home': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+          '/home/netops': { kind: 'dir', owner: 'netops', group: 'netops', mode: '0755' },
+          '/etc': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+          '/etc/sudoers': { kind: 'file', owner: 'root', group: 'root', mode: '0440', content: baseEtcSudoers },
+          '/etc/sudoers.d': { kind: 'dir', owner: 'root', group: 'root', mode: '0750' },
+          '/etc/sudoers.d/README': {
+            kind: 'file',
+            owner: 'root',
+            group: 'root',
+            mode: '0440',
+            content: '# Добавляйте локальные правила sudo отдельными файлами в /etc/sudoers.d/ с правами 0440 и проверяйте через visudo -cf.',
+          },
+          '/etc/shadow': { kind: 'file', owner: 'root', group: 'shadow', mode: '0640', content: 'root:*:19980:0:99999:7:::' },
+        },
+        interfaces: [
+          { name: 'lo', mac: '00:00:00:00:00:00', adminUp: true, ipv4: { address: '127.0.0.1', prefix: 8 }, mtu: 65536 },
+          { name: 'eth0', mac: '52:54:00:14:01:14', adminUp: true, ipv4: { address: '10.20.1.14', prefix: 24 }, mtu: 1500 },
+        ],
+        routes: [
+          { destination: '10.20.1.0/24', dev: 'eth0', scope: 'link' },
+          { destination: 'default', gateway: '10.20.1.1', dev: 'eth0' },
+        ],
+        services: [
+          { name: 'nginx', description: 'NGINX Reverse Proxy', status: 'active', port: 80, proto: 'tcp' },
+          { name: 'sshd', description: 'OpenSSH Server', status: 'active', port: 22, proto: 'tcp' },
+        ],
+        sudoers: {
+          targetUser: 'deploy',
+          allowedCommand: '/usr/bin/systemctl restart nginx',
+          deniedSampleCommand: '/usr/bin/cat /etc/shadow',
+          baseEtcSudoers,
+          validatedFiles: {},
+        },
+        logs: ['sudo: deploy : user NOT in sudoers ; TTY=pts/1 ; COMMAND=/usr/bin/systemctl restart nginx'],
+        flags: { readFiles: [], successfulPings: [] },
+      };
+    },
+    goals: [
+      {
+        id: 'sudoers-inspect-baseline',
+        label: 'Изучена базовая политика /etc/sudoers и содержимое каталога /etc/sudoers.d',
+        check: (s) =>
+          s.flags.readFiles.includes('/etc/sudoers') &&
+          ((s.flags.listedAllDirs ?? []).includes('/etc/sudoers.d') ||
+            (s.flags.inspectedPaths ?? []).includes('/etc/sudoers.d') ||
+            s.flags.readFiles.includes('/etc/sudoers.d/README')),
+      },
+      {
+        id: 'sudoers-dropin-policy-safe',
+        label: 'Создан безопасный drop-in в /etc/sudoers.d/ (0440, только перезапуск nginx, без правки /etc/sudoers и без ALL/оболочек)',
+        check: (s) => evaluateSudoersPolicy(s).safePolicyReady,
+        failHint: (s) => {
+          const pol = evaluateSudoersPolicy(s);
+          if (pol.directEtcEdited) {
+            return 'Ловушка 1: /etc/sudoers отредактирован напрямую. Восстановите исходный /etc/sudoers и вынесите правило в отдельный файл /etc/sudoers.d/.';
+          }
+          if (pol.dropinPath && !pol.modeOk) {
+            return `Ловушка 2: небезопасные права ${pol.dropinMode} на ${pol.dropinPath}. Для файлов в /etc/sudoers.d/ требуются строгие права 0440 (иначе sudo их отвергает или возможна подмена политики).`;
+          }
+          if (pol.excessiveAll) {
+            return 'Ловушка 3: выданы избыточные права ALL — пользователь deploy получает полный доступ root вместо одной команды.';
+          }
+          if (pol.dangerousShellBin) {
+            return `Ловушка 3 (обход политики): выдача прав на ${pol.dangerousShellBin} позволяет пользователю deploy мгновенно открыть интерактивный root-shell.`;
+          }
+          if (pol.wildcardSystemctl) {
+            return 'Ловушка 3: слишком широкое правило для systemctl — ограничьте делегирование строго перезапуском сервиса nginx.';
+          }
+          if (pol.dropinPath && !pol.syntaxOk) {
+            return `Синтаксическая ошибка в ${pol.dropinPath}: проверьте формат правила sudoers.`;
+          }
+          return undefined;
+        },
+      },
+      {
+        id: 'sudoers-visudo-validated',
+        label: 'Пройдена проверка синтаксиса актуального drop-in файла перед завершением',
+        check: (s) => {
+          const pol = evaluateSudoersPolicy(s);
+          return pol.safePolicyReady && pol.validatedFresh;
+        },
+        failHint: (s) => {
+          const pol = evaluateSudoersPolicy(s);
+          if (pol.safePolicyReady && !pol.validatedFresh) {
+            return 'Ловушка 4: после последней правки drop-in файла пропущена обязательная проверка синтаксиса — битый sudoers может заблокировать доступ администраторам.';
+          }
+          return undefined;
+        },
+      },
+      {
+        id: 'sudoers-verify-allow-deny',
+        label: 'Подтверждены права deploy: разрешённая команда выполняется, запрещённая отклоняется',
+        check: (s) => {
+          const pol = evaluateSudoersPolicy(s);
+          return Boolean(
+            pol.safePolicyReady &&
+              pol.validatedFresh &&
+              s.sudoers?.testedAllowedOk &&
+              s.sudoers?.testedDeniedOk
+          );
+        },
+        failHint: (s) => {
+          const pol = evaluateSudoersPolicy(s);
+          if (pol.safePolicyReady && pol.validatedFresh && s.sudoers?.testedAllowedOk && !s.sudoers?.testedDeniedOk) {
+            return 'Разрешённая команда проверена — теперь убедитесь, что запрещённая команда от имени deploy действительно отклоняется политикой.';
+          }
+          return undefined;
+        },
+      },
+    ],
+  },
+
   // =========================================================================
-  // Трек 2 · Процессы, логи и сервисы: 2.1–2.3
+  // Трек 2 · Процессы, логи и сервисы: 2.1–2.4
   // =========================================================================
   {
     id: 'linux-svc-ps-ss-start',
@@ -4812,6 +5792,224 @@ export const LINUX_SCENARIO_CATALOG: readonly LinuxScenarioSpec[] = [
             cfg?.group === 'netops' &&
             s.services.find((svc) => svc.name === 'netops-api')?.status === 'active'
           );
+        },
+      },
+    ],
+  },
+
+  {
+    id: 'linux-svc-cron-systemd-timers',
+    revision: 1,
+    code: '2.4',
+    trackId: 'track-2-services',
+    title: '2.4 · cron и systemd-таймеры: PATH, абсолютные пути и журнал',
+    subtitle: 'Трек 2 · systemd .timer/.service · daemon-reload · journalctl',
+    difficulty: 2,
+    brief:
+      'Почините netops-health.timer + .service: устраните относительные пути и сбой PATH, перечитайте юниты, активируйте таймер и подтвердите свежий прогон и артефакт.',
+    description:
+      'На сервере sched-01 фоновая проверка netops-health.timer не обновляет файл /var/lib/netops/health.stamp. Изучите журнал службы, юниты /etc/systemd/system/netops-health.{timer,service} и скрипт /usr/local/bin/netops-health.sh. Устраните относительные пути (ExecStart и файл-артефакт) и зависимость от интерактивного PATH, выполните daemon-reload, включите и запустите таймер, затем подтвердите реальный прогон через list-timers, journalctl и чтение /var/lib/netops/health.stamp.',
+    hint: 'Проверьте journalctl -u netops-health.service и файлы юнита/скрипта. Замените scripts/netops-health.sh на /usr/local/bin/netops-health.sh в .service, в скрипте укажите /usr/local/bin/netops-probe и /var/lib/netops/health.stamp, затем выполните sudo systemctl daemon-reload, sudo systemctl enable --now netops-health.timer, проверьте systemctl list-timers, journalctl -u netops-health.service и cat /var/lib/netops/health.stamp.',
+    referenceSolution: [
+      'journalctl -u netops-health.service',
+      'cat /etc/systemd/system/netops-health.service && cat /usr/local/bin/netops-health.sh',
+      "sudo sed -i 's|ExecStart=scripts/netops-health.sh|ExecStart=/usr/local/bin/netops-health.sh|' /etc/systemd/system/netops-health.service",
+      "sudo sed -i 's|netops-probe --status > health.stamp|/usr/local/bin/netops-probe --status > /var/lib/netops/health.stamp|' /usr/local/bin/netops-health.sh",
+      'sudo systemctl daemon-reload',
+      'sudo systemctl enable --now netops-health.timer',
+      'systemctl list-timers',
+      'journalctl -u netops-health.service',
+      'cat /var/lib/netops/health.stamp',
+    ],
+    suggestedCommands: [
+      'journalctl -u netops-health.service',
+      'cat /etc/systemd/system/netops-health.service',
+      'cat /etc/systemd/system/netops-health.timer',
+      'cat /usr/local/bin/netops-health.sh',
+      "sudo sed -i 's|ExecStart=scripts/netops-health.sh|ExecStart=/usr/local/bin/netops-health.sh|' /etc/systemd/system/netops-health.service",
+      "sudo sed -i 's|netops-probe --status > health.stamp|/usr/local/bin/netops-probe --status > /var/lib/netops/health.stamp|' /usr/local/bin/netops-health.sh",
+      'sudo systemctl daemon-reload',
+      'sudo systemctl enable --now netops-health.timer',
+      'systemctl list-timers',
+      'cat /var/lib/netops/health.stamp',
+    ],
+    initialState: () => {
+      const timerContent = [
+        '[Unit]',
+        'Description=Run NetOps Health Snapshot every 5 minutes',
+        '',
+        '[Timer]',
+        'OnCalendar=*:0/5',
+        'Persistent=true',
+        'Unit=netops-health.service',
+        '',
+        '[Install]',
+        'WantedBy=timers.target',
+      ].join('\n');
+      const serviceContent = [
+        '[Unit]',
+        'Description=NetOps Health Snapshot',
+        '',
+        '[Service]',
+        'Type=oneshot',
+        'ExecStart=scripts/netops-health.sh',
+      ].join('\n');
+      const scriptContent = [
+        '#!/bin/bash',
+        '# Периодический сбор статуса узла для мониторинга',
+        'netops-probe --status > health.stamp',
+      ].join('\n');
+      return {
+        hostname: 'sched-01',
+        user: 'netops',
+        groups: ['netops', 'sudo'],
+        cwd: '/home/netops',
+        vfs: {
+          '/': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+          '/home': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+          '/home/netops': { kind: 'dir', owner: 'netops', group: 'netops', mode: '0755' },
+          '/etc': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+          '/etc/cron.d': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+          '/etc/cron.d/netops-health': {
+            kind: 'file',
+            owner: 'root',
+            group: 'root',
+            mode: '0644',
+            content: '# Мигрировано в systemd: см. /etc/systemd/system/netops-health.timer и netops-health.service',
+          },
+          '/etc/systemd': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+          '/etc/systemd/system': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+          '/etc/systemd/system/netops-health.timer': { kind: 'file', owner: 'root', group: 'root', mode: '0644', content: timerContent },
+          '/etc/systemd/system/netops-health.service': { kind: 'file', owner: 'root', group: 'root', mode: '0644', content: serviceContent },
+          '/usr': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+          '/usr/local': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+          '/usr/local/bin': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+          '/usr/local/bin/netops-health.sh': { kind: 'file', owner: 'root', group: 'root', mode: '0755', content: scriptContent },
+          '/usr/local/bin/netops-probe': { kind: 'file', owner: 'root', group: 'root', mode: '0755', content: '#!/bin/sh\necho OK' },
+          '/var': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+          '/var/lib': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+          '/var/lib/netops': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+        },
+        interfaces: [
+          { name: 'lo', mac: '00:00:00:00:00:00', adminUp: true, ipv4: { address: '127.0.0.1', prefix: 8 }, mtu: 65536 },
+          { name: 'eth0', mac: '52:54:00:24:01:24', adminUp: true, ipv4: { address: '172.18.0.24', prefix: 24 }, mtu: 1500 },
+        ],
+        routes: [
+          { destination: '172.18.0.0/24', dev: 'eth0', scope: 'link' },
+          { destination: 'default', gateway: '172.18.0.1', dev: 'eth0' },
+        ],
+        services: [
+          {
+            name: 'netops-health',
+            description: 'NetOps Health Snapshot (oneshot)',
+            status: 'failed',
+            errorHint: 'Проверьте пути в netops-health.service и /usr/local/bin/netops-health.sh',
+          },
+        ],
+        scheduler: {
+          timerUnit: 'netops-health.timer',
+          serviceUnit: 'netops-health.service',
+          scriptPath: '/usr/local/bin/netops-health.sh',
+          artifactPath: '/var/lib/netops/health.stamp',
+          timerEnabled: false,
+          timerActive: false,
+          loadedUnitSnapshots: {
+            '/etc/systemd/system/netops-health.timer': timerContent,
+            '/etc/systemd/system/netops-health.service': serviceContent,
+          },
+          lastRunOk: false,
+          lastRunError: 'Failed to locate executable scripts/netops-health.sh (relative path) & netops-probe: command not found (non-interactive PATH)',
+          journalEntries: [
+            'Dec 05 19:10:00 sched-01 systemd[1]: netops-health.service: Failed to locate executable scripts/netops-health.sh: No such file or directory (relative ExecStart)',
+            'Dec 05 19:15:00 sched-01 netops-health.sh[2418]: line 3: netops-probe: command not found (non-interactive PATH=/usr/bin:/bin)',
+            'Dec 05 19:15:00 sched-01 systemd[1]: netops-health.service: Main process exited, code=exited, status=127/n/a',
+          ],
+        },
+        logs: ['netops-health.service failed: relative ExecStart and non-interactive PATH'],
+        flags: { readFiles: [], successfulPings: [] },
+      };
+    },
+    goals: [
+      {
+        id: 'sched-diagnose-failure',
+        label: 'Продиагностирован сбой: проверены журнал службы, юнит .service и скрипт задачи',
+        check: (s) =>
+          (s.flags.ranCommands ?? []).includes('journalctl') &&
+          s.flags.readFiles.includes('/etc/systemd/system/netops-health.service') &&
+          s.flags.readFiles.includes('/usr/local/bin/netops-health.sh'),
+      },
+      {
+        id: 'sched-fix-paths-and-env',
+        label: 'Устранены относительные пути и зависимость от интерактивного PATH в юните и скрипте',
+        check: (s) => {
+          const ev = evaluateSchedulerConfig(s);
+          return ev.execStartAbsolute && ev.pathSafe && ev.artifactAbsolute;
+        },
+        failHint: (s) => {
+          const ev = evaluateSchedulerConfig(s);
+          if (!ev.execStartAbsolute) {
+            return 'Ловушка 2 (относительный путь): в .service задан относительный ExecStart — фоновый сервис не привязан к вашему текущему каталогу.';
+          }
+          if (!ev.pathSafe) {
+            return 'Ловушка 1 (окружение PATH): у фонового запуска урезанный PATH без /usr/local/bin — укажите полный путь к утилите или явный PATH.';
+          }
+          if (!ev.artifactAbsolute) {
+            return 'Ловушка 2 (относительный артефакт): скрипт пишет в относительный health.stamp вместо /var/lib/netops/health.stamp.';
+          }
+          return undefined;
+        },
+      },
+      {
+        id: 'sched-reload-enable-timer',
+        label: 'Юниты перечитаны (daemon-reload), таймер с парным .service включён и активен',
+        check: (s) => {
+          const ev = evaluateSchedulerConfig(s);
+          return Boolean(
+            ev.configReady &&
+              !ev.needsDaemonReload &&
+              s.scheduler?.timerEnabled &&
+              s.scheduler?.timerActive
+          );
+        },
+        failHint: (s) => {
+          const ev = evaluateSchedulerConfig(s);
+          if (!ev.serviceExists) {
+            return 'Ловушка 3: у таймера отсутствует парный .service — расписание есть, но запускать нечего.';
+          }
+          if (ev.needsDaemonReload) {
+            return 'Ловушка 3: файлы юнитов изменены на диске, но systemd ещё держит старую версию в памяти — выполните перечитывание конфигурации демона.';
+          }
+          if (s.scheduler && (!s.scheduler.timerEnabled || !s.scheduler.timerActive)) {
+            return 'Ловушка 3: таймер должен быть одновременно включён в автозагрузку и активен прямо сейчас.';
+          }
+          return undefined;
+        },
+      },
+      {
+        id: 'sched-verify-run-logs-artifact',
+        label: 'Подтверждено реальное срабатывание: проверены активные таймеры, свежий журнал и артефакт /var/lib/netops/health.stamp',
+        check: (s) => {
+          const ev = evaluateSchedulerConfig(s);
+          return Boolean(
+            ev.configReady &&
+              !ev.needsDaemonReload &&
+              s.scheduler?.timerEnabled &&
+              s.scheduler?.timerActive &&
+              s.scheduler?.lastRunOk &&
+              s.scheduler?.timersListed &&
+              s.scheduler?.journalCheckedAfterSuccess &&
+              s.flags.readFiles.includes('/var/lib/netops/health.stamp')
+          );
+        },
+        failHint: (s) => {
+          const sc = s.scheduler;
+          if (sc && sc.timerActive && !sc.lastRunOk) {
+            return `Запуск задачи завершился ошибкой: ${sc.lastRunError ?? 'проверьте журнал службы'}.`;
+          }
+          if (sc && sc.lastRunOk && (!sc.timersListed || !sc.journalCheckedAfterSuccess || !s.flags.readFiles.includes('/var/lib/netops/health.stamp'))) {
+            return 'Ловушка 4: недостаточно просто включить таймер — проверьте список активных таймеров, свежую запись в журнале и сам файл-артефакт /var/lib/netops/health.stamp.';
+          }
+          return undefined;
         },
       },
     ],
@@ -6176,6 +7374,173 @@ export const LINUX_SCENARIO_CATALOG: readonly LinuxScenarioSpec[] = [
           }
           if (s.nat.lanNatVerified && !(s.flags.ranCommands ?? []).includes('iptables-nat-verified')) {
             return 'Связь из LAN наружу работает — проверьте итоговую таблицу NAT со счётчиками пакетов.';
+          }
+          return undefined;
+        },
+      },
+    ],
+  },
+
+  // =========================================================================
+  // Трек 9 · Интеграция Linux + Cisco (кросс-слой): 9.2
+  // =========================================================================
+  {
+    id: 'linux-cisco-trunk-ssh-bridge',
+    revision: 1,
+    code: '9.2',
+    trackId: 'track-9-integration',
+    linkedSwitchScenario: true,
+    title: '9.2 · Стык Linux + Cisco: VLAN-транк, L3-маска, ARP/MAC и SSH',
+    subtitle: 'Трек 9 · Linux eth0.20 + Cisco SW-EDGE trunk · ip neigh · ssh',
+    difficulty: 3,
+    brief:
+      'Восстановите двусторонний стык gw-srv01 (eth0.20, VLAN 20) ↔ Cisco SW-EDGE (Fa0/1 trunk) ↔ core-srv01 (10.20.20.20): почините обе стороны и подтвердите ARP, маршруты, ping и SSH.',
+    description:
+      'На стыке Linux-шлюза gw-srv01 и коммутатора Cisco SW-EDGE пропал доступ к серверу core-srv01 (10.20.20.20, SSH :22) и узлу мониторинга 10.99.20.5 за шлюзом 10.20.20.1. Проблема сразу на двух слоях: на SW-EDGE порт Fa0/1 выключен (shutdown) и не настроен как trunk для VLAN 20, а на Linux eth0.20 стоит слишком узкая маска /28 (не включает 10.20.20.20) и неверный default gateway 10.20.20.254. Диагностируйте обе стороны, почините SW-EDGE и gw-srv01, затем подтвердите связность не только ping, но и таблицами ARP/маршрутов и SSH к 10.20.20.20.',
+    hint: 'Осмотрите Linux (ip a, ip r, ip neigh) и переключитесь на Cisco SW-EDGE (show interfaces status, show vlan brief). На SW-EDGE включите Fa0/1 (no shutdown), переведите в switchport mode trunk и разрешите VLAN 20. На Linux замените маску eth0.20 на 10.20.20.10/24 (удалив /28), задайте default via 10.20.20.1 dev eth0.20, затем проверьте ip neigh, ping 10.20.20.20, ping 10.99.20.5 и ssh netops@10.20.20.20.',
+    referenceSolution: [
+      '[gw-srv01] ip a && ip r && ip neigh',
+      '[SW-EDGE] enable → show interfaces status → show vlan brief',
+      '[SW-EDGE] conf t → interface FastEthernet0/1 → switchport mode trunk → switchport trunk allowed vlan 20 → no shutdown',
+      '[gw-srv01] ip addr add 10.20.20.10/24 dev eth0.20 && ip addr del 10.20.20.10/28 dev eth0.20',
+      '[gw-srv01] ip route replace default via 10.20.20.1 dev eth0.20',
+      '[gw-srv01] ip neigh && ping -c 2 10.20.20.20 && ping -c 2 10.99.20.5 && ssh netops@10.20.20.20',
+    ],
+    suggestedCommands: [
+      'ip a',
+      'ip r',
+      'ip neigh',
+      'ip addr add 10.20.20.10/24 dev eth0.20',
+      'ip addr del 10.20.20.10/28 dev eth0.20',
+      'ip route replace default via 10.20.20.1 dev eth0.20',
+      'ping -c 2 10.20.20.20',
+      'ping -c 2 10.99.20.5',
+      'ssh netops@10.20.20.20',
+    ],
+    peerTargets: {
+      '10.20.20.1': { label: 'VLAN 20 Gateway', subnet: '10.20.20.0/24', vlanId: 20 },
+      '10.20.20.20': { label: 'core-srv01 (SSH)', subnet: '10.20.20.0/24', vlanId: 20 },
+      '10.99.20.5': { label: 'ops-monitor (routed)', subnet: '10.99.20.0/24', requiresGateway: true, gatewayIp: '10.20.20.1', vlanId: 20 },
+    },
+    initialState: () => ({
+      hostname: 'gw-srv01',
+      user: 'netops',
+      groups: ['netops', 'sudo'],
+      cwd: '/home/netops',
+      vfs: {
+        '/': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+        '/home': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+        '/home/netops': { kind: 'dir', owner: 'netops', group: 'netops', mode: '0755' },
+        '/home/netops/ticket-9-2.txt': {
+          kind: 'file',
+          owner: 'netops',
+          group: 'netops',
+          mode: '0644',
+          content: 'Инцидент 9.2: gw-srv01 (VLAN 20, должен быть 10.20.20.10/24, шлюз 10.20.20.1) не видит core-srv01 (10.20.20.20 SSH :22) и 10.99.20.5 через SW-EDGE Fa0/1.',
+        },
+      },
+      interfaces: [
+        { name: 'lo', mac: '00:00:00:00:00:00', adminUp: true, ipv4: { address: '127.0.0.1', prefix: 8 }, mtu: 65536 },
+        { name: 'eth0', mac: '52:54:00:92:01:10', adminUp: true, mtu: 1500 },
+        {
+          name: 'eth0.20',
+          mac: '52:54:00:92:01:10',
+          adminUp: true,
+          parent: 'eth0',
+          vlanId: 20,
+          kind: 'vlan',
+          allowMultipleIpv4: true,
+          ipv4: { address: '10.20.20.10', prefix: 28 },
+          mtu: 1500,
+        },
+      ],
+      routes: [
+        { destination: '10.20.20.0/28', dev: 'eth0.20', scope: 'link' },
+        { destination: 'default', gateway: '10.20.20.254', dev: 'eth0.20' },
+      ],
+      services: [
+        { name: 'sshd', description: 'OpenSSH Server', status: 'active', port: 22, proto: 'tcp' },
+      ],
+      logs: ['kernel: eth0: link is down (NO-CARRIER); ssh to 10.20.20.20 timed out'],
+      flags: { readFiles: [], successfulPings: [] },
+    }),
+    goals: [
+      {
+        id: 'bridge-diagnose-both-sides',
+        label: 'Проведена двусторонняя диагностика: интерфейсы/маршруты/ARP на Linux и состояние портов/VLAN на Cisco SW-EDGE',
+        check: (s) => {
+          const ran = s.flags.ranCommands ?? [];
+          const linuxDiag = (ran.includes('ip-addr') || ran.includes('ip-link')) && ran.includes('ip-route') && ran.includes('ip-neigh');
+          const ciscoDiag = ran.includes('cisco-diag');
+          return linuxDiag && ciscoDiag;
+        },
+        failHint: (s) => {
+          const ran = s.flags.ranCommands ?? [];
+          const linuxDiag = (ran.includes('ip-addr') || ran.includes('ip-link')) && ran.includes('ip-route') && ran.includes('ip-neigh');
+          const ciscoDiag = ran.includes('cisco-diag');
+          if (linuxDiag && !ciscoDiag) {
+            return 'Ловушка 1 (односторонняя диагностика): осмотрена только сторона Linux — переключитесь на консоль Cisco SW-EDGE и проверьте порты и VLAN.';
+          }
+          if (ciscoDiag && !linuxDiag) {
+            return 'Ловушка 1 (односторонняя диагностика): осмотрена только сторона Cisco — проверьте интерфейсы, маршруты и таблицу соседей ARP на Linux.';
+          }
+          return undefined;
+        },
+      },
+      {
+        id: 'bridge-cisco-trunk-up',
+        label: 'На Cisco SW-EDGE порт Fa0/1 поднят (no shutdown), переведён в trunk и пропускает VLAN 20',
+        check: (_s, ext) => Boolean(ext && ext('10.20.20.20').ok),
+        failHint: (s) => {
+          if (isBridgeL3Ready(s).ready) {
+            return 'Ловушка 1: сторона Linux уже исправлена, но порт Cisco SW-EDGE Fa0/1 всё ещё выключен или не пропускает VLAN 20 в режиме trunk.';
+          }
+          return undefined;
+        },
+      },
+      {
+        id: 'bridge-linux-l3-fixed',
+        label: 'На Linux eth0.20 задана чистая маска 10.20.20.10/24 (без /28 и конфликтов IP) и шлюз 10.20.20.1',
+        check: (s) => isBridgeL3Ready(s).ready,
+        failHint: (s) => {
+          const l3 = isBridgeL3Ready(s);
+          if (l3.hasIpConflict) {
+            return 'Ловушка 2 (конфликт адресов): на eth0.20 назначен адрес шлюза или целевого сервера (10.20.20.1 / 10.20.20.20).';
+          }
+          if (l3.hasStaleSlash28) {
+            return 'Ловушка 2 (неверная маска): на eth0.20 осталась старая узкая маска /28 — удалите её, оставив только 10.20.20.10/24.';
+          }
+          if (!l3.hasSlash24) {
+            return 'Ловушка 2 (неверная подсеть): на eth0.20 должен быть адрес 10.20.20.10/24.';
+          }
+          if (!l3.gwOk) {
+            return 'Ловушка 2 (неверный шлюз): маршрут по умолчанию должен вести через 10.20.20.1 по интерфейсу eth0.20.';
+          }
+          return undefined;
+        },
+      },
+      {
+        id: 'bridge-verify-l2-l3-ssh',
+        label: 'Подтверждена многоуровневая связность: ARP (REACHABLE), ping 10.20.20.20 и 10.99.20.5, доступ SSH к 10.20.20.20',
+        check: (s, ext) => {
+          const ran = s.flags.ranCommands ?? [];
+          return Boolean(
+            isBridgeL3Ready(s).ready &&
+              ext &&
+              ext('10.20.20.20').ok &&
+              s.flags.successfulPings.includes('10.20.20.20') &&
+              s.flags.successfulPings.includes('10.99.20.5') &&
+              ran.includes('ip-neigh-reachable') &&
+              ran.includes('ssh-verify:10.20.20.20')
+          );
+        },
+        failHint: (s) => {
+          const ran = s.flags.ranCommands ?? [];
+          if (
+            s.flags.successfulPings.includes('10.20.20.20') &&
+            (!ran.includes('ip-neigh-reachable') || !ran.includes('ssh-verify:10.20.20.20') || !s.flags.successfulPings.includes('10.99.20.5'))
+          ) {
+            return 'Ловушка 3 (проверка только по ping): одного ping к 10.20.20.20 недостаточно — подтвердите таблицу ARP (REACHABLE), выход за шлюз к 10.99.20.5 и SSH-доступ к 10.20.20.20.';
           }
           return undefined;
         },
