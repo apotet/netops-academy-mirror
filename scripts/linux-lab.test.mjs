@@ -671,13 +671,180 @@ console.log('PASS: Stage 2 PASS & FAIL checks for 2.1, 2.2, 3.1, 3.2');
     assert.equal(obsOf(s52, stBroad).observation.passed, true, '5.2 PASS: strict SSH + 443/tcp + no 8080 + active + status verbose');
   }
   console.log('PASS [Wave 1 · 5.2]: UFW Perimeter PASS + Trap 1 (SSH lockout) + Trap 2 (broad SSH & recovery)');
+
+  const goalOf = (sc, st, id) => { const g = sc.goals.find((x) => x.id === id); return { passed: g.check(st), failHint: g.failHint?.(st) }; };
+
+  // 4.6 · DNS Diagnostics & tcpdump + Trap 1 (overwrite /etc/hosts losing localhost) + Trap 2 (/etc/hosts crutch)
+  {
+    const s46 = byId('linux-net-dns-tcpdump');
+    assert(s46, '4.6 scenario missing');
+
+    // Initial diagnosis fails DNS query to dead 10.20.4.254
+    let st = s46.initialState();
+    st = executeLinuxCommand(st, 'cat /etc/hosts', { peerTargets: s46.peerTargets }).nextState;
+    st = executeLinuxCommand(st, 'cat /etc/resolv.conf', { peerTargets: s46.peerTargets }).nextState;
+    const digDead = executeLinuxCommand(st, 'dig db.corp.local', { peerTargets: s46.peerTargets });
+    assert.notEqual(digDead.result.exitCode, 0, '4.6: dig against dead 10.20.4.254 must fail');
+    st = digDead.nextState;
+    // Explicit @10.20.4.2 works for diagnosis but must NOT mark host DNS verified
+    const digExplicit = executeLinuxCommand(st, 'dig @10.20.4.2 db.corp.local', { peerTargets: s46.peerTargets });
+    assert.equal(digExplicit.result.exitCode, 0);
+    assert(digExplicit.result.stdout.join('\\n').includes('10.20.4.55'));
+    st = digExplicit.nextState;
+    const dumpDead = executeLinuxCommand(st, 'tcpdump -ni eth0 port 53', { peerTargets: s46.peerTargets });
+    assert.equal(dumpDead.result.exitCode, 0);
+    assert(dumpDead.result.stdout.join('\\n').includes('10.20.4.254.53'));
+    st = dumpDead.nextState;
+    assert.equal(goalOf(s46, st, 'dns-diagnose-cause').passed, true, '4.6: diagnosis milestone must pass');
+
+    // Trap 1: overwriting /etc/hosts via > and losing 127.0.0.1 localhost
+    let stTrap1 = structuredClone(st);
+    stTrap1 = executeLinuxCommand(stTrap1, 'echo "" > /etc/hosts', { peerTargets: s46.peerTargets }).nextState;
+    const gHostsTrap1 = goalOf(s46, stTrap1, 'dns-clean-etc-hosts');
+    assert.equal(gHostsTrap1.passed, false, '4.6 Trap 1: deleting 127.0.0.1 localhost must fail hosts milestone');
+    assert(gHostsTrap1.failHint?.includes('127.0.0.1 localhost'), '4.6 Trap 1 must warn about lost localhost');
+    // Recover Trap 1
+    stTrap1 = executeLinuxCommand(stTrap1, 'echo "127.0.0.1 localhost" > /etc/hosts', { peerTargets: s46.peerTargets }).nextState;
+    assert.equal(goalOf(s46, stTrap1, 'dns-clean-etc-hosts').passed, true, '4.6 Trap 1 recovery must pass hosts milestone');
+
+    // Trap 2: crutch in /etc/hosts for db.corp.local while /etc/resolv.conf still dead
+    let stTrap2 = structuredClone(st);
+    stTrap2 = executeLinuxCommand(stTrap2, "sed -i '/api.corp.local/d' /etc/hosts", { peerTargets: s46.peerTargets }).nextState;
+    stTrap2 = executeLinuxCommand(stTrap2, 'echo "10.20.4.55 db.corp.local" >> /etc/hosts', { peerTargets: s46.peerTargets }).nextState;
+    stTrap2 = executeLinuxCommand(stTrap2, 'getent hosts db.corp.local', { peerTargets: s46.peerTargets }).nextState;
+    assert.equal(goalOf(s46, stTrap2, 'dns-fix-resolv-conf').passed, false, '4.6 Trap 2: dead resolv.conf must fail DNS goal');
+    assert(goalOf(s46, stTrap2, 'dns-fix-resolv-conf').failHint?.includes('нерабочий'), '4.6 Trap 2 must emit DNS failHint');
+    assert.equal(goalOf(s46, stTrap2, 'dns-verify-resolution').passed, false, '4.6 Trap 2: crutch must NOT pass verification');
+
+    // Positive pass using sed -i, tee, dig + ping
+    st = executeLinuxCommand(st, "sed -i '/api.corp.local/d' /etc/hosts", { peerTargets: s46.peerTargets }).nextState;
+    st = executeLinuxCommand(st, 'echo "nameserver 10.20.4.2" | sudo tee /etc/resolv.conf', { peerTargets: s46.peerTargets }).nextState;
+    const digApi = executeLinuxCommand(st, 'dig +short api.corp.local', { peerTargets: s46.peerTargets });
+    assert.equal(digApi.result.exitCode, 0);
+    assert.equal(digApi.result.stdout[0], '10.20.4.50');
+    st = digApi.nextState;
+    const pingDb = executeLinuxCommand(st, 'ping -c 2 db.corp.local', { peerTargets: s46.peerTargets });
+    assert.equal(pingDb.result.exitCode, 0, '4.6: ping db.corp.local via live DNS must succeed');
+    st = pingDb.nextState;
+    assert.equal(obsOf(s46, st).observation.passed, true, '4.6 PASS: clean hosts + 10.20.4.2 DNS + both names verified');
+  }
+  console.log('PASS [Wave 1 · 4.6]: DNS + tcpdump PASS + Trap 1 (lost localhost) + Trap 2 (/etc/hosts crutch)');
+
+  // 5.1 · SSH Hardening + Trap 1 (SSH Lockout StrictModes) + Trap 2 (broad perms / skipped sshd -t)
+  {
+    const s51 = byId('linux-sec-ssh-hardening');
+    assert(s51, '5.1 scenario missing');
+
+    // Non-sudo edit of /etc/ssh/sshd_config must fail with Permission denied for user netops
+    const noSudo = executeLinuxCommand(s51.initialState(), "sed -i 's/^Port 22/Port 2222/' /etc/ssh/sshd_config");
+    assert.notEqual(noSudo.result.exitCode, 0, '5.1: editing /etc/ssh/sshd_config without sudo must fail');
+
+    // Trap 1: Disable PasswordAuthentication & reload BEFORE fixing .ssh 700 / authorized_keys 600 -> SSH lockout!
+    let stLock = s51.initialState();
+    stLock = executeLinuxCommand(stLock, "sudo sed -i 's/^PasswordAuthentication yes/PasswordAuthentication no/' /etc/ssh/sshd_config").nextState;
+    stLock = executeLinuxCommand(stLock, 'sudo sshd -t').nextState;
+    const reloadLock = executeLinuxCommand(stLock, 'sudo systemctl reload sshd');
+    assert.notEqual(reloadLock.result.exitCode, 0, '5.1 Trap 1: reload must fail with SSH lockout');
+    assert(reloadLock.result.stderr.join('\\n').includes('StrictModes'), '5.1 Trap 1 must report StrictModes lockout');
+    assert.equal(reloadLock.nextState.sshHardening?.lockedOut, true, '5.1 Trap 1 must set sshHardening.lockedOut');
+    const afterLock = executeLinuxCommand(reloadLock.nextState, 'ls -la');
+    assert.notEqual(afterLock.result.exitCode, 0, '5.1 Trap 1: subsequent commands must be blocked after lockout');
+    assert.equal(obsOf(s51, reloadLock.nextState).observation.passed, false);
+
+    // Trap 2a: Overly broad permissions (644 on authorized_keys) must fail perms goal
+    let stBroad = s51.initialState();
+    stBroad = executeLinuxCommand(stBroad, 'chmod 700 ~/.ssh').nextState;
+    stBroad = executeLinuxCommand(stBroad, 'chmod 644 ~/.ssh/authorized_keys').nextState;
+    assert.equal(goalOf(s51, stBroad, 'ssh-fix-key-perms').passed, false, '5.1 Trap 2a: 0644 on authorized_keys must fail');
+    assert(goalOf(s51, stBroad, 'ssh-fix-key-perms').failHint?.includes('0644'), '5.1 Trap 2a must warn about 0644');
+
+    // Trap 2b: Fix perms & config, but reload WITHOUT running sshd -t -> fails validation goal until sshd -t + reload
+    let stNoTest = s51.initialState();
+    stNoTest = executeLinuxCommand(stNoTest, 'cat /etc/ssh/sshd_config').nextState;
+    stNoTest = executeLinuxCommand(stNoTest, 'ls -la ~/.ssh').nextState;
+    stNoTest = executeLinuxCommand(stNoTest, 'chmod 700 ~/.ssh').nextState;
+    stNoTest = executeLinuxCommand(stNoTest, 'chmod 600 ~/.ssh/authorized_keys').nextState;
+    stNoTest = executeLinuxCommand(
+      stNoTest,
+      "sudo sed -i 's/^Port 22/Port 2222/; s/^PermitRootLogin yes/PermitRootLogin no/; s/^PasswordAuthentication yes/PasswordAuthentication no/' /etc/ssh/sshd_config"
+    ).nextState;
+    stNoTest = executeLinuxCommand(stNoTest, 'sudo service ssh reload').nextState;
+    stNoTest = executeLinuxCommand(stNoTest, 'ss -tulpn').nextState;
+    assert.equal(goalOf(s51, stNoTest, 'ssh-validated-reloaded-2222').passed, false, '5.1 Trap 2b: skipping sshd -t must fail');
+    assert(goalOf(s51, stNoTest, 'ssh-validated-reloaded-2222').failHint?.includes('синтаксис'), '5.1 Trap 2b must warn');
+
+    // Recover Trap 2b: run sudo sshd -t -> sudo service ssh reload -> ss -tulpn
+    const testOk = executeLinuxCommand(stNoTest, 'sudo sshd -t');
+    assert.equal(testOk.result.exitCode, 0);
+    stNoTest = testOk.nextState;
+    stNoTest = executeLinuxCommand(stNoTest, 'sudo service ssh reload').nextState;
+    const ssOut = executeLinuxCommand(stNoTest, 'ss -tulpn');
+    assert(ssOut.result.stdout.join('\\n').includes(':2222'), '5.1: ss -tulpn must show sshd on port 2222');
+    stNoTest = ssOut.nextState;
+    assert.equal(obsOf(s51, stNoTest).observation.passed, true, '5.1 PASS: 700/600 + hardened config + sshd -t + reload + ss :2222');
+  }
+  console.log('PASS [Wave 1 · 5.1]: SSH Hardening PASS + Trap 1 (StrictModes lockout) + Trap 2 (644 & skipped sshd -t)');
+
+  // 5.3 · Linux NAT Gateway + Trap 1 (-o eth1) + Trap 2 (runtime-only / file-only) + Trap 3 (NAT with ip_forward=0)
+  {
+    const s53 = byId('linux-sec-nat-gateway');
+    assert(s53, '5.3 scenario missing');
+    const opts53 = { peerTargets: s53.peerTargets };
+
+    // Trap 3: MASQUERADE on eth0 while ip_forward=0 -> ping -I eth1 8.8.8.8 fails
+    let stT3 = s53.initialState();
+    stT3 = executeLinuxCommand(stT3, 'iptables -t nat -A POSTROUTING -s 10.30.0.0/24 -o eth0 -j MASQUERADE', opts53).nextState;
+    const pingNoFwd = executeLinuxCommand(stT3, 'ping -c 2 -I eth1 8.8.8.8', opts53);
+    assert.notEqual(pingNoFwd.result.exitCode, 0, '5.3 Trap 3: ping from LAN must fail when ip_forward=0');
+    assert(pingNoFwd.result.stderr.join('\\n').includes('ip_forward = 0'));
+    assert.equal(goalOf(s53, stT3, 'nat-verify-lan-egress').passed, false);
+    assert(goalOf(s53, stT3, 'nat-verify-lan-egress').failHint?.includes('0'));
+
+    // Trap 2a: runtime sysctl -w only (not persisted)
+    let stT2a = s53.initialState();
+    stT2a = executeLinuxCommand(stT2a, 'sysctl -w net.ipv4.ip_forward=1', opts53).nextState;
+    assert.equal(goalOf(s53, stT2a, 'nat-ip-forward-enabled').passed, false, '5.3 Trap 2a: runtime-only must not pass');
+    assert(goalOf(s53, stT2a, 'nat-ip-forward-enabled').failHint?.includes('перезагрузки'));
+
+    // Trap 2b: file persisted only (not applied to runtime)
+    let stT2b = s53.initialState();
+    stT2b = executeLinuxCommand(stT2b, 'echo "net.ipv4.ip_forward=1" >> /etc/sysctl.conf', opts53).nextState;
+    assert.equal(goalOf(s53, stT2b, 'nat-ip-forward-enabled').passed, false, '5.3 Trap 2b: file-only must not pass');
+    assert(goalOf(s53, stT2b, 'nat-ip-forward-enabled').failHint?.includes('0'));
+
+    // Trap 1: wrong interface -o eth1 instead of -o eth0
+    let stT1 = s53.initialState();
+    stT1 = executeLinuxCommand(stT1, 'ip a', opts53).nextState;
+    stT1 = executeLinuxCommand(stT1, 'sysctl net.ipv4.ip_forward', opts53).nextState;
+    stT1 = executeLinuxCommand(stT1, 'iptables -t nat -L -n -v', opts53).nextState;
+    stT1 = executeLinuxCommand(stT1, 'echo "net.ipv4.ip_forward=1" | sudo tee /etc/sysctl.d/99-nat.conf', opts53).nextState;
+    stT1 = executeLinuxCommand(stT1, 'sysctl --system', opts53).nextState;
+    stT1 = executeLinuxCommand(stT1, 'iptables -t nat -A POSTROUTING -s 10.30.0.0/24 -o eth1 -j MASQUERADE', opts53).nextState;
+    const pingWrongIf = executeLinuxCommand(stT1, 'ping -c 2 -I eth1 8.8.8.8', opts53);
+    assert.notEqual(pingWrongIf.result.exitCode, 0, '5.3 Trap 1: -o eth1 must fail LAN->WAN ping');
+    assert.equal(goalOf(s53, stT1, 'nat-masquerade-wan').passed, false, '5.3 Trap 1: -o eth1 must fail MASQUERADE goal');
+    assert(goalOf(s53, stT1, 'nat-masquerade-wan').failHint?.includes('eth1'));
+
+    // Recover Trap 1 cleanly: delete rule 1, add -o eth0, ping -I 10.30.0.1 8.8.8.8, verify iptables -t nat -Lnv
+    stT1 = executeLinuxCommand(stT1, 'iptables -t nat -D POSTROUTING 1', opts53).nextState;
+    stT1 = executeLinuxCommand(stT1, 'iptables -t nat -A POSTROUTING -s 10.30.0.0/24 -o eth0 -j MASQUERADE', opts53).nextState;
+    const pingOk = executeLinuxCommand(stT1, 'ping -c 3 -I 10.30.0.1 8.8.8.8', opts53);
+    assert.equal(pingOk.result.exitCode, 0, '5.3 PASS: ping -I 10.30.0.1 8.8.8.8 must succeed with NAT');
+    stT1 = pingOk.nextState;
+    assert.equal(stT1.nat?.natRules[0]?.pkts, 3, '5.3: NAT rule packet counter must increment by ping count');
+    const natList = executeLinuxCommand(stT1, 'iptables -t nat -L POSTROUTING -n -v', opts53);
+    assert(natList.result.stdout.join('\\n').includes('MASQUERADE'));
+    stT1 = natList.nextState;
+    assert.equal(obsOf(s53, stT1).observation.passed, true, '5.3 PASS: ip_forward runtime+persisted + MASQUERADE eth0 + LAN ping + counters');
+  }
+  console.log('PASS [Wave 1 · 5.3]: NAT Gateway PASS + Trap 1 (-o eth1) + Trap 2 (runtime/file split) + Trap 3 (ip_forward=0)');
 }
 
 // 6. Track catalog integrity & preserved scenarioRef contracts
 assert.equal(LINUX_LAB_ADAPTER_REF.id, 'netops-posix-vfs-net-adapter');
 assert.equal(LINUX_LAB_ADAPTER_REF.revision, 2);
 assert.equal(LINUX_TRACKS.length, 6);
-assert.equal(LINUX_SCENARIO_CATALOG.length, 18);
+assert.equal(LINUX_SCENARIO_CATALOG.length, 21);
 for (const s of LINUX_SCENARIO_CATALOG) {
   const visibleBrief = s.brief ?? s.description;
   assert(
@@ -694,7 +861,10 @@ const preservedRefs = [
   'linux-cross-topology-vlan@1',
   'linux-net-vlsm-mask-expand@1',
   'linux-net-vlan-8021q@1',
+  'linux-net-dns-tcpdump@1',
+  'linux-sec-ssh-hardening@1',
   'linux-sec-ufw-perimeter@1',
+  'linux-sec-nat-gateway@1',
 ];
 const actualRefs = new Set(LINUX_SCENARIO_CATALOG.map((s) => `${s.id}@${s.revision}`));
 for (const ref of preservedRefs) {
@@ -761,4 +931,4 @@ for (const scenario of LINUX_SCENARIO_CATALOG) {
   const budget = measureJsonStateBudget(snap.state);
   assert(budget.withinCoreLimit, `Snapshot budget exceeded for ${scenario.id}`);
 }
-console.log('PASS: 18/18 Linux Lab scenarios across 6 tracks + 6 Wave-1 traps + 9/9 audit hardening negative tests + snapshot budgets OK');
+console.log('PASS: 21/21 Linux Lab scenarios across 6 tracks + 13 Wave-1 traps + 9/9 audit hardening negative tests + snapshot budgets OK');

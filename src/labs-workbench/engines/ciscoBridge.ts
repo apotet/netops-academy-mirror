@@ -992,19 +992,31 @@ export function buildLinuxScenarioTopology(
   const nicName = primaryNic?.name ?? 'eth0';
   const hostAdminUp = Boolean(primaryNic?.adminUp);
 
+  const hostInterfaces: DeviceState['interfaces'] = {};
+  for (const iface of hostState.interfaces) {
+    if (iface.name === 'lo') continue;
+    const prefix = iface.ipv4?.prefix;
+    const maskInt = prefix !== undefined ? (prefix === 0 ? 0 : (~0 << (32 - prefix)) >>> 0) : 0;
+    const maskStr =
+      prefix !== undefined
+        ? [(maskInt >>> 24) & 255, (maskInt >>> 16) & 255, (maskInt >>> 8) & 255, maskInt & 255].join('.')
+        : '255.255.255.0';
+    hostInterfaces[iface.name] = {
+      name: iface.name,
+      adminUp: Boolean(iface.adminUp),
+      ipv4: iface.ipv4 ? { address: iface.ipv4.address, mask: maskStr, prefix: iface.ipv4.prefix } : undefined,
+    };
+  }
+  if (!hostInterfaces[nicName]) {
+    hostInterfaces[nicName] = { name: nicName, adminUp: hostAdminUp, ipv4: hostIp };
+  }
   const hostDevice: DeviceState = {
     id: 'linux-host',
     hostname: hostState.hostname,
     vendor: 'linux-host',
     privilege: 15,
     modeCtx: { mode: 'exec' },
-    interfaces: {
-      [nicName]: {
-        name: nicName,
-        adminUp: hostAdminUp,
-        ipv4: hostIp,
-      },
-    },
+    interfaces: hostInterfaces,
     vlans: {},
     routes: hostState.routes
       .filter((r) => r.destination === 'default' && r.gateway)
@@ -1271,6 +1283,131 @@ export function buildLinuxScenarioTopology(
     };
   }
 
+  if (scenario.id === 'linux-net-dns-tcpdump') {
+    const dnsGw: DeviceState = {
+      id: 'corp-dns',
+      hostname: 'DNS-10.20.4.2',
+      vendor: 'cisco-ios',
+      privilege: 15,
+      modeCtx: { mode: 'privileged' },
+      interfaces: {
+        'GigabitEthernet0/0': {
+          name: 'GigabitEthernet0/0',
+          adminUp: true,
+          ipv4: { address: '10.20.4.2', mask: '255.255.255.0', prefix: 24 },
+        },
+        'GigabitEthernet0/1': {
+          name: 'GigabitEthernet0/1',
+          adminUp: true,
+          ipv4: { address: '10.20.4.1', mask: '255.255.255.0', prefix: 24 },
+        },
+      },
+      vlans: {},
+      routes: [],
+    };
+    const apiSrv: DeviceState = {
+      id: 'corp-services',
+      hostname: 'api/db (.50/.55)',
+      vendor: 'cisco-ios',
+      privilege: 15,
+      modeCtx: { mode: 'privileged' },
+      interfaces: {
+        eth0: {
+          name: 'eth0',
+          adminUp: true,
+          ipv4: { address: '10.20.4.50', mask: '255.255.255.0', prefix: 24 },
+        },
+      },
+      vlans: {},
+      routes: [],
+    };
+    return {
+      activeDeviceId: 'linux-host',
+      devices: {
+        'linux-host': hostDevice,
+        'corp-dns': dnsGw,
+        'corp-services': apiSrv,
+      },
+      links: [
+        { a: 'linux-host', aIf: nicName, b: 'corp-dns', bIf: 'GigabitEthernet0/0', up: cableUp },
+        { a: 'corp-dns', aIf: 'GigabitEthernet0/1', b: 'corp-services', bIf: 'eth0', up: true },
+      ],
+    };
+  }
+  if (scenario.id === 'linux-sec-ssh-hardening') {
+    const adminGw: DeviceState = {
+      id: 'admin-gw',
+      hostname: 'ADMIN-GW',
+      vendor: 'cisco-ios',
+      privilege: 15,
+      modeCtx: { mode: 'privileged' },
+      interfaces: {
+        'GigabitEthernet0/0': {
+          name: 'GigabitEthernet0/0',
+          adminUp: true,
+          ipv4: { address: '10.10.50.1', mask: '255.255.255.192', prefix: 26 },
+        },
+      },
+      vlans: {},
+      routes: [],
+    };
+    return {
+      activeDeviceId: 'linux-host',
+      devices: {
+        'linux-host': hostDevice,
+        'admin-gw': adminGw,
+      },
+      links: [
+        { a: 'linux-host', aIf: nicName, b: 'admin-gw', bIf: 'GigabitEthernet0/0', up: cableUp },
+      ],
+    };
+  }
+  if (scenario.id === 'linux-sec-nat-gateway') {
+    const ispGw: DeviceState = {
+      id: 'isp-gw',
+      hostname: 'ISP-GW (WAN)',
+      vendor: 'cisco-ios',
+      privilege: 15,
+      modeCtx: { mode: 'privileged' },
+      interfaces: {
+        'GigabitEthernet0/0': {
+          name: 'GigabitEthernet0/0',
+          adminUp: true,
+          ipv4: { address: '203.0.113.1', mask: '255.255.255.252', prefix: 30 },
+        },
+      },
+      vlans: {},
+      routes: [],
+    };
+    const lanClient: DeviceState = {
+      id: 'lan-client',
+      hostname: 'LAN-10.30.0.10',
+      vendor: 'cisco-ios',
+      privilege: 15,
+      modeCtx: { mode: 'privileged' },
+      interfaces: {
+        eth0: {
+          name: 'eth0',
+          adminUp: true,
+          ipv4: { address: '10.30.0.10', mask: '255.255.255.0', prefix: 24 },
+        },
+      },
+      vlans: {},
+      routes: [],
+    };
+    return {
+      activeDeviceId: 'linux-host',
+      devices: {
+        'lan-client': lanClient,
+        'linux-host': hostDevice,
+        'isp-gw': ispGw,
+      },
+      links: [
+        { a: 'lan-client', aIf: 'eth0', b: 'linux-host', bIf: 'eth1', up: true },
+        { a: 'linux-host', aIf: 'eth0', b: 'isp-gw', bIf: 'GigabitEthernet0/0', up: cableUp },
+      ],
+    };
+  }
   if (scenario.id === 'linux-sec-ufw-perimeter') {
     const adminGw: DeviceState = {
       id: 'admin-gw',

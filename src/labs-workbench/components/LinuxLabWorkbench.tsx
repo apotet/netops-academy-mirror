@@ -97,7 +97,10 @@ const LINUX_DRILL_BRIEFS: Readonly<Record<string, string>> = {
   'linux-cross-topology-vlan': 'На app-01 включите eth0. На SW1 назначьте порту Fa0/1 режим access и VLAN 10. С app-01 проверьте доступность db-01 (10.10.10.20).',
   'linux-net-vlsm-mask-expand': 'Подсеть отдела расширили с /26 до /25, и хост dept-70 (10.20.4.70) недоступен. Проверьте текущую сеть, переведите eth0 на 10.20.4.10/25 без старой маски, сохраните шлюз по умолчанию 10.20.4.1 и подтвердите связность с 10.20.4.70.',
   'linux-net-vlan-8021q': 'Сервер edge-gw01 подключён к транку VLAN 10 и 20 на eth0. Создайте VLAN-подынтерфейсы eth0.10 (192.168.10.2/24) и eth0.20 (192.168.20.2/24), активируйте их и подтвердите связность со шлюзами 192.168.10.1 и 192.168.20.1.',
+  'linux-net-dns-tcpdump': 'На app-node02 api.corp.local ведёт на старый адрес, а db.corp.local не резолвится. Проведите диагностику (/etc/hosts, /etc/resolv.conf, DNS-запрос, трафик на порту 53), удалите старую запись api.corp.local (сохранив 127.0.0.1 localhost), переключите резолвер на 10.20.4.2 и подтвердите разрешение обоих имён (10.20.4.50 и 10.20.4.55).',
+  'linux-sec-ssh-hardening': 'На bastion01 (пользователь netops) сначала исправьте права на каталог ключей (700) и файл authorized_keys (600) ДО отключения паролей. Затем переведите SSH на порт 2222, запретите вход root и вход по паролю (оставив вход по ключу), проверьте синтаксис конфига, перезагрузите службу и убедитесь, что слушается порт 2222.',
   'linux-sec-ufw-perimeter': 'На app-srv01 закройте периметр UFW: запретите входящие и разрешите исходящие по умолчанию, откройте SSH (22/tcp) строго для админской подсети 10.10.50.0/26, разрешите HTTPS (443/tcp), не открывайте порт 8080, активируйте файрвол без потери SSH и проверьте итоговые правила.',
+  'linux-sec-nat-gateway': 'На шлюзе nat-gw01 (WAN eth0 203.0.113.2/30, LAN eth1 10.30.0.1/24) включите IPv4-форвардинг в рантайме и закрепите его в конфиге sysctl, добавьте NAT MASQUERADE в POSTROUTING для 10.30.0.0/24 с выходом через WAN eth0, проверьте таблицу NAT и подтвердите выход из LAN к 8.8.8.8.',
 };
 
 function createCrossTopologySwitchEngine(initialOverride?: NetworkState): LabEngine {
@@ -140,7 +143,10 @@ function getDefaultPingTarget(scenarioId: string): string {
   if (scenarioId === 'linux-cross-topology-vlan') return '10.10.10.20';
   if (scenarioId === 'linux-net-vlsm-mask-expand') return '10.20.4.70';
   if (scenarioId === 'linux-net-vlan-8021q') return '192.168.10.1';
+  if (scenarioId === 'linux-net-dns-tcpdump') return '10.20.4.2';
+  if (scenarioId === 'linux-sec-ssh-hardening') return '10.10.50.1';
   if (scenarioId === 'linux-sec-ufw-perimeter') return '10.10.50.1';
+  if (scenarioId === 'linux-sec-nat-gateway') return '8.8.8.8';
   if (scenarioId === 'linux-net-interface-routing') return '10.99.0.5';
   if (scenarioId === 'linux-net-readonly-inspect' || scenarioId === 'linux-net-link-ip-gw') return '10.20.0.1';
   if (
@@ -1258,6 +1264,64 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
               ))
             )}
           </div>
+          {effectiveHostState.sshHardening && (
+            <div className="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-slate-500">SSH (sshd)</span>
+                <span
+                  className={
+                    effectiveHostState.sshHardening.lockedOut
+                      ? 'font-semibold text-rose-600 dark:text-rose-400'
+                      : 'font-semibold text-emerald-700 dark:text-emerald-400'
+                  }
+                >
+                  {effectiveHostState.sshHardening.lockedOut
+                    ? 'SSH LOCKOUT'
+                    : `PORT ${effectiveHostState.sshHardening.runningPort}`}
+                </span>
+              </div>
+              {effectiveHostState.sshHardening.lockedOut && (
+                <div className="rounded border border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/50 px-2 py-1 text-rose-700 dark:text-rose-300 font-sans">
+                  SSH lockout: ключ отклонён (StrictModes), вход по паролю отключён. Нажмите «Сбросить хост».
+                </div>
+              )}
+              <div className="text-slate-600 dark:text-slate-400">
+                root: {effectiveHostState.sshHardening.runningPermitRootLogin} · pass: {effectiveHostState.sshHardening.runningPasswordAuth} · key: {effectiveHostState.sshHardening.runningPubkeyAuth}
+              </div>
+            </div>
+          )}
+          {effectiveHostState.nat && (
+            <div className="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-slate-500">ip_forward / NAT</span>
+                <span
+                  className={
+                    effectiveHostState.nat.ipForward === 1
+                      ? 'font-semibold text-emerald-700 dark:text-emerald-400'
+                      : 'text-amber-700 dark:text-amber-400'
+                  }
+                >
+                  ip_forward={effectiveHostState.nat.ipForward}
+                </span>
+              </div>
+              {effectiveHostState.nat.natRules.length === 0 ? (
+                <div className="text-slate-400">(таблица nat пуста)</div>
+              ) : (
+                <div className="space-y-0.5">
+                  {effectiveHostState.nat.natRules.map((rule, idx) => (
+                    <div key={idx} className="flex items-center justify-between gap-2 text-slate-700 dark:text-slate-300">
+                      <span>
+                        {rule.chain} {rule.source ?? 'any'} → {rule.outInterface ?? '*'}
+                      </span>
+                      <span className="font-semibold text-emerald-700 dark:text-emerald-400">
+                        {rule.target} ({rule.pkts}p)
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
           {fw && (
             <div className="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-1.5">
               <div className="flex items-center justify-between gap-2">

@@ -63,11 +63,23 @@ const commandsByGoal: Readonly<Record<string, string>> = {
   'vlan-ips-assigned': 'ip addr add 192.168.10.2/24 dev eth0.10',
   'vlan-subifs-up': 'ip link set eth0.10 up',
   'vlan-ping-gateways': 'ping -c 2 192.168.10.1',
-  // Трек 5 · Безопасность, Firewall и NAT (5.2)
+  'dns-diagnose-cause': 'cat /etc/hosts',
+  'dns-clean-etc-hosts': "sed -i '/api.corp.local/d' /etc/hosts",
+  'dns-fix-resolv-conf': 'echo "nameserver 10.20.4.2" > /etc/resolv.conf',
+  'dns-verify-resolution': 'dig +short api.corp.local',
+  // Трек 5 · Безопасность, Firewall и NAT (5.1, 5.2, 5.3)
+  'ssh-inspect-baseline': 'cat /etc/ssh/sshd_config',
+  'ssh-fix-key-perms': 'chmod 700 /home/netops/.ssh',
+  'ssh-hardened-config': "sudo sed -i 's/^Port 22/Port 2222/; s/^PermitRootLogin yes/PermitRootLogin no/; s/^PasswordAuthentication yes/PasswordAuthentication no/' /etc/ssh/sshd_config",
+  'ssh-validated-reloaded-2222': 'sudo sshd -t',
   'ufw-default-policies': 'ufw default deny incoming',
   'ufw-ssh-admin-only': 'ufw allow from 10.10.50.0/26 to any port 22 proto tcp',
   'ufw-https-and-no-8080': 'ufw allow 443/tcp',
   'ufw-active-and-verified': 'ufw enable',
+  'nat-inspect-baseline': 'ip a',
+  'nat-ip-forward-enabled': 'echo "net.ipv4.ip_forward=1" >> /etc/sysctl.conf',
+  'nat-masquerade-wan': 'iptables -t nat -A POSTROUTING -s 10.30.0.0/24 -o eth0 -j MASQUERADE',
+  'nat-verify-lan-egress': 'ping -c 2 -I eth1 8.8.8.8',
 };
 
 function resolveDynamicCommand(goalId: string, hostState?: LinuxHostState): string | undefined {
@@ -119,12 +131,52 @@ function resolveDynamicCommand(goalId: string, hostState?: LinuxHostState): stri
     if (fw?.defaultIncoming !== 'deny') return 'ufw default deny incoming';
     return 'ufw default allow outgoing';
   }
+  if (goalId === 'dns-diagnose-cause') {
+    if (!hostState.flags.readFiles.includes('/etc/hosts')) return 'cat /etc/hosts';
+    if (!hostState.flags.readFiles.includes('/etc/resolv.conf')) return 'cat /etc/resolv.conf';
+    if (!ran.includes('tcpdump-53')) return 'tcpdump -ni eth0 port 53';
+    return 'getent hosts api.corp.local';
+  }
+  if (goalId === 'dns-verify-resolution') {
+    if (!ran.includes('dns-verified:api.corp.local=10.20.4.50')) return 'dig +short api.corp.local';
+    return 'dig +short db.corp.local';
+  }
+  if (goalId === 'ssh-inspect-baseline') {
+    if (!hostState.flags.readFiles.includes('/etc/ssh/sshd_config')) return 'cat /etc/ssh/sshd_config';
+    return 'ls -la /home/netops/.ssh';
+  }
+  if (goalId === 'ssh-fix-key-perms') {
+    const sshDir = hostState.vfs['/home/netops/.ssh'];
+    if (sshDir?.mode !== '0700') return 'chmod 700 /home/netops/.ssh';
+    return 'chmod 600 /home/netops/.ssh/authorized_keys';
+  }
+  if (goalId === 'ssh-validated-reloaded-2222') {
+    const cfg = hostState.vfs['/etc/ssh/sshd_config']?.content ?? '';
+    const ssh = hostState.sshHardening;
+    if (ssh?.validatedConfigContent !== cfg) return 'sudo sshd -t';
+    if (ssh?.runningPort !== 2222 || ssh?.reloadedWithoutTest) return 'sudo systemctl reload sshd';
+    return 'ss -tulpn';
+  }
   if (goalId === 'ufw-active-and-verified') {
     const fw = hostState.firewall;
     if (!fw?.active) return 'ufw enable';
     return 'ufw status verbose';
   }
-
+  if (goalId === 'nat-inspect-baseline') {
+    if (!ran.includes('ip-addr') && !ran.includes('ip-link')) return 'ip a';
+    if (!ran.includes('sysctl-read')) return 'sysctl net.ipv4.ip_forward';
+    return 'iptables -t nat -L -n -v';
+  }
+  if (goalId === 'nat-ip-forward-enabled') {
+    const sysctlConf = hostState.vfs['/etc/sysctl.conf']?.content ?? '';
+    const persisted = /^\s*net\.ipv4\.ip_forward\s*=\s*1/m.test(sysctlConf);
+    if (!persisted) return 'echo "net.ipv4.ip_forward=1" >> /etc/sysctl.conf';
+    return 'sysctl -p';
+  }
+  if (goalId === 'nat-verify-lan-egress') {
+    if (!hostState.nat?.lanNatVerified) return 'ping -c 2 -I eth1 8.8.8.8';
+    return 'iptables -t nat -L POSTROUTING -n -v';
+  }
   return commandsByGoal[goalId];
 }
 

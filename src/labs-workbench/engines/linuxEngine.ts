@@ -64,6 +64,42 @@ export interface LinuxUfwState {
   lockedOut?: boolean;
 }
 
+export interface LinuxDnsConfig {
+  /** Working upstream DNS server IP -> hostname-to-IPv4 zone table */
+  readonly servers: Record<string, Record<string, string>>;
+  /** Unreachable / dead DNS server IPs (UDP/53 timeout) */
+  readonly deadServers?: readonly string[];
+}
+
+export interface LinuxSshState {
+  readonly remoteUser: string;
+  readonly sshDir: string;
+  readonly authorizedKeysPath: string;
+  runningPort: number;
+  runningPermitRootLogin: string;
+  runningPasswordAuth: string;
+  runningPubkeyAuth: string;
+  validatedConfigContent?: string;
+  reloadedWithoutTest?: boolean;
+  lockedOut?: boolean;
+  lockoutReason?: string;
+}
+
+export interface LinuxIptablesNatRule {
+  chain: 'POSTROUTING' | 'PREROUTING' | 'OUTPUT';
+  source?: string;
+  outInterface?: string;
+  target: 'MASQUERADE' | 'SNAT' | 'ACCEPT' | 'DROP';
+  pkts: number;
+  bytes: number;
+}
+
+export interface LinuxNatState {
+  ipForward: 0 | 1;
+  natRules: LinuxIptablesNatRule[];
+  lanNatVerified?: boolean;
+}
+
 export function getInterfaceIpv4List(iface: LinuxInterface): LinuxIpv4Addr[] {
   return [...(iface.ipv4 ? [iface.ipv4] : []), ...(iface.secondaryIpv4 ?? [])];
 }
@@ -157,6 +193,331 @@ function resolveEtcHostsTarget(state: LinuxHostState, rawTarget: string): string
   return rawTarget;
 }
 
+function parseResolvNameservers(state: LinuxHostState): string[] {
+  const resolv = state.vfs['/etc/resolv.conf'];
+  if (!resolv?.content) return [];
+  const servers: string[] = [];
+  for (const line of resolv.content.split('\n')) {
+    const cleaned = line.replace(/#.*$/, '').trim();
+    const m = cleaned.match(/^nameserver\s+(\d+\.\d+\.\d+\.\d+)$/i);
+    if (m) servers.push(m[1]);
+  }
+  return servers;
+}
+
+function findEtcHostsIp(state: LinuxHostState, host: string): string | null {
+  const hostsFile = state.vfs['/etc/hosts'];
+  if (!hostsFile?.content) return null;
+  const needle = host.toLowerCase();
+  for (const line of hostsFile.content.split('\n')) {
+    const cleaned = line.replace(/#.*$/, '').trim();
+    if (!cleaned) continue;
+    const parts = cleaned.split(/\s+/);
+    if (parts.length >= 2 && parts.slice(1).some((a) => a.toLowerCase() === needle)) {
+      return parts[0];
+    }
+  }
+  return null;
+}
+
+function hasEtcHostsMapping(state: LinuxHostState, ip: string, host: string): boolean {
+  const hostsFile = state.vfs['/etc/hosts'];
+  if (!hostsFile?.content) return false;
+  const needle = host.toLowerCase();
+  for (const line of hostsFile.content.split('\n')) {
+    const cleaned = line.replace(/#.*$/, '').trim();
+    if (!cleaned) continue;
+    const parts = cleaned.split(/\s+/);
+    if (parts.length >= 2 && parts[0] === ip && parts.slice(1).some((a) => a.toLowerCase() === needle)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function queryDnsServer(
+  state: LinuxHostState,
+  hostname: string,
+  serverIp: string
+): { status: 'NOERROR' | 'NXDOMAIN' | 'TIMEOUT'; ip?: string; server: string } {
+  const cleanName = hostname.replace(/\.$/, '').toLowerCase();
+  if (!state.dns) {
+    return { status: 'TIMEOUT', server: serverIp };
+  }
+  const zone = state.dns.servers[serverIp];
+  if (!zone) {
+    return { status: 'TIMEOUT', server: serverIp };
+  }
+  const ip = zone[cleanName];
+  if (ip) {
+    return { status: 'NOERROR', ip, server: serverIp };
+  }
+  return { status: 'NXDOMAIN', server: serverIp };
+}
+
+interface ParsedSshdConfig {
+  valid: boolean;
+  error?: string;
+  port: number;
+  permitRootLogin: string;
+  passwordAuth: string;
+  pubkeyAuth: string;
+  strictModes: string;
+}
+
+function parseSshdConfig(content: string): ParsedSshdConfig {
+  const res: ParsedSshdConfig = {
+    valid: true,
+    port: 22,
+    permitRootLogin: 'prohibit-password',
+    passwordAuth: 'yes',
+    pubkeyAuth: 'yes',
+    strictModes: 'yes',
+  };
+  const seen = new Set<string>();
+  const lines = content.split('\n');
+  for (let i = 0; i < lines.length; i += 1) {
+    const cleaned = lines[i].replace(/#.*$/, '').trim();
+    if (!cleaned) continue;
+    const parts = cleaned.split(/\s+/);
+    if (parts.length < 2) {
+      return { ...res, valid: false, error: `/etc/ssh/sshd_config line ${i + 1}: missing argument for '${parts[0]}'` };
+    }
+    const key = parts[0].toLowerCase();
+    const val = parts[1].toLowerCase();
+    if (key === 'port') {
+      if (!/^\d+$/.test(val) || Number(val) < 1 || Number(val) > 65535) {
+        return { ...res, valid: false, error: `/etc/ssh/sshd_config line ${i + 1}: Bad port '${parts[1]}'` };
+      }
+      if (!seen.has('port')) {
+        res.port = Number(val);
+        seen.add('port');
+      }
+    } else if (key === 'permitrootlogin') {
+      if (!['yes', 'no', 'prohibit-password', 'without-password'].includes(val)) {
+        return { ...res, valid: false, error: `/etc/ssh/sshd_config line ${i + 1}: unsupported PermitRootLogin option '${parts[1]}'` };
+      }
+      if (!seen.has('permitrootlogin')) {
+        res.permitRootLogin = val;
+        seen.add('permitrootlogin');
+      }
+    } else if (key === 'passwordauthentication') {
+      if (val !== 'yes' && val !== 'no') {
+        return { ...res, valid: false, error: `/etc/ssh/sshd_config line ${i + 1}: unsupported PasswordAuthentication option '${parts[1]}'` };
+      }
+      if (!seen.has('passwordauthentication')) {
+        res.passwordAuth = val;
+        seen.add('passwordauthentication');
+      }
+    } else if (key === 'pubkeyauthentication') {
+      if (val !== 'yes' && val !== 'no') {
+        return { ...res, valid: false, error: `/etc/ssh/sshd_config line ${i + 1}: unsupported PubkeyAuthentication option '${parts[1]}'` };
+      }
+      if (!seen.has('pubkeyauthentication')) {
+        res.pubkeyAuth = val;
+        seen.add('pubkeyauthentication');
+      }
+    } else if (key === 'strictmodes') {
+      if (val !== 'yes' && val !== 'no') {
+        return { ...res, valid: false, error: `/etc/ssh/sshd_config line ${i + 1}: unsupported StrictModes option '${parts[1]}'` };
+      }
+      if (!seen.has('strictmodes')) {
+        res.strictModes = val;
+        seen.add('strictmodes');
+      }
+    } else if (
+      [
+        'listenaddress',
+        'protocol',
+        'usepam',
+        'x11forwarding',
+        'allowusers',
+        'allowgroups',
+        'maxauthtries',
+        'subsystem',
+        'include',
+        'challengeresponseauthentication',
+        'kbdinteractiveauthentication',
+        'authorizedkeysfile',
+      ].includes(key)
+    ) {
+      // Valid OpenSSH directive
+    } else {
+      return { ...res, valid: false, error: `/etc/ssh/sshd_config line ${i + 1}: Bad configuration option: ${parts[0]}` };
+    }
+  }
+  return res;
+}
+
+function checkSshKeyPermissions(state: LinuxHostState): {
+  dirOk: boolean;
+  fileOk: boolean;
+  ownerOk: boolean;
+  strictModesOk: boolean;
+  dirMode?: string;
+  fileMode?: string;
+} {
+  const ssh = state.sshHardening;
+  if (!ssh) return { dirOk: false, fileOk: false, ownerOk: false, strictModesOk: false };
+  const dir = state.vfs[ssh.sshDir];
+  const file = state.vfs[ssh.authorizedKeysPath];
+  const dirOk = Boolean(dir && dir.kind === 'dir' && dir.mode === '0700');
+  const fileOk = Boolean(file && file.kind === 'file' && file.mode === '0600' && (file.content?.trim().length ?? 0) > 0);
+  const ownerOk = Boolean(
+    dir &&
+      file &&
+      dir.owner === ssh.remoteUser &&
+      dir.group === ssh.remoteUser &&
+      file.owner === ssh.remoteUser &&
+      file.group === ssh.remoteUser
+  );
+  return {
+    dirOk,
+    fileOk,
+    ownerOk,
+    strictModesOk: dirOk && fileOk && ownerOk,
+    dirMode: dir?.mode,
+    fileMode: file?.mode,
+  };
+}
+
+function parseSysctlIpForwardFromContent(content: string): 0 | 1 | null {
+  let found: 0 | 1 | null = null;
+  for (const line of content.split('\n')) {
+    const cleaned = line.replace(/#.*$/, '').trim();
+    const m = cleaned.match(/^net\.ipv4\.ip_forward\s*=\s*([01])$/);
+    if (m) found = m[1] === '1' ? 1 : 0;
+  }
+  return found;
+}
+
+function isIpForwardPersisted(state: LinuxHostState): boolean {
+  let value: 0 | 1 | null = null;
+  const mainConf = state.vfs['/etc/sysctl.conf'];
+  if (mainConf?.kind === 'file' && mainConf.content) {
+    const v = parseSysctlIpForwardFromContent(mainConf.content);
+    if (v !== null) value = v;
+  }
+  const dropIns = Object.keys(state.vfs)
+    .filter((p) => /^\/etc\/sysctl\.d\/[^/]+\.conf$/.test(p) && state.vfs[p].kind === 'file')
+    .sort();
+  for (const p of dropIns) {
+    const v = parseSysctlIpForwardFromContent(state.vfs[p].content ?? '');
+    if (v !== null) value = v;
+  }
+  return value === 1;
+}
+
+function splitSedExpressions(script: string): string[] {
+  const out: string[] = [];
+  let current = '';
+  let inSubst = false;
+  let delim = '';
+  let delimCount = 0;
+  for (let i = 0; i < script.length; i += 1) {
+    const ch = script[i];
+    if (ch === '\\' && i + 1 < script.length) {
+      current += ch + script[i + 1];
+      i += 1;
+      continue;
+    }
+    if (!inSubst && current.trim() === '' && ch === 's' && i + 1 < script.length && !/[a-zA-Z0-9\s]/.test(script[i + 1])) {
+      inSubst = true;
+      delim = script[i + 1];
+      delimCount = 0;
+      current += ch + delim;
+      i += 1;
+      continue;
+    }
+    if (inSubst && ch === delim) {
+      delimCount += 1;
+      current += ch;
+      if (delimCount >= 2) {
+        inSubst = false;
+      }
+      continue;
+    }
+    if (!inSubst && ch === ';') {
+      if (current.trim()) out.push(current.trim());
+      current = '';
+      continue;
+    }
+    current += ch;
+  }
+  if (current.trim()) out.push(current.trim());
+  return out;
+}
+
+function applySedExpressions(
+  inputLines: string[],
+  rawExpressions: string[],
+  quiet = false
+): { lines?: string[]; error?: string } {
+  const expressions = rawExpressions.flatMap((e) => splitSedExpressions(e));
+  if (expressions.length === 0) {
+    return { error: 'sed: не указано выражение (например: s/old/new/ или /pattern/d)' };
+  }
+  let lines = [...inputLines];
+  for (const expr of expressions) {
+    // Delete command: /pattern/d
+    const delMatch = expr.match(/^\/(.+)\/d$/);
+    if (delMatch) {
+      try {
+        const re = new RegExp(delMatch[1]);
+        lines = lines.filter((l) => !re.test(l));
+      } catch {
+        return { error: `sed: некорректное регулярное выражение '${expr}'` };
+      }
+      continue;
+    }
+    // Substitution command: s<delim>pat<delim>rep<delim>[flags]
+    if (expr.startsWith('s') && expr.length >= 4) {
+      const delim = expr[1];
+      const parts: string[] = [];
+      let buf = '';
+      for (let i = 2; i < expr.length; i += 1) {
+        if (expr[i] === '\\' && i + 1 < expr.length && expr[i + 1] === delim) {
+          buf += delim;
+          i += 1;
+          continue;
+        }
+        if (expr[i] === delim && parts.length < 2) {
+          parts.push(buf);
+          buf = '';
+          continue;
+        }
+        buf += expr[i];
+      }
+      parts.push(buf);
+      if (parts.length !== 3) {
+        return { error: `sed: незавершённая команда подстановки '${expr}'` };
+      }
+      const [pattern, replacement, flagsStr] = parts;
+      const flags = (flagsStr.includes('g') ? 'g' : '') + (flagsStr.includes('i') || flagsStr.includes('I') ? 'i' : '');
+      try {
+        const re = new RegExp(pattern, flags);
+        if (quiet && flagsStr.includes('p')) {
+          const out: string[] = [];
+          for (const l of lines) {
+            if (re.test(l)) {
+              re.lastIndex = 0;
+              out.push(l.replace(re, replacement));
+            }
+          }
+          lines = out;
+        } else {
+          lines = lines.map((l) => l.replace(re, replacement));
+        }
+      } catch {
+        return { error: `sed: некорректное регулярное выражение '${pattern}'` };
+      }
+      continue;
+    }
+    return { error: `sed: неподдерживаемая команда '${expr}' (поддерживаются s/a/b/[g] и /pattern/d)` };
+  }
+  return { lines };
+}
+
 export interface LinuxRoute {
   destination: string; // 'default' or CIDR e.g. '10.10.10.0/24'
   gateway?: string;
@@ -195,6 +556,9 @@ export interface LinuxHostState {
   routes: LinuxRoute[];
   services: LinuxService[];
   firewall?: LinuxUfwState;
+  dns?: LinuxDnsConfig;
+  sshHardening?: LinuxSshState;
+  nat?: LinuxNatState;
   logs: string[];
   flags: {
     readFiles: string[];
@@ -260,15 +624,15 @@ export const LINUX_TRACKS: readonly LinuxTrackMeta[] = [
     id: 'track-4-cross-topology',
     code: 'Трек 4',
     shortLabel: 'Трек 4 · NetOps / VLAN',
-    title: 'Трек 4 · Сеть NetOps: кросс-топология, VLSM и VLAN',
-    description: 'Кросс-топология Linux + Cisco SW1, расширение VLSM-масок и 802.1Q VLAN-сабинтерфейсы.',
+    title: 'Трек 4 · Сеть NetOps: кросс-топология, VLSM, VLAN и DNS',
+    description: 'Кросс-топология Linux + Cisco SW1, VLSM-маски, 802.1Q VLAN и диагностика DNS + tcpdump.',
   },
   {
     id: 'track-5-security-firewall',
     code: 'Трек 5',
     shortLabel: 'Трек 5 · Firewall и NAT',
     title: 'Трек 5 · Безопасность, Firewall и NAT',
-    description: 'Базовый файрвол UFW, закрытый периметр, порядок allow → enable и защита SSH.',
+    description: 'Харденинг SSH (ключи и StrictModes), периметр UFW, ip_forward и NAT MASQUERADE.',
   },
 ] as const;
 
@@ -452,12 +816,23 @@ export const LINUX_COMMANDS_CATALOG = [
   'touch',
   'mkdir',
   'echo',
+  'printf',
+  'sed',
+  'tee',
   'ip',
   'ping',
+  'dig',
+  'nslookup',
+  'getent',
+  'tcpdump',
   'ss',
   'ps',
   'systemctl',
+  'service',
+  'sshd',
   'ufw',
+  'sysctl',
+  'iptables',
   'sudo',
   'id',
   'whoami',
@@ -624,8 +999,18 @@ export function executeLinuxCommand(
   const primaryCmd = pipeParts[0];
   const next = structuredClone(state);
 
-  const rawTokens = primaryCmd.match(/"[^"]*"|'[^']*'|\S+/g)?.map((t) => t.replace(/^['"]|['"]$/g, '')) ?? [];
+  const rawTokens =
+    primaryCmd
+      .match(/"[^"]*"|'[^']*'|>>|>|[^\s>]+/g)
+      ?.map((t) => t.replace(/^['"]|['"]$/g, '')) ?? [];
+  const originalUser = next.user;
+  const homeDir = originalUser === 'root' ? '/root' : `/home/${originalUser}`;
+  const resolveArgPath = (raw: string): string => {
+    const expanded = raw === '~' ? homeDir : raw.startsWith('~/') ? `${homeDir}/${raw.slice(2)}` : raw;
+    return normalizePath(next.cwd, expanded);
+  };
   let tokens = rawTokens;
+  let isSudo = false;
   if (tokens[0] === 'sudo') {
     if (tokens.length < 2) {
       return {
@@ -633,14 +1018,84 @@ export function executeLinuxCommand(
         result: { stdout: [], stderr: ['usage: sudo <command> [args...]'], exitCode: 1, mutated: false },
       };
     }
+    isSudo = true;
     tokens = tokens.slice(1);
     if (tokens[0] === '-u' && tokens[1]) {
       tokens = tokens.slice(2);
     }
   }
-  const cmd = tokens[0] ?? '';
-  const args = tokens.slice(1);
-
+  const canSudo = originalUser === 'root' || next.groups.includes('sudo') || next.groups.includes('wheel');
+  const effectiveUser = isSudo && canSudo ? 'root' : originalUser;
+  const permState = (): LinuxHostState => (effectiveUser === next.user ? next : { ...next, user: effectiveUser });
+  const writeFileToVfs = (
+    rawPath: string,
+    content: string,
+    append: boolean,
+    cmdLabel: string,
+    asRoot = effectiveUser === 'root'
+  ): boolean => {
+    const target = resolveArgPath(rawPath);
+    const pState = asRoot ? { ...next, user: 'root' } : next;
+    const travErr = checkTraversal(pState, target);
+    if (travErr) {
+      fail(`${cmdLabel}: ${travErr}`);
+      return false;
+    }
+    const existing = next.vfs[target];
+    if (existing && existing.kind === 'dir') {
+      fail(`${cmdLabel}: ${rawPath}: Is a directory`);
+      return false;
+    }
+    if (existing) {
+      if (!hasPerm(pState, existing, 2)) {
+        fail(`${cmdLabel}: ${rawPath}: Permission denied`);
+        return false;
+      }
+    } else {
+      const pNode = next.vfs[parentPath(target)];
+      if (!pNode || pNode.kind !== 'dir') {
+        fail(`${cmdLabel}: ${rawPath}: No such file or directory`);
+        return false;
+      }
+      if (!hasPerm(pState, pNode, 2) || !hasPerm(pState, pNode, 1)) {
+        fail(`${cmdLabel}: ${rawPath}: Permission denied`);
+        return false;
+      }
+    }
+    const nextContent = append && existing?.content ? `${existing.content}\n${content}` : content;
+    next.vfs[target] = {
+      kind: 'file',
+      owner: existing?.owner ?? (asRoot ? 'root' : originalUser),
+      group: existing?.group ?? (asRoot ? 'root' : (next.groups[0] ?? originalUser)),
+      mode: existing?.mode ?? '0644',
+      content: nextContent,
+    };
+    if (target === '/proc/sys/net/ipv4/ip_forward' && next.nat) {
+      next.nat.ipForward = nextContent.trim() === '1' ? 1 : 0;
+      pushUniqueFlag(next.flags, 'ranCommands', 'sysctl-write');
+    }
+    mutated = true;
+    return true;
+  };
+  let cmd = tokens[0] ?? '';
+  let args = tokens.slice(1);
+  // Extract general output redirection (> or >>) for commands other than echo (echo handles its own)
+  let generalRedir: { op: '>' | '>>'; target: string } | null = null;
+  if (cmd !== 'echo' && cmd !== 'help') {
+    const rIdx = args.findIndex((a) => a === '>' || a === '>>');
+    if (rIdx >= 0 && args[rIdx + 1]) {
+      generalRedir = { op: args[rIdx] as '>' | '>>', target: args[rIdx + 1] };
+      args = [...args.slice(0, rIdx), ...args.slice(rIdx + 2)];
+    }
+  }
+  // Support sudo sh -c "..." / bash -c "..."
+  if ((cmd === 'sh' || cmd === 'bash') && args[0] === '-c' && args[1]) {
+    const inner = executeLinuxCommand(isSudo && canSudo ? { ...next, user: 'root' } : next, args[1], options);
+    return {
+      nextState: { ...inner.nextState, user: originalUser },
+      result: inner.result,
+    };
+  }
   let stdout: string[] = [];
   let stderr: string[] = [];
   let exitCode = 0;
@@ -648,13 +1103,12 @@ export function executeLinuxCommand(
   let pingTarget: string | undefined;
   let pingOk: boolean | undefined;
   let pipedSourceFile: string | undefined;
-
   const fail = (msg: string, code = 1) => {
     stderr.push(msg);
     exitCode = code;
   };
 
-  // If SSH session was locked out by UFW enabling deny incoming without SSH allow rule
+  // If SSH session was locked out by UFW or SSH StrictModes hardening mistake
   if (next.firewall?.lockedOut && cmd !== 'clear' && cmd !== 'help') {
     return {
       nextState: state,
@@ -662,6 +1116,20 @@ export function executeLinuxCommand(
         stdout: [],
         stderr: [
           'SSH session dropped: incoming port 22 blocked by default policy (сессия недоступна — нажмите «Сбросить хост» для новой попытки)',
+        ],
+        exitCode: 1,
+        mutated: false,
+      },
+    };
+  }
+  if (next.sshHardening?.lockedOut && cmd !== 'clear' && cmd !== 'help') {
+    return {
+      nextState: state,
+      result: {
+        stdout: [],
+        stderr: [
+          next.sshHardening.lockoutReason ??
+            'SSH lockout: key rejected due to insecure permissions (StrictModes), password auth disabled (сессия недоступна — нажмите «Сбросить хост» для новой попытки)',
         ],
         exitCode: 1,
         mutated: false,
@@ -677,11 +1145,11 @@ export function executeLinuxCommand(
       stdout = [
         'Доступные команды учебного Linux-хоста (детерминированная VFS + сетевой стек):',
         '  Файлы и поиск:  pwd, cd <dir>, ls [-la] [path], stat <path>, cat/head/tail [-n N] <file>, grep [-in] <pat> <file>, find [path] [-name <glob>]',
-        '  Изменение ФС:   mkdir [-p] <dir>, touch <file>, cp [-r] <src> <dst>, mv <src> <dst>, rm [-rf] <path>, echo "..." >|>> <file>',
-        '  Права доступа:  chmod <0600|0740|u+r|u+x> <path>, chown <user[:group]> <path>',
-        '  Сеть и VLAN:    ip a|addr [add|replace|del|flush] | ip l|link [set <if> up|down | add link <dev> name <subif> type vlan id <vid>]',
-        '                  ip r|route [add|replace|del|get <ip>] | ping [-c N] <ip> | ss -tulpn',
-        '  Сервисы / FW:   ps aux | systemctl status|start|restart <service> | [sudo] ufw status|default|allow|deny|delete|enable|disable',
+        '  Изменение ФС:   mkdir [-p] <dir>, touch <file>, cp [-r] <src> <dst>, mv <src> <dst>, rm [-rf] <path>, echo/printf/sed -i/tee',
+        '  Права доступа:  chmod [-R] <0600|700|u+r> <path>, chown [-R] <user[:group]> <path>',
+        '  Сеть / DNS:     ip a|l|r | ping [-c N] [-I if] <host> | dig/nslookup/getent hosts | tcpdump -ni eth0 port 53 | ss -tulpn',
+        '  Сервисы / SSH:  ps aux | systemctl|service status|start|restart|reload <svc> | sshd -t',
+        '  FW / NAT:       [sudo] ufw ... | sysctl [-w|-p] net.ipv4.ip_forward | iptables -t nat -L|-A|-D POSTROUTING ...',
         '  Прочее:         id, whoami, hostname, uname -a, clear, конвейер `| grep <text>`, `| head -n N`, `| tail -n N`',
       ];
       break;
@@ -740,9 +1208,11 @@ export function executeLinuxCommand(
     case 'ls': {
       const showAll = args.some((a) => a.startsWith('-') && a.includes('a'));
       const longMode = args.some((a) => a.startsWith('-') && a.includes('l'));
-      const pathArg = args.find((a) => !a.startsWith('-'));
-      const target = normalizePath(next.cwd, pathArg ?? '.');
-      const travErr = checkTraversal(next, target);
+      const dirOnly = args.some((a) => a.startsWith('-') && a.includes('d'));
+      const pathArgs = args.filter((a) => !a.startsWith('-'));
+      const pathArg = pathArgs[0];
+      const target = resolveArgPath(pathArg ?? '.');
+      const travErr = checkTraversal(permState(), target);
       if (travErr) {
         fail(`ls: ${travErr}`);
         break;
@@ -752,11 +1222,11 @@ export function executeLinuxCommand(
         fail(`ls: cannot access '${pathArg ?? target}': No such file or directory`);
         break;
       }
-      if (node.kind === 'file') {
+      if (node.kind === 'file' || dirOnly) {
         stdout = [
           longMode
-            ? `${formatModeSymbolic(node)} 1 ${node.owner.padEnd(8)} ${node.group.padEnd(8)} ${String(node.content?.length ?? 0).padStart(5)} ${baseName(target)}`
-            : baseName(target),
+            ? `${formatModeSymbolic(node)} 1 ${node.owner.padEnd(8)} ${node.group.padEnd(8)} ${String(node.kind === 'dir' ? 4096 : (node.content?.length ?? 0)).padStart(5)} ${pathArg ?? baseName(target)}`
+            : (pathArg ?? baseName(target)),
         ];
         if (pushUniqueFlag(next.flags, 'ranCommands', 'ls')) mutated = true;
         if (longMode && pushUniqueFlag(next.flags, 'inspectedPaths', target)) mutated = true;
@@ -810,28 +1280,31 @@ export function executeLinuxCommand(
     }
 
     case 'stat': {
-      if (!args[0]) {
+      const statPaths = args.filter((a) => !a.startsWith('-'));
+      if (!statPaths.length) {
         fail('stat: укажите путь к файлу или каталогу');
         break;
       }
-      const target = normalizePath(next.cwd, args[0]);
-      const travErr = checkTraversal(next, target);
-      if (travErr) {
-        fail(`stat: ${travErr}`);
-        break;
+      for (const rawP of statPaths) {
+        const target = resolveArgPath(rawP);
+        const travErr = checkTraversal(permState(), target);
+        if (travErr) {
+          fail(`stat: ${travErr}`);
+          continue;
+        }
+        const node = next.vfs[target];
+        if (!node) {
+          fail(`stat: cannot stat '${rawP}': No such file or directory`);
+          continue;
+        }
+        stdout.push(
+          `  File: ${target}`,
+          `  Type: ${node.kind === 'dir' ? 'directory' : 'regular file'}`,
+          `Access: (${node.mode}/${formatModeSymbolic(node)})  Uid: (${node.owner})   Gid: (${node.group})`
+        );
+        if (pushUniqueFlag(next.flags, 'ranCommands', 'stat')) mutated = true;
+        if (pushUniqueFlag(next.flags, 'inspectedPaths', target)) mutated = true;
       }
-      const node = next.vfs[target];
-      if (!node) {
-        fail(`stat: cannot stat '${args[0]}': No such file or directory`);
-        break;
-      }
-      stdout = [
-        `  File: ${target}`,
-        `  Type: ${node.kind === 'dir' ? 'directory' : 'regular file'}`,
-        `Access: (${node.mode}/${formatModeSymbolic(node)})  Uid: (${node.owner})   Gid: (${node.group})`,
-      ];
-      if (pushUniqueFlag(next.flags, 'ranCommands', 'stat')) mutated = true;
-      if (pushUniqueFlag(next.flags, 'inspectedPaths', target)) mutated = true;
       break;
     }
 
@@ -855,8 +1328,8 @@ export function executeLinuxCommand(
         fail(`${cmd}: укажите путь к файлу`);
         break;
       }
-      const target = normalizePath(next.cwd, pathArg);
-      const travErr = checkTraversal(next, target);
+      const target = resolveArgPath(pathArg);
+      const travErr = checkTraversal(permState(), target);
       if (travErr) {
         fail(`${cmd}: ${pathArg}: ${travErr}`);
         break;
@@ -870,7 +1343,7 @@ export function executeLinuxCommand(
         fail(`${cmd}: ${pathArg}: Is a directory`);
         break;
       }
-      if (!hasPerm(next, node, 4)) {
+      if (!hasPerm(permState(), node, 4)) {
         fail(`${cmd}: ${pathArg}: Permission denied (режим ${node.mode})`);
         break;
       }
@@ -1036,37 +1509,50 @@ export function executeLinuxCommand(
     }
 
     case 'chmod': {
-      if (args.length < 2) {
-        fail('chmod: использование: chmod <режим, напр. 0600, 0740 или u+r/u+x> <путь>');
+      const recursive = args.some((a) => a === '-R' || a === '--recursive');
+      const pos = args.filter((a) => a !== '-R' && a !== '--recursive');
+      if (pos.length < 2) {
+        fail('chmod: использование: chmod [-R] <режим, напр. 0600, 0700 или u+r/u+x> <путь>');
         break;
       }
-      const modeArg = args[0];
-      const target = normalizePath(next.cwd, args[1]);
-      const travErr = checkTraversal(next, target);
+      const modeArg = pos[0];
+      const pState = permState();
+      const target = resolveArgPath(pos[1]);
+      const travErr = checkTraversal(pState, target);
       if (travErr) {
         fail(`chmod: ${travErr}`);
         break;
       }
       const node = next.vfs[target];
       if (!node) {
-        fail(`chmod: cannot access '${args[1]}': No such file or directory`);
+        fail(`chmod: cannot access '${pos[1]}': No such file or directory`);
         break;
       }
-      if (next.user !== 'root' && node.owner !== next.user) {
-        fail(`chmod: changing permissions of '${args[1]}': Operation not permitted (владелец: ${node.owner})`);
+      if (effectiveUser !== 'root' && node.owner !== effectiveUser) {
+        fail(`chmod: changing permissions of '${pos[1]}': Operation not permitted (владелец: ${node.owner})`);
         break;
       }
-      let nextMode: string | null = null;
-      if (/^0?[0-7]{3}$/.test(modeArg)) {
-        nextMode = modeArg.length === 3 ? '0' + modeArg : modeArg;
-      } else {
-        nextMode = applySymbolicChmod(node.mode, modeArg);
-      }
+      const calcMode = (cur: string): string | null =>
+        /^0?[0-7]{3}$/.test(modeArg)
+          ? modeArg.length === 3
+            ? '0' + modeArg
+            : modeArg
+          : applySymbolicChmod(cur, modeArg);
+      const nextMode = calcMode(node.mode);
       if (!nextMode) {
-        fail(`chmod: некорректный режим '${modeArg}' (ожидается 0600/0740/750 или u+r/u+x/g-w)`);
+        fail(`chmod: некорректный режим '${modeArg}' (ожидается 0600/0700/0740 или u+r/u+x/g-w)`);
         break;
       }
       node.mode = nextMode;
+      if (recursive && node.kind === 'dir') {
+        const prefix = target === '/' ? '/' : `${target}/`;
+        for (const p of Object.keys(next.vfs)) {
+          if (p.startsWith(prefix)) {
+            const nm = calcMode(next.vfs[p].mode);
+            if (nm) next.vfs[p].mode = nm;
+          }
+        }
+      }
       pushUniqueFlag(next.flags, 'ranCommands', 'chmod');
       mutated = true;
       stdout = [`Права ${target} изменены: ${node.mode} (${formatModeSymbolic(node)})`];
@@ -1074,32 +1560,44 @@ export function executeLinuxCommand(
     }
 
     case 'chown': {
-      if (args.length < 2) {
-        fail('chown: использование: chown <user[:group]> <путь>');
+      const recursive = args.some((a) => a === '-R' || a === '--recursive');
+      const pos = args.filter((a) => a !== '-R' && a !== '--recursive');
+      if (pos.length < 2) {
+        fail('chown: использование: chown [-R] <user[:group]> <путь>');
         break;
       }
-      const [newOwner, newGroup] = args[0].split(':');
+      const [newOwner, newGroup] = pos[0].split(':');
       if (!newOwner && !newGroup) {
-        fail(`chown: некорректный владелец '${args[0]}'`);
+        fail(`chown: некорректный владелец '${pos[0]}'`);
         break;
       }
-      const target = normalizePath(next.cwd, args[1]);
-      const travErr = checkTraversal(next, target);
+      const pState = permState();
+      const target = resolveArgPath(pos[1]);
+      const travErr = checkTraversal(pState, target);
       if (travErr) {
         fail(`chown: ${travErr}`);
         break;
       }
       const node = next.vfs[target];
       if (!node) {
-        fail(`chown: cannot access '${args[1]}': No such file or directory`);
+        fail(`chown: cannot access '${pos[1]}': No such file or directory`);
         break;
       }
-      if (next.user !== 'root') {
-        fail(`chown: changing ownership of '${args[1]}': Operation not permitted (требуются права root)`);
+      if (effectiveUser !== 'root') {
+        fail(`chown: changing ownership of '${pos[1]}': Operation not permitted (требуются права root)`);
         break;
       }
       if (newOwner) node.owner = newOwner;
       if (newGroup) node.group = newGroup;
+      if (recursive && node.kind === 'dir') {
+        const prefix = target === '/' ? '/' : `${target}/`;
+        for (const p of Object.keys(next.vfs)) {
+          if (p.startsWith(prefix)) {
+            if (newOwner) next.vfs[p].owner = newOwner;
+            if (newGroup) next.vfs[p].group = newGroup;
+          }
+        }
+      }
       pushUniqueFlag(next.flags, 'ranCommands', 'chown');
       mutated = true;
       stdout = [`Владелец ${target}: ${node.owner}:${node.group}`];
@@ -1499,47 +1997,123 @@ export function executeLinuxCommand(
 
     case 'echo': {
       const redirIdx = args.findIndex((a) => a === '>' || a === '>>');
+      let textArgs = redirIdx >= 0 ? args.slice(0, redirIdx) : [...args];
+      let interpretEscapes = false;
+      if (textArgs[0] === '-e') {
+        interpretEscapes = true;
+        textArgs = textArgs.slice(1);
+      } else if (textArgs[0] === '-n') {
+        textArgs = textArgs.slice(1);
+      }
+      let text = textArgs.join(' ');
+      if (interpretEscapes) {
+        text = text.replace(/\\n/g, '\n').replace(/\\t/g, '\t');
+      }
       if (redirIdx >= 0 && args[redirIdx + 1]) {
-        const text = args.slice(0, redirIdx).join(' ');
-        const target = normalizePath(next.cwd, args[redirIdx + 1]);
-        const travErr = checkTraversal(next, target);
-        if (travErr) {
-          fail(`echo: ${travErr}`);
-          break;
+        const ok = writeFileToVfs(args[redirIdx + 1], text, args[redirIdx] === '>>', 'echo');
+        if (ok) {
+          pushUniqueFlag(next.flags, 'ranCommands', args[redirIdx] === '>>' ? 'echo-append' : 'echo-write');
         }
-        const existing = next.vfs[target];
-        if (existing && existing.kind === 'dir') {
-          fail(`echo: ${args[redirIdx + 1]}: Is a directory`);
-          break;
-        }
-        if (existing) {
-          if (!hasPerm(next, existing, 2)) {
-            fail(`echo: ${args[redirIdx + 1]}: Permission denied`);
-            break;
-          }
+      } else {
+        stdout = text.split('\n');
+      }
+      break;
+    }
+
+    case 'printf': {
+      if (!args.length) {
+        fail('printf: укажите строку формата');
+        break;
+      }
+      const rendered = args
+        .join(' ')
+        .replace(/\\n/g, '\n')
+        .replace(/\\t/g, '\t')
+        .replace(/\n$/, '');
+      stdout = rendered.split('\n');
+      break;
+    }
+
+    case 'sed': {
+      let inPlace = false;
+      let quiet = false;
+      const expressions: string[] = [];
+      const files: string[] = [];
+      for (let i = 0; i < args.length; i += 1) {
+        const a = args[i];
+        if (a === '-i' || a.startsWith('-i.')) {
+          inPlace = true;
+        } else if (a === '-n') {
+          quiet = true;
+        } else if (a === '-E' || a === '-r') {
+          // JS RegExp already uses extended syntax
+        } else if (a === '-iE' || a === '-ir' || a === '-Ei' || a === '-ri') {
+          inPlace = true;
+        } else if (a === '-e' && args[i + 1] !== undefined) {
+          expressions.push(args[++i]);
+        } else if (a.startsWith('-')) {
+          // ignore unknown short flags gracefully
+        } else if (expressions.length === 0) {
+          expressions.push(a);
         } else {
-          const pNode = next.vfs[parentPath(target)];
-          if (!pNode || pNode.kind !== 'dir') {
-            fail(`echo: ${args[redirIdx + 1]}: No such file or directory`);
-            break;
-          }
-          if (!hasPerm(next, pNode, 2) || !hasPerm(next, pNode, 1)) {
-            fail(`echo: ${args[redirIdx + 1]}: Permission denied`);
-            break;
-          }
+          files.push(a);
         }
-        next.vfs[target] = {
-          kind: 'file',
-          owner: existing?.owner ?? next.user,
-          group: existing?.group ?? (next.groups[0] ?? next.user),
-          mode: existing?.mode ?? '0644',
-          content: args[redirIdx] === '>>' && existing?.content ? `${existing.content}\n${text}` : text,
-        };
-        pushUniqueFlag(next.flags, 'ranCommands', args[redirIdx] === '>>' ? 'echo-append' : 'echo-write');
+      }
+      if (!expressions.length || !files.length) {
+        fail('sed: использование: sed [-i] [-e "s/old/new/"] <выражение> <файл>');
+        break;
+      }
+      const pState = permState();
+      const target = resolveArgPath(files[0]);
+      const travErr = checkTraversal(pState, target);
+      if (travErr) {
+        fail(`sed: ${travErr}`);
+        break;
+      }
+      const node = next.vfs[target];
+      if (!node) {
+        fail(`sed: can't read ${files[0]}: No such file or directory`);
+        break;
+      }
+      if (node.kind === 'dir') {
+        fail(`sed: read error on ${files[0]}: Is a directory`);
+        break;
+      }
+      if (!hasPerm(pState, node, 4)) {
+        fail(`sed: ${files[0]}: Permission denied`);
+        break;
+      }
+      const applied = applySedExpressions((node.content ?? '').split('\n'), expressions, quiet);
+      if (applied.error || !applied.lines) {
+        fail(applied.error ?? 'sed: ошибка выражения');
+        break;
+      }
+      if (inPlace) {
+        if (!hasPerm(pState, node, 2)) {
+          fail(`sed: couldn't edit ${files[0]}: Permission denied (используйте sudo)`);
+          break;
+        }
+        node.content = applied.lines.join('\n');
+        pushUniqueFlag(next.flags, 'ranCommands', 'sed-i');
         mutated = true;
       } else {
-        stdout = [args.join(' ')];
+        stdout = applied.lines;
+        if (!next.flags.readFiles.includes(target)) {
+          next.flags.readFiles.push(target);
+          mutated = true;
+        }
       }
+      break;
+    }
+
+    case 'tee': {
+      const append = args.includes('-a');
+      const targetArg = args.find((a) => !a.startsWith('-'));
+      if (!targetArg) {
+        fail('tee: укажите файл (например: echo "..." | sudo tee -a /etc/sysctl.conf)');
+        break;
+      }
+      fail('tee: используйте через конвейер, например: echo "..." | sudo tee [-a] ' + targetArg);
       break;
     }
 
@@ -1929,16 +2503,32 @@ export function executeLinuxCommand(
         fail('ping: укажите целевой IP-адрес (например: ping -c 3 192.168.10.14)');
         break;
       }
-      const targetIp = resolveEtcHostsTarget(next, parsedPing.target);
+      const rawHostTarget = parsedPing.target.replace(/\.$/, '');
+      const isLiteralIp = /^\d+\.\d+\.\d+\.\d+$/.test(rawHostTarget);
+      let targetIp = resolveEtcHostsTarget(next, rawHostTarget);
+      let resolvedViaDns = false;
+      const hostsHit = !isLiteralIp ? findEtcHostsIp(next, rawHostTarget) : null;
+      if (!isLiteralIp && !hostsHit && next.dns) {
+        const nameservers = parseResolvNameservers(next);
+        for (const ns of nameservers) {
+          const qr = queryDnsServer(next, rawHostTarget, ns);
+          if (qr.status === 'NOERROR' && qr.ip) {
+            targetIp = qr.ip;
+            resolvedViaDns = true;
+            break;
+          }
+          if (qr.status === 'NXDOMAIN') {
+            break;
+          }
+        }
+      }
       const count = parsedPing.count;
       pingTarget = targetIp;
-
-      const buildReplies = (ip: string, baseMs: number) =>
+      const buildReplies = (ip: string, baseMs: number, suffix = '') =>
         Array.from({ length: count }, (_, idx) => {
           const rtt = Math.max(0.03, baseMs + ((idx % 3) - 1) * 0.06).toFixed(2);
-          return `64 bytes from ${ip}: icmp_seq=${idx + 1} ttl=64 time=${rtt} ms`;
+          return `64 bytes from ${ip}: icmp_seq=${idx + 1} ttl=64 time=${rtt} ms${suffix}`;
         });
-
       if (targetIp === '127.0.0.1' || targetIp === 'localhost') {
         pingOk = true;
         stdout = [
@@ -1949,17 +2539,25 @@ export function executeLinuxCommand(
         ];
         break;
       }
-
       if (Number.isNaN(ipToInt(targetIp))) {
         pingOk = false;
-        fail(`ping: ${parsedPing.target}: Temporary failure in name resolution (укажите IPv4 или имя из /etc/hosts)`);
+        fail(`ping: ${parsedPing.target}: Temporary failure in name resolution (проверьте /etc/hosts и /etc/resolv.conf)`);
         break;
       }
-
-      // Select egress NIC via -I, then LPM across UP interfaces, then default route dev, then matching DOWN iface, then first non-lo
+      // Select egress NIC via -I (supports interface name, local interface IP, or LAN subnet client IP), then LPM
       let primaryNic: LinuxInterface | undefined;
+      let sourceFromLan = false;
       if (parsedPing.sourceIface) {
-        primaryNic = next.interfaces.find((i) => i.name === parsedPing.sourceIface);
+        const srcSpec = parsedPing.sourceIface;
+        primaryNic =
+          next.interfaces.find((i) => i.name === srcSpec) ??
+          next.interfaces.find((i) => getInterfaceIpv4List(i).some((a) => a.address === srcSpec)) ??
+          next.interfaces.find(
+            (i) => i.name !== 'lo' && getInterfaceIpv4List(i).some((a) => inSubnet(srcSpec, `${a.address}/${a.prefix}`))
+          );
+        if (primaryNic && next.nat && primaryNic.name === 'eth1') {
+          sourceFromLan = true;
+        }
       } else {
         let bestUpMatch: { iface: LinuxInterface; prefix: number } | null = null;
         for (const iface of next.interfaces) {
@@ -2084,7 +2682,62 @@ export function executeLinuxCommand(
         const gwOk = !peer.requiresGateway || (Boolean(gwIp) && routeDevValid && gwIp === peer.gatewayIp && gwInLocalSubnet);
 
         if (peer.requiresGateway) {
-          if (gwOk && nicAddrs.some((a) => inSubnet(a.address, peer.subnet))) {
+          if (next.nat && sourceFromLan) {
+            const wanIface = next.interfaces.find((i) => i.name === 'eth0');
+            const wanAddr = wanIface ? getInterfaceIpv4List(wanIface)[0]?.address : undefined;
+            const hasWanDefault = Boolean(
+              defaultRoute &&
+                defaultRoute.dev === 'eth0' &&
+                defaultRoute.gateway &&
+                (!peer.gatewayIp || defaultRoute.gateway === peer.gatewayIp)
+            );
+            const wanMasqRule = next.nat.natRules.find(
+              (r) =>
+                r.chain === 'POSTROUTING' &&
+                r.target === 'MASQUERADE' &&
+                r.outInterface === 'eth0' &&
+                (!r.source || r.source === '0.0.0.0/0' || r.source === '10.30.0.0/24')
+            );
+            const wrongLanMasqRule = next.nat.natRules.find(
+              (r) => r.chain === 'POSTROUTING' && r.target === 'MASQUERADE' && r.outInterface === 'eth1'
+            );
+            if (!hasWanDefault) {
+              pingOk = false;
+              fail(`ping: connect: Network is unreachable (нет default route через WAN eth0 для ${targetIp})`);
+            } else if (next.nat.ipForward !== 1) {
+              pingOk = false;
+              fail(
+                `PING ${targetIp} (${targetIp}) from ${primaryAddr.address} (${primaryNic.name}) 56(84) bytes of data.\n--- ${targetIp} ping statistics ---\n${count} packets transmitted, 0 received, 100% packet loss — форвардинг ядра выключен (net.ipv4.ip_forward = 0), пакеты из LAN не маршрутизируются`
+              );
+            } else if (!wanMasqRule && wrongLanMasqRule) {
+              pingOk = false;
+              fail(
+                `PING ${targetIp} (${targetIp}) from ${primaryAddr.address} (${primaryNic.name}) 56(84) bytes of data.\n--- ${targetIp} ping statistics ---\n${count} packets transmitted, 0 received, 100% packet loss — правило MASQUERADE повешено на внутренний интерфейс eth1 вместо WAN-интерфейса eth0, трафик не транслируется наружу`
+              );
+            } else if (!wanMasqRule) {
+              pingOk = false;
+              fail(
+                `PING ${targetIp} (${targetIp}) from ${primaryAddr.address} (${primaryNic.name}) 56(84) bytes of data.\n--- ${targetIp} ping statistics ---\n${count} packets transmitted, 0 received, 100% packet loss — отсутствует NAT MASQUERADE на WAN-интерфейсе eth0 (внешний узел не знает маршрута к 10.30.0.0/24)`
+              );
+            } else {
+              wanMasqRule.pkts += count;
+              wanMasqRule.bytes += count * 84;
+              next.nat.lanNatVerified = true;
+              pushUniqueFlag(next.flags, 'ranCommands', 'nat-ping-lan-ok');
+              mutated = true;
+              pingOk = true;
+              stdout = [
+                `PING ${targetIp} (${targetIp}) from ${primaryAddr.address} (${primaryNic.name}) 56(84) bytes of data.`,
+                ...buildReplies(targetIp, 11.4, wanAddr ? ` [NAT MASQUERADE via eth0 ${wanAddr}]` : ''),
+                `--- ${targetIp} ping statistics ---`,
+                `${count} packets transmitted, ${count} received, 0% packet loss (счётчик NAT POSTROUTING: +${count} pkts)`,
+              ];
+              if (!next.flags.successfulPings.includes(targetIp)) {
+                next.flags.successfulPings.push(targetIp);
+              }
+              break;
+            }
+          } else if (gwOk && nicAddrs.some((a) => inSubnet(a.address, peer.subnet))) {
             pingOk = true;
           } else {
             pingOk = false;
@@ -2108,15 +2761,23 @@ export function executeLinuxCommand(
         }
 
         if (pingOk) {
+          const pingHeader = isLiteralIp
+            ? `PING ${targetIp} (${targetIp}) 56(84) bytes of data.`
+            : `PING ${rawHostTarget} (${targetIp}) 56(84) bytes of data.`;
           stdout = [
-            `PING ${targetIp} (${targetIp}) 56(84) bytes of data.`,
+            pingHeader,
             ...buildReplies(targetIp, 0.82),
-            `--- ${targetIp} ping statistics ---`,
+            `--- ${rawHostTarget} ping statistics ---`,
             `${count} packets transmitted, ${count} received, 0% packet loss (модель сетевого стека)`,
           ];
           if (!next.flags.successfulPings.includes(targetIp)) {
             next.flags.successfulPings.push(targetIp);
             mutated = true;
+          }
+          if (resolvedViaDns && !isLiteralIp) {
+            if (pushUniqueFlag(next.flags, 'ranCommands', `dns-verified:${rawHostTarget.toLowerCase()}=${targetIp}`)) {
+              mutated = true;
+            }
           }
         }
       } else {
@@ -2469,16 +3130,564 @@ export function executeLinuxCommand(
       break;
     }
 
-    case 'systemctl': {
-      const action = args[0];
-      const svcName = args[1]?.replace(/\.service$/, '');
+    case 'dig': {
+      let explicitServer: string | undefined;
+      let shortMode = false;
+      let queryName: string | undefined;
+      for (const a of args) {
+        if (a.startsWith('@') && a.length > 1) {
+          explicitServer = a.slice(1);
+        } else if (a === '+short') {
+          shortMode = true;
+        } else if (a.startsWith('+') || a.startsWith('-')) {
+          continue;
+        } else if (['A', 'AAAA', 'CNAME', 'MX', 'NS', 'TXT', 'ANY', 'IN'].includes(a.toUpperCase())) {
+          continue;
+        } else if (!queryName) {
+          queryName = a.replace(/\.$/, '');
+        }
+      }
+      if (!queryName) {
+        fail('dig: укажите доменное имя (например: dig api.corp.local или dig @10.20.4.2 db.corp.local)');
+        break;
+      }
+      if (pushUniqueFlag(next.flags, 'ranCommands', 'dig')) mutated = true;
+      if (pushUniqueFlag(next.flags, 'ranCommands', 'dns-diag')) mutated = true;
+      const nameservers = explicitServer ? [explicitServer] : parseResolvNameservers(next);
+      if (!nameservers.length) {
+        fail(';; connection timed out; no servers could be reached (/etc/resolv.conf не содержит nameserver)', 9);
+        break;
+      }
+      let finalRes: { status: 'NOERROR' | 'NXDOMAIN' | 'TIMEOUT'; ip?: string; server: string } = {
+        status: 'TIMEOUT',
+        server: nameservers[0],
+      };
+      for (const ns of nameservers) {
+        const qr = queryDnsServer(next, queryName, ns);
+        finalRes = qr;
+        if (qr.status !== 'TIMEOUT') break;
+      }
+      if (finalRes.status === 'TIMEOUT') {
+        fail(
+          `; <<>> DiG 9.18 <<>> ${queryName}\n;; communications error to ${finalRes.server}#53: timed out\n;; no servers could be reached`,
+          9
+        );
+        break;
+      }
+      if (finalRes.status === 'NXDOMAIN') {
+        stdout = shortMode
+          ? []
+          : [
+              `; <<>> DiG 9.18 <<>> ${queryName}`,
+              `;; ->>HEADER<<- opcode: QUERY, status: NXDOMAIN, id: 4219`,
+              `;; SERVER: ${finalRes.server}#53(${finalRes.server}) (UDP)`,
+            ];
+        break;
+      }
+      stdout = shortMode
+        ? [finalRes.ip!]
+        : [
+            `; <<>> DiG 9.18 <<>> ${queryName}`,
+            `;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 4219`,
+            `;; QUESTION SECTION:`,
+            `;${queryName}.			IN	A`,
+            `;; ANSWER SECTION:`,
+            `${queryName}.		300	IN	A	${finalRes.ip}`,
+            `;; SERVER: ${finalRes.server}#53(${finalRes.server}) (UDP)`,
+          ];
+      if (!explicitServer && finalRes.ip) {
+        if (pushUniqueFlag(next.flags, 'ranCommands', `dns-verified:${queryName.toLowerCase()}=${finalRes.ip}`)) {
+          mutated = true;
+        }
+      }
+      break;
+    }
+
+    case 'nslookup': {
+      const pos = args.filter((a) => !a.startsWith('-'));
+      if (!pos.length) {
+        fail('nslookup: укажите имя хоста (например: nslookup api.corp.local)');
+        break;
+      }
+      const queryName = pos[0].replace(/\.$/, '');
+      const explicitServer = pos[1];
+      if (pushUniqueFlag(next.flags, 'ranCommands', 'nslookup')) mutated = true;
+      if (pushUniqueFlag(next.flags, 'ranCommands', 'dns-diag')) mutated = true;
+      const nameservers = explicitServer ? [explicitServer] : parseResolvNameservers(next);
+      if (!nameservers.length) {
+        fail(';; connection timed out; no servers could be reached');
+        break;
+      }
+      let finalRes = queryDnsServer(next, queryName, nameservers[0]);
+      for (const ns of nameservers) {
+        finalRes = queryDnsServer(next, queryName, ns);
+        if (finalRes.status !== 'TIMEOUT') break;
+      }
+      if (finalRes.status === 'TIMEOUT') {
+        fail(`;; communications error to ${finalRes.server}#53: timed out\n;; no servers could be reached`);
+        break;
+      }
+      if (finalRes.status === 'NXDOMAIN') {
+        fail(`Server:		${finalRes.server}\n** server can't find ${queryName}: NXDOMAIN`);
+        break;
+      }
+      stdout = [
+        `Server:		${finalRes.server}`,
+        `Address:	${finalRes.server}#53`,
+        '',
+        `Name:	${queryName}`,
+        `Address: ${finalRes.ip}`,
+      ];
+      if (!explicitServer && finalRes.ip) {
+        if (pushUniqueFlag(next.flags, 'ranCommands', `dns-verified:${queryName.toLowerCase()}=${finalRes.ip}`)) {
+          mutated = true;
+        }
+      }
+      break;
+    }
+
+    case 'getent': {
+      const db = (args[0] ?? '').toLowerCase();
+      const key = args[1]?.replace(/\.$/, '');
+      if ((db !== 'hosts' && db !== 'ahosts') || !key) {
+        fail('getent: использование: getent hosts <hostname>');
+        break;
+      }
+      if (pushUniqueFlag(next.flags, 'ranCommands', 'getent')) mutated = true;
+      if (pushUniqueFlag(next.flags, 'ranCommands', 'dns-diag')) mutated = true;
+      // NSS order: files (/etc/hosts) -> dns (/etc/resolv.conf)
+      const hostsIp = findEtcHostsIp(next, key);
+      if (hostsIp) {
+        stdout = [`${hostsIp.padEnd(16)}${key}  # source: /etc/hosts`];
+        break;
+      }
+      const nameservers = parseResolvNameservers(next);
+      let resolvedIp: string | undefined;
+      for (const ns of nameservers) {
+        const qr = queryDnsServer(next, key, ns);
+        if (qr.status === 'NOERROR' && qr.ip) {
+          resolvedIp = qr.ip;
+          break;
+        }
+      }
+      if (!resolvedIp) {
+        exitCode = 2;
+        stderr = [`getent: не удалось разрешить '${key}' (проверьте /etc/hosts и /etc/resolv.conf)`];
+        break;
+      }
+      stdout = [`${resolvedIp.padEnd(16)}${key}  # source: dns`];
+      if (pushUniqueFlag(next.flags, 'ranCommands', `dns-verified:${key.toLowerCase()}=${resolvedIp}`)) {
+        mutated = true;
+      }
+      break;
+    }
+
+    case 'tcpdump': {
+      let iface = 'eth0';
+      const filterTokens: string[] = [];
+      for (let i = 0; i < args.length; i += 1) {
+        const a = args[i];
+        if (a === '-i' && args[i + 1]) {
+          iface = args[++i];
+        } else if (/^-[a-zA-Z]*i$/.test(a) && args[i + 1]) {
+          iface = args[++i];
+        } else if (a === '-c' && args[i + 1]) {
+          i += 1;
+        } else if (a.startsWith('-')) {
+          continue;
+        } else {
+          filterTokens.push(a.toLowerCase());
+        }
+      }
+      const nic = next.interfaces.find((x) => x.name === iface);
+      if (iface !== 'any' && !nic) {
+        fail(`tcpdump: ${iface}: No such device exists`);
+        break;
+      }
+      const srcIp = nic ? getInterfaceIpv4List(nic)[0]?.address ?? '10.20.4.20' : '10.20.4.20';
+      const filterStr = filterTokens.join(' ');
+      const wantsDns = !filterStr || filterStr.includes('53') || filterStr.includes('dns') || filterStr.includes('udp');
+      if (pushUniqueFlag(next.flags, 'ranCommands', 'tcpdump')) mutated = true;
+      if (wantsDns) {
+        if (pushUniqueFlag(next.flags, 'ranCommands', 'tcpdump-53')) mutated = true;
+        if (pushUniqueFlag(next.flags, 'ranCommands', 'dns-diag')) mutated = true;
+      }
+      const nameservers = parseResolvNameservers(next);
+      const activeNs = nameservers[0] ?? '10.20.4.254';
+      const isLiveNs = Boolean(next.dns?.servers[activeNs]);
+      stdout = [
+        `tcpdump: verbose output suppressed, use -v[v]... for full protocol decode`,
+        `listening on ${iface}, link-type EN10MB (Ethernet), snapshot length 262144 bytes`,
+      ];
+      if (!wantsDns) {
+        stdout.push(`0 packets captured (фильтр '${filterStr}')`);
+        break;
+      }
+      if (!isLiveNs) {
+        stdout.push(
+          `12:04:11.102418 IP ${srcIp}.51422 > ${activeNs}.53: 41802+ A? db.corp.local. (31)`,
+          `12:04:16.103105 IP ${srcIp}.51422 > ${activeNs}.53: 41802+ A? db.corp.local. (31)`,
+          `12:04:21.104012 IP ${srcIp}.51422 > ${activeNs}.53: 41802+ A? db.corp.local. (31)`,
+          `3 packets captured (исходящие UDP/53 запросы на ${activeNs} уходят без ответа — резолвер недоступен)`
+        );
+      } else {
+        const apiIp = next.dns?.servers[activeNs]?.['api.corp.local'] ?? '10.20.4.50';
+        const dbIp = next.dns?.servers[activeNs]?.['db.corp.local'] ?? '10.20.4.55';
+        stdout.push(
+          `12:05:01.011204 IP ${srcIp}.52104 > ${activeNs}.53: 19211+ A? api.corp.local. (32)`,
+          `12:05:01.011940 IP ${activeNs}.53 > ${srcIp}.52104: 19211 1/0/0 A ${apiIp} (48)`,
+          `12:05:01.014510 IP ${srcIp}.52105 > ${activeNs}.53: 19212+ A? db.corp.local. (31)`,
+          `12:05:01.015112 IP ${activeNs}.53 > ${srcIp}.52105: 19212 1/0/0 A ${dbIp} (47)`,
+          `4 packets captured (резолвер ${activeNs}:53 отвечает штатно)`
+        );
+      }
+      break;
+    }
+
+    case 'sshd': {
+      if (args.includes('-t') || args.includes('-T')) {
+        const cfg = next.vfs['/etc/ssh/sshd_config'];
+        if (!cfg || cfg.kind !== 'file') {
+          fail('/etc/ssh/sshd_config: No such file or directory', 255);
+          break;
+        }
+        const parsed = parseSshdConfig(cfg.content ?? '');
+        if (!parsed.valid) {
+          fail(parsed.error ?? '/etc/ssh/sshd_config: syntax error', 255);
+          break;
+        }
+        if (next.sshHardening) {
+          next.sshHardening.validatedConfigContent = cfg.content ?? '';
+        }
+        pushUniqueFlag(next.flags, 'ranCommands', 'sshd-t-ok');
+        mutated = true;
+        if (args.includes('-T')) {
+          stdout = [
+            `port ${parsed.port}`,
+            `permitrootlogin ${parsed.permitRootLogin}`,
+            `passwordauthentication ${parsed.passwordAuth}`,
+            `pubkeyauthentication ${parsed.pubkeyAuth}`,
+            `strictmodes ${parsed.strictModes}`,
+          ];
+        } else {
+          stdout = ['sshd -t: синтаксис /etc/ssh/sshd_config корректен (OK)'];
+        }
+      } else {
+        fail('sshd: используйте sshd -t для проверки синтаксиса конфигурации');
+      }
+      break;
+    }
+
+    case 'sysctl': {
+      if (!next.nat) {
+        if (args.includes('net.ipv4.ip_forward')) {
+          stdout = ['net.ipv4.ip_forward = 0'];
+          break;
+        }
+        fail('sysctl: модуль параметров ядра не настроен на этом хосте');
+        break;
+      }
+      const first = args[0] ?? '';
+      if (first === '-w') {
+        const expr = args.slice(1).join('').replace(/\s+/g, '');
+        const m = expr.match(/^net\.ipv4\.ip_forward=([01])$/);
+        if (!m) {
+          fail(`sysctl: некорректный параметр '${args.slice(1).join(' ')}' (ожидается net.ipv4.ip_forward=1 или 0)`);
+          break;
+        }
+        const val: 0 | 1 = m[1] === '1' ? 1 : 0;
+        next.nat.ipForward = val;
+        if (next.vfs['/proc/sys/net/ipv4/ip_forward']) {
+          next.vfs['/proc/sys/net/ipv4/ip_forward'].content = String(val);
+        }
+        pushUniqueFlag(next.flags, 'ranCommands', 'sysctl-write');
+        mutated = true;
+        stdout = [`net.ipv4.ip_forward = ${val}`];
+      } else if (first === '-p' || first === '--system') {
+        const targetFile = first === '-p' && args[1] ? resolveArgPath(args[1]) : null;
+        const filesToLoad = targetFile
+          ? [targetFile]
+          : [
+              '/etc/sysctl.conf',
+              ...Object.keys(next.vfs)
+                .filter((p) => /^\/etc\/sysctl\.d\/[^/]+\.conf$/.test(p) && next.vfs[p].kind === 'file')
+                .sort(),
+            ];
+        let appliedVal: 0 | 1 | null = null;
+        for (const f of filesToLoad) {
+          const node = next.vfs[f];
+          if (!node) {
+            if (targetFile) {
+              fail(`sysctl: cannot open "${args[1]}": No such file or directory`);
+              break;
+            }
+            continue;
+          }
+          const v = parseSysctlIpForwardFromContent(node.content ?? '');
+          if (v !== null) appliedVal = v;
+        }
+        if (exitCode !== 0) break;
+        if (appliedVal !== null) {
+          next.nat.ipForward = appliedVal;
+          if (next.vfs['/proc/sys/net/ipv4/ip_forward']) {
+            next.vfs['/proc/sys/net/ipv4/ip_forward'].content = String(appliedVal);
+          }
+          pushUniqueFlag(next.flags, 'ranCommands', 'sysctl-write');
+          pushUniqueFlag(next.flags, 'ranCommands', 'sysctl-p');
+          mutated = true;
+          stdout = [`net.ipv4.ip_forward = ${appliedVal}`];
+        } else {
+          stdout = ['(нет активных параметров в конфигурации sysctl)'];
+        }
+      } else if (first === '-a' || first === '-n' || first === 'net.ipv4.ip_forward' || !first) {
+        const key = first === '-n' ? args[1] : first;
+        if (first === '-n' && key && key !== 'net.ipv4.ip_forward') {
+          fail(`sysctl: cannot stat /proc/sys/${key.replace(/\./g, '/')}: No such file or directory`);
+          break;
+        }
+        if (pushUniqueFlag(next.flags, 'ranCommands', 'sysctl-read')) mutated = true;
+        stdout = [first === '-n' ? String(next.nat.ipForward) : `net.ipv4.ip_forward = ${next.nat.ipForward}`];
+      } else {
+        fail(`sysctl: неизвестный параметр '${first}' (доступно: net.ipv4.ip_forward, -w, -p, --system)`);
+      }
+      break;
+    }
+
+    case 'iptables': {
+      if (!next.nat) {
+        next.nat = { ipForward: 0, natRules: [] };
+      }
+      let table = 'filter';
+      let action: 'list' | 'save' | 'append' | 'insert' | 'delete' | 'flush' | null = null;
+      let chain = '';
+      let deleteNum: number | null = null;
+      let source: string | undefined;
+      let outIface: string | undefined;
+      let target: string | undefined;
+      let verbose = false;
+      let lineNumbers = false;
+
+      // Expand combined short flags like -Lnv, -nvL, -nL
+      const expandedArgs: string[] = [];
+      for (const a of args) {
+        if (/^-[LnSvF]+$/.test(a) && a.length > 2) {
+          for (const ch of a.slice(1)) expandedArgs.push('-' + ch);
+        } else {
+          expandedArgs.push(a);
+        }
+      }
+
+      for (let i = 0; i < expandedArgs.length; i += 1) {
+        const a = expandedArgs[i];
+        if (a === '-t' && expandedArgs[i + 1]) {
+          table = expandedArgs[++i].toLowerCase();
+        } else if (a === '-L' || a === '--list') {
+          action = 'list';
+          if (expandedArgs[i + 1] && !expandedArgs[i + 1].startsWith('-')) {
+            chain = expandedArgs[++i].toUpperCase();
+          }
+        } else if (a === '-S' || a === '--list-rules') {
+          action = 'save';
+          if (expandedArgs[i + 1] && !expandedArgs[i + 1].startsWith('-')) {
+            chain = expandedArgs[++i].toUpperCase();
+          }
+        } else if (a === '-A' || a === '--append') {
+          action = 'append';
+          chain = (expandedArgs[++i] ?? '').toUpperCase();
+        } else if (a === '-I' || a === '--insert') {
+          action = 'insert';
+          chain = (expandedArgs[++i] ?? '').toUpperCase();
+          if (expandedArgs[i + 1] && /^\d+$/.test(expandedArgs[i + 1])) i += 1;
+        } else if (a === '-D' || a === '--delete') {
+          action = 'delete';
+          chain = (expandedArgs[++i] ?? '').toUpperCase();
+          if (expandedArgs[i + 1] && /^\d+$/.test(expandedArgs[i + 1])) {
+            deleteNum = Number(expandedArgs[++i]);
+          }
+        } else if (a === '-F' || a === '--flush') {
+          action = 'flush';
+          if (expandedArgs[i + 1] && !expandedArgs[i + 1].startsWith('-')) {
+            chain = expandedArgs[++i].toUpperCase();
+          }
+        } else if (a === '-s' || a === '--source') {
+          source = expandedArgs[++i];
+        } else if (a === '-o' || a === '--out-interface') {
+          outIface = expandedArgs[++i];
+        } else if (a === '-j' || a === '--jump') {
+          target = (expandedArgs[++i] ?? '').toUpperCase();
+        } else if (a === '-v' || a === '--verbose') {
+          verbose = true;
+        } else if (a === '-n' || a === '--numeric') {
+          // numeric output (always used)
+        } else if (a === '--line-numbers') {
+          lineNumbers = true;
+        } else if (a === '-i' && expandedArgs[i + 1]) {
+          i += 1; // ignore -i for POSTROUTING error handled below
+          fail('iptables: Can\'t use -i with POSTROUTING (для исходящего интерфейса используйте -o)');
+          break;
+        }
+      }
+      if (exitCode !== 0) break;
+
       if (!action) {
+        fail('iptables: укажите действие (-L, -S, -A POSTROUTING ..., -D POSTROUTING ..., -F)');
+        break;
+      }
+
+      if (action === 'list' || action === 'save') {
+        if (table === 'nat') {
+          if (pushUniqueFlag(next.flags, 'ranCommands', 'iptables-nat-list')) mutated = true;
+          const hasWanMasq = next.nat.natRules.some(
+            (r) => r.chain === 'POSTROUTING' && r.target === 'MASQUERADE' && r.outInterface === 'eth0'
+          );
+          if (hasWanMasq) {
+            if (pushUniqueFlag(next.flags, 'ranCommands', 'iptables-nat-verified')) mutated = true;
+          }
+          const chains: Array<'PREROUTING' | 'OUTPUT' | 'POSTROUTING'> = chain
+            ? ([chain] as Array<'PREROUTING' | 'OUTPUT' | 'POSTROUTING'>)
+            : ['PREROUTING', 'OUTPUT', 'POSTROUTING'];
+          if (action === 'save') {
+            stdout = [
+              '-P PREROUTING ACCEPT',
+              '-P OUTPUT ACCEPT',
+              '-P POSTROUTING ACCEPT',
+              ...next.nat.natRules
+                .filter((r) => !chain || r.chain === chain)
+                .map(
+                  (r) =>
+                    `-A ${r.chain}${r.source ? ` -s ${r.source}` : ''}${r.outInterface ? ` -o ${r.outInterface}` : ''} -j ${r.target}`
+                ),
+            ];
+          } else {
+            for (const ch of chains) {
+              const rules = next.nat.natRules.filter((r) => r.chain === ch);
+              stdout.push(`Chain ${ch} (policy ACCEPT 0 packets, 0 bytes)`);
+              stdout.push(
+                verbose
+                  ? `${lineNumbers ? 'num  ' : ''}pkts bytes target     prot opt in     out     source               destination`
+                  : `${lineNumbers ? 'num  ' : ''}target     prot opt source               destination`
+              );
+              rules.forEach((r, idx) => {
+                const numCol = lineNumbers ? `${String(idx + 1).padEnd(5)}` : '';
+                if (verbose) {
+                  stdout.push(
+                    `${numCol}${String(r.pkts).padStart(4)} ${String(r.bytes).padStart(5)} ${r.target.padEnd(10)} all  --  *      ${(r.outInterface ?? '*').padEnd(7)} ${(r.source ?? '0.0.0.0/0').padEnd(20)} 0.0.0.0/0`
+                  );
+                } else {
+                  stdout.push(
+                    `${numCol}${r.target.padEnd(10)} all  --  ${(r.source ?? '0.0.0.0/0').padEnd(20)} 0.0.0.0/0${r.outInterface ? `  /* out:${r.outInterface} */` : ''}`
+                  );
+                }
+              });
+            }
+          }
+        } else {
+          stdout = [
+            'Chain INPUT (policy ACCEPT)',
+            'Chain FORWARD (policy ACCEPT)',
+            'Chain OUTPUT (policy ACCEPT)',
+          ];
+        }
+        break;
+      }
+
+      if (table !== 'nat') {
+        fail('iptables: для NAT используйте таблицу nat (-t nat)');
+        break;
+      }
+
+      if (action === 'flush') {
+        next.nat.natRules = chain ? next.nat.natRules.filter((r) => r.chain !== chain) : [];
+        mutated = true;
+        stdout = [`Таблица nat${chain ? ` (${chain})` : ''} очищена.`];
+        break;
+      }
+
+      if (action === 'delete') {
+        const chainRules = next.nat.natRules.filter((r) => r.chain === chain);
+        if (deleteNum !== null) {
+          if (deleteNum < 1 || deleteNum > chainRules.length) {
+            fail(`iptables: Index of deletion too big (${deleteNum})`);
+            break;
+          }
+          const toRemove = chainRules[deleteNum - 1];
+          const idx = next.nat.natRules.indexOf(toRemove);
+          if (idx >= 0) next.nat.natRules.splice(idx, 1);
+          mutated = true;
+          stdout = [`Правило #${deleteNum} удалено из nat/${chain}.`];
+        } else {
+          const idx = next.nat.natRules.findIndex(
+            (r) =>
+              r.chain === chain &&
+              (!source || r.source === source) &&
+              (!outIface || r.outInterface === outIface) &&
+              (!target || r.target === target)
+          );
+          if (idx === -1) {
+            fail('iptables: Bad rule (does a matching rule exist in that chain?).');
+            break;
+          }
+          next.nat.natRules.splice(idx, 1);
+          mutated = true;
+          stdout = [`Правило удалено из nat/${chain}.`];
+        }
+        break;
+      }
+
+      if (action === 'append' || action === 'insert') {
+        if (chain !== 'POSTROUTING' && chain !== 'PREROUTING' && chain !== 'OUTPUT') {
+          fail(`iptables: No chain/target/match by that name ('${chain}')`);
+          break;
+        }
+        if (target !== 'MASQUERADE' && target !== 'SNAT' && target !== 'ACCEPT' && target !== 'DROP') {
+          fail(`iptables: укажите корректный target (-j MASQUERADE)`);
+          break;
+        }
+        if (outIface && !next.interfaces.some((x) => x.name === outIface)) {
+          fail(`iptables: неизвестный интерфейс '${outIface}' (проверьте ip a)`);
+          break;
+        }
+        const newRule: LinuxIptablesNatRule = {
+          chain,
+          source,
+          outInterface: outIface,
+          target,
+          pkts: 0,
+          bytes: 0,
+        };
+        if (action === 'insert') next.nat.natRules.unshift(newRule);
+        else next.nat.natRules.push(newRule);
+        pushUniqueFlag(next.flags, 'ranCommands', 'iptables-nat-add');
+        mutated = true;
+        if (target === 'MASQUERADE' && outIface === 'eth1') {
+          stdout = [
+            `Правило добавлено в nat/${chain} (-o eth1 -j MASQUERADE).`,
+            `Внимание: eth1 — это внутренний LAN-интерфейс, а не внешний WAN (eth0); исходящий трафик в интернет не будет транслироваться.`,
+          ];
+        } else {
+          stdout = [`Правило добавлено в nat/${chain}${source ? ` (-s ${source})` : ''}${outIface ? ` (-o ${outIface})` : ''} -j ${target}.`];
+        }
+        break;
+      }
+      break;
+    }
+
+    case 'service':
+    case 'systemctl': {
+      const isServiceCmd = cmd === 'service';
+      const action = isServiceCmd ? args[1] : args[0];
+      const rawSvcName = (isServiceCmd ? args[0] : args[1])?.replace(/\.service$/, '');
+      if (!action && !isServiceCmd) {
         stdout = next.services.map((s) => `${s.name.padEnd(18)} ${s.status.padEnd(10)} ${s.description}`);
         break;
       }
+      const svcName =
+        rawSvcName === 'ssh' && !next.services.some((s) => s.name === 'ssh') && next.services.some((s) => s.name === 'sshd')
+          ? 'sshd'
+          : rawSvcName;
       const svc = next.services.find((s) => s.name === svcName);
       if (!svc) {
-        fail(`Unit ${svcName ?? '(empty)'}.service could not be found.`);
+        fail(`Unit ${rawSvcName ?? '(empty)'}.service could not be found.`);
         break;
       }
       if (action === 'status') {
@@ -2490,7 +3699,11 @@ export function executeLinuxCommand(
         ];
         if (pushUniqueFlag(next.flags, 'ranCommands', 'systemctl-status')) mutated = true;
         if (pushUniqueFlag(next.flags, 'ranCommands', `systemctl-status:${svc.name}`)) mutated = true;
-      } else if (action === 'start' || action === 'restart') {
+      } else if (action === 'start' || action === 'restart' || action === 'reload') {
+        if (effectiveUser !== 'root') {
+          fail(`${cmd}: требуется повышение привилегий (используйте sudo ${cmd} ${args.join(' ')})`);
+          break;
+        }
         if (svc.requiredDir) {
           const dirNode = next.vfs[svc.requiredDir];
           if (!dirNode || dirNode.kind !== 'dir') {
@@ -2521,13 +3734,57 @@ export function executeLinuxCommand(
             break;
           }
         }
+        // Special OpenSSH hardening validation & StrictModes lockout check (Lab 5.1)
+        if (svc.name === 'sshd' && next.sshHardening) {
+          const cfgNode = next.vfs['/etc/ssh/sshd_config'];
+          const cfgContent = cfgNode?.content ?? '';
+          const parsedCfg = parseSshdConfig(cfgContent);
+          if (!parsedCfg.valid) {
+            fail(`Job for sshd.service failed: ${parsedCfg.error}`);
+            break;
+          }
+          const perms = checkSshKeyPermissions(next);
+          // Critical Trap 1: disabling PasswordAuthentication before fixing .ssh (0700) & authorized_keys (0600)
+          if (parsedCfg.passwordAuth === 'no' && (!perms.strictModesOk || parsedCfg.pubkeyAuth !== 'yes')) {
+            next.sshHardening.lockedOut = true;
+            next.sshHardening.lockoutReason =
+              'SSH lockout: key rejected due to insecure permissions (StrictModes), password auth disabled';
+            mutated = true;
+            fail(
+              'SSH lockout: key rejected due to insecure permissions (StrictModes), password auth disabled (доступ к bastion01 потерян — нажмите «Сбросить хост» и сначала исправьте права 700/600 до отключения паролей)'
+            );
+            break;
+          }
+          const testedCurrent = next.sshHardening.validatedConfigContent === cfgContent;
+          next.sshHardening.reloadedWithoutTest = !testedCurrent;
+          next.sshHardening.runningPort = parsedCfg.port;
+          next.sshHardening.runningPermitRootLogin = parsedCfg.permitRootLogin;
+          next.sshHardening.runningPasswordAuth = parsedCfg.passwordAuth;
+          next.sshHardening.runningPubkeyAuth = parsedCfg.pubkeyAuth;
+          svc.port = parsedCfg.port;
+          if (next.flags.observedListeningSockets) {
+            next.flags.observedListeningSockets = next.flags.observedListeningSockets.filter(
+              (x) => !x.startsWith('sshd:')
+            );
+          }
+          svc.status = 'active';
+          pushUniqueFlag(next.flags, 'ranCommands', `systemctl-${action}:${svc.name}`);
+          mutated = true;
+          stdout = [`Сервис sshd.service перезагружен (слушает порт :${svc.port}).`];
+          if (!testedCurrent) {
+            stdout.push(
+              'Внимание: служба sshd перезагружена без предварительной проверки синтаксиса (sshd -t). Проверьте конфиг командой sshd -t и повторите перезагрузку.'
+            );
+          }
+          break;
+        }
         svc.status = 'active';
         pushUniqueFlag(next.flags, 'ranCommands', `systemctl-start:${svc.name}`);
-        if (action === 'restart') {
-          pushUniqueFlag(next.flags, 'ranCommands', `systemctl-restart:${svc.name}`);
+        if (action === 'restart' || action === 'reload') {
+          pushUniqueFlag(next.flags, 'ranCommands', `systemctl-${action}:${svc.name}`);
         }
         mutated = true;
-        stdout = [`Сервис ${svc.name}.service успешно запущен (${svc.port ? `слушает :${svc.port}` : 'active'}).`];
+        stdout = [`Сервис ${svc.name}.service успешно запущен (${svc.port ? `слушает :${svc.port}` : 'active'}).${''}`];
       } else if (action === 'stop') {
         svc.status = 'inactive';
         if (svc.port && next.flags.observedListeningSockets) {
@@ -2538,7 +3795,7 @@ export function executeLinuxCommand(
         mutated = true;
         stdout = [`Сервис ${svc.name}.service остановлен.`];
       } else {
-        fail(`systemctl: неизвестное действие '${action}' (доступно: status, start, restart, stop)`);
+        fail(`${cmd}: неизвестное действие '${action}' (доступно: status, start, restart, reload, stop)`);
       }
       break;
     }
@@ -2547,12 +3804,50 @@ export function executeLinuxCommand(
       fail(`${cmd}: command not found (введите help для списка команд)`);
   }
 
-  // Apply simple pipe filters (`| grep [-incv] <text>`, `| head [-n N]`, `| tail [-n N]`)
+  // Apply general output redirection (> or >>) when no pipeline follows
+  if (generalRedir && pipeParts.length === 1 && exitCode === 0) {
+    if (writeFileToVfs(generalRedir.target, stdout.join('\n'), generalRedir.op === '>>', cmd)) {
+      stdout = [];
+    }
+  }
+
+  // Apply simple pipe filters (`| grep`, `| head`, `| tail`, `| sed`, `| [sudo] tee [-a] <file>`)
   if (pipeParts.length > 1 && exitCode === 0) {
     for (let i = 1; i < pipeParts.length; i += 1) {
-      const pTokens =
-        pipeParts[i].match(/"[^"]*"|'[^']*'|\S+/g)?.map((t) => t.replace(/^['"]|['"]$/g, '')) ?? [];
-      if (pTokens[0] === 'grep') {
+      let pTokens =
+        pipeParts[i].match(/"[^"]*"|'[^']*'|>>|>|[^\s>]+/g)?.map((t) => t.replace(/^['"]|['"]$/g, '')) ?? [];
+      let pipeSudo = false;
+      if (pTokens[0] === 'sudo') {
+        pipeSudo = true;
+        pTokens = pTokens.slice(1);
+      }
+      if (pTokens[0] === 'tee') {
+        const tArgs = pTokens.slice(1);
+        const append = tArgs.includes('-a');
+        const tTarget = tArgs.find((a) => !a.startsWith('-'));
+        if (!tTarget) {
+          fail('tee: укажите путь к файлу');
+          break;
+        }
+        writeFileToVfs(tTarget, stdout.join('\n'), append, 'tee', (pipeSudo && canSudo) || originalUser === 'root');
+        pushUniqueFlag(next.flags, 'ranCommands', append ? 'tee-append' : 'tee-write');
+      } else if (pTokens[0] === 'sed') {
+        const sArgs = pTokens.slice(1);
+        const exprs: string[] = [];
+        let q = false;
+        for (let k = 0; k < sArgs.length; k += 1) {
+          if (sArgs[k] === '-n') q = true;
+          else if (sArgs[k] === '-E' || sArgs[k] === '-r') continue;
+          else if (sArgs[k] === '-e' && sArgs[k + 1]) exprs.push(sArgs[++k]);
+          else if (!sArgs[k].startsWith('-')) exprs.push(sArgs[k]);
+        }
+        const applied = applySedExpressions(stdout, exprs, q);
+        if (applied.error || !applied.lines) {
+          fail(applied.error ?? 'sed: ошибка выражения');
+          break;
+        }
+        stdout = applied.lines;
+      } else if (pTokens[0] === 'grep') {
         const parsed = parseGrepArgs(pTokens.slice(1));
         if (parsed.error) {
           fail(`grep: ${parsed.error}`, 2);
@@ -4116,6 +5411,403 @@ export const LINUX_SCENARIO_CATALOG: readonly LinuxScenarioSpec[] = [
   // Трек 5 · Безопасность, Firewall и NAT: 5.2
   // =========================================================================
   {
+    id: 'linux-net-dns-tcpdump',
+    revision: 1,
+    code: '4.6',
+    trackId: 'track-4-cross-topology',
+    title: '4.6 · Диагностика DNS и перехват пакетов (dig, /etc/hosts, tcpdump)',
+    subtitle: 'Трек 4 · dig · /etc/hosts · /etc/resolv.conf · tcpdump',
+    difficulty: 2,
+    brief: 'Узел app-node02: api.corp.local ведёт на старый IP, а db.corp.local не резолвится. Почините /etc/hosts (сохранив localhost), укажите DNS 10.20.4.2 и проверьте оба имени.',
+    description:
+      'На app-node02 (10.20.4.20/24) после миграции осталась старая запись api.corp.local в /etc/hosts, а /etc/resolv.conf указывает на мёртвый резолвер 10.20.4.254. Диагностируйте сбой (dig, tcpdump -ni eth0 port 53), очистите устаревшую строку в /etc/hosts, сохранив 127.0.0.1 localhost, переключите резолвер на 10.20.4.2 и подтвердите разрешение api.corp.local (10.20.4.50) и db.corp.local (10.20.4.55).',
+    hint: 'Проверьте /etc/hosts и /etc/resolv.conf, затем tcpdump -ni eth0 port 53 и dig db.corp.local. Удалите api.corp.local из /etc/hosts (оставив 127.0.0.1 localhost), пропишите nameserver 10.20.4.2 в /etc/resolv.conf и проверьте dig / getent hosts.',
+    referenceSolution: [
+      'cat /etc/hosts',
+      'cat /etc/resolv.conf',
+      'dig db.corp.local',
+      'tcpdump -ni eth0 port 53',
+      "sed -i '/api.corp.local/d' /etc/hosts",
+      'echo "nameserver 10.20.4.2" > /etc/resolv.conf',
+      'dig +short api.corp.local',
+      'dig +short db.corp.local',
+    ],
+    suggestedCommands: [
+      'cat /etc/hosts',
+      'cat /etc/resolv.conf',
+      'dig db.corp.local',
+      'tcpdump -ni eth0 port 53',
+      'getent hosts api.corp.local',
+      "sed -i '/api.corp.local/d' /etc/hosts",
+      'echo "nameserver 10.20.4.2" > /etc/resolv.conf',
+      'dig +short api.corp.local',
+      'dig +short db.corp.local',
+    ],
+    peerTargets: {
+      '10.20.4.1': { label: 'Gateway', subnet: '10.20.4.0/24' },
+      '10.20.4.2': { label: 'Corp DNS', subnet: '10.20.4.0/24' },
+      '10.20.4.50': { label: 'api.corp.local', subnet: '10.20.4.0/24' },
+      '10.20.4.55': { label: 'db.corp.local', subnet: '10.20.4.0/24' },
+    },
+    initialState: () => ({
+      hostname: 'app-node02',
+      user: 'root',
+      groups: ['root'],
+      cwd: '/root',
+      vfs: {
+        '/': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+        '/root': { kind: 'dir', owner: 'root', group: 'root', mode: '0700' },
+        '/tmp': { kind: 'dir', owner: 'root', group: 'root', mode: '0777' },
+        '/etc': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+        '/etc/hosts': {
+          kind: 'file',
+          owner: 'root',
+          group: 'root',
+          mode: '0644',
+          content: '127.0.0.1 localhost\n10.20.4.99 api.corp.local',
+        },
+        '/etc/resolv.conf': {
+          kind: 'file',
+          owner: 'root',
+          group: 'root',
+          mode: '0644',
+          content: '# Старый резолвер (выведен из эксплуатации)\nnameserver 10.20.4.254\nsearch corp.local',
+        },
+        '/etc/nsswitch.conf': {
+          kind: 'file',
+          owner: 'root',
+          group: 'root',
+          mode: '0644',
+          content: 'hosts:          files dns',
+        },
+        '/root/incident.txt': {
+          kind: 'file',
+          owner: 'root',
+          group: 'root',
+          mode: '0644',
+          content:
+            'Инцидент DNS на app-node02 (10.20.4.20/24):\n- Живой корпоративный DNS: 10.20.4.2\n- Ожидается: api.corp.local -> 10.20.4.50, db.corp.local -> 10.20.4.55',
+        },
+      },
+      interfaces: [
+        { name: 'lo', mac: '00:00:00:00:00:00', adminUp: true, ipv4: { address: '127.0.0.1', prefix: 8 }, mtu: 65536 },
+        { name: 'eth0', mac: '02:42:0a:14:04:14', adminUp: true, ipv4: { address: '10.20.4.20', prefix: 24 }, mtu: 1500 },
+      ],
+      routes: [
+        { destination: 'default', gateway: '10.20.4.1', dev: 'eth0' },
+        { destination: '10.20.4.0/24', dev: 'eth0', scope: 'link' },
+      ],
+      services: [
+        { name: 'sshd', description: 'OpenSSH Daemon', status: 'active', port: 22, proto: 'tcp' },
+      ],
+      dns: {
+        servers: {
+          '10.20.4.2': {
+            'api.corp.local': '10.20.4.50',
+            'db.corp.local': '10.20.4.55',
+          },
+        },
+        deadServers: ['10.20.4.254'],
+      },
+      logs: ['app-node02: failed to resolve db.corp.local (DNS timeout 10.20.4.254:53)'],
+      flags: { readFiles: [], successfulPings: [] },
+    }),
+    goals: [
+      {
+        id: 'dns-diagnose-cause',
+        label: 'Проведена диагностика: просмотрены /etc/hosts и /etc/resolv.conf, выполнен DNS-запрос и перехват трафика на порту 53',
+        check: (s) => {
+          const ran = s.flags.ranCommands ?? [];
+          const readHosts = s.flags.readFiles.includes('/etc/hosts') || (s.flags.grepMatches ?? []).some((g) => g.file === '/etc/hosts');
+          const readResolv = s.flags.readFiles.includes('/etc/resolv.conf') || (s.flags.grepMatches ?? []).some((g) => g.file === '/etc/resolv.conf');
+          const didQuery = ran.includes('dig') || ran.includes('nslookup') || ran.includes('getent');
+          const didCapture = ran.includes('tcpdump-53');
+          return readHosts && readResolv && didQuery && didCapture;
+        },
+        failHint: (s) => {
+          const ran = s.flags.ranCommands ?? [];
+          const readHosts = s.flags.readFiles.includes('/etc/hosts') || (s.flags.grepMatches ?? []).some((g) => g.file === '/etc/hosts');
+          const readResolv = s.flags.readFiles.includes('/etc/resolv.conf') || (s.flags.grepMatches ?? []).some((g) => g.file === '/etc/resolv.conf');
+          if (!readHosts || !readResolv) {
+            return 'Осмотрите оба файла сопоставления имён и настроек резолвера, чтобы увидеть обе причины сбоя.';
+          }
+          if (!ran.includes('tcpdump-53')) {
+            return 'Проверьте пакетный обмен на 53-м порту сетевого интерфейса, чтобы убедиться, куда уходят DNS-запросы.';
+          }
+          return undefined;
+        },
+      },
+      {
+        id: 'dns-clean-etc-hosts',
+        label: 'Устаревшая запись api.corp.local удалена из /etc/hosts, запись 127.0.0.1 localhost сохранена',
+        check: (s) => {
+          const hasLocalhost = hasEtcHostsMapping(s, '127.0.0.1', 'localhost');
+          const hasStaleApi = findEtcHostsIp(s, 'api.corp.local') !== null;
+          const hasHardcodedDb = findEtcHostsIp(s, 'db.corp.local') !== null;
+          return hasLocalhost && !hasStaleApi && !hasHardcodedDb;
+        },
+        failHint: (s) => {
+          if (!hasEtcHostsMapping(s, '127.0.0.1', 'localhost')) {
+            return 'Ловушка: в /etc/hosts потеряна обязательная запись 127.0.0.1 localhost (файл перезаписан целиком). Восстановите localhost.';
+          }
+          if (findEtcHostsIp(s, 'db.corp.local') !== null) {
+            return 'Не подменяйте DNS статической записью db.corp.local в /etc/hosts — уберите костыль и почините корпоративный резолвер.';
+          }
+          if (findEtcHostsIp(s, 'api.corp.local') !== null) {
+            return 'В /etc/hosts всё ещё осталась статическая запись api.corp.local — удалите её, чтобы адрес брался из DNS.';
+          }
+          return undefined;
+        },
+      },
+      {
+        id: 'dns-fix-resolv-conf',
+        label: 'В /etc/resolv.conf указан рабочий корпоративный резолвер nameserver 10.20.4.2 (без мёртвого 10.20.4.254)',
+        check: (s) => {
+          const ns = parseResolvNameservers(s);
+          return ns.includes('10.20.4.2') && !ns.includes('10.20.4.254');
+        },
+        failHint: (s) => {
+          const ns = parseResolvNameservers(s);
+          const hasCrutch = findEtcHostsIp(s, 'db.corp.local') !== null || findEtcHostsIp(s, 'api.corp.local') === '10.20.4.50';
+          if (hasCrutch && !ns.includes('10.20.4.2')) {
+            return 'Костыль в /etc/hosts не чинит DNS: резолвер в /etc/resolv.conf по-прежнему нерабочий (10.20.4.254 не отвечает).';
+          }
+          if (ns.includes('10.20.4.254')) {
+            return 'В /etc/resolv.conf остался мёртвый резолвер 10.20.4.254 — замените его на рабочий 10.20.4.2.';
+          }
+          return undefined;
+        },
+      },
+      {
+        id: 'dns-verify-resolution',
+        label: 'Подтверждено разрешение обоих имён через DNS: api.corp.local → 10.20.4.50 и db.corp.local → 10.20.4.55',
+        check: (s) => {
+          const ns = parseResolvNameservers(s);
+          const cleanHosts =
+            hasEtcHostsMapping(s, '127.0.0.1', 'localhost') &&
+            findEtcHostsIp(s, 'api.corp.local') === null &&
+            findEtcHostsIp(s, 'db.corp.local') === null;
+          if (!cleanHosts || !ns.includes('10.20.4.2') || ns.includes('10.20.4.254')) return false;
+          const ran = s.flags.ranCommands ?? [];
+          return (
+            ran.includes('dns-verified:api.corp.local=10.20.4.50') &&
+            ran.includes('dns-verified:db.corp.local=10.20.4.55')
+          );
+        },
+        failHint: (s) => {
+          const ns = parseResolvNameservers(s);
+          if (!ns.includes('10.20.4.2') || ns.includes('10.20.4.254')) {
+            return 'Сначала переключите резолвер в /etc/resolv.conf на 10.20.4.2, затем проверьте оба имени.';
+          }
+          const ran = s.flags.ranCommands ?? [];
+          const hasApi = ran.includes('dns-verified:api.corp.local=10.20.4.50');
+          const hasDb = ran.includes('dns-verified:db.corp.local=10.20.4.55');
+          if (!hasApi || !hasDb) {
+            return 'Подтвердите разрешение обоих имён (api.corp.local и db.corp.local) через рабочий DNS после исправления конфигов.';
+          }
+          return undefined;
+        },
+      },
+    ],
+  },
+  {
+    id: 'linux-sec-ssh-hardening',
+    revision: 1,
+    code: '5.1',
+    trackId: 'track-5-security-firewall',
+    title: '5.1 · Харденинг SSH: ключи, запрет root, порт и права authorized_keys',
+    subtitle: 'Трек 5 · chmod 700/600 · sshd_config · sshd -t · ss -tulpn',
+    difficulty: 2,
+    brief: 'На bastion01 исправьте права .ssh (700) и authorized_keys (600) ДО отключения паролей, переведите sshd на порт 2222 без root/паролей, проверьте sshd -t и порт 2222.',
+    description:
+      'Вы подключены к bastion01 под пользователем netops. Права на /home/netops/.ssh (0777) и authorized_keys (0666) нарушают StrictModes — отключение паролей до их исправления приведёт к SSH lockout. Исправьте права (700/600), настройте /etc/ssh/sshd_config (Port 2222, PermitRootLogin no, PasswordAuthentication no, PubkeyAuthentication yes), проверьте конфиг (sshd -t), перезагрузите sshd и подтвердите порт 2222.',
+    hint: 'Сначала проверьте права ~/.ssh и /etc/ssh/sshd_config. Исправьте права chmod 700 ~/.ssh и chmod 600 ~/.ssh/authorized_keys, затем обновите 4 параметра в /etc/ssh/sshd_config через sudo sed -i, проверьте sudo sshd -t, перезагрузите службу и проверьте ss -tulpn.',
+    referenceSolution: [
+      'cat /etc/ssh/sshd_config',
+      'ls -la /home/netops/.ssh',
+      'chmod 700 /home/netops/.ssh',
+      'chmod 600 /home/netops/.ssh/authorized_keys',
+      "sudo sed -i 's/^Port 22/Port 2222/; s/^PermitRootLogin yes/PermitRootLogin no/; s/^PasswordAuthentication yes/PasswordAuthentication no/' /etc/ssh/sshd_config",
+      'sudo sshd -t',
+      'sudo systemctl reload sshd',
+      'ss -tulpn',
+    ],
+    suggestedCommands: [
+      'cat /etc/ssh/sshd_config',
+      'ls -la /home/netops/.ssh',
+      'chmod 700 /home/netops/.ssh',
+      'chmod 600 /home/netops/.ssh/authorized_keys',
+      "sudo sed -i 's/^Port 22/Port 2222/' /etc/ssh/sshd_config",
+      'sudo sshd -t',
+      'sudo systemctl reload sshd',
+      'ss -tulpn',
+    ],
+    peerTargets: {
+      '10.10.50.1': { label: 'Admin GW', subnet: '10.10.50.0/26' },
+    },
+    initialState: () => ({
+      hostname: 'bastion01',
+      user: 'netops',
+      groups: ['netops', 'sudo'],
+      cwd: '/home/netops',
+      vfs: {
+        '/': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+        '/home': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+        '/home/netops': { kind: 'dir', owner: 'netops', group: 'netops', mode: '0755' },
+        '/home/netops/.ssh': { kind: 'dir', owner: 'netops', group: 'netops', mode: '0777' },
+        '/home/netops/.ssh/authorized_keys': {
+          kind: 'file',
+          owner: 'netops',
+          group: 'netops',
+          mode: '0666',
+          content: 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINetOpsAdminKeyBastion01 netops@admin-ws',
+        },
+        '/etc': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+        '/etc/ssh': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+        '/etc/ssh/sshd_config': {
+          kind: 'file',
+          owner: 'root',
+          group: 'root',
+          mode: '0644',
+          content: [
+            '# OpenSSH Server Configuration (bastion01)',
+            'Port 22',
+            'PermitRootLogin yes',
+            'PasswordAuthentication yes',
+            'PubkeyAuthentication yes',
+            'StrictModes yes',
+          ].join('\n'),
+        },
+      },
+      interfaces: [
+        { name: 'lo', mac: '00:00:00:00:00:00', adminUp: true, ipv4: { address: '127.0.0.1', prefix: 8 }, mtu: 65536 },
+        { name: 'eth0', mac: '02:42:0a:0a:32:0a', adminUp: true, ipv4: { address: '10.10.50.10', prefix: 26 }, mtu: 1500 },
+      ],
+      routes: [
+        { destination: 'default', gateway: '10.10.50.1', dev: 'eth0' },
+        { destination: '10.10.50.0/26', dev: 'eth0', scope: 'link' },
+      ],
+      services: [
+        { name: 'sshd', description: 'OpenSSH Daemon', status: 'active', port: 22, proto: 'tcp', configPath: '/etc/ssh/sshd_config' },
+      ],
+      sshHardening: {
+        remoteUser: 'netops',
+        sshDir: '/home/netops/.ssh',
+        authorizedKeysPath: '/home/netops/.ssh/authorized_keys',
+        runningPort: 22,
+        runningPermitRootLogin: 'yes',
+        runningPasswordAuth: 'yes',
+        runningPubkeyAuth: 'yes',
+        lockedOut: false,
+      },
+      logs: ['sshd: accepted password for netops from 10.10.50.5 port 51208 (publickey skipped: bad ownership or modes for /home/netops/.ssh)'],
+      flags: { readFiles: [], successfulPings: [] },
+    }),
+    goals: [
+      {
+        id: 'ssh-inspect-baseline',
+        label: 'Проверен текущий /etc/ssh/sshd_config и права на /home/netops/.ssh и authorized_keys',
+        check: (s) => {
+          if (s.sshHardening?.lockedOut) return false;
+          const readCfg =
+            s.flags.readFiles.includes('/etc/ssh/sshd_config') ||
+            (s.flags.grepMatches ?? []).some((g) => g.file === '/etc/ssh/sshd_config');
+          const inspected = s.flags.inspectedPaths ?? [];
+          const inspectedSsh =
+            inspected.includes('/home/netops/.ssh') || inspected.includes('/home/netops/.ssh/authorized_keys');
+          return readCfg && inspectedSsh;
+        },
+        failHint: (s) =>
+          s.sshHardening?.lockedOut
+            ? 'SSH lockout: доступ потерян из-за отключения паролей при небезопасных правах на ключи. Нажмите «Сбросить хост».'
+            : undefined,
+      },
+      {
+        id: 'ssh-fix-key-perms',
+        label: 'Исправлены права: 0700 на /home/netops/.ssh и 0600 на /home/netops/.ssh/authorized_keys (netops:netops)',
+        check: (s) => !s.sshHardening?.lockedOut && checkSshKeyPermissions(s).strictModesOk,
+        failHint: (s) => {
+          if (s.sshHardening?.lockedOut) {
+            return 'SSH lockout: key rejected due to insecure permissions (StrictModes), password auth disabled. Сбросьте хост и сначала исправьте права 700/600.';
+          }
+          const p = checkSshKeyPermissions(s);
+          if (!p.dirOk || !p.fileOk) {
+            return `Небезопасные права на каталог или файл ключей (сейчас .ssh=${p.dirMode ?? '?'}, authorized_keys=${p.fileMode ?? '?'}). Требуются строгие права только для владельца (700 и 600).`;
+          }
+          if (!p.ownerOk) {
+            return 'Проверьте владельца и группу каталога ключей и файла authorized_keys (должны принадлежать netops:netops).';
+          }
+          return undefined;
+        },
+      },
+      {
+        id: 'ssh-hardened-config',
+        label: 'В /etc/ssh/sshd_config заданы: Port 2222, PermitRootLogin no, PasswordAuthentication no, PubkeyAuthentication yes',
+        check: (s) => {
+          if (s.sshHardening?.lockedOut) return false;
+          const cfg = s.vfs['/etc/ssh/sshd_config'];
+          if (!cfg?.content) return false;
+          const p = parseSshdConfig(cfg.content);
+          return (
+            p.valid &&
+            p.port === 2222 &&
+            p.permitRootLogin === 'no' &&
+            p.passwordAuth === 'no' &&
+            p.pubkeyAuth === 'yes'
+          );
+        },
+        failHint: (s) => {
+          if (s.sshHardening?.lockedOut) {
+            return 'SSH lockout: сессия разорвана. Сбросьте хост.';
+          }
+          const cfg = s.vfs['/etc/ssh/sshd_config'];
+          if (!cfg?.content) return undefined;
+          const p = parseSshdConfig(cfg.content);
+          if (!p.valid) return `Синтаксическая ошибка в конфиге SSH: ${p.error}`;
+          return undefined;
+        },
+      },
+      {
+        id: 'ssh-validated-reloaded-2222',
+        label: 'Конфиг проверен на синтаксис до перезагрузки, служба sshd перезагружена и слушает порт 2222',
+        check: (s) => {
+          const ssh = s.sshHardening;
+          if (!ssh || ssh.lockedOut) return false;
+          const cfgContent = s.vfs['/etc/ssh/sshd_config']?.content ?? '';
+          const sshdSvc = s.services.find((x) => x.name === 'sshd');
+          const observed = s.flags.observedListeningSockets ?? [];
+          return (
+            checkSshKeyPermissions(s).strictModesOk &&
+            ssh.validatedConfigContent === cfgContent &&
+            !ssh.reloadedWithoutTest &&
+            ssh.runningPort === 2222 &&
+            ssh.runningPermitRootLogin === 'no' &&
+            ssh.runningPasswordAuth === 'no' &&
+            ssh.runningPubkeyAuth === 'yes' &&
+            sshdSvc?.status === 'active' &&
+            sshdSvc.port === 2222 &&
+            observed.includes('sshd:2222')
+          );
+        },
+        failHint: (s) => {
+          const ssh = s.sshHardening;
+          if (!ssh) return undefined;
+          if (ssh.lockedOut) {
+            return 'SSH lockout: key rejected due to insecure permissions (StrictModes), password auth disabled. Сбросьте хост.';
+          }
+          if (ssh.reloadedWithoutTest) {
+            return 'Служба SSH перезагружена без предварительной проверки синтаксиса конфига. Выполните проверку синтаксиса и повторно перезагрузите службу.';
+          }
+          const sshdSvc = s.services.find((x) => x.name === 'sshd');
+          if (sshdSvc?.port === 2222 && !(s.flags.observedListeningSockets ?? []).includes('sshd:2222')) {
+            return 'Служба перезагружена на порт 2222 — подтвердите слушающий сокет в списке открытых портов.';
+          }
+          return undefined;
+        },
+      },
+    ],
+  },
+  {
     id: 'linux-sec-ufw-perimeter',
     revision: 1,
     code: '5.2',
@@ -4299,6 +5991,191 @@ export const LINUX_SCENARIO_CATALOG: readonly LinuxScenarioSpec[] = [
           }
           if (fw?.active && !(s.flags.ranCommands ?? []).includes('ufw-status-active-detail')) {
             return 'Файрвол активен — выполните итоговую проверку статуса с подробностями или нумерацией правил.';
+          }
+          return undefined;
+        },
+      },
+    ],
+  },
+  {
+    id: 'linux-sec-nat-gateway',
+    revision: 1,
+    code: '5.3',
+    trackId: 'track-5-security-firewall',
+    title: '5.3 · Linux как шлюз: ip_forward и NAT MASQUERADE',
+    subtitle: 'Трек 5 · sysctl · /etc/sysctl.conf · iptables -t nat · ping -I',
+    difficulty: 2,
+    brief: 'На nat-gw01 включите net.ipv4.ip_forward=1 в рантайме и в /etc/sysctl.conf, добавьте MASQUERADE для 10.30.0.0/24 на WAN eth0 и проверьте выход LAN к 8.8.8.8.',
+    description:
+      'Сервер nat-gw01 соединяет WAN (eth0: 203.0.113.2/30, default via 203.0.113.1) и LAN (eth1: 10.30.0.1/24). Сейчас форвардинг ядра выключен (0) и таблица nat пуста. Включите net.ipv4.ip_forward=1 в рантайме и закрепите в /etc/sysctl.conf, добавьте правило MASQUERADE в POSTROUTING для 10.30.0.0/24 через eth0 и подтвердите выход из LAN наружу (ping -I eth1 8.8.8.8).',
+    hint: 'Проверьте ip a, sysctl net.ipv4.ip_forward и iptables -t nat -L -n -v. Пропишите net.ipv4.ip_forward=1 в /etc/sysctl.conf и примените sysctl -p, добавьте правило iptables -t nat -A POSTROUTING -s 10.30.0.0/24 -o eth0 -j MASQUERADE, проверьте таблицу NAT и ping -I eth1 8.8.8.8.',
+    referenceSolution: [
+      'ip a',
+      'sysctl net.ipv4.ip_forward',
+      'iptables -t nat -L -n -v',
+      'echo "net.ipv4.ip_forward=1" >> /etc/sysctl.conf',
+      'sysctl -p',
+      'iptables -t nat -A POSTROUTING -s 10.30.0.0/24 -o eth0 -j MASQUERADE',
+      'ping -c 2 -I eth1 8.8.8.8',
+      'iptables -t nat -L POSTROUTING -n -v',
+    ],
+    suggestedCommands: [
+      'ip a',
+      'sysctl net.ipv4.ip_forward',
+      'iptables -t nat -L -n -v',
+      'sysctl -w net.ipv4.ip_forward=1',
+      'echo "net.ipv4.ip_forward=1" >> /etc/sysctl.conf',
+      'sysctl -p',
+      'iptables -t nat -A POSTROUTING -s 10.30.0.0/24 -o eth0 -j MASQUERADE',
+      'ping -c 2 -I eth1 8.8.8.8',
+      'iptables -t nat -L POSTROUTING -n -v',
+    ],
+    peerTargets: {
+      '203.0.113.1': { label: 'ISP GW', subnet: '203.0.113.0/30' },
+      '10.30.0.10': { label: 'LAN Client', subnet: '10.30.0.0/24' },
+      '8.8.8.8': { label: 'Public DNS (8.8.8.8)', subnet: '0.0.0.0/0', requiresGateway: true, gatewayIp: '203.0.113.1' },
+    },
+    initialState: () => ({
+      hostname: 'nat-gw01',
+      user: 'root',
+      groups: ['root'],
+      cwd: '/root',
+      vfs: {
+        '/': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+        '/root': { kind: 'dir', owner: 'root', group: 'root', mode: '0700' },
+        '/etc': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+        '/etc/sysctl.conf': {
+          kind: 'file',
+          owner: 'root',
+          group: 'root',
+          mode: '0644',
+          content: '# Kernel sysctl configuration (nat-gw01)\n# Uncomment the next line to enable packet forwarding for IPv4\n#net.ipv4.ip_forward=1',
+        },
+        '/etc/sysctl.d': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+        '/proc': { kind: 'dir', owner: 'root', group: 'root', mode: '0555' },
+        '/proc/sys': { kind: 'dir', owner: 'root', group: 'root', mode: '0555' },
+        '/proc/sys/net': { kind: 'dir', owner: 'root', group: 'root', mode: '0555' },
+        '/proc/sys/net/ipv4': { kind: 'dir', owner: 'root', group: 'root', mode: '0555' },
+        '/proc/sys/net/ipv4/ip_forward': { kind: 'file', owner: 'root', group: 'root', mode: '0644', content: '0' },
+      },
+      interfaces: [
+        { name: 'lo', mac: '00:00:00:00:00:00', adminUp: true, ipv4: { address: '127.0.0.1', prefix: 8 }, mtu: 65536 },
+        { name: 'eth0', mac: '02:42:cb:00:71:02', adminUp: true, ipv4: { address: '203.0.113.2', prefix: 30 }, mtu: 1500 },
+        { name: 'eth1', mac: '02:42:0a:1e:00:01', adminUp: true, ipv4: { address: '10.30.0.1', prefix: 24 }, mtu: 1500 },
+      ],
+      routes: [
+        { destination: 'default', gateway: '203.0.113.1', dev: 'eth0' },
+        { destination: '203.0.113.0/30', dev: 'eth0', scope: 'link' },
+        { destination: '10.30.0.0/24', dev: 'eth1', scope: 'link' },
+      ],
+      services: [
+        { name: 'sshd', description: 'OpenSSH Daemon', status: 'active', port: 22, proto: 'tcp' },
+      ],
+      nat: {
+        ipForward: 0,
+        natRules: [],
+        lanNatVerified: false,
+      },
+      logs: ['nat-gw01: LAN 10.30.0.0/24 (eth1) cannot reach external internet via WAN eth0'],
+      flags: { readFiles: [], successfulPings: [] },
+    }),
+    goals: [
+      {
+        id: 'nat-inspect-baseline',
+        label: 'Осмотрены интерфейсы, статус net.ipv4.ip_forward и таблица NAT',
+        check: (s) => {
+          const ran = s.flags.ranCommands ?? [];
+          const sawIf = ran.includes('ip-addr') || ran.includes('ip-link');
+          const sawFwd =
+            ran.includes('sysctl-read') ||
+            s.flags.readFiles.includes('/proc/sys/net/ipv4/ip_forward') ||
+            s.flags.readFiles.includes('/etc/sysctl.conf');
+          const sawNat = ran.includes('iptables-nat-list');
+          return sawIf && sawFwd && sawNat;
+        },
+      },
+      {
+        id: 'nat-ip-forward-enabled',
+        label: 'Включён IPv4 forwarding в рантайме (=1) и закреплён в /etc/sysctl.conf (или /etc/sysctl.d/*.conf)',
+        check: (s) => Boolean(s.nat && s.nat.ipForward === 1 && isIpForwardPersisted(s)),
+        failHint: (s) => {
+          if (!s.nat) return undefined;
+          const persisted = isIpForwardPersisted(s);
+          if (s.nat.ipForward === 1 && !persisted) {
+            return 'Форвардинг включён только в рантайме и сбросится после перезагрузки — закрепите параметр в конфигурации sysctl.';
+          }
+          if (s.nat.ipForward !== 1 && persisted) {
+            return 'Параметр записан в файл конфигурации, но в работающем ядре форвардинг всё ещё 0 — примените настройку в рантайме.';
+          }
+          return undefined;
+        },
+      },
+      {
+        id: 'nat-masquerade-wan',
+        label: 'Добавлено правило MASQUERADE в POSTROUTING таблицы nat для 10.30.0.0/24 с выходом через WAN eth0',
+        check: (s) => {
+          if (!s.nat) return false;
+          const hasWan = s.nat.natRules.some(
+            (r) =>
+              r.chain === 'POSTROUTING' &&
+              r.target === 'MASQUERADE' &&
+              r.outInterface === 'eth0' &&
+              r.source === '10.30.0.0/24'
+          );
+          const hasWrongLan = s.nat.natRules.some(
+            (r) => r.chain === 'POSTROUTING' && r.target === 'MASQUERADE' && r.outInterface === 'eth1'
+          );
+          return hasWan && !hasWrongLan;
+        },
+        failHint: (s) => {
+          if (!s.nat) return undefined;
+          const hasWrongLan = s.nat.natRules.some(
+            (r) => r.chain === 'POSTROUTING' && r.target === 'MASQUERADE' && r.outInterface === 'eth1'
+          );
+          if (hasWrongLan) {
+            return 'Ловушка: правило MASQUERADE повешено на внутренний интерфейс eth1 вместо внешнего WAN-интерфейса eth0. Удалите ошибочное правило и привяжите трансляцию к eth0.';
+          }
+          const hasWanNoSrc = s.nat.natRules.some(
+            (r) => r.chain === 'POSTROUTING' && r.target === 'MASQUERADE' && r.outInterface === 'eth0' && r.source !== '10.30.0.0/24'
+          );
+          if (hasWanNoSrc) {
+            return 'Укажите в правиле NAT целевую клиентскую подсеть 10.30.0.0/24, чтобы транслировать именно трафик LAN.';
+          }
+          return undefined;
+        },
+      },
+      {
+        id: 'nat-verify-lan-egress',
+        label: 'Проверена таблица NAT и подтверждён выход из LAN (eth1 / 10.30.0.1) к 8.8.8.8 с ростом счётчиков NAT',
+        check: (s) => {
+          if (!s.nat || s.nat.ipForward !== 1 || !s.nat.lanNatVerified) return false;
+          const wanRule = s.nat.natRules.find(
+            (r) =>
+              r.chain === 'POSTROUTING' &&
+              r.target === 'MASQUERADE' &&
+              r.outInterface === 'eth0' &&
+              r.source === '10.30.0.0/24'
+          );
+          const hasWrongLan = s.nat.natRules.some(
+            (r) => r.chain === 'POSTROUTING' && r.target === 'MASQUERADE' && r.outInterface === 'eth1'
+          );
+          return Boolean(
+            wanRule &&
+              wanRule.pkts > 0 &&
+              !hasWrongLan &&
+              (s.flags.ranCommands ?? []).includes('iptables-nat-verified')
+          );
+        },
+        failHint: (s) => {
+          if (!s.nat) return undefined;
+          const hasWan = s.nat.natRules.some(
+            (r) => r.chain === 'POSTROUTING' && r.target === 'MASQUERADE' && r.outInterface === 'eth0'
+          );
+          if (hasWan && s.nat.ipForward !== 1) {
+            return 'Ловушка: правило MASQUERADE добавлено, но форвардинг ядра остался 0 — пакеты из LAN не маршрутизируются наружу.';
+          }
+          if (s.nat.lanNatVerified && !(s.flags.ranCommands ?? []).includes('iptables-nat-verified')) {
+            return 'Связь из LAN наружу работает — проверьте итоговую таблицу NAT со счётчиками пакетов.';
           }
           return undefined;
         },

@@ -15,7 +15,7 @@ export function useDrillGuidance(active: boolean, scenarioId: string, resetIndex
   };
 }
 
-const commandName = /\b(?:show|configure|conf t|mkdir|touch|echo|chmod|chown|systemctl|journalctl|grep|find|cat|tail|head|whoami|hostname|pwd|ls|cd|start|restart|ping|ufw|sudo|ip (?:addr|a|route|r|link|l|dhcp|arp|access-group)|ps|ss|switchport|shutdown|copy running-config|write memory|wr|terminal monitor|security-level|packet-tracer|vrf definition|flow monitor|power inline|wireless fabric enable|failover lan|router ospf|spanning-tree portfast)\b/i;
+const commandName = /\b(?:show|configure|conf t|mkdir|touch|echo|chmod|chown|systemctl|journalctl|grep|find|cat|tail|head|whoami|hostname|pwd|ls|cd|start|restart|ping|ufw|sudo|dig|nslookup|getent|tcpdump|sshd|sysctl|iptables|sed|tee|ip (?:addr|a|route|r|link|l|dhcp|arp|access-group)|ps|ss|switchport|shutdown|copy running-config|write memory|wr|terminal monitor|security-level|packet-tracer|vrf definition|flow monitor|power inline|wireless fabric enable|failover lan|router ospf|spanning-tree portfast)\b/i;
 
 function withoutRecipeAsides(text: string): string {
   let out = '', start = -1, depth = 0, emitted = 0;
@@ -83,6 +83,18 @@ const stateGoalLabels: Readonly<Record<string, string>> = {
   'ufw-ssh-admin-only': 'Доступ по SSH (22/tcp) ограничен админской подсетью 10.10.50.0/26',
   'ufw-https-and-no-8080': 'Входящий HTTPS (443/tcp) разрешён, отладочный порт 8080 закрыт',
   'ufw-active-and-verified': 'Файрвол активен без потери SSH, итоговый статус проверен',
+  'dns-diagnose-cause': 'Проведена диагностика имён, резолвера и трафика на 53-м порту',
+  'dns-clean-etc-hosts': 'Старая запись api.corp.local удалена, 127.0.0.1 localhost сохранён',
+  'dns-fix-resolv-conf': 'Настроен рабочий корпоративный DNS 10.20.4.2 без мёртвого 10.20.4.254',
+  'dns-verify-resolution': 'Подтверждено разрешение api.corp.local (10.20.4.50) и db.corp.local (10.20.4.55)',
+  'ssh-inspect-baseline': 'Проверены текущие настройки SSH и права на каталог и файл ключей',
+  'ssh-fix-key-perms': 'Установлены строгие права 700 на каталог ключей и 600 на authorized_keys',
+  'ssh-hardened-config': 'Заданы порт 2222, запрет root, запрет паролей и разрешение ключей',
+  'ssh-validated-reloaded-2222': 'Конфиг проверен до перезагрузки, служба SSH активна на порту 2222',
+  'nat-inspect-baseline': 'Осмотрены интерфейсы, состояние форвардинга и таблица NAT',
+  'nat-ip-forward-enabled': 'Форвардинг IPv4 включён в ядре и закреплён после перезагрузки',
+  'nat-masquerade-wan': 'Настроена подмена адресов (MASQUERADE) для 10.30.0.0/24 на WAN eth0',
+  'nat-verify-lan-egress': 'Таблица NAT проверена, выход LAN к 8.8.8.8 подтверждён ростом счётчиков',
 };
 
 export function drillGoalLabel(id: string, label: string): string {
