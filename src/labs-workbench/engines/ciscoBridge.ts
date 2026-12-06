@@ -1363,6 +1363,21 @@ export function buildLinuxScenarioTopology(
     };
   }
   if (scenario.id === 'linux-sec-nat-gateway') {
+    // Guarantee both WAN (eth0) and LAN (eth1) endpoints exist even on transitional renders
+    if (!hostDevice.interfaces.eth0) {
+      hostDevice.interfaces.eth0 = {
+        name: 'eth0',
+        adminUp: true,
+        ipv4: { address: '203.0.113.2', mask: '255.255.255.252', prefix: 30 },
+      };
+    }
+    if (!hostDevice.interfaces.eth1) {
+      hostDevice.interfaces.eth1 = {
+        name: 'eth1',
+        adminUp: true,
+        ipv4: { address: '10.30.0.1', mask: '255.255.255.0', prefix: 24 },
+      };
+    }
     const ispGw: DeviceState = {
       id: 'isp-gw',
       hostname: 'ISP-GW (WAN)',

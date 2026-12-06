@@ -5,6 +5,7 @@ import { loadBuilderScenario, saveActiveCliScenarioId, saveBuilderScenario } fro
 import { listPracticeReceipts } from './core/labCoreContract';
 import { NetworkCliWorkbench } from './components/NetworkCliWorkbench';
 import { LinuxLabWorkbench } from './components/LinuxLabWorkbench';
+import { WorkbenchErrorBoundary } from './components/WorkbenchErrorBoundary';
 import {
   CloudLabWorkbench,
   CodeLabWorkbench,
@@ -368,6 +369,7 @@ export const LabsStudioApp: React.FC<LabsStudioAppProps> = ({
 
               {/* Active Workbench Stage */}
               <section aria-label={currentMeta.label}>
+                <WorkbenchErrorBoundary resetKey={activeTab} labLabel={currentMeta.label}>
                 {activeTab === 'network-cli' && (
                   <NetworkCliWorkbench
                     customScenario={customBuilderScenario}
@@ -399,6 +401,7 @@ export const LabsStudioApp: React.FC<LabsStudioAppProps> = ({
                 )}
                 {activeTab === 'code-lab' && <CodeLabWorkbench />}
                 {activeTab === 'cloud-lab' && <CloudLabWorkbench />}
+                </WorkbenchErrorBoundary>
               </section>
             </>
           )}
@@ -494,6 +497,7 @@ export const LabsStudioApp: React.FC<LabsStudioAppProps> = ({
 
         {/* Active Workbench Stage */}
         <section aria-label={currentMeta.label}>
+          <WorkbenchErrorBoundary resetKey={activeTab} labLabel={currentMeta.label}>
           {activeTab === 'network-cli' && (
             <NetworkCliWorkbench
               customScenario={customBuilderScenario}
@@ -524,6 +528,7 @@ export const LabsStudioApp: React.FC<LabsStudioAppProps> = ({
           {activeTab === 'code-lab' && <CodeLabWorkbench />}
           {activeTab === 'cloud-lab' && <CloudLabWorkbench />}
           {activeTab === 'architecture' && <ArchitectureBlueprintView />}
+          </WorkbenchErrorBoundary>
         </section>
       </main>
 

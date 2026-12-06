@@ -304,6 +304,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
   const initialBoot = initialBootRef.current;
 
   const [hostState, setHostState] = useState<LinuxHostState>(initialBoot.hostState);
+  const [hostScenarioId, setHostScenarioId] = useState<string>(initialBoot.scenarioId);
   const [cableUp, setCableUp] = useState<boolean>(true);
   const [overlay, setOverlay] = useState<TopologyOverlayMode>(() =>
     scenario.linkedSwitchScenario ? 'vlan' : 'l3'
@@ -394,16 +395,22 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
     return true;
   }, [cableUp, scenario.linkedSwitchScenario, switchState]);
 
+  // Avoid stale hostState from the previous lab on the transitional render frame when switching scenarios
+  const alignedHostState = useMemo<LinuxHostState>(
+    () => (hostScenarioId === scenario.id ? hostState : scenario.initialState()),
+    [hostScenarioId, scenario, hostState]
+  );
+
   const effectiveHostState = useMemo<LinuxHostState>(
     () => ({
-      ...hostState,
-      interfaces: hostState.interfaces.map((iface) =>
+      ...alignedHostState,
+      interfaces: alignedHostState.interfaces.map((iface) =>
         iface.name === 'lo'
           ? { ...iface, carrierUp: true }
           : { ...iface, carrierUp: primaryCarrierUp }
       ),
     }),
-    [hostState, primaryCarrierUp]
+    [alignedHostState, primaryCarrierUp]
   );
 
   const effectiveHostStateRef = useRef(effectiveHostState);
@@ -434,10 +441,21 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
   // Hydrate when switching to a DIFFERENT scenario (initial mount is hydrated synchronously!)
   useEffect(() => {
     saveActiveLinuxScenarioId(scenario.id);
+    try {
+      const url = new URL(window.location.href);
+      const currentTab = url.searchParams.get('tab');
+      if ((!currentTab || currentTab === 'linux-lab') && url.searchParams.get('lab') !== scenario.code) {
+        url.searchParams.set('lab', scenario.code);
+        window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
+      }
+    } catch {
+      // ignore history errors
+    }
     if (hydratedScenarioIdRef.current === scenario.id) return;
     const nextBoot = bootstrapLinuxSession(scenario, () => ++seqRef.current);
     hydratedScenarioIdRef.current = nextBoot.scenarioId;
     hasPersistedEditsRef.current = nextBoot.restored;
+    setHostScenarioId(nextBoot.scenarioId);
     setHostState(nextBoot.hostState);
     switchEngineRef.current = nextBoot.switchEngine;
     setSwitchState(nextBoot.switchState);
@@ -473,7 +491,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
   // Auto-focus Linux terminal input on entering fullscreen
   useEffect(() => {
     if (!isFullscreen) return;
-    const id = window.requestAnimationFrame(() => inputRef.current?.focus());
+    const id = window.requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }));
     return () => window.cancelAnimationFrame(id);
   }, [isFullscreen]);
 
@@ -496,6 +514,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
       clearLinuxSession(scenario.id);
       hasPersistedEditsRef.current = false;
       const freshHost = scenario.initialState();
+      setHostScenarioId(scenario.id);
       setHostState(freshHost);
       switchEngineRef.current = createCrossTopologySwitchEngine();
       setSwitchState(switchEngineRef.current.getState());
@@ -558,7 +577,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
           ],
         });
       }
-      window.requestAnimationFrame(() => inputRef.current?.focus());
+      window.requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }));
     },
     [resetHostCore]
   );
@@ -708,8 +727,9 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
     if (training.mode !== 'learn') return;
     if (!hasPersistedEditsRef.current) return;
     if (hydratedScenarioIdRef.current !== scenario.id) return;
+    if (hostScenarioId !== scenario.id) return;
     saveLinuxSession(scenario.id, hostState, switchState, activeConsole);
-  }, [training.mode, scenario.id, hostState, switchState, activeConsole]);
+  }, [training.mode, scenario.id, hostScenarioId, hostState, switchState, activeConsole]);
 
   const prompt =
     activeConsole === 'switch'

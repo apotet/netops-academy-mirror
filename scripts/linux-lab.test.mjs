@@ -14,6 +14,7 @@ const bundle = await build({
       } from './src/labs-workbench/engines/linuxEngine.ts';
       export { measureJsonStateBudget } from './src/labs-workbench/core/labCoreContract.ts';
       export { buildLinuxTaskSteps } from './src/labs-workbench/components/linuxTaskSteps.ts';
+      export { buildLinuxScenarioTopology } from './src/labs-workbench/engines/ciscoBridge.ts';
       export { LabEngine } from './src/cli-lab/engine/LabEngine.ts';
       export { ciscoIosCommands } from './src/cli-lab/vendors/cisco-ios/commands.ts';
       export { ciscoIosProfile } from './src/cli-lab/vendors/cisco-ios/profile.ts';
@@ -35,6 +36,7 @@ const {
   executeLinuxCommand,
   measureJsonStateBudget,
   buildLinuxTaskSteps,
+  buildLinuxScenarioTopology,
   LabEngine,
   ciscoIosCommands,
   ciscoIosProfile,
@@ -931,4 +933,74 @@ for (const scenario of LINUX_SCENARIO_CATALOG) {
   const budget = measureJsonStateBudget(snap.state);
   assert(budget.withinCoreLimit, `Snapshot budget exceeded for ${scenario.id}`);
 }
-console.log('PASS: 21/21 Linux Lab scenarios across 6 tracks + 13 Wave-1 traps + 9/9 audit hardening negative tests + snapshot budgets OK');
+// Regression test: topology links must have valid endpoints for all 21 scenarios,
+// including transitional single-NIC hostState -> multi-NIC lab 5.3 switches.
+{
+  const singleNicHost = LINUX_SCENARIO_CATALOG[0].initialState();
+  const emptySwitchState = makeLinkedSwitch().getState();
+  for (const scenario of LINUX_SCENARIO_CATALOG) {
+    for (const [label, host] of [
+      ['own', scenario.initialState()],
+      ['transitional-single-nic', singleNicHost],
+    ]) {
+      const topo = buildLinuxScenarioTopology(scenario, host, emptySwitchState, true);
+      for (const link of topo.links) {
+        assert(
+          topo.devices[link.a]?.interfaces?.[link.aIf],
+          `Missing endpoint ${link.a}/${link.aIf} in ${scenario.id} (${label})`
+        );
+        assert(
+          topo.devices[link.b]?.interfaces?.[link.bIf],
+          `Missing endpoint ${link.b}/${link.bIf} in ${scenario.id} (${label})`
+        );
+      }
+    }
+  }
+}
+
+// Regression test: re-opening already-completed 4.6, 5.1, and 5.3 from serialized localStorage state
+// and switching into them from other single-NIC scenarios (0.1, 4.1, 5.2).
+{
+  const targetIds = [
+    'linux-net-dns-tcpdump',
+    'linux-sec-ssh-hardening',
+    'linux-sec-nat-gateway',
+  ];
+  const emptySwitchState = makeLinkedSwitch().getState();
+  const prevHosts = [
+    'linux-nav-pwd-ls',
+    'linux-cross-topology-vlan',
+    'linux-sec-ufw-perimeter',
+  ]
+    .map((id) => LINUX_SCENARIO_CATALOG.find((s) => s.id === id))
+    .filter(Boolean)
+    .map((s) => s.initialState());
+
+  for (const id of targetIds) {
+    const scenario = LINUX_SCENARIO_CATALOG.find((s) => s.id === id);
+    assert(scenario, `Scenario not found: ${id}`);
+    let state = scenario.initialState();
+    for (let i = 0; i < 25; i += 1) {
+      const goals = scenario.goals.map((g) => ({ id: g.id, label: g.label, passed: g.check(state) }));
+      const nextStep = buildLinuxTaskSteps(goals, undefined, state).find((item) => !item.completed);
+      if (!nextStep) break;
+      const { nextState, result } = executeLinuxCommand(state, nextStep.command, {
+        peerTargets: scenario.peerTargets,
+      });
+      assert.equal(result.exitCode, 0, `Re-open test solve failed ${id}: ${nextStep.command}`);
+      state = nextState;
+    }
+    const restoredSolved = JSON.parse(JSON.stringify(state));
+    const obs = buildLinuxObservation(scenario, restoredSolved, 'reopen-attempt', 0);
+    assert(obs.observation.passed, `Restored completed state must still pass for ${id}`);
+    for (const hostVariant of [restoredSolved, ...prevHosts]) {
+      const topo = buildLinuxScenarioTopology(scenario, hostVariant, emptySwitchState, true);
+      for (const link of topo.links) {
+        assert(topo.devices[link.a]?.interfaces?.[link.aIf], `Restored reopen missing ${link.a}/${link.aIf} in ${id}`);
+        assert(topo.devices[link.b]?.interfaces?.[link.bIf], `Restored reopen missing ${link.b}/${link.bIf} in ${id}`);
+      }
+    }
+  }
+}
+
+console.log('PASS: 21/21 Linux Lab scenarios across 6 tracks + 13 Wave-1 traps + 9/9 audit hardening negative tests + topology link guards + completed 4.6/5.1/5.3 reopen + snapshot budgets OK');
