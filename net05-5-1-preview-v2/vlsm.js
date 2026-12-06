@@ -194,11 +194,18 @@
   displayRead();
   for (const group of document.querySelectorAll('.vlsm-incident')) {
     const options = [...group.querySelectorAll('button[data-feedback]')];
+    const statusBox = group.querySelector('[role=status]');
     for (const option of options) {
       option.setAttribute('aria-pressed', 'false');
       option.addEventListener('click', () => {
-        for (const other of options) other.setAttribute('aria-pressed', String(other === option));
-        group.querySelector('[role=status]').textContent = option.dataset.feedback;
+        const isOk = option.dataset.feedback.startsWith('Верно');
+        for (const other of options) {
+          other.setAttribute('aria-pressed', String(other === option));
+          if (other === option) other.dataset.state = isOk ? 'ok' : 'err';
+          else delete other.dataset.state;
+        }
+        statusBox.textContent = option.dataset.feedback;
+        statusBox.dataset.state = isOk ? 'ok' : 'err';
       });
     }
   }

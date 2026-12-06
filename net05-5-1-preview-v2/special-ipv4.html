@@ -1,33 +1,20 @@
 <!doctype html>
-<html lang="ru"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>§ 5.4 Частные и специальные адреса IPv4 · NetOps Academy</title>
-<meta name="description" content="NET-05: классификация IPv4 и диагностика адресных конфликтов.">
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>§ 5.4 Частные и специальные адреса IPv4 · NetOps Academy</title>
+  <meta name="description" content="NET-05 § 5.4: частные диапазоны RFC 1918, APIPA, CGNAT, loopback, реестр IANA, коллизии VPN/Docker и фильтрация bogon-префиксов." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,500;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="vlsm.css?v=20261204-53-vlsm-v6"><script defer src="special-ipv4.js?v=20261206-54-1"></script>
-<style>
-.lesson-section pre {max-width:100%; overflow:auto; padding:1rem; background:var(--surface); border:1px solid var(--border); font: .85rem/1.6 "JetBrains Mono",monospace}
-.article-main {min-width:0} input {max-width:100%} #lookup, #prefix-check {display:flex; flex-wrap:wrap; align-items:center; gap:.5rem}
-.lesson-disclosure { margin: 16px 0; }
-.lesson-disclosure summary {
-  width: fit-content;
-  max-width: 100%;
-  color: var(--accent);
-  cursor: pointer;
-  font-size: 14px;
-  font-weight: 600;
-}
-.lesson-disclosure summary::after { content: " ▾" / ""; }
-.lesson-disclosure[open] summary::after { content: " ▴" / ""; }
-.lesson-disclosure summary::marker { content: ""; }
-.lesson-disclosure summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-.lesson-disclosure > p { margin: 12px 0 0; }
-</style></head><body>
+  <link rel="stylesheet" href="vlsm.css?v=20261206-53-54-v7" />
+  <script defer src="special-ipv4.js?v=20261206-53-54-v7"></script>
+</head>
+<body>
   <header class="topbar">
     <div class="topbar-inner">
-      <a class="wordmark" href="#top">NetOps Academy</a>
+      <a class="wordmark" href="../#overview">NetOps Academy</a>
       <nav class="nav-links" aria-label="Разделы платформы">
         <a class="nav-link" href="../#overview">Обзор</a>
         <a class="nav-link" href="../#map">Карта</a>
@@ -53,19 +40,19 @@
         <span class="ribbon-crumb" id="ribbonCrumb">Глава NET-05 &middot; IP-адресация &middot; &sect; 5.4</span>
       </div>
       <div class="ribbon-right">
-        Редакционное издание
+        Редакционное издание &middot; <span id="ribbonStatus">Прогресс: не прочитано</span>
       </div>
     </div>
   </div>
 
-<div class="monograph-shell" id="top">
+  <div class="monograph-shell" id="top">
+    <!-- LEFT RAIL -->
     <aside class="rail-left" aria-label="Оглавление главы NET-05">
       <p class="rail-kicker">NET-05 &middot; Глава учебника</p>
       <h2 class="chapter-title">IP-адресация</h2>
       <p class="chapter-summary">
         Как устроен адрес в сети IPv4, зачем нужна маска подсети и как без калькулятора находить границы любой сети.
       </p>
-
       <figure class="etching-figure">
         <div class="etching-frame">
           <img
@@ -88,91 +75,566 @@
           <span>§ 5.2 &nbsp;Расчёт подсети: шаг, хосты и broadcast</span>
           <span class="toc-time">7 мин</span>
         </a>
-        <a class="chapter-toc-item" href="./?section=5.3"><span>§ 5.3 &nbsp;VLSM и суммаризация</span><span class="toc-time">8 мин</span></a>
-        <div class="chapter-toc-item active" aria-current="page"><span>§ 5.4 &nbsp;Частные и специальные адреса IPv4</span><span class="toc-time">Готов →</span></div>
-        <div class="chapter-toc-item"><span>§ 5.5 &nbsp;IPv6, EUI-64 и SLAAC</span><span class="toc-time">В разработке</span></div>
+        <a class="chapter-toc-item" href="./?section=5.3">
+          <span>§ 5.3 &nbsp;VLSM и суммаризация</span>
+          <span class="toc-time">8 мин</span>
+        </a>
+        <a class="chapter-toc-item active" href="#top" aria-current="page">
+          <span>§ 5.4 &nbsp;Частные и специальные адреса IPv4</span>
+          <span class="toc-time">8 мин</span>
+        </a>
+        <div class="chapter-toc-item">
+          <span>§ 5.5 &nbsp;IPv6, EUI-64 и SLAAC</span>
+          <span class="toc-time">В разработке</span>
+        </div>
       </nav>
       <p class="preview-notice" id="chapterPreviewNotice"></p>
 
       <div class="section-outline">
         <p class="rail-heading">В этом параграфе</p>
         <ul class="outline-list" id="outlineList"></ul>
-        </div></aside><main class="article-main"><p class="article-meta">NET-05 · § 5.4</p><div class="depth-switcher" role="group" aria-label="Уровень изложения"><button class="depth-btn" id="basicBtn">Базовое объяснение</button><button class="depth-btn" id="deepBtn">Инженерная глубина</button></div><h1 class="article-title">Частные и специальные адреса IPv4</h1>
-<div id="basic"><p class="article-lead">Почему у миллионов домашних роутеров один и тот же 192.168.1.1, откуда берутся 100.64.x.x и 169.254.x.x и какие адреса нельзя выдавать компьютерам?</p><blockquote class="pull-quote">Одинаковый номер дома допустим в двух городах. Для доставки важно знать, где заканчивается каждый из них.</blockquote>
-<section class="lesson-section" id="private"><h2>01 · Зачем делить IPv4 на частные и «белые»</h2>
-<p>В IPv4 всего 2³² адресов — около 4,3 миллиарда. Домам и офисам нужны адреса для множества устройств. В изолированных сетях один частный адрес можно использовать повторно. Обычно домашний роутер ведёт таблицу NAT с портами: переводит исходящие соединения разных устройств на один внешний адрес и возвращает ответы нужному клиенту. У провайдера может быть ещё одна ступень трансляции.</p>
-<details class="lesson-disclosure" id="plain-ipv4">
-  <summary>На пальцах: один адрес у двух соседей</summary>
-  <p>Если вы с соседом наберёте <code>192.168.1.1</code> каждый из своего Wi‑Fi, каждый обратится к своему роутеру. Ноутбук ищет этот адрес только в своей домашней сети. А когда вы открываете сайт, роутер подменяет адрес отправителя на свой внешний адрес. Сайту не нужно знать ни адрес ноутбука, ни внутренний адрес вашего роутера.</p>
-</details>
-<div class="table-wrap" tabindex="0" role="region" aria-label="Частный блок · RFC 1918"><table class="editorial-table vlsm-table"><thead><tr><th scope="col">Частный блок · RFC 1918</th><th scope="col">Границы</th><th scope="col">Всего адресов</th></tr></thead><tbody><tr><th scope="row">10.0.0.0/8</th><td data-column="Границы">10.0.0.0 – 10.255.255.255</td><td data-column="Всего адресов">16 777 216</td></tr><tr><th scope="row">172.16.0.0/12</th><td data-column="Границы">172.16.0.0 – 172.31.255.255</td><td data-column="Всего адресов">1 048 576</td></tr><tr><th scope="row">192.168.0.0/16</th><td data-column="Границы">192.168.0.0 – 192.168.255.255</td><td data-column="Всего адресов">65 536</td></tr></tbody></table></div><p>172.15.1.1 и 172.32.0.1 лежат за границами среднего блока. 192.167.x.x и 192.169.x.x тоже вне частного пространства. Использовать эти адреса по своему выбору нельзя. Наличие маршрута к конкретному адресу проверяют отдельно.</p></section>
-<section class="lesson-section" id="diagnosis"><h2>02 · Адреса, которые встретятся в диагностике</h2>
-<p><strong>Loopback.</strong> Весь 127.0.0.0/8 (16 777 216 адресов) остаётся внутри узла. 127.0.0.1 часто используют для локального сервиса, 127.0.0.53 — для DNS-заглушки systemd-resolved.</p>
-<p><strong>IPv4 Link-Local.</strong> Если клиент настроен на DHCP и автоматически выбрал 169.254.x.x (APIPA), он не получил пригодную конфигурацию на этом интерфейсе. Проверьте линк, VLAN и путь через relay. Один адрес не объясняет причину: link-local бывает намеренным.</p>
-<p><strong>CGNAT.</strong> Между роутером и операторской трансляцией часто встречается адрес из 100.64.0.0–100.127.255.255. При таком двойном NAT проброс на домашнем роутере управляет лишь внутренней ступенью. Для входящего соединения нужен также путь через оператора.</p>
-<p><strong>Нули в трёх контекстах.</strong> В таблице маршрутов 0.0.0.0/0 подходит любому назначению. В выводе <code>ss -tulpn</code> привязка к 0.0.0.0 означает все локальные IPv4-адреса. В первом DHCPDISCOVER 0.0.0.0 — адрес источника клиента до настройки. Получателем может быть 255.255.255.255: этот ограниченный broadcast остаётся в пределах канала.</p></section>
-<section class="lesson-section" id="classifier"><h2>03 · Куда смотреть: классификатор IPv4</h2>
-<form id="lookup"><label for="addr">IPv4-адрес</label> <input id="addr" value="10.20.4.1" spellcheck="false" autocomplete="off"> <button class="btn-primary">Проверить</button></form><p><button class="btn-secondary" data-ip="10.20.4.1">10.20.4.1</button> <button class="btn-secondary" data-ip="172.32.1.5">172.32.1.5</button> <button class="btn-secondary" data-ip="172.20.0.10">172.20.0.10</button> <button class="btn-secondary" data-ip="100.77.12.4">100.77.12.4</button> <button class="btn-secondary" data-ip="169.254.14.88">169.254.14.88</button> <button class="btn-secondary" data-ip="127.0.0.53">127.0.0.53</button> <button class="btn-secondary" data-ip="203.0.113.2">203.0.113.2</button> <button class="btn-secondary" data-ip="224.0.0.5">224.0.0.5</button> </p><p role="status" id="result"></p></section>
-<section class="lesson-section" id="mistakes"><h2>04 · Три частые ошибки</h2>
-<ol><li>Принять 172.32.x.x за частный диапазон или включить 100.128.x.x в операторский /10. Сравните второй октет с обеими границами.</li><li>Перезагрузить работающий DHCP-сервер при первом 169.254.x.x. Сравните порт и VLAN с исправным рабочим местом.</li><li>Повторить дома и в офисе 192.168.1.0/24. После подключения VPN один и тот же адрес может обозначать два разных устройства.</li></ol></section>
-<section class="lesson-section" id="incident"><h2>Мини-инцидент · Новый сотрудник</h2>
-<fieldset class="vlsm-incident"><legend>На ноутбуке 169.254.83.12, коллеги в другом кабинете работают. С чего начать?</legend><button type="button" class="btn-secondary" data-answer="Состояние сервера ещё неизвестно. Проверьте, куда попадает запрос с порта ноутбука.">Перезагрузить DHCP</button><button type="button" class="btn-secondary" data-answer="Верно. Проверьте линк и проследите Discover и Offer на этом участке.">Проверить порт, VLAN и путь DHCP</button><button type="button" class="btn-secondary" data-answer="Так возникнет конфликт адресов. Сначала локализуйте сбой.">Назначить адрес коллеги</button><p role="status"></p></fieldset></section>
-<section class="lesson-section" id="blitz"><h2>Блиц · Узнайте назначение</h2>
-<div id="cards"></div></section>
-<section class="lesson-section" id="check"><h2>Самостоятельная проверка</h2>
-<details><summary>На WAN 100.77.12.4. Почему локальный проброс не открывает камеру из интернета? Сформулируйте ответ и сверьтесь.</summary><p>У провайдера есть ещё одна граница трансляции. Входящий пакет должен получить соответствие уже на внешней ступени, прежде чем попадёт на домашний роутер.</p></details></section>
-</div><div id="deep" hidden><p class="article-lead">Реестр специальных префиксов IANA, коллизии VPN и Docker, фильтрация bogons на периметре и диагностика в CLI.</p><blockquote class="pull-quote">Для решения о пересылке нужны назначение адреса, направление трафика и маршрут в конкретной таблице.</blockquote>
-<section class="lesson-section" id="registry"><h2>01 · Подборка специальных префиксов</h2>
-<p>Source и Destination описывают допустимость адреса как источника и назначения дейтаграммы между устройствами. Forwardable — право маршрутизатора переслать пакет с таким назначением между внешними интерфейсами. Globally Reachable относится к выходу за административные границы. Например, для RFC 1918 первые три флага истинны, последний ложен.</p><div class="table-wrap" tabindex="0" role="region" aria-label="Префикс"><table class="editorial-table vlsm-table"><thead><tr><th scope="col">Префикс</th><th scope="col">Назначение</th><th scope="col">RFC</th></tr></thead><tbody><tr><th scope="row">0.0.0.0/8</th><td data-column="Назначение">«Эта сеть»; особый источник при инициализации</td><td data-column="RFC">791, 1122</td></tr><tr><th scope="row">10.0.0.0/8 · 172.16.0.0/12 · 192.168.0.0/16</th><td data-column="Назначение">Частные сети; разрешена внутренняя пересылка</td><td data-column="RFC">1918</td></tr><tr><th scope="row">100.64.0.0/10</th><td data-column="Назначение">Shared Address Space оператора</td><td data-column="RFC">6598</td></tr><tr><th scope="row">127.0.0.0/8</th><td data-column="Назначение">Внутри одного узла</td><td data-column="RFC">1122</td></tr><tr><th scope="row">169.254.0.0/16</th><td data-column="Назначение">В пределах канала; крайние /24 исключены из автоматического выбора</td><td data-column="RFC">3927</td></tr><tr><th scope="row">192.0.2.0/24 · 198.51.100.0/24 · 203.0.113.0/24</th><td data-column="Назначение">TEST-NET-1/2/3 для примеров: чужой публичный IP может вести к реальному сервису</td><td data-column="RFC">5737</td></tr><tr><th scope="row">198.18.0.0/15</th><td data-column="Назначение">Изолированные стендовые измерения</td><td data-column="RFC">2544</td></tr><tr><th scope="row">224.0.0.0/4</th><td data-column="Назначение">Multicast. В 224.0.0.0/24: .5 и .6 — OSPF, .18 — VRRP, .251 — mDNS</td><td data-column="RFC">1112, 5771</td></tr><tr><th scope="row">240.0.0.0/4</th><td data-column="Назначение">Зарезервированное пространство, учитывайте более точные записи</td><td data-column="RFC">1112</td></tr><tr><th scope="row">255.255.255.255/32</th><td data-column="Назначение">Limited broadcast, более точное исключение в последнем /4</td><td data-column="RFC">919, 8190</td></tr></tbody></table></div><p><a href="https://www.iana.org/assignments/iana-ipv4-special-registry/">IANA IPv4 Special-Purpose</a> · <a href="https://www.iana.org/assignments/multicast-addresses/">Отдельный реестр IPv4 Multicast</a></p></section>
-<section class="lesson-section" id="path"><h2>02 · APIPA, CGNAT и двойной NAT</h2>
-<p>Сначала выясните, как назначен адрес. RFC 3927 допускает автоподбор от 169.254.1.0 до 169.254.254.255 с проверкой конфликта. Первый и последний /24 зарезервированы. Если link-local назначен намеренно, одного адреса недостаточно, чтобы заподозрить сбой DHCP.</p><ol><li>Проверьте линк, состояние STP, VLAN порта и разрешённые VLAN транка. Видно ли Discover в нужном сегменте?</li><li>Если сервер отправил Offer, проверьте обратный путь: DHCP Snooping может отбросить серверный ответ на недоверенном порту.</li><li>Для удалённого сервера проверьте relay и ip helper-address на L3-интерфейсе клиентской сети, затем свободные аренды и службу DHCP.</li></ol>
-<details class="lesson-disclosure" id="link-local-elective">
-  <summary>Факультатив: когда link-local используют намеренно</summary>
-  <p><strong>Метаданные в облаке.</strong> На некоторых платформах <code>169.254.169.254</code> — адрес назначения для сервиса метаданных виртуальной машины (IMDS), а не IP, выданный её интерфейсу.</p>
-  <p><strong>BGP-соседство.</strong> Некоторые облачные пиринги используют адреса из <code>169.254.0.0/16</code> на выделенном соединении «точка-точка». По этим адресам общаются два BGP-соседа; сами префиксы, которыми они обмениваются, могут быть из других диапазонов.</p>
-</details>
-<p>RFC 6598 выделяет оператору отдельное /10: адрес WAN клиента не обязан пересекаться с его LAN из RFC 1918. Не планируйте обычную офисную LAN в этом /10. У Tailscale тот же диапазон применяется для адресов узлов оверлея; один только адрес не доказывает наличие NAT. Сверьте интерфейс, WAN и адрес, наблюдаемый снаружи.</p></section>
-<section class="lesson-section" id="collisions"><h2>03 · VPN, слияния и Docker</h2>
-<p>Дом и офис используют одинаковый /24. У двух маршрутов одной длины LPM ничью не разрешит. Сначала выясните контекст поиска (политики и таблицу), затем сравните приоритеты и метрики в данной ОС. Проверьте также обратный путь. При слияниях спланируйте перенумерацию; временная трансляция требует согласования с владельцами обеих сетей.</p><p>Типичный docker0 использует 172.17.0.0/16. В одной таблице он точнее корпоративного 172.16.0.0/12 для 172.17.9.8. Выбирайте пулы контейнеров по IPAM с учётом VPN и партнёров. Даже редко встречающийся /16 внутри 10/8 нужно проверить на пересечения.</p></section>
-<section class="lesson-section" id="edge"><h2>04 · Bogons на периметре</h2>
-<p>Проверка исходного адреса зависит от стороны интерфейса. Петлевой источник на внешнем канале подозрителен; частный адрес на согласованном частном WAN или shared address на стыке CGNAT может быть штатным. Реестр специальных назначений не является готовой ingress ACL. Для пока не выделенного пространства сверяют обновляемые списки или BGP-фиды, их происхождение и свежесть.</p><h3>Лаборатория Cisco IOS · вход со стороны публичного интернета</h3>
-<p>У модели один публичный WAN. Сосед не использует частные, shared или документальные адреса. Фрагмент отсекает перечисленные источники; остальной трафик проходит к последующим проверкам. Для частного WAN, облачного стыка или CGNAT условия другие. Пример предназначен для изолированной лаборатории.</p>
-<pre tabindex="0">ip access-list extended LAB-WAN-IN
- deny ip 10.0.0.0 0.255.255.255 any
- deny ip 172.16.0.0 0.15.255.255 any
- deny ip 192.168.0.0 0.0.255.255 any
- deny ip 100.64.0.0 0.63.255.255 any
- deny ip 127.0.0.0 0.255.255.255 any
- deny ip 169.254.0.0 0.0.255.255 any
- deny ip 198.51.100.0 0.0.0.255 any
+        <div class="rail-practice-box">
+          <p class="rail-heading">Связанные пространства</p>
+          <a class="rail-practice-btn" data-lab href="../?tab=linux-lab&amp;lab=5.3&amp;from=net05-5.4#practice" style="justify-content:space-between;">
+            <span class="rail-practice-main">
+              <span>Linux Lab · 5.3 · Шлюз NAT</span>
+            </span>
+            <span aria-hidden="true" style="color:var(--accent);">&rarr;</span>
+          </a>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN ARTICLE -->
+    <main class="article-main">
+      <div class="article-header">
+        <div class="article-meta-row">
+          <span class="article-kicker">NET-05 · § 5.4 · Специальные пространства IPv4</span>
+          <div class="depth-switcher" role="group" aria-label="Уровень глубины изложения">
+            <button type="button" class="depth-btn" id="basicBtn" aria-pressed="true">Базовое объяснение</button>
+            <button type="button" class="depth-btn" id="deepBtn" aria-pressed="false">Инженерная глубина</button>
+          </div>
+        </div>
+        <h1 class="article-h1">Частные и специальные адреса IPv4</h1>
+      </div>
+
+      <!-- ===================== BASIC MODE ===================== -->
+      <div id="basic">
+        <p class="article-lead">
+          Почему у миллионов домашних роутеров один и тот же адрес <code>192.168.1.1</code>, откуда на экране берутся <code>100.64.x.x</code> и <code>169.254.x.x</code> и какие диапазоны нельзя произвольно выдавать компьютерам в офисе?
+        </p>
+        <blockquote class="pull-quote">
+          Одинаковый номер дома допустим в двух разных городах. Для доставки важно знать, где заканчивается каждый из них.
+        </blockquote>
+
+        <section class="lesson-section" id="private">
+          <p class="section-index">01</p>
+          <h2>Зачем делить IPv4 на частные и «белые»</h2>
+          <p>
+            Во всём IPv4 существует <code>2³²</code> адресов — около <strong>4,3 миллиарда</strong>. Этого давно не хватает, чтобы выдать уникальный глобальный («белый») адрес каждому ноутбуку, телефону и камере. Поэтому стандарт <strong>RFC 1918</strong> выделил три частных диапазона, которые любая компания или дом могут свободно использовать внутри своей изолированной сети.
+          </p>
+          <p>
+            Когда устройство из частной сети открывает сайт в интернете, пограничный маршрутизатор выполняет <strong>NAT</strong> (чаще всего PAT с подменой портов): переписывает частный адрес отправителя на свой внешний «белый» IP и запоминает соответствие в таблице соединений, чтобы вернуть ответ нужному хосту. У провайдера по пути может стоять ещё одна ступень трансляции.
+          </p>
+
+          <details class="lesson-disclosure" id="plain-ipv4">
+            <summary>На пальцах: один и тот же адрес у двух соседей</summary>
+            <p>
+              Если вы и сосед откроете <code>192.168.1.1</code> каждый из своего Wi‑Fi, оба попадут на <em>свой</em> роутер: ноутбук ищет этот адрес только внутри локальной сети. Когда же вы заходите на внешний сайт, роутер подставляет свой внешний адрес — сайту не нужно знать ни ваш <code>192.168.1.24</code>, ни внутренний адрес роутера.
+            </p>
+          </details>
+
+          <div class="table-wrap" tabindex="0" role="region" aria-label="Частные диапазоны RFC 1918">
+            <table class="editorial-table vlsm-table">
+              <thead>
+                <tr>
+                  <th scope="col">Блок RFC 1918</th>
+                  <th scope="col">Границы</th>
+                  <th scope="col">Адресов</th>
+                  <th scope="col">Типичное применение</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row" class="mono">10.0.0.0/8</th>
+                  <td class="mono" data-column="Границы">10.0.0.0 – 10.255.255.255</td>
+                  <td class="mono" data-column="Адресов">16 777 216</td>
+                  <td data-column="Типичное применение">Крупные корпоративные сети, филиалы и ЦОД</td>
+                </tr>
+                <tr>
+                  <th scope="row" class="mono">172.16.0.0/12</th>
+                  <td class="mono" data-column="Границы">172.16.0.0 – 172.31.255.255</td>
+                  <td class="mono" data-column="Адресов">1 048 576</td>
+                  <td data-column="Типичное применение">Средние сети, облачные VPC и мосты Docker</td>
+                </tr>
+                <tr>
+                  <th scope="row" class="mono">192.168.0.0/16</th>
+                  <td class="mono" data-column="Границы">192.168.0.0 – 192.168.255.255</td>
+                  <td class="mono" data-column="Адресов">65 536</td>
+                  <td data-column="Типичное применение">Домашние роутеры и небольшие офисы</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="editorial-note">
+            <p class="editorial-note-label">Границы, на которых ошибаются чаще всего</p>
+            <p>
+              Адреса <code>172.15.x.x</code> и <code>172.32.x.x</code> уже <strong>публичные</strong> — средний частный блок строго ограничен вторым октетом <code>16–31</code>. Точно так же <code>192.167.x.x</code> и <code>192.169.x.x</code> не принадлежат RFC 1918: назначать их в своей локальной сети нельзя, иначе часть реального интернета перестанет открываться.
+            </p>
+          </div>
+        </section>
+
+        <section class="lesson-section" id="diagnosis">
+          <p class="section-index">02</p>
+          <h2>Адреса, которые встретятся в диагностике</h2>
+          <p>
+            Помимо частных и публичных адресов, в выводе <code>ip a</code>, <code>ss</code> и логах регулярно появляются четыре служебных семейства. Каждое из них сразу даёт инженеру подсказку, где искать причину проблемы.
+          </p>
+
+          <div class="diag-cards-grid" aria-label="Четыре служебных семейства IPv4 в диагностике">
+            <div class="diag-card">
+              <div class="diag-card-head">
+                <h3 class="diag-card-title">Loopback (внутри узла)</h3>
+                <span class="diag-card-cidr">127.0.0.0/8</span>
+              </div>
+              <p>
+                Все 16,7 млн адресов остаются внутри самого хоста и никогда не уходят в кабель. <code>127.0.0.1</code> — классический локальный сервис, <code>127.0.0.53</code> — локальный DNS-резолвер <code>systemd-resolved</code> в Linux.
+              </p>
+            </div>
+            <div class="diag-card">
+              <div class="diag-card-head">
+                <h3 class="diag-card-title">Link-Local / APIPA</h3>
+                <span class="diag-card-cidr">169.254.0.0/16</span>
+              </div>
+              <p>
+                Если клиент настроен на DHCP и получил <code>169.254.x.x</code>, он не дождался ответа DHCP на этом интерфейсе. Проверяйте линк, VLAN порта и путь до сервера — но помните, что link-local бывает и намеренным (например, в облаках).
+              </p>
+            </div>
+            <div class="diag-card">
+              <div class="diag-card-head">
+                <h3 class="diag-card-title">CGNAT (пространство оператора)</h3>
+                <span class="diag-card-cidr">100.64.0.0/10</span>
+              </div>
+              <p>
+                Второй октет от <code>64</code> до <code>127</code>. Такой адрес на WAN домашнего роутера обычно означает двойной NAT: между вами и интернетом стоит трансляция провайдера, поэтому обычный проброс порта на роутере не откроет доступ снаружи.
+              </p>
+            </div>
+            <div class="diag-card">
+              <div class="diag-card-head">
+                <h3 class="diag-card-title">Нули и локальный broadcast</h3>
+                <span class="diag-card-cidr">0.0.0.0 · 255.255.255.255</span>
+              </div>
+              <p>
+                <code>0.0.0.0/0</code> в маршрутах — шлюз по умолчанию; <code>0.0.0.0:80</code> в <code>ss -tulpn</code> — сервис слушает все локальные IPv4; <code>0.0.0.0</code> в первом <code>DHCPDISCOVER</code> — клиент ещё без IP, шлёт запрос на <code>255.255.255.255</code> в пределах канала.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <section class="lesson-section" id="classifier">
+          <p class="section-index">03</p>
+          <h2>Куда смотреть: классификатор IPv4</h2>
+          <figure class="vlsm-plate" aria-labelledby="classifier-title">
+            <p class="vlsm-kicker">Интерактивная схема 5.4А · Определитель диапазона IPv4</p>
+            <h3 class="plate-title-inline" id="classifier-title">Введите любой IPv4 или выберите адрес-ловушку</h3>
+            <p class="plate-desc-inline">
+              Классификатор сверяет адрес со снимком реестра IANA Special-Purpose (по самому длинному префиксу) и показывает, куда инженеру смотреть в первую очередь.
+            </p>
+            <form id="lookup" class="ip-lookup-form">
+              <div class="ip-lookup-field">
+                <label for="addr">IPv4-адрес для проверки</label>
+                <input id="addr" value="10.20.4.1" spellcheck="false" autocomplete="off" placeholder="Например, 172.32.1.5" />
+              </div>
+              <button type="submit" class="btn-check">Проверить адрес</button>
+            </form>
+            <div class="ip-preset-grid" role="group" aria-label="Готовые примеры адресов">
+              <button type="button" class="ip-preset-btn" data-ip="10.20.4.1" aria-pressed="true">10.20.4.1</button>
+              <button type="button" class="ip-preset-btn" data-ip="172.32.1.5" aria-pressed="false">172.32.1.5</button>
+              <button type="button" class="ip-preset-btn" data-ip="172.20.0.10" aria-pressed="false">172.20.0.10</button>
+              <button type="button" class="ip-preset-btn" data-ip="100.77.12.4" aria-pressed="false">100.77.12.4</button>
+              <button type="button" class="ip-preset-btn" data-ip="169.254.14.88" aria-pressed="false">169.254.14.88</button>
+              <button type="button" class="ip-preset-btn" data-ip="127.0.0.53" aria-pressed="false">127.0.0.53</button>
+              <button type="button" class="ip-preset-btn" data-ip="203.0.113.2" aria-pressed="false">203.0.113.2</button>
+              <button type="button" class="ip-preset-btn" data-ip="224.0.0.5" aria-pressed="false">224.0.0.5</button>
+            </div>
+            <div id="result" class="ip-verdict-card" role="status" aria-live="polite"></div>
+          </figure>
+        </section>
+
+        <section class="lesson-section" id="mistakes">
+          <p class="section-index">04</p>
+          <h2>Три частые ошибки новичка</h2>
+          <ol>
+            <li>
+              <strong>Ошибиться на границе второго октета:</strong> принять <code>172.32.x.x</code> за частный адрес или записать <code>100.128.x.x</code> в операторский CGNAT. Всегда сверяйте обе границы: <code>172.16–31</code> и <code>100.64–127</code>.
+            </li>
+            <li>
+              <strong>Перезагружать живой DHCP-сервер при первом <code>169.254.x.x</code>:</strong> если у остальных сотрудников адреса выдаются штатно, сбой почти всегда на участке конкретного порта (кабель, неверный VLAN, порт в блокировке), а не на самом сервере.
+            </li>
+            <li>
+              <strong>Выбрать <code>192.168.1.0/24</code> и дома, и в офисной сети:</strong> при подключении удалённого сотрудника по VPN один и тот же адрес начнёт обозначать два разных устройства — домашний роутер и офисный узел.
+            </li>
+          </ol>
+          <div class="oct3-bridge">
+            <p>
+              <strong>Что дальше (мостик в «Инженерную глубину»):</strong> полный реестр флагов IANA (<code>RFC 6890</code>), почему мост Docker <code>172.17.0.0/16</code> перебивает корпоративный VPN, и разбор фильтрации <em>bogons</em> на периметре Cisco IOS и Linux.
+            </p>
+            <button type="button" class="btn-secondary" id="btnJumpDeep">Открыть «Инженерную глубину» →</button>
+          </div>
+        </section>
+
+        <section class="lesson-section" id="incident">
+          <p class="section-index">!</p>
+          <h2>Мини-инцидент · Новый сотрудник без сети</h2>
+          <p>
+            Новый сотрудник подключил ноутбук к розетке в переговорной и получил адрес <code>169.254.83.12</code>. У коллег в соседнем кабинете интернет и внутренние сервисы работают без перебоев.
+          </p>
+          <fieldset class="vlsm-incident">
+            <legend>С чего разумнее всего начать диагностику?</legend>
+            <button type="button" data-correct="false" data-answer="Слишком рано. Раз у коллег адреса выдаются штатно, DHCP-сервер жив — его перезагрузка ничего не починит и может затронуть работающих пользователей.">Перезагрузить корпоративный DHCP-сервер</button>
+            <button type="button" data-correct="true" data-answer="Верно. 169.254.x.x на одном порту указывает на локальный разрыв пути DHCP: сначала проверьте линк, VLAN порта на коммутаторе и прохождение Discover/Offer на этом участке.">Проверить линк, VLAN порта и путь DHCP от этой розетки</button>
+            <button type="button" data-correct="false" data-answer="Опасно: ручное копирование чужого IP создаст конфликт адресов в сети и сломает работу коллеги. Сначала локализуйте сбой.">Прописать вручную IP-адрес коллеги из соседнего кабинета</button>
+            <p role="status"></p>
+          </fieldset>
+        </section>
+
+        <section class="lesson-section" id="blitz">
+          <p class="section-index">✓</p>
+          <h2>Блиц и самостоятельная проверка</h2>
+          <figure class="vlsm-plate" id="blitzPlate" aria-labelledby="blitz-title">
+            <div class="blitz-head">
+              <div>
+                <p class="vlsm-kicker">Блиц 5.4Б · Четыре граничных адреса</p>
+                <h3 class="plate-title-inline" id="blitz-title">Узнайте категорию адреса за 5 секунд</h3>
+              </div>
+              <span class="quiz-score" id="blitzScore">Решено: 0/4</span>
+            </div>
+            <div class="blitz-tabs" id="blitzTabs" role="tablist" aria-label="Вопросы блица"></div>
+            <p class="blitz-target-ip" id="blitzTargetIp">172.15.1.1</p>
+            <div class="blitz-cat-grid" id="blitzCats" role="group" aria-label="Выберите категорию адреса"></div>
+            <p class="blitz-feedback" id="blitzFeedback" role="status" aria-live="polite"></p>
+            <div class="blitz-footer">
+              <button type="button" class="btn-secondary" id="blitzPrevBtn">← Предыдущий</button>
+              <button type="button" class="btn-secondary" id="blitzNextBtn">Следующий →</button>
+            </div>
+          </figure>
+
+          <details class="lesson-disclosure" id="basicSelfCheck">
+            <summary>Самостоятельная проверка: на WAN роутера 100.77.12.4 — почему проброс порта не открывает камеру из интернета?</summary>
+            <p>
+              Адрес <code>100.77.12.4</code> попадает в операторский диапазон CGNAT (<code>100.64.0.0/10</code>). Между вашим роутером и публичным интернетом стоит ещё одна ступень трансляции у провайдера: входящий пакет извне не знает, на какой клиентский роутер его направить, пока на внешней ступени нет правила или пока оператор не выделит «белый» IPv4 (либо IPv6 / туннель наружу).
+            </p>
+          </details>
+        </section>
+      </div>
+
+      <!-- ===================== DEEP MODE ===================== -->
+      <div id="deep" hidden>
+        <p class="article-lead">
+          Реестр специальных префиксов IANA (<code>RFC 6890</code>), диагностика APIPA и двойного NAT, адресные коллизии VPN и Docker, фильтрация bogons на периметре Cisco IOS и Linux.
+        </p>
+        <blockquote class="pull-quote">
+          Для решения о пересылке недостаточно знать сам адрес — нужны его назначение, направление интерфейса и конкретная таблица маршрутизации.
+        </blockquote>
+
+        <section class="lesson-section" id="registry">
+          <p class="section-index">01</p>
+          <h2>Реестр специальных префиксов IANA (RFC 6890)</h2>
+          <p>
+            В реестре IANA каждому специальному блоку назначены булевы атрибуты: <strong>Source</strong> и <strong>Destination</strong> определяют допустимость адреса как отправителя и получателя дейтаграммы, <strong>Forwardable</strong> — право маршрутизатора пересылать пакет между интерфейсами, а <strong>Globally Reachable</strong> — допустимость маршрутизации в глобальном интернете. Например, у блоков <code>RFC 1918</code> первые три флага истинны (внутри организации их маршрутизируют свободно), а последний — ложен.
+          </p>
+
+          <div class="table-wrap" tabindex="0" role="region" aria-label="Ключевые префиксы реестра IANA IPv4 Special-Purpose">
+            <table class="editorial-table vlsm-table">
+              <thead>
+                <tr>
+                  <th scope="col">Префикс</th>
+                  <th scope="col">Назначение и инженерный контекст</th>
+                  <th scope="col">Глобально</th>
+                  <th scope="col">RFC</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row" class="mono">0.0.0.0/8</th>
+                  <td data-column="Назначение">«Эта сеть»; особый источник клиента при инициализации (например, DHCPDISCOVER)</td>
+                  <td class="mono" data-column="Глобально">Нет</td>
+                  <td class="mono" data-column="RFC">791, 1122</td>
+                </tr>
+                <tr>
+                  <th scope="row" class="mono">10.0.0.0/8</th>
+                  <td data-column="Назначение">Частная сеть (Private-Use); разрешена внутренняя пересылка</td>
+                  <td class="mono" data-column="Глобально">Нет</td>
+                  <td class="mono" data-column="RFC">1918</td>
+                </tr>
+                <tr>
+                  <th scope="row" class="mono">172.16.0.0/12</th>
+                  <td data-column="Назначение">Частная сеть (172.16–172.31); частый источник коллизий с Docker</td>
+                  <td class="mono" data-column="Глобально">Нет</td>
+                  <td class="mono" data-column="RFC">1918</td>
+                </tr>
+                <tr>
+                  <th scope="row" class="mono">192.168.0.0/16</th>
+                  <td data-column="Назначение">Частная сеть; домашние и малые офисные LAN</td>
+                  <td class="mono" data-column="Глобально">Нет</td>
+                  <td class="mono" data-column="RFC">1918</td>
+                </tr>
+                <tr>
+                  <th scope="row" class="mono">100.64.0.0/10</th>
+                  <td data-column="Назначение">Shared Address Space (CGNAT оператора; также используется в оверлеях вроде Tailscale)</td>
+                  <td class="mono" data-column="Глобально">Нет</td>
+                  <td class="mono" data-column="RFC">6598</td>
+                </tr>
+                <tr>
+                  <th scope="row" class="mono">127.0.0.0/8</th>
+                  <td data-column="Назначение">Loopback внутри одного узла; маршрутизация наружу запрещена</td>
+                  <td class="mono" data-column="Глобально">Нет</td>
+                  <td class="mono" data-column="RFC">1122</td>
+                </tr>
+                <tr>
+                  <th scope="row" class="mono">169.254.0.0/16</th>
+                  <td data-column="Назначение">Link-Local (APIPA); крайние /24 исключены из автовыбора, маршрутизатор не пересылает</td>
+                  <td class="mono" data-column="Глобально">Нет</td>
+                  <td class="mono" data-column="RFC">3927</td>
+                </tr>
+                <tr>
+                  <th scope="row" class="mono">192.0.2.0/24</th>
+                  <td data-column="Назначение">TEST-NET-1 — безопасный блок для документации и учебных схем</td>
+                  <td class="mono" data-column="Глобально">Нет</td>
+                  <td class="mono" data-column="RFC">5737</td>
+                </tr>
+                <tr>
+                  <th scope="row" class="mono">198.51.100.0/24</th>
+                  <td data-column="Назначение">TEST-NET-2 — второй блок для примеров (вместо чужих живых IP)</td>
+                  <td class="mono" data-column="Глобально">Нет</td>
+                  <td class="mono" data-column="RFC">5737</td>
+                </tr>
+                <tr>
+                  <th scope="row" class="mono">203.0.113.0/24</th>
+                  <td data-column="Назначение">TEST-NET-3 — третий документационный блок (используется на стендах)</td>
+                  <td class="mono" data-column="Глобально">Нет</td>
+                  <td class="mono" data-column="RFC">5737</td>
+                </tr>
+                <tr>
+                  <th scope="row" class="mono">198.18.0.0/15</th>
+                  <td data-column="Назначение">Изолированные нагрузочные измерения (benchmarking)</td>
+                  <td class="mono" data-column="Глобально">Нет</td>
+                  <td class="mono" data-column="RFC">2544</td>
+                </tr>
+                <tr>
+                  <th scope="row" class="mono">224.0.0.0/4</th>
+                  <td data-column="Назначение">Multicast (в 224.0.0.0/24: .5/.6 OSPF, .18 VRRP, .251 mDNS — только локальный канал)</td>
+                  <td class="mono" data-column="Глобально">По группе</td>
+                  <td class="mono" data-column="RFC">1112, 5771</td>
+                </tr>
+                <tr>
+                  <th scope="row" class="mono">240.0.0.0/4</th>
+                  <td data-column="Назначение">Зарезервировано на будущее (кроме более точного /32 ниже)</td>
+                  <td class="mono" data-column="Глобально">Нет</td>
+                  <td class="mono" data-column="RFC">1112</td>
+                </tr>
+                <tr>
+                  <th scope="row" class="mono">255.255.255.255/32</th>
+                  <td data-column="Назначение">Ограниченный широковещательный (Limited Broadcast) в пределах L2-сегмента</td>
+                  <td class="mono" data-column="Глобально">Нет</td>
+                  <td class="mono" data-column="RFC">919, 8190</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <p>
+            Первоисточники: <a href="https://www.iana.org/assignments/iana-ipv4-special-registry/" target="_blank" rel="noopener">IANA IPv4 Special-Purpose Registry</a> · <a href="https://www.iana.org/assignments/multicast-addresses/" target="_blank" rel="noopener">Отдельный реестр IPv4 Multicast</a>.
+          </p>
+
+          <div class="editorial-note">
+            <p class="editorial-note-label">Реестр IANA не является готовым ACL</p>
+            <p>
+              Нельзя механически копировать всю таблицу в <code>deny</code> на границе сети: часть префиксов из <code>192.0.0.0/24</code> (например, <code>192.0.0.9/32</code> PCP Anycast или <code>192.31.196.0/24</code> AS112) имеют флаг <code>Globally Reachable: True</code>, а на частном стыке или CGNAT-канале провайдера <code>10.0.0.0/8</code> и <code>100.64.0.0/10</code> могут быть абсолютно штатными.
+            </p>
+          </div>
+        </section>
+
+        <section class="lesson-section" id="path">
+          <p class="section-index">02</p>
+          <h2>APIPA, CGNAT и диагностика пути DHCP</h2>
+          <p>
+            По <strong>RFC 3927</strong> автоматический выбор link-local использует только <code>169.254.1.0–169.254.254.255</code> с проверкой конфликта через ARP-пробы; первый и последний <code>/24</code> зарезервированы. Если на клиентской станции появился такой адрес, двигайтесь по короткому алгоритму:
+          </p>
+          <ol>
+            <li><strong>Физика и L2:</strong> проверьте линк, состояние STP, access VLAN порта и разрешённые VLAN на транке — доходит ли <code>DHCPDISCOVER</code> до нужного широковещательного домена?</li>
+            <li><strong>Обратный путь и защита L2:</strong> если сервер отправил <code>DHCPOFFER</code>, проверьте счётчики <strong>DHCP Snooping</strong> — недоверенный uplink-порт тихо отбрасывает серверные ответы.</li>
+            <li><strong>L3-ретрансляция и пул:</strong> при удалённом DHCP-сервере проверьте <code>ip helper-address</code> (DHCP relay) на шлюзе клиентского VLAN, а затем свободные аренды и статус самой службы DHCP.</li>
+          </ol>
+
+          <details class="lesson-disclosure" id="link-local-elective">
+            <summary>Факультатив: когда 169.254.0.0/16 используют намеренно</summary>
+            <p>
+              <strong>Облачные метаданные (IMDS).</strong> В AWS, GCP, Azure и OpenStack адрес <code>169.254.169.254</code> — это служебный endpoint метаданных самой виртуальной машины, а не сбой DHCP.
+            </p>
+            <p>
+              <strong>Облачный BGP-пиринг.</strong> На выделенных P2P-стыках (например, AWS Direct Connect / VPN-туннели) часто назначают <code>/30</code> из <code>169.254.0.0/16</code> только для сессии между двумя BGP-соседями, а сами маршруты, которыми они обмениваются, принадлежат корпоративным префиксам.
+            </p>
+          </details>
+
+          <p>
+            Диапазон <strong>RFC 6598</strong> (<code>100.64.0.0/10</code>) создан для операторской трансляции (CGNAT), чтобы WAN-интерфейс клиентского роутера не пересекался с его внутренней LAN из RFC 1918. Не планируйте обычные офисные сети в <code>100.64/10</code>. При этом сам факт адреса из <code>100.64/10</code> не всегда доказывает наличие CGNAT: например, оверлейная сеть Tailscale также выделяет узлам адреса из этого блока — всегда сверяйте интерфейс, таблицу маршрутов и внешний IP, наблюдаемый снаружи.
+          </p>
+        </section>
+
+        <section class="lesson-section" id="collisions">
+          <p class="section-index">03</p>
+          <h2>Коллизии адресов: VPN, слияния и Docker</h2>
+          <p>
+            Если домашняя и офисная сети обе используют <code>192.168.1.0/24</code>, правило <strong>LPM</strong> (Longest Prefix Match) ничью двух одинаковых <code>/24</code> не разрешит. Исход зависит от политики маршрутизации (<code>ip rule</code>), отдельных таблиц и метрик конкретной ОС — плюс нужно проверять обратный путь ответа. При слиянии компаний закладывайте поэтапную перенумерацию; временный NAT на стыке допустим лишь как мост по согласованию обеих сторон.
+          </p>
+          <p>
+            Ещё чаще на практике встречается конфликт контейнеров с корпоративной сетью: по умолчанию мост <code>docker0</code> берёт <code>172.17.0.0/16</code>. В одной таблице маршрутизации его префикс <code>/16</code> длиннее корпоративного агрегата <code>172.16.0.0/12</code>, поэтому трафик к корпоративному узлу <code>172.17.5.20</code> перехватывается локальным мостом Docker:
+          </p>
+
+          <div class="lpm-collision-box" aria-label="Сравнение маршрутов LPM для 172.17.5.20">
+            <div class="lpm-collision-row">
+              <span>172.16.0.0/12 dev tun0 (корпоративный VPN)</span>
+              <span>длина /12 — проигрывает LPM</span>
+            </div>
+            <div class="lpm-collision-row" data-winner="true">
+              <span>172.17.0.0/16 dev docker0 (локальный мост)</span>
+              <span>длина /16 — побеждает для 172.17.5.20</span>
+            </div>
+          </div>
+
+          <p>
+            Выбирайте пулы контейнеров и Kubernetes по единому реестру <strong>IPAM</strong> с учётом VPN-клиентов и партнёрских стыков — даже редкий на вид <code>/16</code> внутри <code>10.0.0.0/8</code> необходимо проверять на пересечения заранее.
+          </p>
+        </section>
+
+        <section class="lesson-section" id="edge">
+          <p class="section-index">04</p>
+          <h2>Bogons на периметре: Cisco IOS и Linux</h2>
+          <p>
+            Фильтрация исходных адресов (<em>ingress bogon / martian filtering</em>) всегда зависит от роли интерфейса. Пакет с источником <code>127.0.0.0/8</code> на внешнем канале однозначно аномален, а вот частный адрес на согласованном частном MPLS/VPN-стыке или <code>100.64.0.0/10</code> на CGNAT-аплинке могут быть легитимными. Для ещё не выделенного глобального пространства используют обновляемые BGP-фиды (например, Team Cymru Bogons), проверяя свежесть и источник списка.
+          </p>
+
+          <h3>Лаборатория Cisco IOS · вход со стороны публичного интернета</h3>
+          <p>
+            Модель с одним публичным WAN-интерфейсом <code>GigabitEthernet0/0</code>, где сосед не использует частные, CGNAT или документационные адреса. Фрагмент отсекает перечисленные источники до остальных правил (пример для изолированной лаборатории):
+          </p>
+          <pre class="vlsm-cli" tabindex="0">ip access-list extended LAB-WAN-IN
+ deny   ip 10.0.0.0 0.255.255.255 any
+ deny   ip 172.16.0.0 0.15.255.255 any
+ deny   ip 192.168.0.0 0.0.255.255 any
+ deny   ip 100.64.0.0 0.63.255.255 any
+ deny   ip 127.0.0.0 0.255.255.255 any
+ deny   ip 169.254.0.0 0.0.255.255 any
+ deny   ip 198.51.100.0 0.0.0.255 any
  permit ip any any
+!
 interface GigabitEthernet0/0
  ip access-group LAB-WAN-IN in</pre>
-<p><code>show ip interface brief</code> показывает адреса и состояние интерфейсов. Проверьте направление ACL через <code>show ip interface GigabitEthernet0/0</code>, счётчики через <code>show access-lists LAB-WAN-IN</code>, а обратный путь через <code>show ip route</code>.</p>
-<h3>Linux · шлюз NAT на изолированном стенде</h3>
-<pre tabindex="0">$ ip -br a
+          <p>
+            Сверку на маршрутизаторе ведут по трём точкам: адреса и статусы — <code>show ip interface brief</code>, привязка и направление ACL — <code>show ip interface GigabitEthernet0/0</code>, срабатывания счётчиков — <code>show access-lists LAB-WAN-IN</code> (и обратный маршрут через <code>show ip route</code>).
+          </p>
+
+          <h3>Linux · шлюз NAT и привязка сервисов к 0.0.0.0 / 127.0.0.1</h3>
+          <pre class="vlsm-cli" tabindex="0">$ ip -br a
 lo       UNKNOWN  127.0.0.1/8
 lan0     UP       10.30.0.1/24
 wan0     UP       203.0.113.2/30
+
 $ ss -tulpn
 Netid State  Recv-Q Send-Q Local Address:Port Peer Address:Port Process
 tcp   LISTEN 0      128    0.0.0.0:80         0.0.0.0:*         users:(("nginx",pid=510,fd=6))
 tcp   LISTEN 0      128    127.0.0.1:8080     0.0.0.0:*         users:(("app",pid=610,fd=3))
-udp   UNCONN 0      0      127.0.0.53:53     0.0.0.0:*         users:(("systemd-resolve",pid=420,fd=9))
+udp   UNCONN 0      0      127.0.0.53:53      0.0.0.0:*         users:(("systemd-resolve",pid=420,fd=9))
+
 $ iptables -t nat -L POSTROUTING -n -v
 Chain POSTROUTING (policy ACCEPT)
  pkts bytes target      prot opt in out  source        destination
    12   720 MASQUERADE  all  --  *  wan0 10.30.0.0/24  0.0.0.0/0</pre>
-<p>Условный сокращённый вывод: HTTP слушает все локальные IPv4, приложение и DNS доступны через loopback. Ненулевой счётчик показывает совпадения с правилом NAT. При выходе через wan0 источник получает адрес этого интерфейса. TEST-NET-3 здесь имитирует внешний сегмент только в лаборатории.</p>
-<h3>Фильтр периметра · шесть входящих пакетов</h3>
-<p>Выберите адрес источника. Какое правило лабораторной ACL сработает на публичном WAN?</p>
-<div id="wan-packets"></div><p id="wan-result" role="status"></p></section>
-<section class="lesson-section" id="deepincident"><h2>Мини-инцидент · Контейнерный мост</h2>
-<p>Разработчик из дома подключился к VPN. После запуска Docker адрес 10.40.4.10 доступен, а 172.17.5.20 перестал отвечать. В одной таблице видны корпоративный 172.16.0.0/12 через tun0 и 172.17.0.0/16 через docker0.</p>
-<fieldset class="vlsm-incident"><legend>Как проверить гипотезу о пересечении?</legend>
-<button class="btn-secondary" data-answer="Верно. В этих условиях /16 длиннее /12. Вывод с dev docker0 подтвердит выбор моста. При другой таблице результат может отличаться.">Сверить ip rule и ip route get 172.17.5.20</button>
-<button class="btn-secondary" data-answer="Наличие Docker само по себе не доказывает путь. Проверьте выбранный интерфейс и правила маршрутизации.">Считать запуск Docker доказательством</button><p role="status"></p></fieldset></section>
-<section class="lesson-section" id="deepblitz"><h2>Инженерный блиц · Граница CGNAT</h2><form id="prefix-check"><label for="prefix-input">Какой одиночный префикс точно покрывает 100.64.0.0–100.127.255.255?</label><input id="prefix-input" autocomplete="off" placeholder="Адрес сети/префикс"><button class="btn-primary">Проверить префикс</button></form><p role="status" id="prefix-result"></p></section>
-<section class="lesson-section" id="deepcheck"><h2>Самостоятельная диагностика</h2>
-<details><summary>Discover дошёл через relay, сервер выдал Offer, клиент его не увидел. Где проверять дальше?</summary><p>Проследите обратный путь от сервера через relay до клиентского VLAN. Сопоставьте захваты и счётчики отбрасывания DHCP Snooping на стыках; только после локализации исправляйте настройки.</p></details></section>
-</div><section class="lesson-section" id="studio"><h2>Практика в Studio</h2><a class="btn-secondary" data-lab href="../?tab=ip-lab&amp;from=net05-5.4#practice" rel="noreferrer">IP Lab</a> <a class="btn-secondary" data-lab href="../?tab=linux-lab&amp;lab=5.3&amp;from=net05-5.4#practice" rel="noreferrer">Linux Lab · 5.3 · Шлюз NAT</a></section><nav><a href="./?section=5.3">← § 5.3 · Нарезка под задачу (VLSM)</a><p>§ 5.5 · IPv6, EUI-64 и SLAAC — в разработке</p></nav></main><aside class="rail-right"><p class="rail-heading">Заметки и термины</p><p id="notes"></p></aside></div></body></html>
+          <p>
+            В выводе сразу видны три роли адресов: <code>nginx</code> слушает все локальные IPv4 (<code>0.0.0.0:80</code>), внутреннее приложение и DNS-заглушка привязаны строго к loopback (<code>127.0.0.1:8080</code> и <code>127.0.0.53:53</code>), а ненулевой счётчик <code>12 pkts</code> в <code>POSTROUTING</code> подтверждает реальную трансляцию <code>10.30.0.0/24</code> на внешний интерфейс <code>wan0</code> (TEST-NET-3 здесь имитирует внешний канал только на стенде).
+          </p>
+
+          <figure class="vlsm-plate" aria-labelledby="wan-acl-title">
+            <p class="vlsm-kicker">Интерактивная схема 5.4В · Разбор входящих пакетов на LAB-WAN-IN</p>
+            <h3 class="plate-title-inline" id="wan-acl-title">Фильтр периметра: 6 входящих пакетов</h3>
+            <p class="plate-desc-inline">
+              Выберите исходный IPv4 пакета, пришедшего на публичный <code>GigabitEthernet0/0</code>, чтобы увидеть точное правило <code>LAB-WAN-IN</code> и инженерную причину решения.
+            </p>
+            <div id="wan-packets" class="wan-acl-grid" role="group" aria-label="Шесть входящих адресов источника"></div>
+            <div id="wan-result" class="wan-verdict" role="status" aria-live="polite"></div>
+          </figure>
+        </section>
+
+        <section class="lesson-section" id="deepincident">
+          <p class="section-index">!</p>
+          <h2>Инженерный инцидент · Контейнерный мост Docker</h2>
+          <p>
+            Разработчик из дома подключился к корпоративному VPN. После локального запуска Docker узел <code>10.40.4.10</code> по-прежнему доступен, а внутренний сервис <code>172.17.5.20</code> перестал отвечать. В таблице маршрутизации одновременно присутствуют корпоративный <code>172.16.0.0/12</code> через <code>tun0</code> и локальный <code>172.17.0.0/16</code> через <code>docker0</code>.
+          </p>
+          <fieldset class="vlsm-incident">
+            <legend>Как корректно подтвердить гипотезу о коллизии маршрутов?</legend>
+            <button type="button" data-correct="true" data-answer="Верно. Сначала сверьте ip rule и ip route get 172.17.5.20: в одной таблице /16 длиннее /12, и вывод с dev docker0 документально подтвердит перехват трафика мостом. При policy-based routing в другой таблице результат может отличаться.">Сверить policy routing (ip rule) и точный выбор маршрута через ip route get 172.17.5.20</button>
+            <button type="button" data-correct="false" data-answer="Неверно: сам факт запущенного Docker не доказывает конкретный путь пакета (пул docker0 мог быть переопределён или VPN использует отдельную таблицу маршрутизации). Проверьте фактический выбор ядра.">Считать запуск Docker достаточным доказательством и сразу переустанавливать контейнерный движок</button>
+            <button type="button" data-correct="false" data-answer="Неверно: переустановка VPN-клиента не изменит длину префикса 172.17.0.0/16 на docker0, и коллизия вернётся сразу после переподключения.">Переустановить VPN-клиент, не проверяя локальную таблицу маршрутизации</button>
+            <p role="status"></p>
+          </fieldset>
+        </section>
+
+        <section class="lesson-section" id="deepblitz">
+          <p class="section-index">✓</p>
+          <h2>Инженерный блиц и самостоятельная диагностика</h2>
+          <figure class="vlsm-plate" aria-labelledby="deep-blitz-title">
+            <p class="vlsm-kicker">Инженерный блиц · Граница CGNAT (RFC 6598)</p>
+            <h3 class="plate-title-inline" id="deep-blitz-title">Запишите одиночный префикс диапазона 100.64.0.0 – 100.127.255.255</h3>
+            <p class="plate-desc-inline">
+              Определите общее число фиксированных старших бит в первом и втором октетах и запишите результат в формате <code>сеть/префикс</code>.
+            </p>
+            <form id="prefix-check" class="ip-lookup-form">
+              <div class="ip-lookup-field">
+                <label for="prefix-input">Префикс CGNAT</label>
+                <input id="prefix-input" autocomplete="off" spellcheck="false" placeholder="Адрес сети/префикс" />
+              </div>
+              <button type="submit" class="btn-check">Проверить префикс</button>
+            </form>
+            <p role="status" id="prefix-result" class="blitz-feedback"></p>
+          </figure>
+
+          <details class="lesson-disclosure" id="deepSelfCheck">
+            <summary>Самостоятельная диагностика: DHCPDISCOVER прошёл через relay, сервер выдал Offer, но клиент его не получил — где искать дальше?</summary>
+            <p>
+              Проследите <strong>обратный путь</strong> от DHCP-сервера к шлюзу-ретранслятору (<code>giaddr</code>) и далее в клиентский VLAN. Сопоставьте захваты пакетов (<code>tcpdump</code>) и счётчики отбрасывания <strong>DHCP Snooping</strong> (недоверенный порт коммутатора) или ACL на интерфейсе; вносите изменения только после точной локализации точки потери.
+            </p>
+          </details>
+        </section>
+      </div>
+
+      <!-- ===================== COMPLETION BAR ===================== -->
+      <section class="lesson-section" id="studio" aria-label="Завершение параграфа и практика в Studio">
+        <div class="para-nav-strip" aria-label="Навигация по параграфам">
+          <a href="./?section=5.3">← § 5.3 · Нарезка под задачу (VLSM) и суммаризация</a>
+          <span>Далее: § 5.5 · IPv6, EUI-64 и SLAAC (в разработке)</span>
+        </div>
+        <div class="completion-bar">
+          <div class="completion-text">
+            <strong>Завершить параграф § 5.4</strong>
+            <span>Отметка «Прочитано» сохраняется локально. Отработайте NAT и фильтрацию вживую в Studio.</span>
+          </div>
+          <div class="completion-actions">
+            <a class="btn-primary" data-lab href="../?tab=linux-lab&amp;lab=5.3&amp;from=net05-5.4#practice">Linux Lab 5.3 · Шлюз NAT →</a>
+            <button type="button" class="btn-secondary" id="read-54" aria-pressed="false">Отметить § 5.4 прочитанным</button>
+            <a class="btn-secondary" data-lab href="../?tab=ip-lab&amp;from=net05-5.4#practice">IP Lab · Подсети и маски</a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- RIGHT RAIL — DYNAMIC MARGINALIA & GLOSSARY -->
+    <aside class="rail-right" aria-label="Заметки на полях">
+      <div class="margin-block" id="marginNotesBlock"></div>
+      <div class="margin-block" id="marginGlossaryBlock"></div>
+    </aside>
+  </div>
+</body>
+</html>

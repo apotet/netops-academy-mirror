@@ -6,7 +6,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,500;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="vlsm.css?v=20261204-53-vlsm-v6"><script defer src="vlsm.js?v=20261204-53-vlsm-v6"></script>
+<link rel="stylesheet" href="vlsm.css?v=20261206-53-54-v7"><script defer src="vlsm.js?v=20261206-53-54-v7"></script>
 </head><body>
   <header class="topbar">
     <div class="topbar-inner">
@@ -72,7 +72,7 @@
           <span class="toc-time">7 мин</span>
         </a>
         <a class="chapter-toc-item active" href="#top" aria-current="page"><span>§ 5.3 &nbsp;VLSM и суммаризация</span><span class="toc-time">8 мин</span></a>
-        <a class="chapter-toc-item" href="./special-ipv4.html"><span>§ 5.4 &nbsp;Частные и специальные адреса IPv4</span><span class="toc-time">Готов →</span></a>
+        <a class="chapter-toc-item" href="./special-ipv4.html"><span>§ 5.4 &nbsp;Частные и специальные адреса IPv4</span><span class="toc-time">8 мин</span></a>
         <div class="chapter-toc-item"><span>§ 5.5 &nbsp;IPv6, EUI-64 и SLAAC</span><span class="toc-time">В разработке</span></div>
       </nav>
       <p class="preview-notice" id="chapterPreviewNotice"></p>
@@ -221,7 +221,7 @@
     </div>
 
     <div class="sb-toolbar" aria-label="Действия с выбранным отсеком">
-      <button type="button" class="btn-primary" id="sbSplitBtn">Поделить пополам</button>
+      <button type="button" class="btn-check" id="sbSplitBtn">Поделить пополам</button>
       <button type="button" class="btn-secondary" id="sbMergeBtn">Склеить обратно</button>
       <button type="button" class="btn-secondary" id="sbFreeBtn" hidden>Освободить отсек</button>
       <button type="button" class="btn-secondary" id="sbResetBtn">Сбросить шкаф</button>
@@ -262,13 +262,13 @@
   </div>
 
   <div class="table-wrap"><table class="editorial-table vlsm-table" aria-label="Адресный план 10.20.4.0/24" role="table">
-    <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Сегмент</th><th scope="col" role="columnheader">Нужно хостов</th><th scope="col" role="columnheader">Маска · ёмкость</th><th scope="col" role="columnheader">Подсеть</th><th scope="col" role="columnheader">Рабочие адреса</th><th scope="col" role="columnheader">Broadcast</th></tr></thead>
+    <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Сегмент</th><th scope="col" role="columnheader">Хостов</th><th scope="col" role="columnheader">Маска</th><th scope="col" role="columnheader">Подсеть</th><th scope="col" role="columnheader">Рабочие</th><th scope="col" role="columnheader">Broadcast</th></tr></thead>
     <tbody role="rowgroup">
-      <tr role="row"><th scope="row" role="rowheader">Офис</th><td role="cell" data-column="Нужно хостов">100</td><td role="cell" data-column="Маска · ёмкость">/25 · 126</td><td role="cell" data-column="Подсеть"><code>10.20.4.0/25</code></td><td role="cell" data-column="Рабочие адреса">.1–.126</td><td role="cell" data-column="Broadcast">.127</td></tr>
-      <tr role="row"><th scope="row" role="rowheader">Серверная</th><td role="cell" data-column="Нужно хостов">50</td><td role="cell" data-column="Маска · ёмкость">/26 · 62</td><td role="cell" data-column="Подсеть"><code>10.20.4.128/26</code></td><td role="cell" data-column="Рабочие адреса">.129–.190</td><td role="cell" data-column="Broadcast">.191</td></tr>
-      <tr role="row"><th scope="row" role="rowheader">Камеры и датчики</th><td role="cell" data-column="Нужно хостов">20</td><td role="cell" data-column="Маска · ёмкость">/27 · 30</td><td role="cell" data-column="Подсеть"><code>10.20.4.192/27</code></td><td role="cell" data-column="Рабочие адреса">.193–.222</td><td role="cell" data-column="Broadcast">.223</td></tr>
-      <tr role="row"><th scope="row" role="rowheader">Линия между роутерами (P2P)</th><td role="cell" data-column="Нужно хостов">2</td><td role="cell" data-column="Маска · ёмкость">/30 · 2</td><td role="cell" data-column="Подсеть"><code>10.20.4.224/30</code></td><td role="cell" data-column="Рабочие адреса">.225–.226</td><td role="cell" data-column="Broadcast">.227</td></tr>
-      <tr role="row"><th scope="row" role="rowheader">Свободный резерв</th><td role="cell" data-column="Нужно хостов">28 адресов</td><td role="cell" data-column="Маска · ёмкость">—</td><td role="cell" data-column="Подсеть"><code>.228–.255</code></td><td role="cell" data-column="Рабочие адреса">.228/30, .232/29, .240/28</td><td role="cell" data-column="Broadcast">—</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">Офис</th><td role="cell" class="mono" data-column="Хостов">100</td><td role="cell" class="mono" data-column="Маска">/25 · 126</td><td role="cell" class="mono" data-column="Подсеть">10.20.4.0/25</td><td role="cell" class="mono" data-column="Рабочие">.1–.126</td><td role="cell" class="mono" data-column="Broadcast">.127</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">Серверная</th><td role="cell" class="mono" data-column="Хостов">50</td><td role="cell" class="mono" data-column="Маска">/26 · 62</td><td role="cell" class="mono" data-column="Подсеть">10.20.4.128/26</td><td role="cell" class="mono" data-column="Рабочие">.129–.190</td><td role="cell" class="mono" data-column="Broadcast">.191</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">Камеры и датчики</th><td role="cell" class="mono" data-column="Хостов">20</td><td role="cell" class="mono" data-column="Маска">/27 · 30</td><td role="cell" class="mono" data-column="Подсеть">10.20.4.192/27</td><td role="cell" class="mono" data-column="Рабочие">.193–.222</td><td role="cell" class="mono" data-column="Broadcast">.223</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">Линия P2P</th><td role="cell" class="mono" data-column="Хостов">2</td><td role="cell" class="mono" data-column="Маска">/30 · 2</td><td role="cell" class="mono" data-column="Подсеть">10.20.4.224/30</td><td role="cell" class="mono" data-column="Рабочие">.225–.226</td><td role="cell" class="mono" data-column="Broadcast">.227</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">Свободный резерв</th><td role="cell" class="mono" data-column="Хостов">28 адр.</td><td role="cell" class="mono" data-column="Маска">/30+/29+/28</td><td role="cell" class="mono" data-column="Подсеть">.228–.255</td><td role="cell" class="mono" data-column="Рабочие">.228, .232, .240</td><td role="cell" class="mono" data-column="Broadcast">—</td></tr>
     </tbody>
   </table></div>
 
@@ -416,7 +416,7 @@
     </ul>
   </figure>
 <p>Внутри филиала 1 закрепим роли за подблоками. Шаблон помогает узнать площадку по третьему октету, а роль — по позиции внутри блока. В частности, серверы, управление и IoT делят один <code>/24</code> уже в четвёртом октете.</p>
-<div class="table-wrap"><table class="editorial-table vlsm-table" aria-label="Шаблон адресации филиала" role="table"><thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Роль</th><th scope="col" role="columnheader">Префикс</th><th scope="col" role="columnheader">Адреса</th><th scope="col" role="columnheader">Назначение</th></tr></thead><tbody role="rowgroup"><tr role="row"><th scope="row" role="rowheader">Пользователи · VLAN 10</th><td role="cell" data-column="Префикс">10.40.4.0/24</td><td role="cell" data-column="Адреса">.4.1–.4.254</td><td role="cell" data-column="Назначение">Рабочие станции</td></tr><tr role="row"><th scope="row" role="rowheader">Wi-Fi · VLAN 20</th><td role="cell" data-column="Префикс">10.40.5.0/24</td><td role="cell" data-column="Адреса">.5.1–.5.254</td><td role="cell" data-column="Назначение">Беспроводные клиенты</td></tr><tr role="row"><th scope="row" role="rowheader">Серверы · VLAN 30</th><td role="cell" data-column="Префикс">10.40.6.0/25</td><td role="cell" data-column="Адреса">.6.1–.6.126</td><td role="cell" data-column="Назначение">Серверный сегмент</td></tr><tr role="row"><th scope="row" role="rowheader">Управление · VLAN 99</th><td role="cell" data-column="Префикс">10.40.6.128/26</td><td role="cell" data-column="Адреса">.6.129–.6.190</td><td role="cell" data-column="Назначение">Интерфейсы управления</td></tr><tr role="row"><th scope="row" role="rowheader">Камеры · VLAN 40</th><td role="cell" data-column="Префикс">10.40.6.192/27</td><td role="cell" data-column="Адреса">.6.193–.6.222</td><td role="cell" data-column="Назначение">Изолированный IoT</td></tr><tr role="row"><th scope="row" role="rowheader">Линии P2P</th><td role="cell" data-column="Префикс">10.40.6.224/28</td><td role="cell" data-column="Адреса">8 блоков /31</td><td role="cell" data-column="Назначение">.224/31–.238/31</td></tr><tr role="row"><th scope="row" role="rowheader">Loopback</th><td role="cell" data-column="Префикс">10.40.6.240/28</td><td role="cell" data-column="Адреса">16 адресов /32</td><td role="cell" data-column="Назначение">.240/32–.255/32</td></tr><tr role="row"><th scope="row" role="rowheader">Резерв</th><td role="cell" data-column="Префикс">10.40.7.0/24</td><td role="cell" data-column="Адреса">.7.0–.7.255</td><td role="cell" data-column="Назначение">Свободный блок под рост</td></tr></tbody></table></div>
+<div class="table-wrap"><table class="editorial-table vlsm-table" aria-label="Шаблон адресации филиала" role="table"><thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Роль</th><th scope="col" role="columnheader">Префикс</th><th scope="col" role="columnheader">Адреса</th><th scope="col" role="columnheader">Назначение</th></tr></thead><tbody role="rowgroup"><tr role="row"><th scope="row" role="rowheader">Пользователи · VLAN 10</th><td role="cell" class="mono" data-column="Префикс">10.40.4.0/24</td><td role="cell" class="mono" data-column="Адреса">.4.1–.4.254</td><td role="cell" data-column="Назначение">Рабочие станции</td></tr><tr role="row"><th scope="row" role="rowheader">Wi-Fi · VLAN 20</th><td role="cell" class="mono" data-column="Префикс">10.40.5.0/24</td><td role="cell" class="mono" data-column="Адреса">.5.1–.5.254</td><td role="cell" data-column="Назначение">Беспроводные клиенты</td></tr><tr role="row"><th scope="row" role="rowheader">Серверы · VLAN 30</th><td role="cell" class="mono" data-column="Префикс">10.40.6.0/25</td><td role="cell" class="mono" data-column="Адреса">.6.1–.6.126</td><td role="cell" data-column="Назначение">Серверный сегмент</td></tr><tr role="row"><th scope="row" role="rowheader">Управление · VLAN 99</th><td role="cell" class="mono" data-column="Префикс">10.40.6.128/26</td><td role="cell" class="mono" data-column="Адреса">.6.129–.6.190</td><td role="cell" data-column="Назначение">Интерфейсы управления</td></tr><tr role="row"><th scope="row" role="rowheader">Камеры · VLAN 40</th><td role="cell" class="mono" data-column="Префикс">10.40.6.192/27</td><td role="cell" class="mono" data-column="Адреса">.6.193–.6.222</td><td role="cell" data-column="Назначение">Изолированный IoT</td></tr><tr role="row"><th scope="row" role="rowheader">Линии P2P</th><td role="cell" class="mono" data-column="Префикс">10.40.6.224/28</td><td role="cell" class="mono" data-column="Адреса">8 блоков /31</td><td role="cell" data-column="Назначение">.224/31–.238/31</td></tr><tr role="row"><th scope="row" role="rowheader">Loopback</th><td role="cell" class="mono" data-column="Префикс">10.40.6.240/28</td><td role="cell" class="mono" data-column="Адреса">16 адресов /32</td><td role="cell" data-column="Назначение">.240/32–.255/32</td></tr><tr role="row"><th scope="row" role="rowheader">Резерв</th><td role="cell" class="mono" data-column="Префикс">10.40.7.0/24</td><td role="cell" class="mono" data-column="Адреса">.7.0–.7.255</td><td role="cell" data-column="Назначение">Свободный блок под рост</td></tr></tbody></table></div>
 <p>Целый <code>10.40.7.0/24</code> остаётся на рост. Если пограничный маршрутизатор имеет пути к используемым подсетям филиала и корректно обрабатывает незанятые диапазоны, в ядро можно объявить один <code>10.40.4.0/22</code>.</p>
 </section>
 <section id="vlsm-bits" class="lesson-section">
@@ -552,7 +552,7 @@ L  10.20.4.225/32 is directly connected, GigabitEthernet0/3</pre>
 <button type="button" class="btn-secondary" data-feedback="Пересечение. Новый /25 охватит .0–.127, включая всю серверную .64–.127. IOS на том же роутере отклонит перекрытие интерфейсов в одной таблице маршрутизации.">Расширить офис до /25 на маршрутизаторе</button>
 <button type="button" class="btn-secondary" data-feedback="Коллизия останется. Узел с /25 сочтёт адрес сервера .70 локальным и отправит ARP в офисный сегмент вместо пакета шлюзу. Linux может принять маску, но это не обеспечит связность.">Поменять маску только на рабочих станциях</button>
 <button type="button" class="btn-secondary" data-feedback="Верно. Выделите свободный выровненный /25, проверьте его целиком и перенесите офис с обновлением шлюза, DHCP и маршрутов. Другой вариант — заранее перенести серверную, освободив .64–.127.">Найти свободный /25 и спланировать перенос</button><p role="status"></p></fieldset></section><section id="quiz-53" class="lesson-section" data-basic-only><p class="section-index">✓</p><h2>Блиц-чек: выравнивание границы</h2>
-<form id="blitz-53" class="vlsm-form"><label for="blitz-network"><strong>К какой сети относится хост 10.20.4.96/26?</strong><input id="blitz-network" placeholder="Адрес сети/префикс" autocomplete="off" spellcheck="false" aria-describedby="blitz-feedback"></label><div class="vlsm-actions"><button type="submit" class="btn-primary">Проверить сеть</button></div><p id="blitz-feedback" role="status"></p></form></section>
+<form id="blitz-53" class="vlsm-form"><label for="blitz-network"><strong>К какой сети относится хост 10.20.4.96/26?</strong><input id="blitz-network" placeholder="Адрес сети/префикс" autocomplete="off" spellcheck="false" aria-describedby="blitz-feedback"></label><div class="vlsm-actions"><button type="submit" class="btn-check">Проверить сеть</button></div><p id="blitz-feedback" role="status"></p></form></section>
 
 <section class="lesson-section" id="vlsm-incident-deep" data-deep-only hidden>
   <p class="section-index">!</p>
@@ -577,7 +577,7 @@ L  10.20.4.225/32 is directly connected, GigabitEthernet0/3</pre>
       <input id="blitz-deep-input" placeholder="Например: 10.40.x.0/xx, 10.40.y.0/yy" autocomplete="off" spellcheck="false" aria-describedby="deep-blitz-feedback">
     </label>
     <div class="vlsm-actions">
-      <button type="submit" class="btn-primary">Проверить суммаризацию</button>
+      <button type="submit" class="btn-check">Проверить суммаризацию</button>
     </div>
     <p id="deep-blitz-feedback" role="status"></p>
   </form>
@@ -591,7 +591,7 @@ L  10.20.4.225/32 is directly connected, GigabitEthernet0/3</pre>
   <form id="warm-53" class="vlsm-form vlsm-form-two">
     <label for="warm-office"><strong>Офис · 60 хостов</strong><input id="warm-office" placeholder="Адрес сети/префикс" autocomplete="off" spellcheck="false" aria-describedby="warm-result"></label>
     <label for="warm-servers"><strong>Склад · 25 хостов</strong><input id="warm-servers" placeholder="Адрес сети/префикс" autocomplete="off" spellcheck="false" aria-describedby="warm-result"></label>
-    <div class="vlsm-actions"><button type="submit" class="btn-primary">Проверить разогрев</button><button id="warm-hint-btn" type="button" class="btn-secondary" aria-expanded="false" aria-controls="warm-hint">Показать подсказку</button></div>
+    <div class="vlsm-actions"><button type="submit" class="btn-check">Проверить разогрев</button><button id="warm-hint-btn" type="button" class="btn-secondary" aria-expanded="false" aria-controls="warm-hint">Показать подсказку</button></div>
     <p class="vlsm-warm-result" id="warm-result" role="status"></p>
   </form>
   <p id="warm-hint" hidden>Для 60 хостов офису подходит блок на 64 адреса (62 рабочих): <code>10.20.6.0–.63</code> (<code>/26</code>). Складу на 25 хостов хватает блока на 32 адреса (30 рабочих): сразу после <code>.63</code> начинается ровное окно <code>10.20.6.64–.95</code> (<code>/27</code>). Запишите начало каждого окна и его префикс.</p>
@@ -613,7 +613,7 @@ L  10.20.4.225/32 is directly connected, GigabitEthernet0/3</pre>
     <label for="segment-office"><strong>50 хостов</strong><input id="segment-office" placeholder="Адрес сети/префикс" autocomplete="off" spellcheck="false" aria-describedby="vlsm-feedback"></label>
     <label for="segment-servers"><strong>28 хостов</strong><input id="segment-servers" placeholder="Адрес сети/префикс" autocomplete="off" spellcheck="false" aria-describedby="vlsm-feedback"></label>
     <label for="segment-line"><strong>Линия: два конца</strong><input id="segment-line" placeholder="Адрес сети/префикс" autocomplete="off" spellcheck="false" aria-describedby="vlsm-feedback"></label>
-    <div class="vlsm-actions"><button type="submit" class="btn-primary">Проверить план</button><button type="reset" class="btn-secondary">Начать заново</button></div>
+    <div class="vlsm-actions"><button type="submit" class="btn-check">Проверить план</button><button type="reset" class="btn-secondary">Начать заново</button></div>
     <p id="vlsm-feedback" role="status"></p>
   </form>
   </div>
@@ -632,20 +632,26 @@ L  10.20.4.225/32 is directly connected, GigabitEthernet0/3</pre>
     <label for="deep-seg-dc"><strong>ЦОД-А · 700 хостов</strong><input id="deep-seg-dc" placeholder="Адрес сети/префикс" autocomplete="off" spellcheck="false" aria-describedby="deep-vlsm-feedback"></label>
     <label for="deep-seg-branch"><strong>Филиалы · 350 хостов</strong><input id="deep-seg-branch" placeholder="Адрес сети/префикс" autocomplete="off" spellcheck="false" aria-describedby="deep-vlsm-feedback"></label>
     <label for="deep-seg-dmz"><strong>DMZ · 150 хостов</strong><input id="deep-seg-dmz" placeholder="Адрес сети/префикс" autocomplete="off" spellcheck="false" aria-describedby="deep-vlsm-feedback"></label>
-    <div class="vlsm-actions"><button type="submit" class="btn-primary">Проверить план /21</button><button type="reset" class="btn-secondary">Начать заново</button></div>
+    <div class="vlsm-actions"><button type="submit" class="btn-check">Проверить план /21</button><button type="reset" class="btn-secondary">Начать заново</button></div>
     <p id="deep-vlsm-feedback" role="status"></p>
   </form>
   </div>
-  <div class="vlsm-actions" aria-label="Практика в Studio">
-    <a class="btn-secondary" id="lab" href="../?tab=ip-lab&amp;from=net05-5.3#practice">IP Lab · Нарезка VLSM · 4 уровня →</a>
-    <a class="btn-secondary" id="linuxLab" href="../?tab=linux-lab&amp;lab=4.4&amp;from=net05-5.3#practice">Linux Lab · 4.4 · /26 → /25</a>
+  <div class="para-nav-strip" aria-label="Навигация по параграфам">
+    <a href="./?section=5.2">← § 5.2 · Расчёт подсети: шаг, хосты и broadcast</a>
+    <span>В каждом стенде Studio есть возврат обратно к § 5.3</span>
   </div>
-  <p>В IP Lab отработайте нарезку, в Linux Lab примените расширение маски и проверьте связность. В каждом стенде есть возврат к § 5.3. Практика в Studio не заменяет самостоятельную нарезку выше.</p>
-</section>
-<section class="lesson-section" aria-label="Переход между параграфами">
-  <button type="button" class="btn-secondary" id="read-53" aria-pressed="false">Отметить § 5.3 прочитанным</button>
-  <p><a href="./?section=5.2">← § 5.2 · Расчёт подсети</a></p>
-  <p>Далее: <a href="./special-ipv4.html">§ 5.4 · Частные и специальные адреса IPv4 →</a>.</p>
+  <div class="completion-bar" aria-label="Завершение параграфа § 5.3">
+    <div class="completion-text">
+      <strong>Завершить параграф § 5.3</strong>
+      <span>Отметка «Прочитано» хранится отдельно от самостоятельной нарезки и практики в Studio.</span>
+    </div>
+    <div class="completion-actions">
+      <a class="btn-primary" href="./special-ipv4.html">Перейти к § 5.4: Частные и специальные адреса IPv4 →</a>
+      <button type="button" class="btn-secondary" id="read-53" aria-pressed="false">Отметить § 5.3 прочитанным</button>
+      <a class="btn-secondary" id="lab" href="../?tab=ip-lab&amp;from=net05-5.3#practice">IP Lab · Нарезка VLSM</a>
+      <a class="btn-secondary" id="linuxLab" href="../?tab=linux-lab&amp;lab=4.4&amp;from=net05-5.3#practice">Linux Lab · 4.4 (/26 → /25)</a>
+    </div>
+  </div>
 </section>
 </main>
 <aside class="rail-right" aria-label="Заметки на полях">

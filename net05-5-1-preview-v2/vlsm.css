@@ -1740,3 +1740,664 @@
   .sb-nav-btn { min-height: 44px; flex: 1 1 auto; }
   .sb-nav-info { order: -1; width: 100%; }
 }
+
+
+/* =========================================================================
+   § 5.3 & § 5.4 Unified Editorial Design System Alignment (v7)
+   ========================================================================= */
+.vlsm-table {
+  font-size: 13.5px;
+}
+.vlsm-table :is(th, td) {
+  padding: 9px 10px;
+}
+.vlsm-table td.mono,
+.vlsm-table th.mono {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.vlsm-table tbody th {
+  font-weight: 600;
+  color: var(--ink);
+  white-space: normal;
+}
+.vlsm-table tbody th.mono {
+  white-space: nowrap;
+}
+.vlsm-table td code {
+  white-space: nowrap;
+}
+@media (max-width: 700px) {
+  .vlsm-table tbody th[scope="row"] {
+    display: block;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ink);
+    padding: 4px 0 6px;
+    margin-bottom: 4px;
+    border-bottom: 1px solid var(--border);
+  }
+  .vlsm-table tbody tr td {
+    align-items: baseline;
+  }
+}
+
+/* Calm secondary-accent action button for in-article forms (keeps 1 .btn-primary per screen in .completion-bar) */
+.btn-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 8px 16px;
+  border-radius: 6px;
+  border: 1px solid var(--accent-border);
+  background: var(--accent-tint);
+  color: var(--accent);
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.btn-check:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+.btn-check:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Editorial card upgrade for .vlsm-incident (matches .quiz-card from § 5.1 / § 5.2) */
+.vlsm-incident {
+  min-width: 0;
+  margin: 18px 0;
+  padding: 20px 22px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.vlsm-incident legend {
+  float: left;
+  width: 100%;
+  font-family: var(--font-sans);
+  font-size: 15.5px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--ink);
+  margin: 0 0 12px;
+  padding: 0;
+}
+.vlsm-incident > button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 11px 14px;
+  margin-top: 8px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--canvas);
+  color: var(--ink-body);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.48;
+  white-space: normal;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.vlsm-incident > button:hover {
+  border-color: var(--border-strong);
+  background: var(--surface-subtle);
+}
+.vlsm-incident > button[aria-pressed="true"] {
+  border-color: var(--accent-border);
+  background: var(--accent-tint);
+  color: var(--accent);
+  font-weight: 600;
+}
+.vlsm-incident > button[data-state="ok"] {
+  border-color: var(--ok-border);
+  background: var(--ok-tint);
+  color: var(--ok-ink);
+  font-weight: 600;
+}
+.vlsm-incident > button[data-state="err"] {
+  border-color: var(--err-border);
+  background: var(--err-tint);
+  color: var(--err-ink);
+  font-weight: 600;
+}
+.vlsm-incident > [role="status"] {
+  margin: 12px 0 0;
+  padding: 11px 14px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--ink-body);
+}
+.vlsm-incident > [role="status"]:empty {
+  display: none;
+}
+.vlsm-incident > [role="status"][data-state="ok"] {
+  border-color: var(--ok-border);
+  background: var(--ok-tint);
+  color: var(--ok-ink);
+}
+.vlsm-incident > [role="status"][data-state="err"] {
+  border-color: var(--err-border);
+  background: var(--err-tint);
+  color: var(--err-ink);
+}
+
+/* Unified interactive plate typography (Sentence case, Manrope 600, no ALL CAPS) */
+.vlsm-plate {
+  margin: 22px 0;
+  padding: 20px 22px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.vlsm-kicker,
+.lesson-section .vlsm-kicker {
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink-muted);
+  margin: 0 0 6px;
+}
+.plate-title-inline {
+  font-family: var(--font-sans);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--ink);
+  margin: 0 0 6px;
+}
+.plate-desc-inline {
+  font-size: 14px;
+  line-height: 1.58;
+  color: var(--ink-secondary);
+  margin: 0 0 14px;
+}
+
+/* Editorial disclosure (used in § 5.3 & § 5.4 — zero inline <style>) */
+.lesson-disclosure {
+  margin: 18px 0;
+  padding: 14px 18px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+}
+.lesson-disclosure summary {
+  list-style: none;
+  color: var(--accent);
+  cursor: pointer;
+  font-family: var(--font-sans);
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.45;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.lesson-disclosure summary::-webkit-details-marker { display: none; }
+.lesson-disclosure summary::after {
+  content: "▾";
+  font-size: 12px;
+  color: var(--ink-muted);
+  flex: none;
+}
+.lesson-disclosure[open] summary::after { content: "▴"; }
+.lesson-disclosure summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+.lesson-disclosure > p {
+  margin: 12px 0 0;
+  font-size: 15px;
+  line-height: 1.66;
+  color: var(--ink-body);
+}
+
+/* Quiet editorial prev/next strip above completion-bar */
+.para-nav-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 18px;
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  font-size: 14px;
+  color: var(--ink-secondary);
+}
+.para-nav-strip a {
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+.para-nav-strip a:hover { text-decoration: underline; }
+
+/* =========================================================================
+   § 5.4 Interactive Plates (Classifier, 4-Step Blitz, WAN ACL Simulator)
+   ========================================================================= */
+.ip-lookup-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.ip-lookup-field {
+  flex: 1 1 220px;
+  min-width: 0;
+  display: grid;
+  gap: 5px;
+}
+.ip-lookup-field label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+.ip-lookup-field input {
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.ip-lookup-field input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  border-color: var(--accent);
+}
+.ip-lookup-field input[aria-invalid="true"] {
+  border-color: var(--err-ink);
+}
+.ip-preset-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.ip-preset-btn {
+  min-height: 38px;
+  padding: 7px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--canvas);
+  color: var(--ink-body);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+.ip-preset-btn:hover {
+  border-color: var(--border-strong);
+  background: var(--surface-subtle);
+}
+.ip-preset-btn[aria-pressed="true"] {
+  border-color: var(--accent-border);
+  background: var(--accent-tint);
+  color: var(--accent);
+  font-weight: 600;
+}
+.ip-verdict-card {
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--canvas);
+  display: grid;
+  gap: 10px;
+}
+.ip-verdict-card[data-tone="ok"] { border-color: var(--ok-border); }
+.ip-verdict-card[data-tone="accent"] { border-color: var(--accent-border); }
+.ip-verdict-card[data-tone="err"] { border-color: var(--err-border); }
+.ip-verdict-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 12px;
+}
+.ip-verdict-cat {
+  font-family: var(--font-sans);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+  margin: 0;
+}
+.ip-verdict-meta {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-secondary);
+  margin: 0;
+}
+.ip-verdict-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.ip-verdict-cell {
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  min-width: 0;
+}
+.ip-verdict-cell-label {
+  display: block;
+  font-size: 11.5px;
+  color: var(--ink-muted);
+  margin-bottom: 2px;
+}
+.ip-verdict-cell-val {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.ip-verdict-hint {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.58;
+  color: var(--ink-body);
+}
+
+/* § 5.4 Base Blitz Stepper (compact 4-question interactive card instead of 30 raw buttons) */
+.blitz-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-bottom: 14px;
+}
+.blitz-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.blitz-tab {
+  min-width: 34px;
+  min-height: 34px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--canvas);
+  color: var(--ink-secondary);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.blitz-tab[aria-current="step"] {
+  border-color: var(--accent);
+  background: var(--accent-tint);
+  color: var(--accent);
+}
+.blitz-tab[data-result="ok"] {
+  border-color: var(--ok-border);
+  background: var(--ok-tint);
+  color: var(--ok-ink);
+}
+.blitz-tab[data-result="err"] {
+  border-color: var(--err-border);
+  background: var(--err-tint);
+  color: var(--err-ink);
+}
+.blitz-target-ip {
+  font-family: var(--font-mono);
+  font-size: 22px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  margin: 6px 0 12px;
+}
+.blitz-cat-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+.blitz-cat-btn {
+  min-height: 40px;
+  padding: 8px 10px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--canvas);
+  color: var(--ink-body);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.blitz-cat-btn:hover {
+  border-color: var(--border-strong);
+  background: var(--surface-subtle);
+}
+.blitz-cat-btn[data-state="ok"] {
+  border-color: var(--ok-border);
+  background: var(--ok-tint);
+  color: var(--ok-ink);
+}
+.blitz-cat-btn[data-state="err"] {
+  border-color: var(--err-border);
+  background: var(--err-tint);
+  color: var(--err-ink);
+}
+.blitz-feedback {
+  margin: 12px 0 0;
+  padding: 11px 14px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+  font-size: 13.5px;
+  line-height: 1.58;
+  color: var(--ink-body);
+}
+.blitz-feedback:empty { display: none; }
+.blitz-feedback[data-state="ok"] {
+  border-color: var(--ok-border);
+  background: var(--ok-tint);
+  color: var(--ok-ink);
+}
+.blitz-feedback[data-state="err"] {
+  border-color: var(--err-border);
+  background: var(--err-tint);
+  color: var(--err-ink);
+}
+.blitz-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+/* § 5.4 Deep WAN ACL Simulator */
+.wan-acl-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 12px 0 14px;
+}
+.wan-verdict {
+  padding: 12px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--canvas);
+  font-size: 13.5px;
+  line-height: 1.58;
+  color: var(--ink-body);
+}
+.wan-verdict[data-action="deny"] {
+  border-color: var(--err-border);
+  background: var(--err-tint);
+  color: var(--err-ink);
+}
+.wan-verdict[data-action="permit"] {
+  border-color: var(--ok-border);
+  background: var(--ok-tint);
+  color: var(--ok-ink);
+}
+.wan-verdict-rule {
+  display: block;
+  margin-top: 6px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  color: inherit;
+  opacity: 0.92;
+}
+
+/* § 5.4 Diagnostic 4-card quick reference (Base 02) */
+.diag-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 18px 0;
+}
+.diag-card {
+  padding: 16px 18px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  display: grid;
+  gap: 6px;
+  align-content: start;
+}
+.diag-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 8px;
+}
+.diag-card-title {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.diag-card-cidr {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--accent);
+  white-space: nowrap;
+}
+.diag-card p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.58;
+  color: var(--ink-body);
+}
+
+/* LPM collision visual comparison (Deep 03) */
+.lpm-collision-box {
+  margin: 18px 0;
+  padding: 16px 18px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  display: grid;
+  gap: 8px;
+}
+.lpm-collision-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--canvas);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+.lpm-collision-row[data-winner="true"] {
+  border-color: var(--err-border);
+  background: var(--err-tint);
+  color: var(--err-ink);
+  font-weight: 600;
+}
+
+@media (max-width: 680px) {
+  .ip-preset-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ip-verdict-grid { grid-template-columns: 1fr; }
+  .blitz-cat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .wan-acl-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .diag-cards-grid { grid-template-columns: 1fr; }
+  .vlsm-incident { padding: 16px; }
+  .vlsm-plate { padding: 16px; }
+}
+
+/* Mobile zero-overflow fixes for visually-hidden table headers and completion bar actions */
+@media (max-width: 700px) {
+  .editorial-table {
+    position: relative;
+    overflow: hidden;
+  }
+  .editorial-table thead {
+    display: block;
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .vlsm-table td.mono {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .completion-actions {
+    width: 100%;
+  }
+  .completion-actions .btn-primary,
+  .completion-actions .btn-secondary {
+    white-space: normal;
+    text-align: center;
+    max-width: 100%;
+    line-height: 1.35;
+  }
+}
