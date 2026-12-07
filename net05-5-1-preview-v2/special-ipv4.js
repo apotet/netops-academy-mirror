@@ -52,7 +52,7 @@
   function applyTheme(dark, persist) {
     const next = dark ? 'dark' : 'light';
     document.documentElement.dataset.theme = next;
-    for (const link of document.querySelectorAll('[data-lab][href*="tab=ip-lab"]')) {
+    for (const link of document.querySelectorAll('[data-lab][href*="tab=ip-lab"], [data-layer-jump]')) {
       const target = new URL(link.href);
       target.searchParams.set('theme', next);
       link.href = target.href;
@@ -213,7 +213,7 @@
       terms: [
         ['Bogon / Martian', 'пакеты с нелегитимными или немаршрутизируемыми на данном стыке адресами источника'],
         ['Wildcard / ACL', 'инверсная маска в списках контроля доступа Cisco IOS (0 — проверять бит, 1 — игнорировать)'],
-        ['MASQUERADE', 'цель iptables NAT, динамически подменяющая source IP на текущий адрес исходящего интерфейса']
+        ['Ingress', 'входящее направление на интерфейсе: проверяем пакет при его получении']
       ]
     },
     deepincident: {
@@ -271,10 +271,11 @@
   let activeLayer = 'basic';
   let lastNoteKey = '';
   let readingFrame = 0;
+  const layerRoots = { basic: 'basic', practice: 'practiceLayer', deep: 'deep' };
   const desktopRail = window.matchMedia('(width > 1200px) and (height > 420px)');
 
   function getVisibleSections() {
-    const root = byId(activeLayer === 'basic' ? 'basic' : 'deep');
+    const root = byId(layerRoots[activeLayer]);
     if (!root) return [];
     return [...root.querySelectorAll('section.lesson-section[id]:not([hidden])')];
   }
@@ -349,7 +350,7 @@
   }
 
   function installInlineMarginNotes() {
-    for (const section of document.querySelectorAll('#basic section.lesson-section[id], #deep section.lesson-section[id]')) {
+    for (const section of document.querySelectorAll('#basic section.lesson-section[id], #practiceLayer section.lesson-section[id], #deep section.lesson-section[id]')) {
       const data = MARGIN_DATA[section.id];
       const heading = section.querySelector('h2');
       if (!data || !heading) continue;
@@ -402,7 +403,7 @@
       ? [MARGIN_DATA.registry.notes[0], MARGIN_DATA.collisions.notes[0], MARGIN_DATA.edge.notes[0]]
       : [MARGIN_DATA.private.notes[0], MARGIN_DATA.diagnosis.notes[0], MARGIN_DATA.private.notes[1]];
     const overviewTerms = activeLayer === 'practice' ? MARGIN_DATA['linux-cli'].terms : activeLayer === 'deep'
-      ? [MARGIN_DATA.registry.terms[0], MARGIN_DATA.collisions.terms[0], MARGIN_DATA.edge.terms[0], MARGIN_DATA.path.terms[1]]
+      ? [MARGIN_DATA.registry.terms[0], MARGIN_DATA.collisions.terms[0], MARGIN_DATA.edge.terms[0], MARGIN_DATA['link-local-elective'].terms[0]]
       : [MARGIN_DATA.private.terms[0], MARGIN_DATA.diagnosis.terms[1], MARGIN_DATA.diagnosis.terms[2], MARGIN_DATA.diagnosis.terms[0]];
 
     renderRailBlock(
@@ -430,11 +431,10 @@
   const layers = { basic: 5, practice: 7, deep: 9 };
   function setMode(requested, syncUrl) {
     activeLayer = Object.hasOwn(layers, requested) ? requested : 'basic';
-    byId('basic').hidden = activeLayer !== 'basic';
-    byId('deep').hidden = activeLayer === 'basic';
-    for (const node of document.querySelectorAll('[data-depth-only]')) node.hidden = activeLayer !== 'deep';
     for (const layer of Object.keys(layers)) {
-      byId(layer + 'Btn').setAttribute('aria-pressed', String(activeLayer === layer));
+      const current = activeLayer === layer;
+      byId(layerRoots[layer]).hidden = !current;
+      byId(layer + 'Btn').setAttribute('aria-pressed', String(current));
     }
     byId('readTime').textContent = '§ 5.4 · ' + layers[activeLayer] + ' мин';
     for (const link of document.querySelectorAll('[data-lab]')) {
@@ -873,7 +873,16 @@
 
   /* ===================== INIT MODE & SCROLL LISTENERS ===================== */
   installInlineMarginNotes();
-  setMode(url.searchParams.get('mode'), false);
+  const linkedMode = url.searchParams.get('mode');
+  let linkedSection = null;
+  try { linkedSection = byId(decodeURIComponent(url.hash.slice(1))); } catch {}
+  if (linkedMode === 'deep' && linkedSection?.closest('#practiceLayer')) {
+    // Before the layers were separated, these practical sections also had deep-mode links.
+    setMode('practice', true);
+    requestAnimationFrame(() => linkedSection.scrollIntoView({ block: 'start' }));
+  } else {
+    setMode(linkedMode, false);
+  }
 
   window.addEventListener('scroll', queueReadingNotes, { passive: true });
   for (const evt of ['resize', 'hashchange', 'load', 'pageshow']) {
