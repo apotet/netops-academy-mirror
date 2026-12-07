@@ -44431,7 +44431,12 @@ function Yl(e, t, n) {
 			}
 			if (t === "list" || t === "save") {
 				if (e === "nat") {
-					Z(o.flags, "ranCommands", "iptables-nat-list") && (T = !0), o.nat.natRules.some((e) => e.chain === "POSTROUTING" && e.target === "MASQUERADE" && e.outInterface === "eth0") && Z(o.flags, "ranCommands", "iptables-nat-verified") && (T = !0);
+					Z(o.flags, "ranCommands", "iptables-nat-list") && (T = !0);
+					if (t === "list" && c && (!n || n === "POSTROUTING") && o.nat.ipForward === 1 && o.nat.lanNatVerified &&
+					    o.nat.natRules.some((e) => e.chain === "POSTROUTING" && e.target === "MASQUERADE" &&
+					        e.outInterface === "eth0" && e.source === "10.30.0.0/24" && e.pkts > 0)) {
+						Z(o.flags, "ranCommands", "iptables-nat-counters-after-ping") && (T = !0);
+					}
 					let e = n ? [n] : [
 						"PREROUTING",
 						"OUTPUT",
@@ -48241,12 +48246,12 @@ var Xl = "HOSTNAME=training-node\nASSET_ID=NETOPS-042\nROLE=Учебный се�
 				check: (e) => {
 					if (!e.nat || e.nat.ipForward !== 1 || !e.nat.lanNatVerified) return !1;
 					let t = e.nat.natRules.find((e) => e.chain === "POSTROUTING" && e.target === "MASQUERADE" && e.outInterface === "eth0" && e.source === "10.30.0.0/24"), n = e.nat.natRules.some((e) => e.chain === "POSTROUTING" && e.target === "MASQUERADE" && e.outInterface === "eth1");
-					return !!(t && t.pkts > 0 && !n && (e.flags.ranCommands ?? []).includes("iptables-nat-verified"));
+					return !!(t && t.pkts > 0 && !n && (e.flags.ranCommands ?? []).includes("iptables-nat-counters-after-ping"));
 				},
 				failHint: (e) => {
 					if (e.nat) {
 						if (e.nat.natRules.some((e) => e.chain === "POSTROUTING" && e.target === "MASQUERADE" && e.outInterface === "eth0") && e.nat.ipForward !== 1) return "Ловушка: правило MASQUERADE добавлено, но форвардинг ядра остался 0 — пакеты из LAN не маршрутизируются наружу.";
-						if (e.nat.lanNatVerified && !(e.flags.ranCommands ?? []).includes("iptables-nat-verified")) return "Связь из LAN наружу работает — проверьте итоговую таблицу NAT со счётчиками пакетов.";
+						if (e.nat.lanNatVerified && !(e.flags.ranCommands ?? []).includes("iptables-nat-counters-after-ping")) return "Связь из LAN наружу работает — проверьте итоговую таблицу NAT со счётчиками пакетов.";
 					}
 				}
 			}
