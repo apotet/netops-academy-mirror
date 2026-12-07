@@ -104,17 +104,45 @@
       quiz.querySelector('.ipv6-feedback').textContent = button.dataset.answer;
     });
   }
-  for (const button of document.querySelectorAll('[data-lifetime]')) {
+  const lifetimeButtons = [...document.querySelectorAll('[data-lifetime]')];
+  const lifetimePredictions = [...document.querySelectorAll('[data-lifetime-prediction]')];
+  const updateLifetime = (value) => {
+    const on = value === '1800';
+    for (const choice of lifetimeButtons) {
+      choice.setAttribute('aria-pressed', String(choice.dataset.lifetime === value));
+    }
+    by('lifetime-output').textContent = [
+      '$ ip -6 addr show dev eth0 scope global',
+      '    inet6 2001:db8:55:1::50/64 scope global',
+      '',
+      '$ ip -6 route show',
+      ...(on ? ['default via fe80::1 dev eth0 proto ra'] : []),
+      '2001:db8:55:1::/64 dev eth0 proto ra',
+      'fe80::/64 dev eth0 proto kernel',
+      '',
+      '$ ip -6 route get 2001:db8:55:2::10',
+      on ? '2001:db8:55:2::10 via fe80::1 dev eth0 src 2001:db8:55:1::50'
+         : 'RTNETLINK answers: Network is unreachable'
+    ].join('\n');
+    by('lifetime-why').textContent = on
+      ? 'Появился путь через fe80::1 на eth0. Адрес ноутбука и локальный префикс прежние.'
+      : 'Адрес и локальный префикс остались. Роутер не предлагает себя как шлюз по умолчанию, а другого пути к сервису в этой схеме нет.';
+  };
+  for (const button of lifetimePredictions) {
     button.addEventListener('click', () => {
-      const on = button.dataset.lifetime !== '0';
-      document.querySelectorAll('[data-lifetime]').forEach(b => b.setAttribute('aria-pressed',String(b === button)));
-      by('lifetime-output').textContent = on
-        ? '2001:db8:55:2::10 via fe80::1 dev eth0 src 2001:db8:55:1::50'
-        : 'RTNETLINK answers: Network is unreachable';
-      by('lifetime-why').textContent = on
-        ? 'Появился путь через fe80::1 на eth0. Сам адрес ноутбука не изменился.'
-        : 'Нет маршрута к сервису. Роутер не предлагает себя как шлюз по умолчанию.';
+      for (const choice of lifetimePredictions) {
+        choice.setAttribute('aria-pressed', String(choice === button));
+      }
+      const correct = button.dataset.lifetimePrediction === 'route';
+      by('lifetime-feedback').textContent = correct
+        ? 'Верно. Изменилось только объявление шлюза по умолчанию, а не адрес или локальный префикс.'
+        : 'Адрес не меняется: префикс и его флаги прежние. Появляется только маршрут по умолчанию.';
+      updateLifetime('1800');
+      by('lifetime-detail').hidden = false;
     });
+  }
+  for (const button of lifetimeButtons) {
+    button.addEventListener('click', () => updateLifetime(button.dataset.lifetime));
   }
 
   const readButton = by('read-55');

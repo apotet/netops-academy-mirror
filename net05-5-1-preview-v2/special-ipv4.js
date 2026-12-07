@@ -436,6 +436,9 @@
       byId(layerRoots[layer]).hidden = !current;
       byId(layer + 'Btn').setAttribute('aria-pressed', String(current));
     }
+    for (const lead of document.querySelectorAll('[data-ipv4-lead]')) {
+      lead.hidden = lead.dataset.ipv4Lead !== activeLayer;
+    }
     byId('readTime').textContent = '§ 5.4 · ' + layers[activeLayer] + ' мин';
     for (const link of document.querySelectorAll('[data-lab]')) {
       const target = new URL(link.href);

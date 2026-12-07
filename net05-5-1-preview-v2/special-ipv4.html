@@ -9,10 +9,20 @@
 
   <link rel="stylesheet" href="editorial-fonts-a512c32669.css" />
   <link rel="stylesheet" href="vlsm.css?v=20261206-53-54-v7" />
-  <script defer src="special-ipv4.js?v=20261207-distinct-layers"></script>
+  <script defer src="special-ipv4.js?v=net05-polish1"></script>
 <style>
 .article-main { min-width: 0; }
-.lesson-section pre { max-width: 100%; overflow-x: auto; padding: 1rem; background: var(--surface); border: 1px solid var(--border); font-family: "JetBrains Mono", monospace; }
+.lesson-section pre {
+  max-width: 100%; overflow-x: auto; margin: 1rem 0; padding: 1rem;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 6px;
+  font: 13px/1.6 var(--font-mono);
+}
+.lesson-section pre code {
+  display: block; min-width: max-content; padding: 0; margin: 0; border: 0;
+  border-radius: 0; background: transparent; box-shadow: none;
+  font: inherit; color: inherit; white-space: pre;
+}
+.article-lead[data-ipv4-lead][hidden] { display: none; }
 .lesson-section .table-wrap { overflow-x: auto; }
 .depth-switcher { flex-wrap: wrap; }
 .depth-switcher .layer-name-short { display: none; }
@@ -150,6 +160,9 @@
     <main class="article-main">
 <p class="article-meta" id="readTime">§ 5.4 · 5 мин</p><div class="depth-switcher" role="group" aria-label="Слой параграфа"><button type="button" class="depth-btn" id="basicBtn" aria-pressed="true" aria-label="Базовое объяснение"><span class="layer-name-full">Базовое объяснение</span><span class="layer-name-short" aria-hidden="true">База</span></button><button type="button" class="depth-btn" id="practiceBtn" aria-pressed="false" aria-label="Практический разбор"><span class="layer-name-full">Практический разбор</span><span class="layer-name-short" aria-hidden="true">Разбор</span></button><button type="button" class="depth-btn" id="deepBtn" aria-pressed="false" aria-label="Инженерная глубина"><span class="layer-name-full">Инженерная глубина</span><span class="layer-name-short" aria-hidden="true">Глубина</span></button></div>
 <h1 class="article-title">Частные и специальные адреса IPv4</h1>
+<p class="article-lead" data-ipv4-lead="basic">У двух соседей может быть один и тот же адрес роутера, а <code>169.254.x.x</code> на ноутбуке не означает, что сломался DHCP-сервер. Разберём, что адрес подсказывает о сети.</p>
+<p class="article-lead" data-ipv4-lead="practice" hidden>Есть адрес и тикет «не открывается». Начнём с проверки, куда попадает трафик и на каком адресе его ждёт приложение.</p>
+<p class="article-lead" data-ipv4-lead="deep" hidden>Одинаковые адреса встречаются в офисе, дома и в контейнерах. Разберём, как находить такие пересечения и какие адреса отбрасывать на границе сети.</p>
 <details class="lesson-disclosure"><summary>Как читать этот параграф</summary><p>Базовое объяснение — зачем делить адреса и как отличить «серый» от «белого». Практический разбор — точные границы, диагностика и живой вывод команд. Инженерная глубина — отдельный слой о реестре IANA, пересечении сетей, link-local и фильтрации на периметре.</p></details>
 <div id="basic"><section class="lesson-section" id="private">
 <p class="section-index">1.1</p>
