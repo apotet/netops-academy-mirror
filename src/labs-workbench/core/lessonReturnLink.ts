@@ -99,9 +99,22 @@ function buildNet05Target(
       paragraph,
     };
   }
-  const base = resolveNet05LessonBase(currentHref, safeReferrer);
-  const href =
-    paragraph === '5.1' ? base : `${base}?section=${encodeURIComponent(paragraph)}`;
+  let href: string;
+  const currentUrl = parseSafeHttpUrl(currentHref);
+  if (paragraph === '5.4' && currentUrl?.searchParams.get('tab') === 'ip-lab') {
+    const mirrorRoot = resolveMirrorRootBase(currentHref);
+    const lesson = new URL(
+      'special-ipv4.html',
+      mirrorRoot ? `${mirrorRoot}net05-5-1-preview-v2/` : DEFAULT_NET05_LESSON_URL,
+    );
+    lesson.searchParams.set('section', paragraph);
+    const mode = currentUrl.searchParams.get('mode');
+    if (mode === 'practice' || mode === 'deep') lesson.searchParams.set('mode', mode);
+    href = lesson.href;
+  } else {
+    const base = resolveNet05LessonBase(currentHref, safeReferrer);
+    href = paragraph === '5.1' ? base : `${base}?section=${encodeURIComponent(paragraph)}`;
+  }
   return {
     href,
     label: `← К § ${paragraph}`,
