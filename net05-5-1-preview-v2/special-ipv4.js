@@ -109,18 +109,18 @@
       ],
       terms: [
         ['RFC 1918', 'стандарт, выделяющий три частных диапазона IPv4 для изолированных локальных и корпоративных сетей'],
-        ['NAT / PAT', 'подмена частного адреса (и порта TCP/UDP) на публичный на пограничном маршрутизаторе'],
+        ['NAT / PAT', 'подмена частного адреса (и порта TCP/UDP) на внешний на пограничном маршрутизаторе'],
         ['Публичный IPv4', 'глобально уникальный адрес, выделенный региональным регистратором (RIR) для маршрутизации в Интернете']
       ]
     },
     diagnosis: {
       notes: [
-        ['169.254.x.x = нет ответа DHCP', 'Для офисного ПК адрес APIPA почти всегда указывает на обрыв обмена с DHCP-сервером, ретранслятором или неверный VLAN.'],
+        ['Уточните способ назначения', 'Для офисного ПК адрес APIPA почти всегда указывает на обрыв обмена с DHCP-сервером, ретранслятором или неверный VLAN.'],
         ['127.0.0.53 в Linux', 'Весь блок 127/8 — loopback. Адрес 127.0.0.53 принадлежит локальному кэширующему резолверу systemd-resolved.']
       ],
       terms: [
         ['Loopback (127/8)', 'внутренний программный интерфейс хоста; пакеты не покидают машину'],
-        ['APIPA (169.254/16)', 'автоматическая локальная адресация канала (RFC 3927) при отсутствии ответа DHCP'],
+        ['APIPA (169.254/16)', 'автоматическая локальная адресация канала (RFC 3927) при отсутствии пригодной конфигурации DHCP'],
         ['CGNAT (100.64/10)', 'общее пространство оператора (RFC 6598), сигнализирующее о двойном NAT на стыке ISP'],
         ['systemd-resolved', 'системный DNS-резолвер Linux, слушающий на loopback-адресе 127.0.0.53:53']
       ]
@@ -169,13 +169,13 @@
     // Deep sections
     registry: {
       notes: [
-        ['Одна строка = один префикс', 'Каждое исключение в IANA имеет собственный набор флагов: например, 192.0.0.9/32 глобально достижим, а родительский 192.0.0.0/24 — нет.'],
+        ['Одна строка = один префикс', 'Каждое исключение в IANA имеет собственный набор флагов: например, у 192.0.0.9/32 глобальный флаг истинный, у 192.0.0.0/24 — ложный; наличие маршрута проверяют отдельно.'],
         ['Forwardable ≠ Globally Reachable', 'Частный префикс RFC 1918 маршрутизируется внутри предприятия (Forwardable = True), но не в публичном Интернете.']
       ],
       terms: [
         ['IANA', 'организация, ведущая официальный реестр специальных диапазонов IPv4 (RFC 6890)'],
         ['Forwardable', 'флаг IANA, указывающий, может ли маршрутизатор пересылать пакет с таким адресом между сетями'],
-        ['Globally Reachable', 'флаг IANA, разрешающий объявление префикса в глобальной таблице BGP']
+        ['Globally Reachable', 'допустимость глобальной достижимости по IANA; наличие BGP-маршрута проверяется отдельно']
       ]
     },
     path: {
@@ -234,15 +234,28 @@
   };
 
   /* ===================== MODE SWITCHING & OUTLINE ===================== */
-  let currentDeep = false;
+  MARGIN_DATA['address-map'] = {
+    notes: [['Документация', 'Для примеров берите один из трёх блоков TEST-NET.']],
+    terms: [['CGNAT', 'Операторская трансляция адресов.'], ['PAT', 'Трансляция с учётом портов.']]
+  };
+  MARGIN_DATA.boundaries = MARGIN_DATA.private;
+  MARGIN_DATA['link-local-elective'] = MARGIN_DATA.path;
+  MARGIN_DATA['linux-cli'] = {
+    notes: [['Читайте локальный адрес', 'Адрес привязки сокета подскажет, доступен ли сервис через сетевой интерфейс.']],
+    terms: [['Loopback', 'Локальный путь внутри хоста.'], ['MASQUERADE', 'Подмена источника адресом выходного интерфейса.']]
+  };
+  MARGIN_DATA['service-incident'] = MARGIN_DATA['linux-cli'];
+  MARGIN_DATA['practice-questions'] = MARGIN_DATA['address-map'];
+
+  let activeLayer = 'basic';
   let lastNoteKey = '';
   let readingFrame = 0;
   const desktopRail = window.matchMedia('(width > 1200px) and (height > 420px)');
 
   function getVisibleSections() {
-    const root = byId(currentDeep ? 'deep' : 'basic');
+    const root = byId(activeLayer === 'basic' ? 'basic' : 'deep');
     if (!root) return [];
-    return [...root.querySelectorAll('section.lesson-section[id]')];
+    return [...root.querySelectorAll('section.lesson-section[id]:not([hidden])')];
   }
 
   function renderOutline() {
@@ -330,18 +343,18 @@
     }
 
     const contextual = desktopRail.matches;
-    const key = contextual ? `${active.id}:${currentDeep}` : `overview:${currentDeep}`;
+    const key = contextual ? `${active.id}:${activeLayer}` : `overview:${activeLayer}`;
     if (!force && key === lastNoteKey) return;
     lastNoteKey = key;
 
     const idxEl = active.querySelector('.section-index');
     const idxSuffix = contextual && idxEl ? ' · ' + idxEl.textContent.trim() : '';
 
-    const activeData = MARGIN_DATA[active.id] || MARGIN_DATA[currentDeep ? 'registry' : 'private'];
-    const overviewNotes = currentDeep
+    const activeData = MARGIN_DATA[active.id] || MARGIN_DATA[activeLayer === 'basic' ? 'private' : 'address-map'];
+    const overviewNotes = activeLayer === 'practice' ? [MARGIN_DATA.path.notes[1], MARGIN_DATA['linux-cli'].notes[0]] : activeLayer === 'deep'
       ? [MARGIN_DATA.registry.notes[0], MARGIN_DATA.collisions.notes[0], MARGIN_DATA.edge.notes[0]]
       : [MARGIN_DATA.private.notes[0], MARGIN_DATA.diagnosis.notes[0], MARGIN_DATA.private.notes[1]];
-    const overviewTerms = currentDeep
+    const overviewTerms = activeLayer === 'practice' ? MARGIN_DATA['linux-cli'].terms : activeLayer === 'deep'
       ? [MARGIN_DATA.registry.terms[0], MARGIN_DATA.collisions.terms[0], MARGIN_DATA.edge.terms[0], MARGIN_DATA.path.terms[1]]
       : [MARGIN_DATA.private.terms[0], MARGIN_DATA.diagnosis.terms[1], MARGIN_DATA.diagnosis.terms[2], MARGIN_DATA.diagnosis.terms[0]];
 
@@ -367,48 +380,34 @@
     });
   }
 
-  function setMode(deep, syncUrl) {
-    currentDeep = Boolean(deep);
-    for (const link of document.querySelectorAll('[data-lab]')) {
-      try {
-        const target = new URL(link.href);
-        if (currentDeep) target.searchParams.set('mode', 'deep');
-        else target.searchParams.delete('mode');
-        link.href = target.href;
-      } catch {}
+  const layers = { basic: 5, practice: 7, deep: 9 };
+  function setMode(requested, syncUrl) {
+    activeLayer = Object.hasOwn(layers, requested) ? requested : 'basic';
+    byId('basic').hidden = activeLayer !== 'basic';
+    byId('deep').hidden = activeLayer === 'basic';
+    for (const node of document.querySelectorAll('[data-depth-only]')) node.hidden = activeLayer !== 'deep';
+    for (const layer of Object.keys(layers)) {
+      byId(layer + 'Btn').setAttribute('aria-pressed', String(activeLayer === layer));
     }
-
-    const basicEl = byId('basic');
-    const deepEl = byId('deep');
-    const basicBtn = byId('basicBtn');
-    const deepBtn = byId('deepBtn');
-    if (basicEl) basicEl.hidden = currentDeep;
-    if (deepEl) deepEl.hidden = !currentDeep;
-    if (basicBtn) basicBtn.setAttribute('aria-pressed', String(!currentDeep));
-    if (deepBtn) deepBtn.setAttribute('aria-pressed', String(currentDeep));
-
+    byId('readTime').textContent = '§ 5.4 · ' + layers[activeLayer] + ' мин';
+    for (const link of document.querySelectorAll('[data-lab]')) {
+      const target = new URL(link.href);
+      if (activeLayer === 'deep') target.searchParams.set('mode', 'deep');
+      else target.searchParams.delete('mode');
+      link.href = target.href;
+    }
     if (syncUrl) {
       const current = new URL(location.href);
-      if (currentDeep) current.searchParams.set('mode', 'deep');
-      else current.searchParams.delete('mode');
-      current.hash = '';
-      history.replaceState(null, '', current);
+      if (activeLayer === 'basic') current.searchParams.delete('mode');
+      else current.searchParams.set('mode', activeLayer);
+      if (byId(current.hash.slice(1))?.closest('[hidden]')) current.hash = '';
+      history.replaceState(history.state, '', current);
     }
-
     renderOutline();
     updateReadingNotes(true);
   }
-
-  const basicBtn = byId('basicBtn');
-  const deepBtn = byId('deepBtn');
-  const jumpDeepBtn = byId('btnJumpDeep');
-  if (basicBtn) basicBtn.addEventListener('click', () => setMode(false, true));
-  if (deepBtn) deepBtn.addEventListener('click', () => setMode(true, true));
-  if (jumpDeepBtn) {
-    jumpDeepBtn.addEventListener('click', () => {
-      setMode(true, true);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    });
+  for (const layer of Object.keys(layers)) {
+    byId(layer + 'Btn').addEventListener('click', () => setMode(layer, true));
   }
 
   /* ===================== CLASSIFIER 5.4A ===================== */
@@ -419,7 +418,7 @@
   const labelMap = {
     'Private-Use': ['Частный (RFC 1918)', 'Сверьте адресный план LAN, VLAN и корпоративных VPN-туннелей.', 'accent'],
     'Shared Address Space': ['CGNAT / Shared (RFC 6598)', 'Операторская трансляция (двойной NAT) или оверлей вроде Tailscale — входящие порты из Интернета не дойдут без белого IP.', 'accent'],
-    'Link Local': ['Link-Local / APIPA (RFC 3927)', 'На офисном ПК ищите сбой DHCP или VLAN; в облаках 169.254.169.254 — сервис метаданных (IMDS), на стыках — служебный /30.', 'accent'],
+    'Link Local': ['Link-Local / APIPA (RFC 3927)', 'На офисном ПК ищите сбой DHCP или VLAN; в облаках 169.254.169.254 — сервис метаданных (IMDS), на туннеле AWS Site-to-Site VPN возможен согласованный /30.', 'accent'],
     Loopback: ['Loopback (RFC 1122)', 'Пакет не выходит за пределы хоста. Ищите локальный сервис через ss -tulnp (127.0.0.53 — systemd-resolved).', 'accent'],
     Benchmarking: ['Стендовые измерения (RFC 2544)', 'Используйте только на изолированном нагрузочном стенде — не в корпоративной LAN и не в Интернете.', 'accent'],
     Reserved: ['Зарезервированный блок', 'Не назначайте рабочим станциям и серверам; большая часть сетевых стеков отбрасывает такой трафик.', 'err'],
@@ -825,7 +824,7 @@
   }
 
   /* ===================== INIT MODE & SCROLL LISTENERS ===================== */
-  setMode(url.searchParams.get('mode') === 'deep', false);
+  setMode(url.searchParams.get('mode'), false);
 
   window.addEventListener('scroll', queueReadingNotes, { passive: true });
   for (const evt of ['resize', 'hashchange', 'load', 'pageshow']) {
