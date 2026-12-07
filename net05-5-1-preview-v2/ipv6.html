@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>§ 5.5 IPv6, EUI-64 и SLAAC · NetOps Academy</title>
+  <meta name="description" content="NET-05 § 5.5: IPv6, области адресов, диагностика link-local, SLAAC и EUI-64." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,500;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="vlsm.css?v=20261206-53-54-v7" />
+  <script defer src="ipv6.js?v=1"></script>
+<link rel="stylesheet" href="ipv6.css?v=1" /></head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="wordmark" href="../#overview">NetOps Academy</a>
+      <nav class="nav-links" aria-label="Разделы платформы">
+        <a class="nav-link" href="../#overview">Обзор</a>
+        <a class="nav-link" href="../#map">Карта</a>
+        <a class="nav-link active" href="../#textbook" aria-current="page">Учебник</a>
+        <a class="nav-link" href="../#practice">Практика</a>
+        <a class="nav-link" href="../#progress">Прогресс</a>
+      </nav>
+      <div class="topbar-actions">
+        <button type="button" class="theme-btn" id="themeToggle" aria-label="Переключить цветовую тему">
+          <span id="themeIcon" aria-hidden="true">&#9790;</span>
+          <span id="themeLabel">Тёмная</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- CONTEXT RIBBON -->
+  <div class="context-ribbon">
+    <div class="context-ribbon-inner">
+      <div class="ribbon-left">
+        <a class="ribbon-back" href="../#map">&larr; Вернуться на карту компетенций</a>
+        <span class="ribbon-sep">&middot;</span>
+        <span class="ribbon-crumb" id="ribbonCrumb">Глава NET-05 &middot; IP-адресация &middot; &sect; 5.5</span>
+      </div>
+      <div class="ribbon-right">
+        Редакционное издание &middot; <span id="ribbonStatus">Прогресс: не прочитано</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="monograph-shell ipv6-shell" id="top">
+    <!-- LEFT RAIL -->
+    <aside class="rail-left" aria-label="Оглавление главы NET-05">
+      <p class="rail-kicker">NET-05 &middot; Глава учебника</p>
+      <h2 class="chapter-title">IP-адресация</h2>
+      <p class="chapter-summary">
+        Адресация, префиксы и путь пакета: от маски IPv4 до автонастройки IPv6.
+      </p>
+      <figure class="etching-figure">
+        <div class="etching-frame">
+          <img
+            src="../assets/subnet-plate-Btv5EJx3.jpg"
+            alt="Архивная гравюра рекурсивного деления адресного пространства на вложенные подсети"
+            loading="lazy"
+          />
+        </div>
+        <figcaption class="etching-caption">
+          Геометрия вложенных префиксов и границ сети.
+        </figcaption>
+      </figure>
+
+      <nav class="chapter-toc" aria-label="Параграфы главы">
+        <a class="chapter-toc-item" href="./">
+          <span>§ 5.1 &nbsp;IP-адрес, маска и 8 бит</span>
+          <span class="toc-time">6 мин</span>
+        </a>
+        <a class="chapter-toc-item" data-paragraph-link="5.2" href="./?section=5.2">
+          <span>§ 5.2 &nbsp;Расчёт подсети: шаг, хосты и broadcast</span>
+          <span class="toc-time">7 мин</span>
+        </a>
+        <a class="chapter-toc-item" href="./?section=5.3">
+          <span>§ 5.3 &nbsp;VLSM и суммаризация</span>
+          <span class="toc-time">8 мин</span>
+        </a>
+        <a class="chapter-toc-item" data-theme-link href="./special-ipv4.html">
+          <span>§ 5.4 &nbsp;Частные и специальные адреса IPv4</span>
+          <span class="toc-time">8 мин</span>
+        </a>
+        <a class="chapter-toc-item active" href="#top" aria-current="page">
+          <span>§ 5.5 &nbsp;IPv6, EUI-64 и SLAAC</span>
+          <span class="toc-time">7 мин</span></a>
+      </nav>
+      <p class="preview-notice">5 из 5 параграфов готовы</p>
+
+      <div class="section-outline">
+        <p class="rail-heading">В этом параграфе</p>
+        <ul class="outline-list" id="outlineList"></ul>
+        
+      </div>
+    </aside>
+
+
+<main class="article-main">
+<p class="article-meta" id="readTime">§ 5.5 · 5 мин</p>
+<div class="depth-switcher" role="group" aria-label="Слой параграфа"><button type="button" class="depth-btn" data-mode="basic" aria-controls="layer-basic" aria-pressed="true" aria-label="Базовое объяснение"><span class="layer-name-full">Базовое объяснение</span><span class="layer-name-short" aria-hidden="true">База</span></button><button type="button" class="depth-btn" data-mode="practice" aria-controls="layer-practice" aria-pressed="false" aria-label="Практический разбор"><span class="layer-name-full">Практический разбор</span><span class="layer-name-short" aria-hidden="true">Разбор</span></button><button type="button" class="depth-btn" data-mode="deep" aria-controls="layer-deep" aria-pressed="false" aria-label="Инженерная глубина"><span class="layer-name-full">Инженерная глубина</span><span class="layer-name-short" aria-hidden="true">Глубина</span></button></div>
+<h1 class="article-title">IPv6, EUI-64 и SLAAC</h1>
+<details class="lesson-disclosure ipv6-mobile-outline"><summary>В этом параграфе</summary><ul class="outline-list" id="mobileOutline"></ul></details>
+<div id="layer-basic" class="ipv6-layer" data-minutes="5"><p class="article-lead">Разберите запись IPv6 и научитесь с первого взгляда отличать соседа на своём канале от узла в другой сети.</p><blockquote class="pull-quote"><p>Адрес подсказывает, как далеко можно с ним уйти.</p></blockquote><section class="lesson-section" id="ipv6-write" data-note="Сжатие меняет запись, а не адрес." data-term="Группа — четыре шестнадцатеричные цифры, то есть 16 бит.">
+<p class="section-index">1.1</p><h2>Как прочитать длинный адрес</h2>
+<details class="lesson-disclosure ipv6-inline-notes"><summary>Заметка и термин</summary><p>Сжатие меняет запись, а не адрес.</p><p>Группа — четыре шестнадцатеричные цифры, то есть 16 бит.</p></details>
+
+<p>Если в настройках вы увидели <code>2001:db8:0:12::50</code>, не пытайтесь читать его как IPv4. В IPv6 128 бит, а адрес записывают восемью группами по четыре шестнадцатеричные цифры (от <code>0</code> до <code>f</code>). Двоеточия разделяют группы.</p>
+<ol><li>Отбросьте нули <strong>слева</strong> в каждой группе: <code>000c → c</code>, <code>0050 → 50</code>. Целиком нулевая группа становится <code>0</code>.</li><li>Замените самую длинную цепочку <strong>целых</strong> нулевых групп на <code>::</code>. В канонической записи одну нулевую группу не сжимают, при равенстве выбирают левую. Двойное двоеточие допустимо только один раз: иначе непонятно, сколько групп вернуть в каждый пропуск.</li></ol>
+<p><code>2001:0db8:0000:0012:0000:0000:0000:0050</code> → <code>2001:db8:0:12::50</code>. Здесь <code>::</code> означает три группы. Буквы в канонической записи строчные.</p>
+<p>Длина префикса, например <code>/64</code>, по-прежнему означает число бит сети слева. Для <code>2001:db8:0:12::/64</code> это первые четыре группы.</p>
+<details class="lesson-disclosure"><summary>Попробуйте: раскройте 2001:db8::8</summary><p>Видны три группы: <code>2001</code>, <code>db8</code> и <code>8</code>. Значит, вместо <code>::</code> нужно вернуть пять нулевых групп: <code>2001:0db8:0000:0000:0000:0000:0000:0008</code>.</p></details>
+</section><section class="lesson-section" id="ipv6-scope" data-note="Link-local действителен только на одном канале." data-term="Unicast — адрес одного получателя; multicast — адрес группы.">
+<p class="section-index">1.2</p><h2>Куда может попасть пакет</h2>
+<details class="lesson-disclosure ipv6-inline-notes"><summary>Заметка и термин</summary><p>Link-local действителен только на одном канале.</p><p>Unicast — адрес одного получателя; multicast — адрес группы.</p></details>
+
+<dl class="ipv6-addresses">
+<dt><code>fe80::/10</code></dt><dd>Link-local: общение на одном канале, например с соседом в том же VLAN. Маршрутизатор не пересылает такой трафик на другой канал.</dd>
+<dt>Глобальный unicast</dt><dd>Адрес для связи между сетями. Наличие такого адреса не гарантирует, что есть маршрут и сеть действительно достижима. В учебных примерах используем документационный <code>2001:db8::/32</code>, не публичный маршрут.</dd>
+<dt><code>fc00::/7</code></dt><dd>ULA: локальные адреса, которые можно маршрутизировать между своими сетями, но не через глобальный интернет. Для локально генерируемых ULA используется <code>fd00::/8</code>.</dd>
+<dt><code>ff00::/8</code></dt><dd>Multicast: один пакет группе. Например, <code>ff02::1</code> адресован всем IPv6-узлам на данном канале. Аналога IPv4 broadcast нет.</dd>
+<dt><code>::1</code></dt><dd>Loopback: пакет остаётся на самом компьютере. Не путайте с <code>::</code>, неопределённым адресом.</dd>
+</dl>
+</section><section class="lesson-section" id="ipv6-first-case" data-note="Проверьте, где находится получатель, прежде чем выбирать адрес." data-term="Область действия — граница, в пределах которой адрес имеет смысл.">
+<p class="section-index">1.3</p><h2>Первый случай: один адрес, разные задачи</h2>
+<details class="lesson-disclosure ipv6-inline-notes"><summary>Заметка и термин</summary><p>Проверьте, где находится получатель, прежде чем выбирать адрес.</p><p>Область действия — граница, в пределах которой адрес имеет смысл.</p></details>
+<div class="quiz-card ipv6-quiz" role="group" aria-labelledby="scope-quiz"><h3 id="scope-quiz">Можно ли достучаться до fe80::1 в другом VLAN через роутер?</h3><div class="ipv6-choices"><button class="btn-secondary" type="button" aria-pressed="false" data-answer="Нет. Сам шлюз может быть соседом с адресом fe80::1, но он не пересылает link-local между каналами.">Да, если есть шлюз</button><button class="btn-secondary" type="button" aria-pressed="false" data-answer="Верно. Для связи с удалённым VLAN нужен адрес, который можно маршрутизировать между сетями.">Нет, только на своём канале</button><button class="btn-secondary" type="button" aria-pressed="false" data-answer="Нет. Значение имеет тип адреса. Только полный адрес ::1 означает loopback.">Да, если адрес заканчивается на ::1</button></div><p class="ipv6-feedback" aria-live="polite"></p></div><details class="lesson-disclosure"><summary>Блиц: одинаковые fe80::1 в двух VLAN — это конфликт?</summary><p>Нет. Каналы разные; совпадение адресов между ними не мешает. На одном канале два узла не должны одновременно использовать один и тот же адрес.</p></details>
+</section></div><div id="layer-practice" class="ipv6-layer" data-minutes="7" hidden><p class="article-lead">Дежурный тикет: IPv6 уже есть, сосед отвечает, а удалённый сервис недоступен. Выясним, на каком этапе теряется путь.</p><blockquote class="pull-quote"><p>Сначала предскажите результат. Потом спросите ядро.</p></blockquote><section class="lesson-section" id="ipv6-ticket" data-note="Доступ до соседа не подтверждает наличие маршрута за шлюз." data-term="Маршрут по умолчанию — путь на случай, когда нет более конкретного.">
+<p class="section-index">2.1</p><h2>Тикет: сосед отвечает, удалённый сервис нет</h2>
+<details class="lesson-disclosure ipv6-inline-notes"><summary>Заметка и термин</summary><p>Доступ до соседа не подтверждает наличие маршрута за шлюз.</p><p>Маршрут по умолчанию — путь на случай, когда нет более конкретного.</p></details>
+<p>На учебном стенде ноутбук подключён по <code>eth0</code>. У него есть link-local <code>fe80::50</code> и адрес <code>2001:db8:55:1::50/64</code>. Шлюз на том же канале — <code>fe80::1</code>. Сервис расположен в другой сети: <code>2001:db8:55:2::10</code>. Других роутеров и отдельных маршрутов к сервису нет. В таблице — только локальные префиксы, без <code>default via</code>.</p><div class="quiz-card ipv6-quiz" role="group" aria-labelledby="path-quiz"><h3 id="path-quiz">Что ожидаете до запуска команд?</h3><div class="ipv6-choices"><button class="btn-secondary" type="button" aria-pressed="false" data-answer="Верно. Сосед доступен по своему каналу. Для адреса из другой сети в этом примере нет подходящего маршрута.">Шлюз может ответить, к сервису маршрута нет</button><button class="btn-secondary" type="button" aria-pressed="false" data-answer="Нет. Собственный IPv6-адрес не создаёт маршрут в другую сеть.">Оба адреса доступны: у ноутбука есть IPv6</button><button class="btn-secondary" type="button" aria-pressed="false" data-answer="Не так. Для соседа на том же канале маршрут по умолчанию не нужен.">Не ответит даже сосед: нет default via</button></div><p class="ipv6-feedback" aria-live="polite"></p></div>
+</section><section class="lesson-section" id="ipv6-cli" data-note="Проверяйте выбор пути командой route get, а не только наличием строки default." data-term="%eth0 — уточнение канала для link-local адреса.">
+<p class="section-index">2.2</p><h2>Linux: адрес, маршрут, сосед</h2>
+<details class="lesson-disclosure ipv6-inline-notes"><summary>Заметка и термин</summary><p>Проверяйте выбор пути командой route get, а не только наличием строки default.</p><p>%eth0 — уточнение канала для link-local адреса.</p></details>
+
+<p>Ниже сокращённый вывод учебного стенда. Читайте его сверху вниз: сначала адрес, затем выбор маршрута, потом проверка соседа.</p>
+<pre><code>$ ip -6 addr show dev eth0
+    inet6 2001:db8:55:1::50/64 scope global
+    inet6 fe80::50/64 scope link
+
+$ ip -6 route show
+2001:db8:55:1::/64 dev eth0 proto ra metric 100 expires 1800sec
+fe80::/64 dev eth0 proto kernel metric 256
+
+$ ip -6 route get 2001:db8:55:2::10
+RTNETLINK answers: Network is unreachable</code></pre>
+<ul><li><code>scope link</code> подтверждает наличие локального адреса; <code>scope global</code> описывает область адреса, не доступ в интернет.</li><li>Строка для <code>55:1::/64</code> не покрывает <code>55:2::10</code>: четвёртая группа уже другая. Удалённый адрес не совпал ни с одним маршрутом.</li></ul>
+<p>Теперь <code>ping -6 -c 2 fe80::1%eth0</code>. Здесь <code>%eth0</code> говорит Linux, на каком именно интерфейсе искать link-local соседа. Это указание зоны, не часть IPv6-адреса.</p>
+<pre><code>$ ping -6 -c 2 fe80::1%eth0
+64 bytes from fe80::1%eth0: icmp_seq=1 ttl=64 time=0.41 ms
+64 bytes from fe80::1%eth0: icmp_seq=2 ttl=64 time=0.38 ms</code></pre>
+<p>Такой результат подтверждает ответ соседа на этом канале. Он ничего не говорит о пересылке пакетов дальше.</p>
+</section><section class="lesson-section" id="ipv6-change" data-note="В этой схеме меняется только роль роутера как шлюза по умолчанию." data-term="RA — объявление маршрутизатора: сообщение с настройками для хостов.">
+<p class="section-index">2.3</p><h2>Поменяйте одно условие</h2>
+<details class="lesson-disclosure ipv6-inline-notes"><summary>Заметка и термин</summary><p>В этой схеме меняется только роль роутера как шлюза по умолчанию.</p><p>RA — объявление маршрутизатора: сообщение с настройками для хостов.</p></details>
+
+<p>Роутер рассылает <strong>RA</strong> (Router Advertisement, объявление маршрутизатора). В нём есть срок <strong>Router Lifetime</strong>: сколько времени хост может считать отправителя шлюзом по умолчанию. В опыте подсеть <code>2001:db8:55:1::/64</code>, флаг <code>A=1</code> (автоадрес разрешён) и флаг <code>L=1</code> (префикс на этом канале) остаются теми же. Хост принимает RA, а адрес уже настроен.</p>
+<div class="vlsm-plate ipv6-plate">
+<h3>Смена Router Lifetime</h3><p>Предскажите результат <code>ip -6 route get</code>, затем выберите значение.</p>
+<div class="ipv6-choices" role="group" aria-label="Router Lifetime"><button type="button" class="btn-secondary" data-lifetime="0" aria-pressed="true">0 секунд</button><button type="button" class="btn-secondary" data-lifetime="1800" aria-pressed="false">1800 секунд</button></div>
+<pre><code id="lifetime-output" aria-live="polite">RTNETLINK answers: Network is unreachable</code></pre>
+<p id="lifetime-why" aria-live="polite">Нет маршрута к сервису. Роутер не предлагает себя как шлюз по умолчанию.</p>
+</div>
+<p>Не путайте найденный маршрут с успешным ping: по дороге может не быть обратного маршрута, трафик может фильтроваться, а сервис может быть выключен.</p>
+</section><section class="lesson-section" id="ipv6-practice-check" data-note="Собирайте факты по одному: адрес, выбор пути, ответ соседа." data-term="Next hop — следующий узел, которому вы отправляете пакет.">
+<p class="section-index">2.4</p><h2>Самопроверка дежурного</h2>
+<details class="lesson-disclosure ipv6-inline-notes"><summary>Заметка и термин</summary><p>Собирайте факты по одному: адрес, выбор пути, ответ соседа.</p><p>Next hop — следующий узел, которому вы отправляете пакет.</p></details>
+<details class="lesson-disclosure"><summary>Какой командой проверить путь именно к 2001:db8:55:2::10?</summary><p><code>ip -6 route get 2001:db8:55:2::10</code>. Это проверка решения ядра, а не отправка пакета.</p></details><details class="lesson-disclosure"><summary>После изменения объявления маршрут появился. Что пока не доказано?</summary><p>Не доказано, что пакет дойдёт до сервиса и ответ вернётся. Теперь проверяйте связность и доступность нужного порта отдельно.</p></details>
+</section></div><div id="layer-deep" class="ipv6-layer" data-minutes="9" hidden><p class="article-lead">Разберите, как объявления роутера управляют выбором маршрута, что делает NDP и почему SLAAC не обязан брать адрес из MAC.</p><blockquote class="pull-quote"><p>Роутер может объявить префикс и не предложить себя как шлюз.</p></blockquote><section class="lesson-section" id="ipv6-ra" data-note="A и L относятся к префиксу, Router Lifetime — к отправителю RA." data-term="PIO — опция с префиксом и его параметрами внутри RA.">
+<p class="section-index">3.1</p><h2>Как роутер может разрешить адрес, но не стать шлюзом</h2>
+<details class="lesson-disclosure ipv6-inline-notes"><summary>Заметка и термин</summary><p>A и L относятся к префиксу, Router Lifetime — к отправителю RA.</p><p>PIO — опция с префиксом и его параметрами внутри RA.</p></details>
+
+<p>При переносе сети бывает нужно объявить префикс хостам, но не предлагать этот маршрутизатор как выход по умолчанию. В IPv6 это отдельные решения: флаги <code>A</code> и <code>L</code> находятся в опции PIO, а Router Lifetime в заголовке объявления относится к самому роутеру.</p>
+<dl class="ipv6-addresses">
+<dt><code>A=1</code></dt><dd>Хост вправе сформировать адрес по этому префиксу через SLAAC (автонастройку без выдачи адреса сервером), если длина префикса и параметры пригодны. Для обычного Ethernet это <code>/64</code>.</dd>
+<dt><code>L=1</code></dt><dd>Объявление позволяет считать префикс локальным для данного канала, пока он действителен. <code>L=0</code> не объявляет его удалённым и сам по себе не отменяет ранее полученную запись.</dd>
+<dt>Router Lifetime</dt><dd>Ненулевой срок делает отправителя кандидатом в шлюзы по умолчанию; ноль убирает его из этого списка. Ноль не отменяет пригодный префикс из PIO. В сети может быть другой шлюз или статический маршрут.</dd></dl>
+<p>Обычный DHCPv6 может выдавать адреса и параметры, но не заменяет RA как источник шлюза по умолчанию. Настроить маршрут вручную тоже можно.</p>
+</section><section class="lesson-section" id="ipv6-ndp" data-note="IPv6 не использует ARP; часть его работы выполняют сообщения Neighbor Discovery." data-term="NDP — обнаружение соседей и роутеров на локальном канале.">
+<p class="section-index">3.2</p><h2>Что происходит на канале до первого пакета</h2>
+<details class="lesson-disclosure ipv6-inline-notes"><summary>Заметка и термин</summary><p>IPv6 не использует ARP; часть его работы выполняют сообщения Neighbor Discovery.</p><p>NDP — обнаружение соседей и роутеров на локальном канале.</p></details>
+
+<p>Хост может послать <strong>RS</strong> (Router Solicitation, запрос объявления), чтобы не ждать периодическое <strong>RA</strong> (Router Advertisement, объявление роутера). RA помогает узнать маршрутизаторы и параметры префиксов. Для поиска канального адреса соседа используются другие сообщения NDP: Neighbor Solicitation и Neighbor Advertisement.</p>
+<p>Перед обычным использованием нового IPv6-адреса хост выполняет <strong>DAD</strong> (Duplicate Address Detection, проверку дубликата). Он посылает Neighbor Solicitation с источником <code>::</code> в специальную multicast-группу, вычисленную из проверяемого адреса. Получение признака дубликата не даёт использовать этот адрес. Отсутствие конфликта не доказывает доступность шлюза или наличие интернета.</p>
+<details class="lesson-disclosure"><summary>Инженерный инцидент: адрес остался после смены роли роутера</summary><p>На сегменте <code>A=1</code>, а срок префикса всё ещё положительный. После перехода роутера в резерв в его RA выставили Router Lifetime 0. Почему адрес остаётся, хотя выход через этот роутер исчез? Потому что адрес живёт по срокам префикса, а выбор шлюза — по отдельному Router Lifetime.</p></details>
+</section><section class="lesson-section" id="ipv6-eui" data-note="По виду адреса нельзя считать, что хост обязательно использовал свой MAC." data-term="IID — идентификатор интерфейса, обычно младшие 64 бита адреса в /64.">
+<p class="section-index">3.3</p><h2>От MAC к IID: modified EUI-64 и современные варианты</h2>
+<details class="lesson-disclosure ipv6-inline-notes"><summary>Заметка и термин</summary><p>По виду адреса нельзя считать, что хост обязательно использовал свой MAC.</p><p>IID — идентификатор интерфейса, обычно младшие 64 бита адреса в /64.</p></details>
+
+<p>Один из исторических способов получить IID — взять MAC, вставить <code>ff:fe</code> посередине и инвертировать бит U/L в первом байте (операция XOR с <code>02</code>). Для <code>00:1A:2B:3C:4D:5E</code>:</p>
+<pre><code>00:1a:2b:3c:4d:5e
+00:1a:2b:ff:fe:3c:4d:5e
+02:1a:2b:ff:fe:3c:4d:5e
+021a:2bff:fe3c:4d5e</code></pre>
+<p>При префиксе <code>2001:db8:55:3::/64</code> получился бы <code>2001:db8:55:3:21a:2bff:fe3c:4d5e</code>. Это не обязательный алгоритм SLAAC. RFC 8064 рекомендует стабильные непрозрачные идентификаторы вместо встраивания канального адреса. RFC 8981 описывает временные адреса для повышения приватности: они могут сосуществовать со стабильным адресом и меняться со временем.</p>
+<details class="lesson-disclosure"><summary>Самостоятельно: MAC 02:11:22:33:44:55</summary><p>После вставки <code>ff:fe</code> и инверсии <code>02 XOR 02 = 00</code> получаем <code>0011:22ff:fe33:4455</code> (в составе адреса канонически <code>11:22ff:fe33:4455</code>).</p></details>
+</section><section class="lesson-section" id="ipv6-deep-check" data-note="Проверяйте флаги в том контексте, к которому они относятся." data-term="On-link — узел можно найти непосредственно на данном канале.">
+<p class="section-index">3.4</p><h2>Инженерный блиц</h2>
+<details class="lesson-disclosure ipv6-inline-notes"><summary>Заметка и термин</summary><p>Проверяйте флаги в том контексте, к которому они относятся.</p><p>On-link — узел можно найти непосредственно на данном канале.</p></details>
+<div class="quiz-card ipv6-quiz" role="group" aria-labelledby="flag-quiz"><h3 id="flag-quiz">Новый хост получил PIO: A=0, L=1. Router Lifetime ненулевой. Что это значит?</h3><div class="ipv6-choices"><button class="btn-secondary" type="button" aria-pressed="false" data-answer="Нет. A=0 не разрешает формировать адрес по этому префиксу через SLAAC.">По этому PIO будет SLAAC</button><button class="btn-secondary" type="button" aria-pressed="false" data-answer="Верно. L и Router Lifetime отвечают за разные решения. A=0 не запрещает ручной адрес или другой способ настройки.">Префикс может считаться on-link, роутер может стать шлюзом; SLAAC по этому PIO нет</button><button class="btn-secondary" type="button" aria-pressed="false" data-answer="Нет. Выбор кандидата в шлюзы не зависит от флага A.">Без A=1 маршрут по умолчанию невозможен</button></div><p class="ipv6-feedback" aria-live="polite"></p></div>
+</section></div><p class="ipv6-refs">Стандарты: <a href="https://www.rfc-editor.org/rfc/rfc4291">RFC 4291</a> · <a href="https://www.rfc-editor.org/rfc/rfc5952">RFC 5952</a> · <a href="https://www.rfc-editor.org/rfc/rfc4861">RFC 4861</a> · <a href="https://www.rfc-editor.org/rfc/rfc4862">RFC 4862</a> · <a href="https://www.rfc-editor.org/rfc/rfc8064">RFC 8064</a> · <a href="https://www.rfc-editor.org/rfc/rfc8981">RFC 8981</a>.</p>
+<section class="lesson-section" id="studio" aria-label="Завершение параграфа">
+<div class="para-nav-strip" aria-label="Навигация по параграфам">
+<a data-theme-link href="./special-ipv4.html">← § 5.4 · Частные и специальные адреса IPv4</a><a href="../#textbook">Все параграфы NET-05 →</a>
+</div>
+<div class="completion-bar"><div class="completion-text"><strong>Завершить параграф § 5.5</strong><span>Отметка «Прочитано» сохраняется в этом браузере.</span></div>
+<div class="completion-actions"><button type="button" class="btn-secondary" id="read-55" aria-pressed="false">Отметить § 5.5 прочитанным</button></div></div>
+</section>
+</main>
+<aside class="rail-right" aria-label="Заметки на полях">
+<div class="margin-block"><p class="rail-heading">Заметка текущего пункта</p><p class="margin-note-body" id="marginNote"></p></div>
+<div class="margin-block"><p class="rail-heading">Термин текущего пункта</p><p class="margin-note-body" id="marginTerm"></p></div>
+</aside>
+</div></body></html>

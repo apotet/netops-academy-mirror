@@ -1,0 +1,32 @@
+.article-main { min-width: 0; }
+.ipv6-shell [hidden] { display: none !important; }
+.depth-switcher { flex-wrap: wrap; }
+.layer-name-short, .ipv6-inline-notes, .ipv6-mobile-outline { display: none; }
+.ipv6-addresses { display: grid; grid-template-columns: minmax(9rem, 27%) minmax(0, 1fr); margin: 1.15rem 0; }
+.ipv6-addresses dt, .ipv6-addresses dd { margin: 0; border-top: 1px solid var(--border); padding: .65rem .5rem; overflow-wrap: anywhere; }
+.lesson-section pre { overflow-x: auto; margin: 1rem 0; padding: 1rem; border: 1px solid var(--border); background: var(--surface); }
+.lesson-section pre code { border: 0; background: none; padding: 0; white-space: pre; }
+.ipv6-layer code:not(pre code) { overflow-wrap: anywhere; }
+.ipv6-quiz, .ipv6-plate { border: 1px solid var(--border); background: var(--surface); padding: clamp(.85rem, 2vw, 1.3rem); margin: 1rem 0; }
+.ipv6-quiz h3, .ipv6-plate h3 { margin-top: 0; }
+.ipv6-choices { display: flex; flex-wrap: wrap; gap: .55rem; }
+.ipv6-choices button { max-width: 100%; text-align: left; white-space: normal; }
+.ipv6-choices button[aria-pressed=true] { border-color: var(--accent); color: var(--accent); }
+.ipv6-feedback:empty { display: none; }
+.ipv6-feedback:not(:empty) { margin: .85rem 0 0; }
+.ipv6-refs { font-size: .9rem; color: var(--ink-secondary); }
+.ipv6-shell a:focus-visible, .ipv6-shell button:focus-visible, .ipv6-shell summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+@media (max-width: 1200px) {
+  .ipv6-shell .rail-right { display: none; }
+  .ipv6-inline-notes { display: block; margin: .4rem 0 1rem; }
+}
+@media (max-width: 900px) {
+  .ipv6-mobile-outline { display: block; margin-block: .6rem 1rem; }
+}
+@media (max-width: 560px) {
+  .layer-name-full { display: none; }
+  .layer-name-short { display: inline; }
+  .ipv6-addresses { display: block; }
+  .ipv6-addresses dt { padding-bottom: .15rem; }
+  .ipv6-addresses dd { border: 0; padding-top: .15rem; }
+}

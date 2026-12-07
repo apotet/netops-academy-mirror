@@ -355,7 +355,8 @@ const TEXTBOOK_STAGES = [
             code: '§ 5.5',
             title: 'IPv6, EUI-64, SLAAC и кейс fe80:: без шлюза',
             summary: 'Сокращение адресов по RFC 5952, link-local fe80::/10, префиксы /64 и автонастройка хостов SLAAC.',
-            status: 'wip',
+            status: 'ready',
+            href: './net05-5-1-preview-v2/ipv6.html',
           },
         ],
         practiceLinks: [
