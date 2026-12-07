@@ -15,6 +15,11 @@
 .lesson-section pre { max-width: 100%; overflow-x: auto; padding: 1rem; background: var(--surface); border: 1px solid var(--border); font-family: "JetBrains Mono", monospace; }
 .lesson-section .table-wrap { overflow-x: auto; }
 .depth-switcher { flex-wrap: wrap; }
+.depth-switcher .layer-name-short { display: none; }
+@media (max-width: 560px) {
+  .depth-switcher .layer-name-full { display: none; }
+  .depth-switcher .layer-name-short { display: inline; }
+}
 </style></head>
 <body>
   <header class="topbar">
@@ -112,9 +117,9 @@
 
     <!-- MAIN ARTICLE -->
     <main class="article-main">
-<p class="article-meta" id="readTime">§ 5.4 · 5 мин</p><div class="depth-switcher" role="group" aria-label="Слой параграфа"><button type="button" class="depth-btn" id="basicBtn" aria-pressed="true">База</button><button type="button" class="depth-btn" id="practiceBtn" aria-pressed="false">Практик</button><button type="button" class="depth-btn" id="deepBtn" aria-pressed="false">Глубина</button></div>
+<p class="article-meta" id="readTime">§ 5.4 · 5 мин</p><div class="depth-switcher" role="group" aria-label="Слой параграфа"><button type="button" class="depth-btn" id="basicBtn" aria-pressed="true" aria-label="Базовое объяснение"><span class="layer-name-full">Базовое объяснение</span><span class="layer-name-short" aria-hidden="true">База</span></button><button type="button" class="depth-btn" id="practiceBtn" aria-pressed="false" aria-label="Практический разбор"><span class="layer-name-full">Практический разбор</span><span class="layer-name-short" aria-hidden="true">Разбор</span></button><button type="button" class="depth-btn" id="deepBtn" aria-pressed="false" aria-label="Инженерная глубина"><span class="layer-name-full">Инженерная глубина</span><span class="layer-name-short" aria-hidden="true">Глубина</span></button></div>
 <h1 class="article-title">Частные и специальные адреса IPv4</h1>
-<details class="lesson-disclosure"><summary>Как читать этот параграф</summary><p>База — зачем делить адреса и как отличить «серый» от «белого». Практик — точные границы, диагностика и живой вывод команд. Глубина добавляет к Практику четыре инженерных разбора.</p></details>
+<details class="lesson-disclosure"><summary>Как читать этот параграф</summary><p>Базовое объяснение — зачем делить адреса и как отличить «серый» от «белого». Практический разбор — точные границы, диагностика и живой вывод команд. Инженерная глубина добавляет к практическому разбору четыре инженерных блока.</p></details>
 <div id="basic"><section class="lesson-section" id="private">
 <p class="section-index">1.1</p>
 <h2>Зачем делить IPv4 на частные и «белые»</h2>
