@@ -1,0 +1,41 @@
+/* Shared editorial navigation for all NET-05 paragraphs. */
+.net05-paragraph-nav {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content minmax(0, 1fr);
+  align-items: start;
+  gap: .55rem 1rem;
+  margin: 24px 0 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  font-size: 14px;
+}
+.net05-paragraph-nav[hidden], #practiceAvailability[hidden], #practiceReturnLabLink[hidden] { display: none; }
+.net05-paragraph-nav a {
+  display: flex;
+  gap: .45rem;
+  align-items: baseline;
+  padding: .3rem 0;
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.net05-paragraph-nav a:hover { text-decoration: underline; }
+.net05-paragraph-nav a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.net05-nav-prev { grid-column: 1; grid-row: 1; justify-self: start; }
+.net05-nav-top { grid-column: 2; grid-row: 1; justify-self: center; }
+.net05-nav-next { grid-column: 3; grid-row: 1; justify-self: end; text-align: end; }
+.rail-practice-box a + a { margin-top: .5rem; }
+.net05-mobile-labs .rail-practice-box { margin: .55rem 0; }
+@media (max-width: 900px) {
+  .net05-mobile-labs { margin: .75rem 0 1.1rem; }
+  .net05-mobile-labs > summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+  .net05-mobile-labs .rail-heading { display: none; }
+}
+@media (max-width: 620px) {
+  .net05-paragraph-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .net05-nav-top { grid-column: 1 / -1; grid-row: 1; }
+  .net05-nav-prev { grid-column: 1; grid-row: 2; }
+  .net05-nav-next { grid-column: 2; grid-row: 2; }
+  .net05-paragraph-nav a { min-height: 44px; align-items: center; }
+}

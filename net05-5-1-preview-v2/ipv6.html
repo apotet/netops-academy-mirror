@@ -10,8 +10,10 @@
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,500;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="vlsm.css?v=20261206-53-54-v7" />
   <script defer src="ipv6.js?v=1"></script>
-<link rel="stylesheet" href="ipv6.css?v=1" /></head>
-<body>
+<link rel="stylesheet" href="ipv6.css?v=1" /><link rel="stylesheet" href="paragraph-navigation.css?v=1" />
+  <script defer src="paragraph-navigation.js?v=1"></script>
+</head>
+<body id="lesson-start">
   <header class="topbar">
     <div class="topbar-inner">
       <a class="wordmark" href="../#overview">NetOps Academy</a>
@@ -92,6 +94,10 @@
       <div class="section-outline">
         <p class="rail-heading">В этом параграфе</p>
         <ul class="outline-list" id="outlineList"></ul>
+        <div class="rail-practice-box">
+          <p class="rail-heading">Связанные пространства</p>
+          <a class="rail-practice-btn" data-theme-link href="../?tab=ip-lab&amp;tool=ipv6&amp;from=net05-5.5#practice"><span class="rail-practice-main"><span>IP Lab · IPv6, EUI-64 и префиксы</span></span><span aria-hidden="true">→</span></a>
+        </div>
         
       </div>
     </aside>
@@ -201,9 +207,11 @@ RTNETLINK answers: Network is unreachable</code></pre>
 <div class="quiz-card ipv6-quiz" role="group" aria-labelledby="flag-quiz"><h3 id="flag-quiz">Новый хост получил PIO: A=0, L=1. Router Lifetime ненулевой. Что это значит?</h3><div class="ipv6-choices"><button class="btn-secondary" type="button" aria-pressed="false" data-answer="Нет. A=0 не разрешает формировать адрес по этому префиксу через SLAAC.">По этому PIO будет SLAAC</button><button class="btn-secondary" type="button" aria-pressed="false" data-answer="Верно. L и Router Lifetime отвечают за разные решения. A=0 не запрещает ручной адрес или другой способ настройки.">Префикс может считаться on-link, роутер может стать шлюзом; SLAAC по этому PIO нет</button><button class="btn-secondary" type="button" aria-pressed="false" data-answer="Нет. Выбор кандидата в шлюзы не зависит от флага A.">Без A=1 маршрут по умолчанию невозможен</button></div><p class="ipv6-feedback" aria-live="polite"></p></div>
 </section></div><p class="ipv6-refs">Стандарты: <a href="https://www.rfc-editor.org/rfc/rfc4291">RFC 4291</a> · <a href="https://www.rfc-editor.org/rfc/rfc5952">RFC 5952</a> · <a href="https://www.rfc-editor.org/rfc/rfc4861">RFC 4861</a> · <a href="https://www.rfc-editor.org/rfc/rfc4862">RFC 4862</a> · <a href="https://www.rfc-editor.org/rfc/rfc8064">RFC 8064</a> · <a href="https://www.rfc-editor.org/rfc/rfc8981">RFC 8981</a>.</p>
 <section class="lesson-section" id="studio" aria-label="Завершение параграфа">
-<div class="para-nav-strip" aria-label="Навигация по параграфам">
-<a data-theme-link href="./special-ipv4.html">← § 5.4 · Частные и специальные адреса IPv4</a><a href="../#textbook">Все параграфы NET-05 →</a>
-</div>
+<nav class="para-nav-strip net05-paragraph-nav" aria-label="Навигация по параграфам" data-net05-paragraph="5">
+          <a class="net05-nav-prev" rel="prev" href="./special-ipv4.html"><span aria-hidden="true">←</span><span>§ 5.4 · Частные и специальные адреса IPv4</span></a>
+          <a class="net05-nav-top" href="#lesson-start"><span aria-hidden="true">↑</span><span>К началу параграфа</span></a>
+
+        </nav>
 <div class="completion-bar"><div class="completion-text"><strong>Завершить параграф § 5.5</strong><span>Отметка «Прочитано» сохраняется в этом браузере.</span></div>
 <div class="completion-actions"><button type="button" class="btn-secondary" id="read-55" aria-pressed="false">Отметить § 5.5 прочитанным</button></div></div>
 </section>

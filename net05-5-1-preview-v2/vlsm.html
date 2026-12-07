@@ -7,7 +7,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,500;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="vlsm.css?v=20261206-53-54-v7"><script defer src="vlsm.js?v=20261206-53-54-v7"></script>
-</head><body>
+<link rel="stylesheet" href="paragraph-navigation.css?v=1" />
+  <script defer src="paragraph-navigation.js?v=1"></script>
+</head><body id="lesson-start">
   <header class="topbar">
     <div class="topbar-inner">
       <a class="wordmark" href="#top">NetOps Academy</a>
@@ -89,6 +91,7 @@
           </span>
           <span aria-hidden="true" style="color:var(--accent);">&rarr;</span>
         </a>
+        <a class="rail-practice-btn" id="linuxLab" href="../?tab=linux-lab&amp;lab=4.4&amp;from=net05-5.3#practice"><span class="rail-practice-main"><span>Linux Lab · 4.4 · Расширение подсети</span></span><span aria-hidden="true">→</span></a>
       </div>
       </div>
 
@@ -636,20 +639,18 @@ L  10.20.4.225/32 is directly connected, GigabitEthernet0/3</pre>
     <p id="deep-vlsm-feedback" role="status"></p>
   </form>
   </div>
-  <div class="para-nav-strip" aria-label="Навигация по параграфам">
-    <a href="./?section=5.2">← § 5.2 · Расчёт подсети: шаг, хосты и broadcast</a>
-    <span>В каждом стенде Studio есть возврат обратно к § 5.3</span>
-  </div>
+  <nav class="para-nav-strip net05-paragraph-nav" aria-label="Навигация по параграфам" data-net05-paragraph="3">
+          <a class="net05-nav-prev" rel="prev" href="./?section=5.2"><span aria-hidden="true">←</span><span>§ 5.2 · Расчёт подсети: шаг, хосты и broadcast</span></a>
+          <a class="net05-nav-top" href="#lesson-start"><span aria-hidden="true">↑</span><span>К началу параграфа</span></a>
+          <a class="net05-nav-next" rel="next" href="./special-ipv4.html"><span>§ 5.4 · Частные и специальные адреса IPv4</span><span aria-hidden="true">→</span></a>
+        </nav>
   <div class="completion-bar" aria-label="Завершение параграфа § 5.3">
     <div class="completion-text">
       <strong>Завершить параграф § 5.3</strong>
       <span>Отметка «Прочитано» хранится отдельно от самостоятельной нарезки и практики в Studio.</span>
     </div>
     <div class="completion-actions">
-      <a class="btn-primary" href="./special-ipv4.html">Перейти к § 5.4: Частные и специальные адреса IPv4 →</a>
       <button type="button" class="btn-secondary" id="read-53" aria-pressed="false">Отметить § 5.3 прочитанным</button>
-      <a class="btn-secondary" id="lab" href="../?tab=ip-lab&amp;from=net05-5.3#practice">IP Lab · Нарезка VLSM</a>
-      <a class="btn-secondary" id="linuxLab" href="../?tab=linux-lab&amp;lab=4.4&amp;from=net05-5.3#practice">Linux Lab · 4.4 (/26 → /25)</a>
     </div>
   </div>
 </section>

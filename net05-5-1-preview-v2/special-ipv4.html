@@ -48,8 +48,10 @@
   .inline-notes-body { margin: .6rem 0 0; padding: .6rem .8rem; border-inline-start: 2px solid var(--border); overflow-wrap: anywhere; }
   .inline-notes-body :last-child { margin-bottom: 0; }
 }
-</style></head>
-<body>
+</style><link rel="stylesheet" href="paragraph-navigation.css?v=1" />
+  <script defer src="paragraph-navigation.js?v=1"></script>
+</head>
+<body id="lesson-start">
   <header class="topbar">
     <div class="topbar-inner">
       <a class="wordmark" href="../#overview">NetOps Academy</a>
@@ -139,6 +141,7 @@
             </span>
             <span aria-hidden="true" style="color:var(--accent);">&rarr;</span>
           </a>
+          <a class="rail-practice-btn" data-lab href="../?tab=ip-lab&amp;from=net05-5.4#practice"><span class="rail-practice-main"><span>IP Lab · Специальные диапазоны IPv4</span></span><span aria-hidden="true">→</span></a>
         </div>
       </div>
     </aside>
@@ -633,19 +636,18 @@ interface GigabitEthernet0/0
 </div>
       <!-- ===================== COMPLETION BAR ===================== -->
       <section class="lesson-section" id="studio" aria-label="Завершение параграфа и практика в Studio">
-        <div class="para-nav-strip" aria-label="Навигация по параграфам">
-          <a href="./?section=5.3">← § 5.3 · Нарезка под задачу (VLSM) и суммаризация</a>
-          <a href="./ipv6.html">§ 5.5 · IPv6, EUI-64 и SLAAC →</a>
-        </div>
+        <nav class="para-nav-strip net05-paragraph-nav" aria-label="Навигация по параграфам" data-net05-paragraph="4">
+          <a class="net05-nav-prev" rel="prev" href="./vlsm.html?section=5.3"><span aria-hidden="true">←</span><span>§ 5.3 · Нарезка под задачу (VLSM) и суммаризация</span></a>
+          <a class="net05-nav-top" href="#lesson-start"><span aria-hidden="true">↑</span><span>К началу параграфа</span></a>
+          <a class="net05-nav-next" rel="next" href="./ipv6.html"><span>§ 5.5 · IPv6, EUI-64 и SLAAC</span><span aria-hidden="true">→</span></a>
+        </nav>
         <div class="completion-bar">
           <div class="completion-text">
             <strong>Завершить параграф § 5.4</strong>
             <span>Отметка «Прочитано» сохраняется локально. Отработайте NAT и фильтрацию вживую в Studio.</span>
           </div>
           <div class="completion-actions">
-            <a class="btn-primary" data-lab href="../?tab=linux-lab&amp;lab=5.3&amp;from=net05-5.4#practice">Linux Lab 5.3 · Шлюз NAT →</a>
             <button type="button" class="btn-secondary" id="read-54" aria-pressed="false">Отметить § 5.4 прочитанным</button>
-            <a class="btn-secondary" data-lab href="../?tab=ip-lab&amp;from=net05-5.4#practice">IP Lab · Подсети и маски</a>
           </div>
         </div>
       </section>

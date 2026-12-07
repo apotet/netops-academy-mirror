@@ -2,6 +2,12 @@
 <html lang="ru">
 <head>
   <script>
+    const requestedSection = new URLSearchParams(location.search);
+    if (requestedSection.get("section") === "5.5") {
+      // IP Lab and previously shared links use the chapter entry point.
+      if (!requestedSection.has("mode")) requestedSection.set("mode", "practice");
+      location.replace("./ipv6.html?" + requestedSection.toString() + location.hash);
+    }
     if (new URLSearchParams(location.search).get("section") === "5.4") {
       location.replace("./special-ipv4.html" + location.search + location.hash);
     }
@@ -2449,8 +2455,10 @@
   </style>
   <link rel="stylesheet" href="./anchor-octet.css">
   <script defer src="./anchor-octet.js"></script>
+<link rel="stylesheet" href="paragraph-navigation.css?v=1" />
+  <script defer src="paragraph-navigation.js?v=1"></script>
 </head>
-<body>
+<body id="lesson-start">
   <!-- TOP CHROME -->
   <header class="topbar">
     <div class="topbar-inner">
@@ -2519,7 +2527,7 @@
         </a>
         <a class="chapter-toc-item" href="./?section=5.3"><span>§ 5.3 &nbsp;Нарезка под задачу (VLSM)</span><span class="toc-time">8 мин</span></a>
         <a class="chapter-toc-item" href="./special-ipv4.html"><span>§ 5.4 &nbsp;Частные и специальные адреса IPv4</span><span class="toc-time">8 мин</span></a>
-        <div class="chapter-toc-item"><span>§ 5.5 &nbsp;IPv6, EUI-64 и SLAAC</span><span class="toc-time">В разработке</span></div>
+        <a class="chapter-toc-item" href="./ipv6.html"><span>§ 5.5 &nbsp;IPv6, EUI-64 и SLAAC</span><span class="toc-time">7 мин</span></a>
       </nav>
       <p class="preview-notice" id="chapterPreviewNotice"></p>
 
@@ -2566,7 +2574,7 @@
         </div>
         <div class="practice-return-actions">
           <a class="practice-return-link" id="practiceReturnQuizLink" href="#quiz-52">К квизу § 5.2 &darr;</a>
-          <a class="practice-return-link" id="practiceReturnLabLink" href="../?tab=ip-lab&from=net05-5.2&goal=5#practice">Ещё задачи в IP Lab &rarr;</a>
+          <a class="practice-return-link" id="practiceReturnLabLink" hidden href="../?tab=ip-lab&from=net05-5.2&goal=5#practice">Ещё задачи в IP Lab &rarr;</a>
         </div>
       </div>
 
@@ -3588,6 +3596,16 @@ show ip arp 192.168.10.140</pre>
           </div>
         </div>
 
+        <nav class="para-nav-strip net05-paragraph-nav" aria-label="Навигация по параграфам" data-net05-paragraph="1">
+
+          <a class="net05-nav-top" href="#lesson-start"><span aria-hidden="true">↑</span><span>К началу параграфа</span></a>
+          <a class="net05-nav-next" rel="next" href="./?section=5.2"><span>§ 5.2 · Расчёт подсети: шаг, хосты и broadcast</span><span aria-hidden="true">→</span></a>
+        </nav>
+        <nav class="para-nav-strip net05-paragraph-nav" aria-label="Навигация по параграфам" data-net05-paragraph="2" hidden>
+          <a class="net05-nav-prev" rel="prev" href="./?section=5.1"><span aria-hidden="true">←</span><span>§ 5.1 · IP-адрес, маска и 8 бит</span></a>
+          <a class="net05-nav-top" href="#lesson-start"><span aria-hidden="true">↑</span><span>К началу параграфа</span></a>
+          <a class="net05-nav-next" rel="next" href="./vlsm.html?section=5.3"><span>§ 5.3 · Нарезка под задачу (VLSM) и суммаризация</span><span aria-hidden="true">→</span></a>
+        </nav>
         <div class="completion-bar" id="practice-52">
           <div class="completion-text">
             <strong id="completionHeading">Завершить параграф &sect; 5.1</strong>
@@ -3595,10 +3613,9 @@ show ip arp 192.168.10.140</pre>
             <span class="completion-practice-status" id="completionPracticeStatus" hidden></span>
           </div>
           <div class="completion-actions">
-            <a class="btn-primary" id="practiceAvailability" href="https://apotet.github.io/netops-academy-mirror/?academy-target=v1.practice.demo-course-net05.1.demo-module-net05-core.1.demo-practice-net05.1#practice">Перейти к упражнению по префиксам &rarr;</a>
+            <a class="btn-primary" id="practiceAvailability" hidden href="https://apotet.github.io/netops-academy-mirror/?academy-target=v1.practice.demo-course-net05.1.demo-module-net05-core.1.demo-practice-net05.1#practice">Перейти к упражнению по префиксам &rarr;</a>
             <button type="button" class="btn-secondary" id="completeLessonBtn">Отметить &sect; 5.1 прочитанным</button>
             <button type="button" class="btn-secondary" id="resetQuizBtn">Сбросить задачи</button>
-            <a class="btn-secondary" href="../#practice">Каталог лабораторий</a>
           </div>
         </div>
       </section>
@@ -3623,6 +3640,9 @@ show ip arp 192.168.10.140</pre>
       var legacySecond = /^(b-0[5-7]|d-0[1-3]|workbench-51|workbench-52|quiz-52|practice-52|system-ip-check|d-multicast)$/.test(hash);
       var second = params.get("section") === "5.2" || (!params.has("section") && legacySecond);
       var paragraph = second ? "5.2" : "5.1";
+      document.querySelectorAll("[data-net05-paragraph]").forEach(function (nav) {
+        nav.hidden = nav.dataset.net05Paragraph !== paragraph.slice(-1);
+      });
       var quizId = second ? "quiz-52" : "quiz-51";
       document.querySelector(".quiz-section").id = quizId;
       // Previously shared § 5.2 links used #quiz-51; § 5.1 keeps that anchor.
@@ -3740,15 +3760,6 @@ show ip arp 192.168.10.140</pre>
         var practiceCta52 = document.getElementById("practiceAvailability");
         practiceCta52.href = ipLabUrl.href;
         practiceCta52.textContent = "Практика в IP Lab (5 задач) →";
-        var back = document.createElement("a");
-        back.className = "btn-secondary";
-        back.href = "./";
-        back.textContent = "← К § 5.1: IP-адрес, маска и 8 бит";
-        var forward = document.createElement("a");
-        forward.className = "btn-secondary";
-        forward.href = "./?section=5.3";
-        forward.textContent = "§ 5.3: Нарезка под задачу (VLSM) →";
-        practiceCta52.after(back, forward);
       } else {
         document.getElementById("quizContainer").removeAttribute("role");
         document.getElementById("quizContainer").removeAttribute("aria-labelledby");
