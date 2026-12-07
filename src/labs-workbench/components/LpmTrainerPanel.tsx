@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowRight, CheckCircle2, RotateCcw, XCircle } from 'lucide-react';
+import { ArrowRight, Check, CheckCircle2, RotateCcw, XCircle } from 'lucide-react';
 import { getLpmDeck, type LpmTask } from '../engines/ipLabEngine';
 
 interface LpmTrainerPanelProps {
@@ -169,38 +169,56 @@ export const LpmTrainerPanel: React.FC<LpmTrainerPanelProps> = ({ onSolved }) =>
           const isWinner = route.id === task.winnerId;
           const isOtherMatch = checked && !isWinner && task.matchingIds.includes(route.id);
 
+          const hasSelection = Boolean(selectedId);
           let cls =
-            'bg-[#faf8f4] dark:bg-[#0d131d] border-[#dfd8ca] dark:border-[#253349] text-[#1c1917] dark:text-[#ede9e0] hover:border-[#cdc4b2] dark:hover:border-[#344662]';
+            'bg-[#faf8f4] dark:bg-[#0d131d] border-[#dfd8ca] dark:border-[#253349] text-[#1c1917] dark:text-[#ede9e0] hover:bg-[#f3eee4] dark:hover:bg-[#131d2e] hover:border-[#9fb4dc] dark:hover:border-[#496999]';
+          let railClass = 'bg-transparent';
+          let keycapClass =
+            'border-[#d6cec0] dark:border-[#2c3d57] bg-[#fffdf9] dark:bg-[#141d2c] text-[#726b64] dark:text-[#8a99b0]';
           if (checked) {
             if (isWinner) {
               cls =
-                'bg-[#eef5f0] dark:bg-[#13251d] border-[#c6dacb] dark:border-[#264837] text-[#1f5135] dark:text-[#8fd1a8] font-semibold';
+                'bg-[#e8f4ec] dark:bg-[#12291f] border-[#2d7a4f] dark:border-[#4ade80] ring-2 ring-[#2d7a4f]/20 dark:ring-[#4ade80]/25 text-[#17422a] dark:text-[#a7f3c4] font-semibold shadow-[0_2px_10px_-3px_rgba(31,81,53,0.18)]';
+              railClass = 'bg-[#1f5135] dark:bg-[#4ade80]';
+              keycapClass =
+                'border-[#1f5135] dark:border-[#4ade80] bg-[#1f5135] dark:bg-[#4ade80] text-[#fffdf9] dark:text-[#081c11] font-bold';
             } else if (isSelected && !isWinner) {
               cls =
-                'bg-[#f8efef] dark:bg-[#2a181a] border-[#e3c8c8] dark:border-[#512c30] text-[#8a2c2c] dark:text-[#e59898]';
+                'bg-[#f9ebeb] dark:bg-[#2c171a] border-[#b43c3c] dark:border-[#f87171] ring-2 ring-[#b43c3c]/20 dark:ring-[#f87171]/25 text-[#7f2323] dark:text-[#fecaca] font-medium';
+              railClass = 'bg-[#b43c3c] dark:bg-[#f87171]';
+              keycapClass =
+                'border-[#b43c3c] dark:border-[#f87171] bg-[#b43c3c] dark:bg-[#f87171] text-[#fffdf9] dark:text-[#23090a] font-bold';
             } else {
               cls =
-                'bg-[#faf8f4] dark:bg-[#0d131d] border-[#dfd8ca] dark:border-[#253349] text-[#726b64] opacity-75';
+                'bg-[#faf8f4] dark:bg-[#0d131d] border-[#dfd8ca] dark:border-[#253349] text-[#726b64] dark:text-[#78869c] opacity-60';
             }
           } else if (isSelected) {
             cls =
-              'bg-[#ecf0fa] dark:bg-[#19263c] border-[#1e3a8a] dark:border-[#8cb4f0] text-[#1e3a8a] dark:text-[#8cb4f0] font-semibold';
+              'bg-[#e6eefc] dark:bg-[#1a2e52] border-[#1e3a8a] dark:border-[#60a5fa] ring-2 ring-[#1e3a8a]/25 dark:ring-[#60a5fa]/35 text-[#142a6b] dark:text-[#eff6ff] font-semibold shadow-[0_4px_14px_-4px_rgba(30,58,138,0.24)] dark:shadow-[0_4px_16px_-4px_rgba(96,165,250,0.32)]';
+            railClass = 'bg-[#1e3a8a] dark:bg-[#60a5fa]';
+            keycapClass =
+              'border-[#1e3a8a] dark:border-[#60a5fa] bg-[#1e3a8a] dark:bg-[#60a5fa] text-[#fffdf9] dark:text-[#0b1322] font-bold';
+          } else if (hasSelection) {
+            cls += ' opacity-80 hover:opacity-100';
           }
-
           return (
             <button
               key={route.id}
               type="button"
               disabled={checked}
+              aria-pressed={isSelected}
               onClick={() => setSelectedId(route.id)}
-              className={`w-full p-3 rounded-lg border text-left transition-colors ${cls}`}
+              className={`group relative overflow-hidden w-full pl-4 pr-3.5 py-3 rounded-lg border text-left transition-all duration-150 cursor-pointer disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1e3a8a]/50 dark:focus-visible:ring-[#60a5fa]/60 ${cls}`}
             >
-              <div className="grid grid-cols-1 sm:grid-cols-12 gap-1 sm:gap-2 items-center text-xs sm:text-sm">
-                <div className="sm:col-span-4 font-mono tabular-nums font-semibold flex items-center gap-2">
-                  <span className="text-[11px] opacity-60">{rIdx + 1}.</span>
+              <span aria-hidden="true" className={`absolute inset-y-0 left-0 w-1 transition-colors duration-150 ${railClass}`} />
+              <div className="grid grid-cols-1 sm:grid-cols-12 gap-1.5 sm:gap-2 items-center text-xs sm:text-sm">
+                <div className="sm:col-span-4 font-mono tabular-nums font-semibold flex items-center gap-2.5">
+                  <span
+                    className={`w-6 h-6 rounded-[5px] border font-mono text-xs flex items-center justify-center shrink-0 transition-colors duration-150 ${keycapClass}`}
+                  >
+                    {rIdx + 1}
+                  </span>
                   <span>{route.cidr}</span>
-                  {checked && isWinner && <CheckCircle2 className="w-4 h-4 shrink-0 text-[#1f5135] dark:text-[#8fd1a8]" />}
-                  {checked && isSelected && !isWinner && <XCircle className="w-4 h-4 shrink-0 text-[#8a2c2c] dark:text-[#e59898]" />}
                 </div>
                 <div className="sm:col-span-3 font-mono text-xs text-[#57534e] dark:text-[#a5b1c4] truncate">
                   {route.nextHop}
@@ -208,12 +226,30 @@ export const LpmTrainerPanel: React.FC<LpmTrainerPanelProps> = ({ onSolved }) =>
                 <div className="sm:col-span-3 font-mono text-xs text-[#1c1917] dark:text-[#ede9e0] truncate">
                   {route.iface}
                 </div>
-                <div className="sm:col-span-2 text-xs sm:text-right text-[#726b64] dark:text-[#78869c]">
-                  {isOtherMatch ? 'Подходит, но короче' : route.proto}
+                <div className="sm:col-span-2 flex items-center justify-between sm:justify-end gap-2 text-xs text-[#726b64] dark:text-[#78869c]">
+                  <span>{isOtherMatch ? 'Подходит, но короче' : route.proto}</span>
+                  {checked ? (
+                    isWinner ? (
+                      <CheckCircle2 className="w-4 h-4 shrink-0 text-[#1f5135] dark:text-[#4ade80]" />
+                    ) : isSelected ? (
+                      <XCircle className="w-4 h-4 shrink-0 text-[#b43c3c] dark:text-[#f87171]" />
+                    ) : null
+                  ) : (
+                    <span
+                      aria-hidden="true"
+                      className={`w-4 h-4 rounded-full border-[1.5px] flex items-center justify-center shrink-0 transition-all duration-150 ${
+                        isSelected
+                          ? 'border-[#1e3a8a] dark:border-[#60a5fa] bg-[#1e3a8a] dark:bg-[#60a5fa] text-[#fffdf9] dark:text-[#0b1322] scale-105'
+                          : 'border-[#cdc4b2] dark:border-[#364964] group-hover:border-[#7f9ad0] dark:group-hover:border-[#60a5fa]/70'
+                      }`}
+                    >
+                      {isSelected && <Check className="w-2.5 h-2.5 stroke-[3]" />}
+                    </span>
+                  )}
                 </div>
               </div>
             </button>
-          );
+                    );
         })}
       </div>
 

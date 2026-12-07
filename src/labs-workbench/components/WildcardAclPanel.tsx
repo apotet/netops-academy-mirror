@@ -364,37 +364,74 @@ export const WildcardAclPanel: React.FC<WildcardAclPanelProps> = ({ onSolved }) 
               {(['MATCH', 'NO MATCH'] as const).map((opt, idx) => {
                 const isSelected = pickedMatch === opt;
                 const isTarget = opt === task.correctAnswer;
+                const hasSelection = Boolean(pickedMatch);
                 let cls =
-                  'bg-[#faf8f4] dark:bg-[#0d131d] border-[#dfd8ca] dark:border-[#253349] text-[#1c1917] dark:text-[#ede9e0] hover:border-[#cdc4b2] dark:hover:border-[#344662]';
+                  'bg-[#faf8f4] dark:bg-[#0d131d] border-[#dfd8ca] dark:border-[#253349] text-[#1c1917] dark:text-[#ede9e0] hover:bg-[#f3eee4] dark:hover:bg-[#131d2e] hover:border-[#9fb4dc] dark:hover:border-[#496999]';
+                let railClass = 'bg-transparent';
+                let keycapClass =
+                  'border-[#d6cec0] dark:border-[#2c3d57] bg-[#fffdf9] dark:bg-[#141d2c] text-[#726b64] dark:text-[#8a99b0]';
                 if (checked) {
                   if (isTarget) {
                     cls =
-                      'bg-[#eef5f0] dark:bg-[#13251d] border-[#c6dacb] dark:border-[#264837] text-[#1f5135] dark:text-[#8fd1a8] font-semibold';
+                      'bg-[#e8f4ec] dark:bg-[#12291f] border-[#2d7a4f] dark:border-[#4ade80] ring-2 ring-[#2d7a4f]/20 dark:ring-[#4ade80]/25 text-[#17422a] dark:text-[#a7f3c4] font-semibold shadow-[0_2px_10px_-3px_rgba(31,81,53,0.18)]';
+                    railClass = 'bg-[#1f5135] dark:bg-[#4ade80]';
+                    keycapClass =
+                      'border-[#1f5135] dark:border-[#4ade80] bg-[#1f5135] dark:bg-[#4ade80] text-[#fffdf9] dark:text-[#081c11] font-bold';
                   } else if (isSelected && !isTarget) {
                     cls =
-                      'bg-[#f8efef] dark:bg-[#2a181a] border-[#e3c8c8] dark:border-[#512c30] text-[#8a2c2c] dark:text-[#e59898]';
+                      'bg-[#f9ebeb] dark:bg-[#2c171a] border-[#b43c3c] dark:border-[#f87171] ring-2 ring-[#b43c3c]/20 dark:ring-[#f87171]/25 text-[#7f2323] dark:text-[#fecaca] font-medium';
+                    railClass = 'bg-[#b43c3c] dark:bg-[#f87171]';
+                    keycapClass =
+                      'border-[#b43c3c] dark:border-[#f87171] bg-[#b43c3c] dark:bg-[#f87171] text-[#fffdf9] dark:text-[#23090a] font-bold';
                   } else {
                     cls =
-                      'bg-[#faf8f4] dark:bg-[#0d131d] border-[#dfd8ca] dark:border-[#253349] text-[#726b64] opacity-65';
+                      'bg-[#faf8f4] dark:bg-[#0d131d] border-[#dfd8ca] dark:border-[#253349] text-[#726b64] dark:text-[#78869c] opacity-55';
                   }
                 } else if (isSelected) {
                   cls =
-                    'bg-[#ecf0fa] dark:bg-[#19263c] border-[#1e3a8a] dark:border-[#8cb4f0] text-[#1e3a8a] dark:text-[#8cb4f0] font-semibold';
+                    'bg-[#e6eefc] dark:bg-[#1a2e52] border-[#1e3a8a] dark:border-[#60a5fa] ring-2 ring-[#1e3a8a]/25 dark:ring-[#60a5fa]/35 text-[#142a6b] dark:text-[#eff6ff] font-semibold shadow-[0_4px_14px_-4px_rgba(30,58,138,0.24)] dark:shadow-[0_4px_16px_-4px_rgba(96,165,250,0.32)]';
+                  railClass = 'bg-[#1e3a8a] dark:bg-[#60a5fa]';
+                  keycapClass =
+                    'border-[#1e3a8a] dark:border-[#60a5fa] bg-[#1e3a8a] dark:bg-[#60a5fa] text-[#fffdf9] dark:text-[#0b1322] font-bold';
+                } else if (hasSelection) {
+                  cls += ' opacity-80 hover:opacity-100';
                 }
                 return (
                   <button
                     key={opt}
                     type="button"
                     disabled={checked}
+                    aria-pressed={isSelected}
                     onClick={() => setPickedMatch(opt)}
-                    className={`px-4 py-3.5 rounded-lg border text-left transition-colors flex items-center justify-between gap-2 min-h-[48px] ${cls}`}
+                    className={`group relative overflow-hidden pl-4 pr-3.5 py-3.5 rounded-lg border text-left transition-all duration-150 flex items-center justify-between gap-3 min-h-[52px] cursor-pointer disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1e3a8a]/50 dark:focus-visible:ring-[#60a5fa]/60 ${cls}`}
                   >
-                    <span className="font-mono text-sm">
-                      <span className="text-xs opacity-60 mr-2">{idx + 1}.</span>
-                      {opt === 'MATCH' ? 'MATCH · Попадает под правило' : 'NO MATCH · Не попадает'}
+                    <span aria-hidden="true" className={`absolute inset-y-0 left-0 w-1 transition-colors duration-150 ${railClass}`} />
+                    <span className="flex items-center gap-2.5 min-w-0 font-mono text-sm">
+                      <span
+                        className={`w-6 h-6 rounded-[5px] border font-mono text-xs flex items-center justify-center shrink-0 transition-colors duration-150 ${keycapClass}`}
+                      >
+                        {idx + 1}
+                      </span>
+                      <span>{opt === 'MATCH' ? 'MATCH · Попадает под правило' : 'NO MATCH · Не попадает'}</span>
                     </span>
-                    {checked && isTarget && <CheckCircle2 className="w-4 h-4 shrink-0 text-[#1f5135] dark:text-[#8fd1a8]" />}
-                    {checked && isSelected && !isTarget && <XCircle className="w-4 h-4 shrink-0 text-[#8a2c2c] dark:text-[#e59898]" />}
+                    {checked ? (
+                      isTarget ? (
+                        <CheckCircle2 className="w-4 h-4 shrink-0 text-[#1f5135] dark:text-[#4ade80]" />
+                      ) : isSelected ? (
+                        <XCircle className="w-4 h-4 shrink-0 text-[#b43c3c] dark:text-[#f87171]" />
+                      ) : null
+                    ) : (
+                      <span
+                        aria-hidden="true"
+                        className={`w-4 h-4 rounded-full border-[1.5px] flex items-center justify-center shrink-0 transition-all duration-150 ${
+                          isSelected
+                            ? 'border-[#1e3a8a] dark:border-[#60a5fa] bg-[#1e3a8a] dark:bg-[#60a5fa] text-[#fffdf9] dark:text-[#0b1322] scale-105'
+                            : 'border-[#cdc4b2] dark:border-[#364964] group-hover:border-[#7f9ad0] dark:group-hover:border-[#60a5fa]/70'
+                        }`}
+                      >
+                        {isSelected && <Check className="w-2.5 h-2.5 stroke-[3]" />}
+                      </span>
+                    )}
                   </button>
                 );
               })}

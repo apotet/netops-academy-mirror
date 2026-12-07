@@ -61180,22 +61180,30 @@ var Sp = ({ ev: e }) => e.valid ? /* @__PURE__ */ (0, $.jsxs)("div", {
 					}) : /* @__PURE__ */ (0, $.jsx)("div", {
 						className: "grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-w-xl",
 						children: ["MATCH", "NO MATCH"].map((e, t) => {
-							let n = l === e, r = e === a.correctAnswer, i = "bg-[#faf8f4] dark:bg-[#0d131d] border-[#dfd8ca] dark:border-[#253349] text-[#1c1917] dark:text-[#ede9e0] hover:border-[#cdc4b2] dark:hover:border-[#344662]";
-							return d ? i = r ? "bg-[#eef5f0] dark:bg-[#13251d] border-[#c6dacb] dark:border-[#264837] text-[#1f5135] dark:text-[#8fd1a8] font-semibold" : n && !r ? "bg-[#f8efef] dark:bg-[#2a181a] border-[#e3c8c8] dark:border-[#512c30] text-[#8a2c2c] dark:text-[#e59898]" : "bg-[#faf8f4] dark:bg-[#0d131d] border-[#dfd8ca] dark:border-[#253349] text-[#726b64] opacity-65" : n && (i = "bg-[#ecf0fa] dark:bg-[#19263c] border-[#1e3a8a] dark:border-[#8cb4f0] text-[#1e3a8a] dark:text-[#8cb4f0] font-semibold"), /* @__PURE__ */ (0, $.jsxs)("button", {
+							let n = l === e, r = e === a.correctAnswer, i = !!l, o = "bg-[#faf8f4] dark:bg-[#0d131d] border-[#dfd8ca] dark:border-[#253349] text-[#1c1917] dark:text-[#ede9e0] hover:bg-[#f3eee4] dark:hover:bg-[#131d2e] hover:border-[#9fb4dc] dark:hover:border-[#496999]", s = "bg-transparent", c = "border-[#d6cec0] dark:border-[#2c3d57] bg-[#fffdf9] dark:bg-[#141d2c] text-[#726b64] dark:text-[#8a99b0]";
+							return d ? r ? (o = "bg-[#e8f4ec] dark:bg-[#12291f] border-[#2d7a4f] dark:border-[#4ade80] ring-2 ring-[#2d7a4f]/20 dark:ring-[#4ade80]/25 text-[#17422a] dark:text-[#a7f3c4] font-semibold shadow-[0_2px_10px_-3px_rgba(31,81,53,0.18)]", s = "bg-[#1f5135] dark:bg-[#4ade80]", c = "border-[#1f5135] dark:border-[#4ade80] bg-[#1f5135] dark:bg-[#4ade80] text-[#fffdf9] dark:text-[#081c11] font-bold") : n && !r ? (o = "bg-[#f9ebeb] dark:bg-[#2c171a] border-[#b43c3c] dark:border-[#f87171] ring-2 ring-[#b43c3c]/20 dark:ring-[#f87171]/25 text-[#7f2323] dark:text-[#fecaca] font-medium", s = "bg-[#b43c3c] dark:bg-[#f87171]", c = "border-[#b43c3c] dark:border-[#f87171] bg-[#b43c3c] dark:bg-[#f87171] text-[#fffdf9] dark:text-[#23090a] font-bold") : o = "bg-[#faf8f4] dark:bg-[#0d131d] border-[#dfd8ca] dark:border-[#253349] text-[#726b64] dark:text-[#78869c] opacity-55" : n ? (o = "bg-[#e6eefc] dark:bg-[#1a2e52] border-[#1e3a8a] dark:border-[#60a5fa] ring-2 ring-[#1e3a8a]/25 dark:ring-[#60a5fa]/35 text-[#142a6b] dark:text-[#eff6ff] font-semibold shadow-[0_4px_14px_-4px_rgba(30,58,138,0.24)] dark:shadow-[0_4px_16px_-4px_rgba(96,165,250,0.32)]", s = "bg-[#1e3a8a] dark:bg-[#60a5fa]", c = "border-[#1e3a8a] dark:border-[#60a5fa] bg-[#1e3a8a] dark:bg-[#60a5fa] text-[#fffdf9] dark:text-[#0b1322] font-bold") : i && (o += " opacity-80 hover:opacity-100"), /* @__PURE__ */ (0, $.jsxs)("button", {
 								type: "button",
 								disabled: d,
+								"aria-pressed": n,
 								onClick: () => u(e),
-								className: `px-4 py-3.5 rounded-lg border text-left transition-colors flex items-center justify-between gap-2 min-h-[48px] ${i}`,
+								className: `group relative overflow-hidden pl-4 pr-3.5 py-3.5 rounded-lg border text-left transition-all duration-150 flex items-center justify-between gap-3 min-h-[52px] cursor-pointer disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1e3a8a]/50 dark:focus-visible:ring-[#60a5fa]/60 ${o}`,
 								children: [
-									/* @__PURE__ */ (0, $.jsxs)("span", {
-										className: "font-mono text-sm",
-										children: [/* @__PURE__ */ (0, $.jsxs)("span", {
-											className: "text-xs opacity-60 mr-2",
-											children: [t + 1, "."]
-										}), e === "MATCH" ? "MATCH · Попадает под правило" : "NO MATCH · Не попадает"]
+									/* @__PURE__ */ (0, $.jsx)("span", {
+										"aria-hidden": "true",
+										className: `absolute inset-y-0 left-0 w-1 transition-colors duration-150 ${s}`
 									}),
-									d && r && /* @__PURE__ */ (0, $.jsx)(ne, { className: "w-4 h-4 shrink-0 text-[#1f5135] dark:text-[#8fd1a8]" }),
-									d && n && !r && /* @__PURE__ */ (0, $.jsx)(O, { className: "w-4 h-4 shrink-0 text-[#8a2c2c] dark:text-[#e59898]" })
+									/* @__PURE__ */ (0, $.jsxs)("span", {
+										className: "flex items-center gap-2.5 min-w-0 font-mono text-sm",
+										children: [/* @__PURE__ */ (0, $.jsx)("span", {
+											className: `w-6 h-6 rounded-[5px] border font-mono text-xs flex items-center justify-center shrink-0 transition-colors duration-150 ${c}`,
+											children: t + 1
+										}), /* @__PURE__ */ (0, $.jsx)("span", { children: e === "MATCH" ? "MATCH · Попадает под правило" : "NO MATCH · Не попадает" })]
+									}),
+									d ? r ? /* @__PURE__ */ (0, $.jsx)(ne, { className: "w-4 h-4 shrink-0 text-[#1f5135] dark:text-[#4ade80]" }) : n ? /* @__PURE__ */ (0, $.jsx)(O, { className: "w-4 h-4 shrink-0 text-[#b43c3c] dark:text-[#f87171]" }) : null : /* @__PURE__ */ (0, $.jsx)("span", {
+										"aria-hidden": "true",
+										className: `w-4 h-4 rounded-full border-[1.5px] flex items-center justify-center shrink-0 transition-all duration-150 ${n ? "border-[#1e3a8a] dark:border-[#60a5fa] bg-[#1e3a8a] dark:bg-[#60a5fa] text-[#fffdf9] dark:text-[#0b1322] scale-105" : "border-[#cdc4b2] dark:border-[#364964] group-hover:border-[#7f9ad0] dark:group-hover:border-[#60a5fa]/70"}`,
+										children: n && /* @__PURE__ */ (0, $.jsx)(E, { className: "w-2.5 h-2.5 stroke-[3]" })
+									})
 								]
 							}, e);
 						})
@@ -61488,26 +61496,25 @@ var Ep = ({ onSolved: e }) => {
 						})
 					]
 				}), y.routes.map((e, t) => {
-					let n = a === e.id, r = e.id === y.winnerId, i = s && !r && y.matchingIds.includes(e.id), c = "bg-[#faf8f4] dark:bg-[#0d131d] border-[#dfd8ca] dark:border-[#253349] text-[#1c1917] dark:text-[#ede9e0] hover:border-[#cdc4b2] dark:hover:border-[#344662]";
-					return s ? c = r ? "bg-[#eef5f0] dark:bg-[#13251d] border-[#c6dacb] dark:border-[#264837] text-[#1f5135] dark:text-[#8fd1a8] font-semibold" : n && !r ? "bg-[#f8efef] dark:bg-[#2a181a] border-[#e3c8c8] dark:border-[#512c30] text-[#8a2c2c] dark:text-[#e59898]" : "bg-[#faf8f4] dark:bg-[#0d131d] border-[#dfd8ca] dark:border-[#253349] text-[#726b64] opacity-75" : n && (c = "bg-[#ecf0fa] dark:bg-[#19263c] border-[#1e3a8a] dark:border-[#8cb4f0] text-[#1e3a8a] dark:text-[#8cb4f0] font-semibold"), /* @__PURE__ */ (0, $.jsx)("button", {
+					let n = a === e.id, r = e.id === y.winnerId, i = s && !r && y.matchingIds.includes(e.id), c = !!a, l = "bg-[#faf8f4] dark:bg-[#0d131d] border-[#dfd8ca] dark:border-[#253349] text-[#1c1917] dark:text-[#ede9e0] hover:bg-[#f3eee4] dark:hover:bg-[#131d2e] hover:border-[#9fb4dc] dark:hover:border-[#496999]", u = "bg-transparent", d = "border-[#d6cec0] dark:border-[#2c3d57] bg-[#fffdf9] dark:bg-[#141d2c] text-[#726b64] dark:text-[#8a99b0]";
+					return s ? r ? (l = "bg-[#e8f4ec] dark:bg-[#12291f] border-[#2d7a4f] dark:border-[#4ade80] ring-2 ring-[#2d7a4f]/20 dark:ring-[#4ade80]/25 text-[#17422a] dark:text-[#a7f3c4] font-semibold shadow-[0_2px_10px_-3px_rgba(31,81,53,0.18)]", u = "bg-[#1f5135] dark:bg-[#4ade80]", d = "border-[#1f5135] dark:border-[#4ade80] bg-[#1f5135] dark:bg-[#4ade80] text-[#fffdf9] dark:text-[#081c11] font-bold") : n && !r ? (l = "bg-[#f9ebeb] dark:bg-[#2c171a] border-[#b43c3c] dark:border-[#f87171] ring-2 ring-[#b43c3c]/20 dark:ring-[#f87171]/25 text-[#7f2323] dark:text-[#fecaca] font-medium", u = "bg-[#b43c3c] dark:bg-[#f87171]", d = "border-[#b43c3c] dark:border-[#f87171] bg-[#b43c3c] dark:bg-[#f87171] text-[#fffdf9] dark:text-[#23090a] font-bold") : l = "bg-[#faf8f4] dark:bg-[#0d131d] border-[#dfd8ca] dark:border-[#253349] text-[#726b64] dark:text-[#78869c] opacity-60" : n ? (l = "bg-[#e6eefc] dark:bg-[#1a2e52] border-[#1e3a8a] dark:border-[#60a5fa] ring-2 ring-[#1e3a8a]/25 dark:ring-[#60a5fa]/35 text-[#142a6b] dark:text-[#eff6ff] font-semibold shadow-[0_4px_14px_-4px_rgba(30,58,138,0.24)] dark:shadow-[0_4px_16px_-4px_rgba(96,165,250,0.32)]", u = "bg-[#1e3a8a] dark:bg-[#60a5fa]", d = "border-[#1e3a8a] dark:border-[#60a5fa] bg-[#1e3a8a] dark:bg-[#60a5fa] text-[#fffdf9] dark:text-[#0b1322] font-bold") : c && (l += " opacity-80 hover:opacity-100"), /* @__PURE__ */ (0, $.jsxs)("button", {
 						type: "button",
 						disabled: s,
+						"aria-pressed": n,
 						onClick: () => o(e.id),
-						className: `w-full p-3 rounded-lg border text-left transition-colors ${c}`,
-						children: /* @__PURE__ */ (0, $.jsxs)("div", {
-							className: "grid grid-cols-1 sm:grid-cols-12 gap-1 sm:gap-2 items-center text-xs sm:text-sm",
+						className: `group relative overflow-hidden w-full pl-4 pr-3.5 py-3 rounded-lg border text-left transition-all duration-150 cursor-pointer disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1e3a8a]/50 dark:focus-visible:ring-[#60a5fa]/60 ${l}`,
+						children: [/* @__PURE__ */ (0, $.jsx)("span", {
+							"aria-hidden": "true",
+							className: `absolute inset-y-0 left-0 w-1 transition-colors duration-150 ${u}`
+						}), /* @__PURE__ */ (0, $.jsxs)("div", {
+							className: "grid grid-cols-1 sm:grid-cols-12 gap-1.5 sm:gap-2 items-center text-xs sm:text-sm",
 							children: [
 								/* @__PURE__ */ (0, $.jsxs)("div", {
-									className: "sm:col-span-4 font-mono tabular-nums font-semibold flex items-center gap-2",
-									children: [
-										/* @__PURE__ */ (0, $.jsxs)("span", {
-											className: "text-[11px] opacity-60",
-											children: [t + 1, "."]
-										}),
-										/* @__PURE__ */ (0, $.jsx)("span", { children: e.cidr }),
-										s && r && /* @__PURE__ */ (0, $.jsx)(ne, { className: "w-4 h-4 shrink-0 text-[#1f5135] dark:text-[#8fd1a8]" }),
-										s && n && !r && /* @__PURE__ */ (0, $.jsx)(O, { className: "w-4 h-4 shrink-0 text-[#8a2c2c] dark:text-[#e59898]" })
-									]
+									className: "sm:col-span-4 font-mono tabular-nums font-semibold flex items-center gap-2.5",
+									children: [/* @__PURE__ */ (0, $.jsx)("span", {
+										className: `w-6 h-6 rounded-[5px] border font-mono text-xs flex items-center justify-center shrink-0 transition-colors duration-150 ${d}`,
+										children: t + 1
+									}), /* @__PURE__ */ (0, $.jsx)("span", { children: e.cidr })]
 								}),
 								/* @__PURE__ */ (0, $.jsx)("div", {
 									className: "sm:col-span-3 font-mono text-xs text-[#57534e] dark:text-[#a5b1c4] truncate",
@@ -61517,12 +61524,16 @@ var Ep = ({ onSolved: e }) => {
 									className: "sm:col-span-3 font-mono text-xs text-[#1c1917] dark:text-[#ede9e0] truncate",
 									children: e.iface
 								}),
-								/* @__PURE__ */ (0, $.jsx)("div", {
-									className: "sm:col-span-2 text-xs sm:text-right text-[#726b64] dark:text-[#78869c]",
-									children: i ? "Подходит, но короче" : e.proto
+								/* @__PURE__ */ (0, $.jsxs)("div", {
+									className: "sm:col-span-2 flex items-center justify-between sm:justify-end gap-2 text-xs text-[#726b64] dark:text-[#78869c]",
+									children: [/* @__PURE__ */ (0, $.jsx)("span", { children: i ? "Подходит, но короче" : e.proto }), s ? r ? /* @__PURE__ */ (0, $.jsx)(ne, { className: "w-4 h-4 shrink-0 text-[#1f5135] dark:text-[#4ade80]" }) : n ? /* @__PURE__ */ (0, $.jsx)(O, { className: "w-4 h-4 shrink-0 text-[#b43c3c] dark:text-[#f87171]" }) : null : /* @__PURE__ */ (0, $.jsx)("span", {
+										"aria-hidden": "true",
+										className: `w-4 h-4 rounded-full border-[1.5px] flex items-center justify-center shrink-0 transition-all duration-150 ${n ? "border-[#1e3a8a] dark:border-[#60a5fa] bg-[#1e3a8a] dark:bg-[#60a5fa] text-[#fffdf9] dark:text-[#0b1322] scale-105" : "border-[#cdc4b2] dark:border-[#364964] group-hover:border-[#7f9ad0] dark:group-hover:border-[#60a5fa]/70"}`,
+										children: n && /* @__PURE__ */ (0, $.jsx)(E, { className: "w-2.5 h-2.5 stroke-[3]" })
+									})]
 								})
 							]
-						})
+						})]
 					}, e.id);
 				})]
 			}),
@@ -62699,22 +62710,33 @@ var Xp = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 								}) : /* @__PURE__ */ (0, $.jsx)("div", {
 									className: "grid grid-cols-1 sm:grid-cols-2 gap-2.5",
 									children: _.options.map((e, t) => {
-										let n = y === e, r = e === _.correctAnswer, i = "bg-[#faf8f4] dark:bg-[#0d131d] border-[#dfd8ca] dark:border-[#253349] text-[#1c1917] dark:text-[#ede9e0] hover:border-[#cdc4b2] dark:hover:border-[#344662]";
-										return w ? i = r ? "bg-[#eef5f0] dark:bg-[#13251d] border-[#c6dacb] dark:border-[#264837] text-[#1f5135] dark:text-[#8fd1a8] font-semibold" : n && !r ? "bg-[#f8efef] dark:bg-[#2a181a] border-[#e3c8c8] dark:border-[#512c30] text-[#8a2c2c] dark:text-[#e59898]" : "bg-[#faf8f4] dark:bg-[#0d131d] border-[#dfd8ca] dark:border-[#253349] text-[#726b64] dark:text-[#78869c] opacity-65" : n && (i = "bg-[#ecf0fa] dark:bg-[#19263c] border-[#1e3a8a] dark:border-[#8cb4f0] text-[#1e3a8a] dark:text-[#8cb4f0] font-semibold"), /* @__PURE__ */ (0, $.jsxs)("button", {
+										let n = y === e, r = e === _.correctAnswer, i = !!y, a = "bg-[#faf8f4] dark:bg-[#0d131d] border-[#dfd8ca] dark:border-[#253349] text-[#1c1917] dark:text-[#ede9e0] hover:bg-[#f3eee4] dark:hover:bg-[#131d2e] hover:border-[#9fb4dc] dark:hover:border-[#496999]", o = "bg-transparent", s = "border-[#d6cec0] dark:border-[#2c3d57] bg-[#fffdf9] dark:bg-[#141d2c] text-[#726b64] dark:text-[#8a99b0]";
+										return w ? r ? (a = "bg-[#e8f4ec] dark:bg-[#12291f] border-[#2d7a4f] dark:border-[#4ade80] ring-2 ring-[#2d7a4f]/20 dark:ring-[#4ade80]/25 text-[#17422a] dark:text-[#a7f3c4] font-semibold shadow-[0_2px_10px_-3px_rgba(31,81,53,0.18)]", o = "bg-[#1f5135] dark:bg-[#4ade80]", s = "border-[#1f5135] dark:border-[#4ade80] bg-[#1f5135] dark:bg-[#4ade80] text-[#fffdf9] dark:text-[#081c11] font-bold") : n && !r ? (a = "bg-[#f9ebeb] dark:bg-[#2c171a] border-[#b43c3c] dark:border-[#f87171] ring-2 ring-[#b43c3c]/20 dark:ring-[#f87171]/25 text-[#7f2323] dark:text-[#fecaca] font-medium", o = "bg-[#b43c3c] dark:bg-[#f87171]", s = "border-[#b43c3c] dark:border-[#f87171] bg-[#b43c3c] dark:bg-[#f87171] text-[#fffdf9] dark:text-[#23090a] font-bold") : a = "bg-[#faf8f4] dark:bg-[#0d131d] border-[#dfd8ca] dark:border-[#253349] text-[#726b64] dark:text-[#78869c] opacity-55" : n ? (a = "bg-[#e6eefc] dark:bg-[#1a2e52] border-[#1e3a8a] dark:border-[#60a5fa] ring-2 ring-[#1e3a8a]/25 dark:ring-[#60a5fa]/35 text-[#142a6b] dark:text-[#eff6ff] font-semibold shadow-[0_4px_14px_-4px_rgba(30,58,138,0.24)] dark:shadow-[0_4px_16px_-4px_rgba(96,165,250,0.32)]", o = "bg-[#1e3a8a] dark:bg-[#60a5fa]", s = "border-[#1e3a8a] dark:border-[#60a5fa] bg-[#1e3a8a] dark:bg-[#60a5fa] text-[#fffdf9] dark:text-[#0b1322] font-bold") : i && (a += " opacity-80 hover:opacity-100"), /* @__PURE__ */ (0, $.jsxs)("button", {
 											type: "button",
 											disabled: w,
+											"aria-pressed": n,
 											onClick: () => b(e),
-											className: `px-4 py-3.5 rounded-lg border text-left transition-colors flex items-center justify-between gap-2 min-h-[50px] ${i}`,
+											className: `group relative overflow-hidden pl-4 pr-3.5 py-3.5 rounded-lg border text-left transition-all duration-150 flex items-center justify-between gap-3 min-h-[52px] cursor-pointer disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1e3a8a]/50 dark:focus-visible:ring-[#60a5fa]/60 ${a}`,
 											children: [
-												/* @__PURE__ */ (0, $.jsxs)("span", {
-													className: _.isMonoOptions ? "font-mono tabular-nums text-sm" : "text-sm leading-snug",
-													children: [/* @__PURE__ */ (0, $.jsxs)("span", {
-														className: "font-mono text-xs opacity-50 mr-2",
-														children: [t + 1, "."]
-													}), e]
+												/* @__PURE__ */ (0, $.jsx)("span", {
+													"aria-hidden": "true",
+													className: `absolute inset-y-0 left-0 w-1 transition-colors duration-150 ${o}`
 												}),
-												w && r && /* @__PURE__ */ (0, $.jsx)(ne, { className: "w-4 h-4 shrink-0 text-[#1f5135] dark:text-[#8fd1a8]" }),
-												w && n && !r && /* @__PURE__ */ (0, $.jsx)(O, { className: "w-4 h-4 shrink-0 text-[#8a2c2c] dark:text-[#e59898]" })
+												/* @__PURE__ */ (0, $.jsxs)("span", {
+													className: "flex items-center gap-2.5 min-w-0",
+													children: [/* @__PURE__ */ (0, $.jsx)("span", {
+														className: `w-6 h-6 rounded-[5px] border font-mono text-xs flex items-center justify-center shrink-0 transition-colors duration-150 ${s}`,
+														children: t + 1
+													}), /* @__PURE__ */ (0, $.jsx)("span", {
+														className: _.isMonoOptions ? "font-mono tabular-nums text-sm break-words" : "text-sm leading-snug break-words",
+														children: e
+													})]
+												}),
+												w ? r ? /* @__PURE__ */ (0, $.jsx)(ne, { className: "w-4 h-4 shrink-0 text-[#1f5135] dark:text-[#4ade80]" }) : n ? /* @__PURE__ */ (0, $.jsx)(O, { className: "w-4 h-4 shrink-0 text-[#b43c3c] dark:text-[#f87171]" }) : null : /* @__PURE__ */ (0, $.jsx)("span", {
+													"aria-hidden": "true",
+													className: `w-4 h-4 rounded-full border-[1.5px] flex items-center justify-center shrink-0 transition-all duration-150 ${n ? "border-[#1e3a8a] dark:border-[#60a5fa] bg-[#1e3a8a] dark:bg-[#60a5fa] text-[#fffdf9] dark:text-[#0b1322] scale-105" : "border-[#cdc4b2] dark:border-[#364964] group-hover:border-[#7f9ad0] dark:group-hover:border-[#60a5fa]/70"}`,
+													children: n && /* @__PURE__ */ (0, $.jsx)(E, { className: "w-2.5 h-2.5 stroke-[3]" })
+												})
 											]
 										}, e);
 									})
@@ -63497,19 +63519,33 @@ var Xp = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 								}) : /* @__PURE__ */ (0, $.jsx)("div", {
 									className: "grid grid-cols-1 gap-2",
 									children: Ye.options?.map((e, t) => {
-										let n = Me === e, r = e === Ye.answer, i = "bg-[#faf8f4] dark:bg-[#0d131d] border-[#dfd8ca] dark:border-[#253349] text-[#1c1917] dark:text-[#ede9e0] hover:border-[#cdc4b2] dark:hover:border-[#344662]";
-										return N ? i = r ? "bg-[#eef5f0] dark:bg-[#13251d] border-[#c6dacb] dark:border-[#264837] text-[#1f5135] dark:text-[#8fd1a8] font-semibold" : n && !r ? "bg-[#f8efef] dark:bg-[#2a181a] border-[#e3c8c8] dark:border-[#512c30] text-[#8a2c2c] dark:text-[#e59898]" : "bg-[#faf8f4] dark:bg-[#0d131d] border-[#dfd8ca] dark:border-[#253349] text-[#726b64] opacity-65" : n && (i = "bg-[#ecf0fa] dark:bg-[#19263c] border-[#1e3a8a] dark:border-[#8cb4f0] text-[#1e3a8a] dark:text-[#8cb4f0] font-semibold"), /* @__PURE__ */ (0, $.jsxs)("button", {
+										let n = Me === e, r = e === Ye.answer, i = !!Me, a = "bg-[#faf8f4] dark:bg-[#0d131d] border-[#dfd8ca] dark:border-[#253349] text-[#1c1917] dark:text-[#ede9e0] hover:bg-[#f3eee4] dark:hover:bg-[#131d2e] hover:border-[#9fb4dc] dark:hover:border-[#496999]", o = "bg-transparent", s = "border-[#d6cec0] dark:border-[#2c3d57] bg-[#fffdf9] dark:bg-[#141d2c] text-[#726b64] dark:text-[#8a99b0]";
+										return N ? r ? (a = "bg-[#e8f4ec] dark:bg-[#12291f] border-[#2d7a4f] dark:border-[#4ade80] ring-2 ring-[#2d7a4f]/20 dark:ring-[#4ade80]/25 text-[#17422a] dark:text-[#a7f3c4] font-semibold shadow-[0_2px_10px_-3px_rgba(31,81,53,0.18)]", o = "bg-[#1f5135] dark:bg-[#4ade80]", s = "border-[#1f5135] dark:border-[#4ade80] bg-[#1f5135] dark:bg-[#4ade80] text-[#fffdf9] dark:text-[#081c11] font-bold") : n && !r ? (a = "bg-[#f9ebeb] dark:bg-[#2c171a] border-[#b43c3c] dark:border-[#f87171] ring-2 ring-[#b43c3c]/20 dark:ring-[#f87171]/25 text-[#7f2323] dark:text-[#fecaca] font-medium", o = "bg-[#b43c3c] dark:bg-[#f87171]", s = "border-[#b43c3c] dark:border-[#f87171] bg-[#b43c3c] dark:bg-[#f87171] text-[#fffdf9] dark:text-[#23090a] font-bold") : a = "bg-[#faf8f4] dark:bg-[#0d131d] border-[#dfd8ca] dark:border-[#253349] text-[#726b64] dark:text-[#78869c] opacity-55" : n ? (a = "bg-[#e6eefc] dark:bg-[#1a2e52] border-[#1e3a8a] dark:border-[#60a5fa] ring-2 ring-[#1e3a8a]/25 dark:ring-[#60a5fa]/35 text-[#142a6b] dark:text-[#eff6ff] font-semibold shadow-[0_4px_14px_-4px_rgba(30,58,138,0.24)] dark:shadow-[0_4px_16px_-4px_rgba(96,165,250,0.32)]", o = "bg-[#1e3a8a] dark:bg-[#60a5fa]", s = "border-[#1e3a8a] dark:border-[#60a5fa] bg-[#1e3a8a] dark:bg-[#60a5fa] text-[#fffdf9] dark:text-[#0b1322] font-bold") : i && (a += " opacity-80 hover:opacity-100"), /* @__PURE__ */ (0, $.jsxs)("button", {
 											type: "button",
 											disabled: N,
+											"aria-pressed": n,
 											onClick: () => Ne(e),
-											className: `px-4 py-3 rounded-lg border text-left text-sm flex items-center justify-between gap-2 transition-colors ${i}`,
+											className: `group relative overflow-hidden pl-4 pr-3.5 py-3 rounded-lg border text-left text-sm flex items-center justify-between gap-3 transition-all duration-150 cursor-pointer disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1e3a8a]/50 dark:focus-visible:ring-[#60a5fa]/60 ${a}`,
 											children: [
-												/* @__PURE__ */ (0, $.jsxs)("span", { children: [/* @__PURE__ */ (0, $.jsxs)("span", {
-													className: "font-mono text-xs opacity-50 mr-2",
-													children: [t + 1, "."]
-												}), e] }),
-												N && r && /* @__PURE__ */ (0, $.jsx)(ne, { className: "w-4 h-4 shrink-0 text-[#1f5135] dark:text-[#8fd1a8]" }),
-												N && n && !r && /* @__PURE__ */ (0, $.jsx)(O, { className: "w-4 h-4 shrink-0 text-[#8a2c2c] dark:text-[#e59898]" })
+												/* @__PURE__ */ (0, $.jsx)("span", {
+													"aria-hidden": "true",
+													className: `absolute inset-y-0 left-0 w-1 transition-colors duration-150 ${o}`
+												}),
+												/* @__PURE__ */ (0, $.jsxs)("span", {
+													className: "flex items-center gap-2.5 min-w-0",
+													children: [/* @__PURE__ */ (0, $.jsx)("span", {
+														className: `w-6 h-6 rounded-[5px] border font-mono text-xs flex items-center justify-center shrink-0 transition-colors duration-150 ${s}`,
+														children: t + 1
+													}), /* @__PURE__ */ (0, $.jsx)("span", {
+														className: "break-words",
+														children: e
+													})]
+												}),
+												N ? r ? /* @__PURE__ */ (0, $.jsx)(ne, { className: "w-4 h-4 shrink-0 text-[#1f5135] dark:text-[#4ade80]" }) : n ? /* @__PURE__ */ (0, $.jsx)(O, { className: "w-4 h-4 shrink-0 text-[#b43c3c] dark:text-[#f87171]" }) : null : /* @__PURE__ */ (0, $.jsx)("span", {
+													"aria-hidden": "true",
+													className: `w-4 h-4 rounded-full border-[1.5px] flex items-center justify-center shrink-0 transition-all duration-150 ${n ? "border-[#1e3a8a] dark:border-[#60a5fa] bg-[#1e3a8a] dark:bg-[#60a5fa] text-[#fffdf9] dark:text-[#0b1322] scale-105" : "border-[#cdc4b2] dark:border-[#364964] group-hover:border-[#7f9ad0] dark:group-hover:border-[#60a5fa]/70"}`,
+													children: n && /* @__PURE__ */ (0, $.jsx)(E, { className: "w-2.5 h-2.5 stroke-[3]" })
+												})
 											]
 										}, e);
 									})
