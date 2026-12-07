@@ -20,6 +20,15 @@
   .depth-switcher .layer-name-full { display: none; }
   .depth-switcher .layer-name-short { display: inline; }
 }
+@media (min-width: 701px) {
+  #address-map .editorial-table { width: 100%; min-width: 0; table-layout: fixed; }
+  #address-map th, #address-map td { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+  #address-map th:nth-child(1) { width: 17%; }
+  #address-map th:nth-child(2) { width: 25%; }
+  #address-map th:nth-child(3) { width: 17%; }
+  #address-map th:nth-child(4) { width: 13%; }
+  #address-map th:nth-child(5) { width: 28%; }
+}
 @media (max-width: 700px) {
   #address-map .table-wrap, #address-map table, #address-map tbody { display: block; width: 100%; min-width: 0; }
   #address-map thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
