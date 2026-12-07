@@ -9,7 +9,7 @@
   "manifestSha256": "8068360e1c0f2d2ac1ba2cb12bdf32b45cb9e695dd038ff7c8ddd9cc11aefaf5",
   "scenarioCount": 12,
   "reviewVersion": 3,
-  "updatedAt": "2026-12-07T05:27:19.059Z",
+  "updatedAt": "2026-12-07T08:32:36.960Z",
   "studioSourceBranch": "gennady-labs-src",
   "studioDrill": {
     "networkCli": 56,
@@ -29,8 +29,8 @@
     "firmwareReference": "MES 4.0.22",
     "credit": "none"
   },
-  "studioSourceCommit": "8c4e7aedf07c968be505db5149380033c0f8276f",
-  "version": "20261206-iplab-v2.2",
-  "studioCommit": "8c4e7aedf07c968be505db5149380033c0f8276f",
-  "notes": "IP Lab v2.2: unwrapped Tailwind @layer utilities so button text/color classes outrank host unlayered button{color:inherit}, and restyled trainer primary buttons (Проверить ответ / Дальше / Проверить план / Проверить маршрут) in warm beige / taupe-beige with >11:1 WCAG AAA contrast in both light and dark themes."
+  "studioSourceCommit": "3363f263ab145e77a0cb4e12259d5c4c36f179b3",
+  "version": "20261206-iplab-v2.3",
+  "studioCommit": "3363f263ab145e77a0cb4e12259d5c4c36f179b3",
+  "notes": "IP Lab v2.3: unified selected option highlight across IPv4, IPv6, Wildcard/ACL, and LPM trainers into warm beige/sand-bronze palette (#efe7d8/#7c5c36 light, #2c261d/#c8a97e dark) matching the parchment editorial theme."
 }
