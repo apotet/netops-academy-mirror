@@ -366,7 +366,7 @@ export const WildcardAclPanel: React.FC<WildcardAclPanelProps> = ({ onSolved }) 
                 const isTarget = opt === task.correctAnswer;
                 const hasSelection = Boolean(pickedMatch);
                 let cls =
-                  'bg-[#faf8f4] dark:bg-[#0d131d] border-[#dfd8ca] dark:border-[#253349] text-[#1c1917] dark:text-[#ede9e0] hover:bg-[#f3eee4] dark:hover:bg-[#131d2e] hover:border-[#9fb4dc] dark:hover:border-[#496999]';
+                  'bg-[#faf8f4] dark:bg-[#0d131d] border-[#dfd8ca] dark:border-[#253349] text-[#1c1917] dark:text-[#ede9e0] hover:bg-[#f2ece0] dark:hover:bg-[#1b1a18] hover:border-[#c6b69d] dark:hover:border-[#635643]';
                 let railClass = 'bg-transparent';
                 let keycapClass =
                   'border-[#d6cec0] dark:border-[#2c3d57] bg-[#fffdf9] dark:bg-[#141d2c] text-[#726b64] dark:text-[#8a99b0]';
@@ -389,10 +389,10 @@ export const WildcardAclPanel: React.FC<WildcardAclPanelProps> = ({ onSolved }) 
                   }
                 } else if (isSelected) {
                   cls =
-                    'bg-[#e6eefc] dark:bg-[#1a2e52] border-[#1e3a8a] dark:border-[#60a5fa] ring-2 ring-[#1e3a8a]/25 dark:ring-[#60a5fa]/35 text-[#142a6b] dark:text-[#eff6ff] font-semibold shadow-[0_4px_14px_-4px_rgba(30,58,138,0.24)] dark:shadow-[0_4px_16px_-4px_rgba(96,165,250,0.32)]';
-                  railClass = 'bg-[#1e3a8a] dark:bg-[#60a5fa]';
+                    'bg-[#efe7d8] dark:bg-[#2c261d] border-[#8c6d46] dark:border-[#c8a97e] ring-2 ring-[#8c6d46]/25 dark:ring-[#c8a97e]/30 text-[#1c1917] dark:text-[#faf5eb] font-semibold shadow-[0_4px_14px_-4px_rgba(120,90,52,0.22)] dark:shadow-[0_4px_16px_-4px_rgba(200,169,126,0.22)]';
+                  railClass = 'bg-[#7c5c36] dark:bg-[#c8a97e]';
                   keycapClass =
-                    'border-[#1e3a8a] dark:border-[#60a5fa] bg-[#1e3a8a] dark:bg-[#60a5fa] text-[#fffdf9] dark:text-[#0b1322] font-bold';
+                    'border-[#7c5c36] dark:border-[#c8a97e] bg-[#7c5c36] dark:bg-[#c8a97e] text-[#fffdf9] dark:text-[#1a150f] font-bold';
                 } else if (hasSelection) {
                   cls += ' opacity-80 hover:opacity-100';
                 }
@@ -403,7 +403,7 @@ export const WildcardAclPanel: React.FC<WildcardAclPanelProps> = ({ onSolved }) 
                     disabled={checked}
                     aria-pressed={isSelected}
                     onClick={() => setPickedMatch(opt)}
-                    className={`group relative overflow-hidden pl-4 pr-3.5 py-3.5 rounded-lg border text-left transition-all duration-150 flex items-center justify-between gap-3 min-h-[52px] cursor-pointer disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1e3a8a]/50 dark:focus-visible:ring-[#60a5fa]/60 ${cls}`}
+                    className={`group relative overflow-hidden pl-4 pr-3.5 py-3.5 rounded-lg border text-left transition-all duration-150 flex items-center justify-between gap-3 min-h-[52px] cursor-pointer disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8c6d46]/50 dark:focus-visible:ring-[#c8a97e]/60 ${cls}`}
                   >
                     <span aria-hidden="true" className={`absolute inset-y-0 left-0 w-1 transition-colors duration-150 ${railClass}`} />
                     <span className="flex items-center gap-2.5 min-w-0 font-mono text-sm">
@@ -425,8 +425,8 @@ export const WildcardAclPanel: React.FC<WildcardAclPanelProps> = ({ onSolved }) 
                         aria-hidden="true"
                         className={`w-4 h-4 rounded-full border-[1.5px] flex items-center justify-center shrink-0 transition-all duration-150 ${
                           isSelected
-                            ? 'border-[#1e3a8a] dark:border-[#60a5fa] bg-[#1e3a8a] dark:bg-[#60a5fa] text-[#fffdf9] dark:text-[#0b1322] scale-105'
-                            : 'border-[#cdc4b2] dark:border-[#364964] group-hover:border-[#7f9ad0] dark:group-hover:border-[#60a5fa]/70'
+                            ? 'border-[#7c5c36] dark:border-[#c8a97e] bg-[#7c5c36] dark:bg-[#c8a97e] text-[#fffdf9] dark:text-[#1a150f] scale-105'
+                            : 'border-[#cdc4b2] dark:border-[#364964] group-hover:border-[#a88d67] dark:group-hover:border-[#c8a97e]/70'
                         }`}
                       >
                         {isSelected && <Check className="w-2.5 h-2.5 stroke-[3]" />}
