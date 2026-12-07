@@ -39,3 +39,21 @@
   .net05-nav-next { grid-column: 2; grid-row: 2; }
   .net05-paragraph-nav a { min-height: 44px; align-items: center; }
 }
+
+.net05-assessment-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.net05-assessment-actions button { min-height: 44px; max-width: 100%; white-space: normal; }
+.net05-assessment-actions button[aria-pressed="true"]:not(.is-done) { border-color: var(--accent); color: var(--accent); }
+.net05-assessment-followup { flex: 1 1 100%; min-width: 0; }
+.net05-assessment-followup:has(.net05-assessment-state:empty):not(:has(button:not([hidden]))) { display: none; }
+.net05-assessment-state { margin: .55rem 0 0; font-size: .875rem; color: var(--ink-secondary); }
+.net05-assessment-state:empty { display: none; }
+.net05-assessment-target { display: flex; flex-wrap: wrap; gap: .45rem .7rem; align-items: center; margin-bottom: .65rem; }
+.net05-assessment-target select {
+  max-width: 100%; min-width: 0; min-height: 44px;
+  padding: .3rem .5rem; font: inherit; color: var(--ink);
+  background: var(--surface); border: 1px solid var(--border); border-radius: 6px;
+}
+.net05-assessment-resume { border-block: 1px solid var(--border); padding: .55rem 0; margin: .75rem 0 1.05rem; }
+.net05-assessment-resume a { color: var(--accent); font-weight: 600; overflow-wrap: anywhere; }
+.net05-assessment-target[hidden], .net05-assessment-resume[hidden], .net05-assessment-followup [hidden],
+.net05-legacy-assessment[hidden] { display: none !important; }
