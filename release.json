@@ -9,7 +9,7 @@
   "manifestSha256": "8068360e1c0f2d2ac1ba2cb12bdf32b45cb9e695dd038ff7c8ddd9cc11aefaf5",
   "scenarioCount": 12,
   "reviewVersion": 3,
-  "updatedAt": "2026-12-06T08:46:34.225Z",
+  "updatedAt": "2026-12-07T04:07:18.469Z",
   "studioSourceBranch": "gennady-labs-src",
   "studioDrill": {
     "networkCli": 56,
@@ -29,8 +29,8 @@
     "firmwareReference": "MES 4.0.22",
     "credit": "none"
   },
-  "studioSourceCommit": "a5d180612755c56ff9d54870c37cd9f2568f06c0",
-  "version": "20261206-linux-b3",
-  "studioCommit": "e7da622a36be5d2c508872849a5aa086cf5029df",
-  "notes": "Linux Lab Wave 1 Batch 3: added 1.4 (sudoers drop-in), 2.4 (cron/systemd timers), 9.2 (Linux+Cisco SW-EDGE trunk/L3/ARP/SSH) -> 24 scenarios across 7 tracks"
+  "studioSourceCommit": "31b4af59b16b65c9a51cd368c968cb3edc9e9f55",
+  "version": "20261206-iplab-v2",
+  "studioCommit": "31b4af59b16b65c9a51cd368c968cb3edc9e9f55",
+  "notes": "IP Lab v2: Wildcard/ACL 3-level trainer & live bitwise tester, LPM routing trainer (8 NetOps scenarios), Special IPv4 (§ 5.4) & Wildcard skills, Exam manual input + localStorage persistence, IP/CIDR direct calc + 3-row 32-bit view, 8-bit octet selector + Wildcard byte, CIDR /8-/32 table, IPv6 no-repeat 7-skill series + multi-prefix inspector (/127 RFC 6164) + EUI-64 & /48->/64 slicer; 0px mobile & desktop overflow."
 }
