@@ -78,13 +78,17 @@ export const VlsmTrainerPanel: React.FC<VlsmTrainerPanelProps> = ({ onSolved }) 
   const [seedIndex, setSeedIndex] = useState<number>(0);
 
   const [showHint, setShowHint] = useState<boolean>(false);
-  const [vlsmScore, setVlsmScore] = useState<number>(0);
-  const [solvedByLevel, setSolvedByLevel] = useState<Record<VlsmLevel, number>>({
-    1: 0,
-    2: 0,
-    3: 0,
-    4: 0,
+  const [solvedByLevel, setSolvedByLevel] = useState<Record<VlsmLevel, number>>(() => {
+    try {
+      const raw = localStorage.getItem("netops_iplab_vlsm_v2");
+      if (raw) {
+        const p = JSON.parse(raw);
+        return { 1: Number(p[1]) || 0, 2: Number(p[2]) || 0, 3: Number(p[3]) || 0, 4: Number(p[4]) || 0 };
+      }
+    } catch {}
+    return { 1: 0, 2: 0, 3: 0, 4: 0 };
   });
+  const vlsmScore = solvedByLevel[1] + solvedByLevel[2] + solvedByLevel[3] + solvedByLevel[4];
   const [receiptNotice, setReceiptNotice] = useState<string | null>(null);
   const [currentTaskSolved, setCurrentTaskSolved] = useState<boolean>(false);
 
@@ -141,11 +145,11 @@ export const VlsmTrainerPanel: React.FC<VlsmTrainerPanelProps> = ({ onSolved }) 
   function registerSolved(solvedLevel: VlsmLevel, taskId: string) {
     if (currentTaskSolved) return;
     setCurrentTaskSolved(true);
-    setVlsmScore((n) => n + 1);
-    setSolvedByLevel((prev) => ({
-      ...prev,
-      [solvedLevel]: prev[solvedLevel] + 1,
-    }));
+    setSolvedByLevel((prev) => {
+      const next = { ...prev, [solvedLevel]: prev[solvedLevel] + 1 };
+      try { localStorage.setItem("netops_iplab_vlsm_v2", JSON.stringify(next)); } catch {}
+      return next;
+    });
     setReceiptNotice(`Локальная квитанция сохранена (Уровень ${solvedLevel})`);
     onSolved?.(solvedLevel, taskId);
   }

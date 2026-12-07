@@ -1,16 +1,22 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { VlsmTrainerPanel } from './VlsmTrainerPanel';
-import { ArrowRight, CheckCircle2, RotateCcw, XCircle } from 'lucide-react';
+import { WildcardAclPanel } from './WildcardAclPanel';
+import { LpmTrainerPanel } from './LpmTrainerPanel';
+import { Ipv6ToolsPanel } from './Ipv6ToolsPanel';
+import { ArrowRight, Check, CheckCircle2, Copy, RotateCcw, XCircle } from 'lucide-react';
 import {
+  checkIpv4ManualAnswer,
   generateIpv4Task,
-  generateIpv6Task,
+  generateIpv6Series,
   inspectIpv6,
   interestingOctet,
   IPV4_PRACTICE_MODES,
   IPV6_PRACTICE_MODES,
   maskText,
+  parseIpv4OrCidr,
   samePrefix64,
   subnetCalc,
+  wildcardText,
   type Ipv4PracticeMode,
   type Ipv4Task,
   type Ipv6PracticeMode,
@@ -36,11 +42,13 @@ function formatTasksRemaining(count: number): string {
 }
 
 type StackTab = 'ipv4' | 'ipv6';
-type Ipv4SubTab = 'practice' | 'vlsm' | 'calculator' | 'bits' | 'cheatsheet';
-type Ipv6SubTab = 'practice' | 'inspector' | 'guide';
+type Ipv4SubTab = 'practice' | 'vlsm' | 'wildcard' | 'lpm' | 'calculator' | 'bits' | 'cheatsheet';
+type Ipv6SubTab = 'practice' | 'inspector' | 'tools' | 'guide';
 
 const BIT_WEIGHTS = [128, 64, 32, 16, 8, 4, 2, 1] as const;
 const IPV6_SERIES_TOTAL = 10;
+const V4_MASTERY_KEY = 'netops_iplab_v4_mastery_v2';
+const V6_MASTERY_KEY = 'netops_iplab_v6_mastery_v2';
 
 const QUICK_OCTET_MASKS = [
   { count: 0, val: 0 },
@@ -55,24 +63,44 @@ const QUICK_OCTET_MASKS = [
 ] as const;
 
 const IPV4_CALC_PRESETS = [
+  { label: 'CGNAT /10', ip: '100.77.12.4', prefix: 10 },
+  { label: 'RFC 1918 /12', ip: '172.20.14.9', prefix: 12 },
   { label: 'Офис /24', ip: '192.168.10.45', prefix: 24 },
-  { label: 'Отдел /26', ip: '192.168.10.77', prefix: 26 },
-  { label: 'Стойка /27', ip: '10.20.30.50', prefix: 27 },
+  { label: 'Отдел /26', ip: '10.20.4.77', prefix: 26 },
   { label: 'Стык P2P /30', ip: '172.16.1.6', prefix: 30 },
   { label: 'RFC 3021 /31', ip: '10.255.0.1', prefix: 31 },
 ] as const;
 
 const IPV6_INSPECT_PRESETS = [
-  { label: 'Документация /64', value: '2001:0db8:0000:0000:0000:0000:0000:0042' },
-  { label: 'Link-Local', value: 'fe80:0000:0000:0000:021c:7eff:fe12:3456' },
-  { label: 'Unique Local (ULA)', value: 'fd12:3456:789a:0010::ab' },
-  { label: 'Multicast (все узлы)', value: 'ff02::1' },
-  { label: 'Loopback', value: '::1' },
+  { label: 'Документация /64', value: '2001:0db8:0000:0000:0000:0000:0000:0042/64', prefix: 64 },
+  { label: 'Филиал /56', value: '2001:db8:abcd:0120::15/56', prefix: 56 },
+  { label: 'P2P RFC 6164 /127', value: '2001:db8:ffff::1/127', prefix: 127 },
+  { label: 'Link-Local', value: 'fe80:0000:0000:0000:021c:7eff:fe12:3456/64', prefix: 64 },
+  { label: 'Unique Local (ULA)', value: 'fd12:3456:789a:0010::ab/48', prefix: 48 },
+  { label: 'Loopback /128', value: '::1/128', prefix: 128 },
 ] as const;
 
-const CIDR_TABLE_PREFIXES = [
+const IPV6_PREFIX_CHOICES = [32, 48, 56, 64, 127, 128] as const;
+
+const CIDR_COMMON_PREFIXES = [16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32] as const;
+const CIDR_ALL_PREFIXES = [
+  8, 9, 10, 11, 12, 13, 14, 15,
   16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32,
 ] as const;
+
+function readMasteryMap(key: string): Record<string, number> {
+  try {
+    const raw = localStorage.getItem(key);
+    if (raw) return JSON.parse(raw) || {};
+  } catch {}
+  return {};
+}
+
+function writeMasteryMap(key: string, map: Record<string, number>) {
+  try {
+    localStorage.setItem(key, JSON.stringify(map));
+  } catch {}
+}
 
 interface IpLabWorkbenchProps {
   lessonReturn?: LessonReturnTarget | null;
@@ -101,15 +129,16 @@ export const IpLabWorkbench: React.FC<IpLabWorkbenchProps> = ({
         completed: stored.completed || stored.solved >= missionTarget,
       };
     }
-    return {
-      solved: 0,
-      target: missionTarget,
-      completed: false,
-      updatedAt: '',
-    };
+    return { solved: 0, target: missionTarget, completed: false, updatedAt: '' };
   });
 
-  const [stack, setStack] = useState<StackTab>('ipv4');
+  const [stack, setStack] = useState<StackTab>(() => {
+    if (typeof window !== 'undefined') {
+      const toolVal = new URLSearchParams(window.location.search).get('tool')?.trim().toLowerCase();
+      if (toolVal === 'ipv6' || toolVal === 'eui64' || toolVal === 'ipv6-subnet') return 'ipv6';
+    }
+    return 'ipv4';
+  });
 
   // IPv4 state
   const [v4Tab, setV4Tab] = useState<Ipv4SubTab>(() => {
@@ -119,39 +148,73 @@ export const IpLabWorkbench: React.FC<IpLabWorkbenchProps> = ({
       const fromVal = params.get('from')?.trim().toLowerCase();
       const toolVal = params.get('tool')?.trim().toLowerCase();
       if (fromVal === 'net05-5.3' || toolVal === 'vlsm') return 'vlsm';
+      if (toolVal === 'wildcard' || toolVal === 'acl') return 'wildcard';
+      if (toolVal === 'lpm' || toolVal === 'route') return 'lpm';
+      if (toolVal === 'calculator' || toolVal === 'calc') return 'calculator';
+      if (toolVal === 'bits') return 'bits';
+      if (toolVal === 'cheatsheet' || toolVal === 'cidr') return 'cheatsheet';
     }
     return 'practice';
+  });
+
+  const [v4Mode, setV4Mode] = useState<Ipv4PracticeMode>(() => {
+    if (lessonReturn?.paragraph === '5.4') return 'special-range';
+    if (typeof window !== 'undefined') {
+      const fromVal = new URLSearchParams(window.location.search).get('from')?.trim().toLowerCase();
+      if (fromVal === 'net05-5.4') return 'special-range';
+    }
+    return 'network';
   });
 
   useEffect(() => {
     if (lessonReturn?.paragraph === '5.3') {
       setStack('ipv4');
       setV4Tab('vlsm');
+    } else if (lessonReturn?.paragraph === '5.4') {
+      setStack('ipv4');
+      setV4Tab('practice');
+      setV4Mode('special-range');
+      setV4Task(generateIpv4Task('special-range'));
     }
   }, [lessonReturn?.paragraph]);
-  const [v4Mode, setV4Mode] = useState<Ipv4PracticeMode>('network');
-  const [v4Task, setV4Task] = useState<Ipv4Task>(() => generateIpv4Task('network'));
+
+  const [v4ExamInputMode, setV4ExamInputMode] = useState<boolean>(false);
+  const [v4Task, setV4Task] = useState<Ipv4Task>(() => generateIpv4Task(v4Mode));
   const [v4Selected, setV4Selected] = useState<string>('');
+  const [v4ManualInput, setV4ManualInput] = useState<string>('');
   const [v4Answered, setV4Answered] = useState<boolean>(false);
   const [v4Correct, setV4Correct] = useState<boolean>(false);
   const [v4ShowHint, setV4ShowHint] = useState<boolean>(false);
   const [v4Round, setV4Round] = useState<number>(1);
-  const [v4Score, setV4Score] = useState<number>(0);
+  const [v4Mastery, setV4Mastery] = useState<Record<string, number>>(() => readMasteryMap(V4_MASTERY_KEY));
 
-  // IPv4 calculator state
-  const [calcIp, setCalcIp] = useState<string>('192.168.10.77');
+  const v4Score = useMemo(
+    () => Object.values(v4Mastery).reduce((sum, n) => sum + (Number(n) || 0), 0),
+    [v4Mastery]
+  );
+
+  // Calculator state (supports IP or IP/CIDR!)
+  const [calcIp, setCalcIp] = useState<string>('10.20.4.77');
   const [calcPrefix, setCalcPrefix] = useState<number>(26);
+  const [copiedCalcKey, setCopiedCalcKey] = useState<string>('');
 
-  // IPv4 8-bit explorer state
+  // 8-bit octet lab state (with selectable working octet 2, 3, or 4)
   const [bits, setBits] = useState<number[]>([1, 1, 1, 0, 0, 0, 0, 0]);
-  const octetDecimal = bits.reduce((sum, b, i) => sum + b * BIT_WEIGHTS[i], 0);
-  const octetOnes = bits.filter((b) => b === 1).length;
-  const octetStep = octetDecimal === 0 ? 256 : octetDecimal === 255 ? 1 : 256 - octetDecimal;
+  const [workingOctet, setWorkingOctet] = useState<2 | 3 | 4>(4);
 
-  // IPv6 state
-  const [v6Tab, setV6Tab] = useState<Ipv6SubTab>('practice');
+  // CIDR cheatsheet range toggle
+  const [cidrScope, setCidrScope] = useState<'common' | 'all'>('common');
+
+  // IPv6 state (zero-repeat 10-task series!)
+  const [v6Tab, setV6Tab] = useState<Ipv6SubTab>(() => {
+    if (typeof window !== 'undefined') {
+      const toolVal = new URLSearchParams(window.location.search).get('tool')?.trim().toLowerCase();
+      if (toolVal === 'eui64' || toolVal === 'ipv6-subnet') return 'tools';
+    }
+    return 'practice';
+  });
   const [v6Mode, setV6Mode] = useState<Ipv6PracticeMode>('compress');
-  const [v6Task, setV6Task] = useState<Ipv6Task>(() => generateIpv6Task('compress'));
+  const [v6Series, setV6Series] = useState<Ipv6Task[]>(() => generateIpv6Series('compress', IPV6_SERIES_TOTAL));
   const [v6Index, setV6Index] = useState<number>(0);
   const [v6CorrectCount, setV6CorrectCount] = useState<number>(0);
   const [v6Input, setV6Input] = useState<string>('');
@@ -160,18 +223,34 @@ export const IpLabWorkbench: React.FC<IpLabWorkbenchProps> = ({
   const [v6Ok, setV6Ok] = useState<boolean>(false);
   const [v6Done, setV6Done] = useState<boolean>(false);
   const [v6ReceiptSaved, setV6ReceiptSaved] = useState<boolean | null>(null);
+  const [v6Mastery, setV6Mastery] = useState<Record<string, number>>(() => readMasteryMap(V6_MASTERY_KEY));
 
-  // IPv6 inspector state
-  const [v6InspectInput, setV6InspectInput] = useState<string>(
-    '2001:0db8:0000:0000:0000:0000:0000:0042'
+  // IPv6 inspector state (multi-prefix support!)
+  const [v6InspectInput, setV6InspectInput] = useState<string>('2001:0db8:0000:0000:0000:0000:0000:0042');
+  const [v6InspectPrefix, setV6InspectPrefix] = useState<number>(64);
+  const [copiedV6Key, setCopiedV6Key] = useState<string>('');
+
+  const v6Task = v6Series[v6Index] ?? v6Series[0];
+
+  const calcResult = useMemo(() => {
+    const parsed = parseIpv4OrCidr(calcIp);
+    if (!parsed) return null;
+    return subnetCalc(parsed.ip, parsed.prefix ?? calcPrefix);
+  }, [calcIp, calcPrefix]);
+
+  const v6Inspection = useMemo(
+    () => inspectIpv6(v6InspectInput, v6InspectPrefix),
+    [v6InspectInput, v6InspectPrefix]
   );
 
-  const calcResult = useMemo(() => subnetCalc(calcIp, calcPrefix), [calcIp, calcPrefix]);
-  const v6Inspection = useMemo(() => inspectIpv6(v6InspectInput), [v6InspectInput]);
-  const v6Progress = useMemo(
-    () => (v6Done ? 100 : (v6Index / IPV6_SERIES_TOTAL) * 100),
-    [v6Done, v6Index]
+  const octetDecimal = useMemo(
+    () => bits.reduce((acc, b, idx) => acc + (b ? BIT_WEIGHTS[idx] : 0), 0),
+    [bits]
   );
+  const octetOnes = useMemo(() => bits.filter((b) => b === 1).length, [bits]);
+  const octetStep = 256 - octetDecimal;
+  const octetWildcardByte = 255 - octetDecimal;
+  const octetCidr = (workingOctet - 1) * 8 + octetOnes;
 
   function recordIpReceipt(id: string, goalId: string) {
     const res = savePracticeReceipt({
@@ -200,22 +279,57 @@ export const IpLabWorkbench: React.FC<IpLabWorkbenchProps> = ({
   }
 
   /* ---- IPv4 handlers ---- */
+  function handleCalcIpChange(val: string) {
+    setCalcIp(val);
+    const parsed = parseIpv4OrCidr(val);
+    if (parsed && parsed.prefix !== null && parsed.prefix >= 8 && parsed.prefix <= 32) {
+      setCalcPrefix(parsed.prefix);
+    }
+  }
+
+  function copyCalcField(key: string, val: string) {
+    navigator.clipboard?.writeText(val).catch(() => {});
+    setCopiedCalcKey(key);
+    setTimeout(() => setCopiedCalcKey((p) => (p === key ? '' : p)), 1300);
+  }
+
+  function copyV6Field(key: string, val: string) {
+    navigator.clipboard?.writeText(val).catch(() => {});
+    setCopiedV6Key(key);
+    setTimeout(() => setCopiedV6Key((p) => (p === key ? '' : p)), 1300);
+  }
+
   function selectV4Mode(nextMode: Ipv4PracticeMode) {
     setV4Mode(nextMode);
     setV4Task(generateIpv4Task(nextMode));
     setV4Selected('');
+    setV4ManualInput('');
     setV4Answered(false);
     setV4ShowHint(false);
   }
 
+  const useManualForCurrentTask = v4ExamInputMode && v4Task.supportsManualInput;
+
   function handleCheckV4() {
-    if (!v4Selected || v4Answered) return;
-    const isOk = v4Selected === v4Task.correctAnswer;
+    if (v4Answered) return;
+    let isOk = false;
+    if (useManualForCurrentTask) {
+      if (!v4ManualInput.trim()) return;
+      isOk = checkIpv4ManualAnswer(v4Task, v4ManualInput);
+    } else {
+      if (!v4Selected) return;
+      isOk = v4Selected === v4Task.correctAnswer;
+    }
+
     setV4Correct(isOk);
     setV4Answered(true);
     if (isOk) {
+      setV4Mastery((prev) => {
+        const next = { ...prev, [v4Mode]: (prev[v4Mode] || 0) + 1 };
+        writeMasteryMap(V4_MASTERY_KEY, next);
+        return next;
+      });
       const nextScore = v4Score + 1;
-      setV4Score(nextScore);
       recordLessonPracticeSolved();
       if (nextScore > 0 && nextScore % 5 === 0) {
         recordIpReceipt(`ipv4-${v4Mode}`, `ipv4-streak-${nextScore}`);
@@ -225,11 +339,38 @@ export const IpLabWorkbench: React.FC<IpLabWorkbenchProps> = ({
 
   function handleNextV4() {
     setV4Round((r) => r + 1);
-    setV4Task(generateIpv4Task(v4Mode));
+    setV4Task(generateIpv4Task(v4Mode, v4Task.question));
     setV4Selected('');
+    setV4ManualInput('');
     setV4Answered(false);
     setV4ShowHint(false);
   }
+
+  // Keyboard shortcuts for IPv4 practice (1-4 & Enter)
+  useEffect(() => {
+    if (stack !== 'ipv4' || v4Tab !== 'practice') return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      if (!useManualForCurrentTask && !v4Answered) {
+        const d = Number(e.key);
+        if (d >= 1 && d <= v4Task.options.length) {
+          setV4Selected(v4Task.options[d - 1]);
+          return;
+        }
+      }
+      if (e.key === 'Enter') {
+        if (!v4Answered && ((useManualForCurrentTask && v4ManualInput.trim()) || (!useManualForCurrentTask && v4Selected))) {
+          e.preventDefault();
+          handleCheckV4();
+        } else if (v4Answered) {
+          e.preventDefault();
+          handleNextV4();
+        }
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
 
   function toggleOctetBit(index: number) {
     const activeCount = bits.filter((b) => b === 1).length;
@@ -244,6 +385,7 @@ export const IpLabWorkbench: React.FC<IpLabWorkbenchProps> = ({
   /* ---- IPv6 handlers ---- */
   function startV6Mode(nextMode: Ipv6PracticeMode) {
     setV6Mode(nextMode);
+    setV6Series(generateIpv6Series(nextMode, IPV6_SERIES_TOTAL));
     setV6Index(0);
     setV6CorrectCount(0);
     setV6Done(false);
@@ -251,11 +393,10 @@ export const IpLabWorkbench: React.FC<IpLabWorkbenchProps> = ({
     setV6Checked(false);
     setV6Input('');
     setV6Picked('');
-    setV6Task(generateIpv6Task(nextMode));
   }
 
   function handleCheckV6() {
-    if (v6Checked) return;
+    if (v6Checked || !v6Task) return;
     const given = v6Task.input ? v6Input : v6Picked;
     if (!given.trim()) return;
     const good =
@@ -266,12 +407,17 @@ export const IpLabWorkbench: React.FC<IpLabWorkbenchProps> = ({
     setV6Checked(true);
     if (good) {
       setV6CorrectCount((n) => n + 1);
+      setV6Mastery((prev) => {
+        const next = { ...prev, [v6Mode]: (prev[v6Mode] || 0) + 1 };
+        writeMasteryMap(V6_MASTERY_KEY, next);
+        return next;
+      });
       recordLessonPracticeSolved();
     }
   }
 
   function handleNextV6() {
-    if (v6Index + 1 >= IPV6_SERIES_TOTAL) {
+    if (v6Index + 1 >= v6Series.length) {
       setV6Done(true);
       if (v6CorrectCount >= 7) {
         setV6ReceiptSaved(recordIpReceipt(`ipv6-${v6Mode}`, `ipv6-series-${v6Mode}`));
@@ -282,8 +428,33 @@ export const IpLabWorkbench: React.FC<IpLabWorkbenchProps> = ({
     setV6Checked(false);
     setV6Input('');
     setV6Picked('');
-    setV6Task(generateIpv6Task(v6Mode));
   }
+
+  // Keyboard shortcuts for IPv6 MCQ practice (1-5 & Enter)
+  useEffect(() => {
+    if (stack !== 'ipv6' || v6Tab !== 'practice' || v6Done || !v6Task) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      if (!v6Task.input && !v6Checked && v6Task.options) {
+        const d = Number(e.key);
+        if (d >= 1 && d <= v6Task.options.length) {
+          setV6Picked(v6Task.options[d - 1]);
+          return;
+        }
+      }
+      if (e.key === 'Enter') {
+        if (!v6Checked && (v6Task.input ? v6Input.trim() : v6Picked)) {
+          e.preventDefault();
+          handleCheckV6();
+        } else if (v6Checked) {
+          e.preventDefault();
+          handleNextV6();
+        }
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
 
   const currentV4ModeLabel =
     IPV4_PRACTICE_MODES.find((m) => m.id === v4Mode)?.label ?? 'Адрес сети';
@@ -295,22 +466,20 @@ export const IpLabWorkbench: React.FC<IpLabWorkbenchProps> = ({
           theme: currentTheme,
         })
       : lessonReturn?.href ?? '';
+
   const missionPercent = missionProgress
     ? Math.min(100, Math.round((missionProgress.solved / Math.max(1, missionProgress.target)) * 100))
     : 0;
-  const missionRemaining = missionProgress
-    ? Math.max(0, missionProgress.target - missionProgress.solved)
-    : 0;
+  const missionRemaining = missionProgress ? Math.max(0, missionProgress.target - missionProgress.solved) : 0;
+
+  const cidrPrefixes = cidrScope === 'all' ? CIDR_ALL_PREFIXES : CIDR_COMMON_PREFIXES;
 
   return (
-    <div
-      className="space-y-5"
-      style={{ fontFamily: "'Manrope', 'Plus Jakarta Sans', system-ui, sans-serif" }}
-    >
-      {/* Lesson Practice Mission Banner (compact 1-2 lines on 390px, full editorial strip on desktop) */}
+    <div className="space-y-5 min-w-0">
+      {/* Contextual Lesson Mission Strip */}
       {lessonReturn && missionParagraphId && missionProgress && (
         <div
-          data-practice-mission="true"
+          data-practice-mission-banner="true"
           data-practice-completed={missionProgress.completed ? 'true' : 'false'}
           className={`rounded-[10px] border px-3 py-2 sm:px-5 sm:py-3.5 flex items-center justify-between gap-2.5 sm:gap-4 transition-colors ${
             missionProgress.completed
@@ -343,7 +512,6 @@ export const IpLabWorkbench: React.FC<IpLabWorkbenchProps> = ({
                 </span>
               )}
             </div>
-
             <div className="w-full max-w-[160px] sm:max-w-md h-1 sm:h-1.5 rounded-full bg-[#e6dfd1] dark:bg-[#1f2c40] overflow-hidden">
               <div
                 className={`h-full rounded-full transition-all duration-300 ${
@@ -354,11 +522,10 @@ export const IpLabWorkbench: React.FC<IpLabWorkbenchProps> = ({
                 style={{ width: `${missionPercent}%` }}
               />
             </div>
-
             <p className="hidden sm:block text-xs text-[#57534e] dark:text-[#a5b1c4] leading-relaxed">
               {missionProgress.completed
                 ? `Цель практики для ${missionParagraphLabel} закрыта — результат сохранён и передаётся при возврате в учебник.`
-                : `Решите ещё ${formatTasksRemaining(missionRemaining)} в тренажёре IPv4, чтобы засчитать практику к ${missionParagraphLabel}.`}
+                : `Решите ещё ${formatTasksRemaining(missionRemaining)} в тренажёре IP Lab, чтобы засчитать практику к ${missionParagraphLabel}.`}
             </p>
           </div>
 
@@ -386,7 +553,7 @@ export const IpLabWorkbench: React.FC<IpLabWorkbenchProps> = ({
         </div>
       )}
 
-      {/* Direct Lesson Return Strip for non-goal paragraphs such as § 5.3 */}
+      {/* Direct Lesson Return Strip for non-goal paragraphs such as § 5.3 / § 5.4 */}
       {lessonReturn && !missionParagraphId && (
         <div
           data-practice-lesson-strip="true"
@@ -394,10 +561,13 @@ export const IpLabWorkbench: React.FC<IpLabWorkbenchProps> = ({
         >
           <div className="min-w-0 space-y-0.5">
             <p className="text-xs font-semibold text-[#1e3a8a] dark:text-[#8cb4f0]">
-              Практика к {missionParagraphLabel} · Нарезка VLSM
+              Практика к {missionParagraphLabel} ·{' '}
+              {lessonReturn.paragraph === '5.4' ? 'Спецдиапазоны, Wildcard и LPM' : 'Нарезка VLSM и маршруты'}
             </p>
             <p className="hidden sm:block text-xs text-[#57534e] dark:text-[#a5b1c4]">
-              Отработайте подбор масок, обход занятых блоков, мультиоктетный VLSM и суммаризацию, затем вернитесь к § 5.3.
+              {lessonReturn.paragraph === '5.4'
+                ? 'Отработайте границы RFC 1918 / CGNAT / Link-Local, правила Wildcard ACL и выбор маршрута LPM, затем вернитесь к § 5.4.'
+                : 'Отработайте подбор масок, обход занятых блоков, мультиоктетный VLSM и суммаризацию, затем вернитесь к § 5.3.'}
             </p>
           </div>
           <a
@@ -418,33 +588,35 @@ export const IpLabWorkbench: React.FC<IpLabWorkbenchProps> = ({
         <div
           role="tablist"
           aria-label="Стек протоколов IP"
-          className="inline-flex items-center gap-1 p-1 rounded-lg bg-[#f2ede3] dark:bg-[#131b29] border border-[#dfd8ca] dark:border-[#253349]"
+          className="grid grid-cols-2 w-full sm:w-auto sm:inline-flex items-center gap-1 p-1 rounded-lg bg-[#f2ede3] dark:bg-[#131b29] border border-[#dfd8ca] dark:border-[#253349]"
         >
           <button
             type="button"
             role="tab"
             aria-selected={stack === 'ipv4'}
             onClick={() => setStack('ipv4')}
-            className={`px-3.5 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap transition-colors ${
+            className={`px-2.5 sm:px-3.5 py-1.5 rounded-md text-xs font-semibold text-center sm:whitespace-nowrap transition-colors ${
               stack === 'ipv4'
                 ? 'bg-[#fffdf9] dark:bg-[#1b2638] text-[#1e3a8a] dark:text-[#8cb4f0] shadow-xs'
                 : 'text-[#57534e] dark:text-[#a5b1c4] hover:text-[#1c1917] dark:hover:text-[#ede9e0]'
             }`}
           >
-            IPv4 · подсети и CIDR
+            <span className="sm:hidden">IPv4 · подсети</span>
+            <span className="hidden sm:inline">IPv4 · подсети и Wildcard</span>
           </button>
           <button
             type="button"
             role="tab"
             aria-selected={stack === 'ipv6'}
             onClick={() => setStack('ipv6')}
-            className={`px-3.5 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap transition-colors ${
+            className={`px-2.5 sm:px-3.5 py-1.5 rounded-md text-xs font-semibold text-center sm:whitespace-nowrap transition-colors ${
               stack === 'ipv6'
                 ? 'bg-[#fffdf9] dark:bg-[#1b2638] text-[#1e3a8a] dark:text-[#8cb4f0] shadow-xs'
                 : 'text-[#57534e] dark:text-[#a5b1c4] hover:text-[#1c1917] dark:hover:text-[#ede9e0]'
             }`}
           >
-            IPv6 · префиксы и сжатие
+            <span className="sm:hidden">IPv6 · префиксы</span>
+            <span className="hidden sm:inline">IPv6 · EUI-64 и префиксы</span>
           </button>
         </div>
 
@@ -453,17 +625,17 @@ export const IpLabWorkbench: React.FC<IpLabWorkbenchProps> = ({
             <>
               <span>32 бита · 4 октета</span>
               <span aria-hidden="true">·</span>
-              <span>Шаг сети = 256 − октет маски</span>
+              <span>Wildcard = 255 − маска</span>
               <span aria-hidden="true">·</span>
               <span className="font-mono tabular-nums text-[#1f5135] dark:text-[#8fd1a8]">
-                Верно: {v4Score}
+                Освоено ответов: {v4Score}
               </span>
             </>
           ) : (
             <>
               <span>128 бит · 8 хекстетов</span>
               <span aria-hidden="true">·</span>
-              <span>RFC 5952 · /64 · NDP и SLAAC</span>
+              <span>RFC 5952 · EUI-64 · /48→/64 · /127</span>
             </>
           )}
         </div>
@@ -473,8 +645,8 @@ export const IpLabWorkbench: React.FC<IpLabWorkbenchProps> = ({
        * STACK 1: IPv4
        * ==================================================================== */}
       {stack === 'ipv4' && (
-        <div className="space-y-5">
-          {/* Sub-tabs */}
+        <div className="space-y-5 min-w-0">
+          {/* Sub-tabs (clean wrapping row, mobile-friendly touch height) */}
           <div
             role="tablist"
             aria-label="Инструменты IPv4"
@@ -482,8 +654,10 @@ export const IpLabWorkbench: React.FC<IpLabWorkbenchProps> = ({
           >
             {(
               [
-                ['practice', 'Тренажёр · 9 навыков'],
+                ['practice', 'Тренажёр · 11 навыков'],
                 ['vlsm', 'Нарезка VLSM · 4 уровня'],
+                ['wildcard', 'Wildcard и ACL'],
+                ['lpm', 'Выбор маршрута (LPM)'],
                 ['calculator', 'Калькулятор и 32 бита'],
                 ['bits', '8 бит октета'],
                 ['cheatsheet', 'Таблица CIDR'],
@@ -506,103 +680,119 @@ export const IpLabWorkbench: React.FC<IpLabWorkbenchProps> = ({
             ))}
           </div>
 
-          {/* 1V: 4-Level VLSM & Summarization Trainer */}
-          {v4Tab === 'vlsm' && (
-            <VlsmTrainerPanel
-              onSolved={(lvl, taskId) => {
-                setV4Score((s) => s + 1);
-                recordLessonPracticeSolved();
-                recordIpReceipt(`ipv4-vlsm-l${lvl}`, `vlsm-${taskId}`);
-              }}
-            />
-          )}
-
-          {/* 1A: IPv4 Drill Trainer */}
+          {/* 1A: 11-Skill IPv4 Drill with Exam Mode + Persistent Mastery */}
           {v4Tab === 'practice' && (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-              {/* Left Rail: Skill selector (below question card on mobile) */}
+              {/* Left Rail: 11 Skill Modes */}
               <aside className="order-2 lg:order-1 lg:col-span-4 rounded-[10px] border border-[#dfd8ca] dark:border-[#253349] bg-[#fffdf9] dark:bg-[#141d2c] p-4 space-y-4">
-                <div className="space-y-1.5">
-                  <p className="text-xs font-semibold text-[#726b64] dark:text-[#78869c]">
-                    1. Маски и границы подсети
-                  </p>
-                  <div className="grid grid-cols-1 gap-1">
-                    {IPV4_PRACTICE_MODES.filter((m) => m.group === 'basics').map((item) => {
-                      const active = v4Mode === item.id;
-                      return (
-                        <button
-                          key={item.id}
-                          type="button"
-                          onClick={() => selectV4Mode(item.id)}
-                          className={`w-full text-left px-3 py-2 rounded-md border text-xs transition-colors ${
-                            active
-                              ? 'bg-[#ecf0fa] dark:bg-[#19263c] border-[#c7d4ec] dark:border-[#2f466b] text-[#1e3a8a] dark:text-[#8cb4f0] font-semibold'
-                              : 'bg-[#faf8f4] dark:bg-[#0d131d] border-transparent text-[#292524] dark:text-[#dad5cb] hover:border-[#dfd8ca] dark:hover:border-[#253349]'
-                          }`}
-                        >
-                          {item.label}
-                        </button>
-                      );
-                    })}
+                {(
+                  [
+                    ['basics', 'Маски, шаг и границы'],
+                    ['hosts', 'Хосты и доставка пакетов'],
+                    ['ops', 'Wildcard и спецдиапазоны (§ 5.4)'],
+                  ] as const
+                ).map(([groupKey, groupTitle]) => (
+                  <div key={groupKey}>
+                    <div className="text-xs font-semibold text-[#726b64] dark:text-[#78869c] mb-2">
+                      {groupTitle}
+                    </div>
+                    <div className="space-y-1">
+                      {IPV4_PRACTICE_MODES.filter((m) => m.group === groupKey).map((item) => {
+                        const active = v4Mode === item.id;
+                        const count = v4Mastery[item.id] || 0;
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => selectV4Mode(item.id)}
+                            className={`w-full text-left px-3 py-2 rounded-md border text-xs transition-colors flex items-center justify-between gap-2 ${
+                              active
+                                ? 'bg-[#ecf0fa] dark:bg-[#19263c] border-[#c7d4ec] dark:border-[#2f466b] text-[#1e3a8a] dark:text-[#8cb4f0] font-semibold'
+                                : 'bg-[#faf8f4] dark:bg-[#0d131d] border-transparent text-[#292524] dark:text-[#dad5cb] hover:border-[#dfd8ca] dark:hover:border-[#253349]'
+                            }`}
+                          >
+                            <span className="truncate">{item.label}</span>
+                            {count > 0 && (
+                              <span className="font-mono tabular-nums text-[11px] text-[#1f5135] dark:text-[#8fd1a8] shrink-0">
+                                ✓ {count}
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
-                </div>
-
-                <div className="space-y-1.5 pt-3 border-t border-[#dfd8ca] dark:border-[#253349]">
-                  <p className="text-xs font-semibold text-[#726b64] dark:text-[#78869c]">
-                    2. Рабочие хосты и доставка
-                  </p>
-                  <div className="grid grid-cols-1 gap-1">
-                    {IPV4_PRACTICE_MODES.filter((m) => m.group === 'hosts').map((item) => {
-                      const active = v4Mode === item.id;
-                      return (
-                        <button
-                          key={item.id}
-                          type="button"
-                          onClick={() => selectV4Mode(item.id)}
-                          className={`w-full text-left px-3 py-2 rounded-md border text-xs transition-colors ${
-                            active
-                              ? 'bg-[#ecf0fa] dark:bg-[#19263c] border-[#c7d4ec] dark:border-[#2f466b] text-[#1e3a8a] dark:text-[#8cb4f0] font-semibold'
-                              : 'bg-[#faf8f4] dark:bg-[#0d131d] border-transparent text-[#292524] dark:text-[#dad5cb] hover:border-[#dfd8ca] dark:hover:border-[#253349]'
-                          }`}
-                        >
-                          {item.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
+                ))}
 
                 <div className="pt-3 border-t border-[#dfd8ca] dark:border-[#253349] flex items-center justify-between text-xs text-[#57534e] dark:text-[#a5b1c4]">
                   <span>
                     Раунд <strong className="font-mono tabular-nums text-[#1c1917] dark:text-[#ede9e0]">{v4Round}</strong>
                   </span>
                   <span>
-                    Верно:{' '}
-                    <strong className="font-mono tabular-nums text-[#1f5135] dark:text-[#8fd1a8]">
-                      {v4Score}
-                    </strong>
+                    Всего верно:{' '}
+                    <strong className="font-mono tabular-nums text-[#1f5135] dark:text-[#8fd1a8]">{v4Score}</strong>
                   </span>
                 </div>
               </aside>
 
-              {/* Right Stage: Active Question Card (first on mobile) */}
-              <div className="order-1 lg:order-2 lg:col-span-8 rounded-[10px] border border-[#dfd8ca] dark:border-[#253349] bg-[#fffdf9] dark:bg-[#141d2c] p-5 sm:p-6 space-y-5">
+              {/* Right Stage: Active Question Card */}
+              <div className="order-1 lg:order-2 lg:col-span-8 rounded-[10px] border border-[#dfd8ca] dark:border-[#253349] bg-[#fffdf9] dark:bg-[#141d2c] p-5 sm:p-6 space-y-5 min-w-0">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#726b64] dark:text-[#78869c]">
                   <span className="font-mono tabular-nums">
                     Задача {String(v4Round).padStart(2, '0')} · {currentV4ModeLabel}
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => setV4ShowHint((h) => !h)}
-                    className="text-[#1e3a8a] dark:text-[#8cb4f0] hover:underline font-medium"
-                  >
-                    {v4ShowHint ? 'Скрыть подсказку' : 'Показать подсказку'}
-                  </button>
+                  <div className="flex flex-wrap items-center gap-3">
+                    {v4Task.supportsManualInput && (
+                      <div
+                        role="group"
+                        aria-label="Формат ответа"
+                        className="grid grid-cols-2 w-full sm:w-auto sm:inline-flex p-0.5 rounded-md border border-[#dfd8ca] dark:border-[#253349] bg-[#f4f0e7] dark:bg-[#101723]"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setV4ExamInputMode(false);
+                            setV4Selected('');
+                          }}
+                          aria-pressed={!v4ExamInputMode}
+                          className={`px-2 py-1 rounded text-[11px] font-semibold transition-colors ${
+                            !v4ExamInputMode
+                              ? 'bg-[#fffdf9] dark:bg-[#1b2638] text-[#1e3a8a] dark:text-[#8cb4f0]'
+                              : 'text-[#57534e] dark:text-[#a5b1c4]'
+                          }`}
+                        >
+                          4 варианта
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setV4ExamInputMode(true);
+                            setV4ManualInput('');
+                          }}
+                          aria-pressed={v4ExamInputMode}
+                          className={`px-2 py-1 rounded text-[11px] font-semibold transition-colors ${
+                            v4ExamInputMode
+                              ? 'bg-[#fffdf9] dark:bg-[#1b2638] text-[#1e3a8a] dark:text-[#8cb4f0]'
+                              : 'text-[#57534e] dark:text-[#a5b1c4]'
+                          }`}
+                        >
+                          Экзамен (ввод)
+                        </button>
+                      </div>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setV4ShowHint((h) => !h)}
+                      className="text-[#1e3a8a] dark:text-[#8cb4f0] hover:underline font-medium"
+                    >
+                      {v4ShowHint ? 'Скрыть подсказку' : 'Показать подсказку'}
+                    </button>
+                  </div>
                 </div>
 
                 <h2
                   className="text-xl sm:text-2xl font-semibold text-[#1c1917] dark:text-[#ede9e0] leading-snug"
-                  style={{ fontFamily: 'var(--font-serif)', textWrap: 'balance' }}
+                  style={{ fontFamily: "'Source Serif 4', 'Fraunces', Georgia, serif", textWrap: 'balance' }}
                 >
                   {v4Task.question}
                 </h2>
@@ -614,56 +804,81 @@ export const IpLabWorkbench: React.FC<IpLabWorkbenchProps> = ({
                   </div>
                 )}
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  {v4Task.options.map((opt) => {
-                    const isSelected = v4Selected === opt;
-                    const isTarget = opt === v4Task.correctAnswer;
-
-                    let stateClass =
-                      'bg-[#faf8f4] dark:bg-[#0d131d] border-[#dfd8ca] dark:border-[#253349] text-[#1c1917] dark:text-[#ede9e0] hover:border-[#cdc4b2] dark:hover:border-[#344662]';
-                    if (v4Answered) {
-                      if (isTarget) {
+                {useManualForCurrentTask ? (
+                  <div className="space-y-1.5 max-w-md">
+                    <label
+                      htmlFor="iplab-v4-manual"
+                      className="block text-xs font-medium text-[#726b64] dark:text-[#78869c]"
+                    >
+                      Введите точный ответ вручную (Enter — проверить / дальше)
+                    </label>
+                    <input
+                      id="iplab-v4-manual"
+                      type="text"
+                      value={v4ManualInput}
+                      disabled={v4Answered}
+                      onChange={(e) => setV4ManualInput(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          if (!v4Answered) handleCheckV4();
+                          else handleNextV4();
+                        }
+                      }}
+                      placeholder={v4Task.manualPlaceholder || 'Введите ответ'}
+                      className="w-full px-3.5 py-2.5 rounded-md border border-[#cdc4b2] dark:border-[#344662] bg-[#faf8f4] dark:bg-[#0d131d] font-mono tabular-nums text-base sm:text-sm text-[#1c1917] dark:text-[#ede9e0] focus:outline-none focus:border-[#1e3a8a] dark:focus:border-[#8cb4f0]"
+                    />
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {v4Task.options.map((opt, idx) => {
+                      const isSelected = v4Selected === opt;
+                      const isTarget = opt === v4Task.correctAnswer;
+                      let stateClass =
+                        'bg-[#faf8f4] dark:bg-[#0d131d] border-[#dfd8ca] dark:border-[#253349] text-[#1c1917] dark:text-[#ede9e0] hover:border-[#cdc4b2] dark:hover:border-[#344662]';
+                      if (v4Answered) {
+                        if (isTarget) {
+                          stateClass =
+                            'bg-[#eef5f0] dark:bg-[#13251d] border-[#c6dacb] dark:border-[#264837] text-[#1f5135] dark:text-[#8fd1a8] font-semibold';
+                        } else if (isSelected && !isTarget) {
+                          stateClass =
+                            'bg-[#f8efef] dark:bg-[#2a181a] border-[#e3c8c8] dark:border-[#512c30] text-[#8a2c2c] dark:text-[#e59898]';
+                        } else {
+                          stateClass =
+                            'bg-[#faf8f4] dark:bg-[#0d131d] border-[#dfd8ca] dark:border-[#253349] text-[#726b64] dark:text-[#78869c] opacity-65';
+                        }
+                      } else if (isSelected) {
                         stateClass =
-                          'bg-[#eef5f0] dark:bg-[#13251d] border-[#c6dacb] dark:border-[#264837] text-[#1f5135] dark:text-[#8fd1a8] font-semibold';
-                      } else if (isSelected && !isTarget) {
-                        stateClass =
-                          'bg-[#f8efef] dark:bg-[#2a181a] border-[#e3c8c8] dark:border-[#512c30] text-[#8a2c2c] dark:text-[#e59898]';
-                      } else {
-                        stateClass =
-                          'bg-[#faf8f4] dark:bg-[#0d131d] border-[#dfd8ca] dark:border-[#253349] text-[#726b64] dark:text-[#78869c] opacity-65';
+                          'bg-[#ecf0fa] dark:bg-[#19263c] border-[#1e3a8a] dark:border-[#8cb4f0] text-[#1e3a8a] dark:text-[#8cb4f0] font-semibold';
                       }
-                    } else if (isSelected) {
-                      stateClass =
-                        'bg-[#ecf0fa] dark:bg-[#19263c] border-[#1e3a8a] dark:border-[#8cb4f0] text-[#1e3a8a] dark:text-[#8cb4f0] font-semibold';
-                    }
-
-                    return (
-                      <button
-                        key={opt}
-                        type="button"
-                        disabled={v4Answered}
-                        onClick={() => setV4Selected(opt)}
-                        className={`px-4 py-3.5 rounded-lg border text-left transition-colors flex items-center justify-between gap-2 min-h-[50px] ${stateClass}`}
-                      >
-                        <span
-                          className={
-                            v4Task.isMonoOptions
-                              ? 'font-mono tabular-nums text-sm'
-                              : 'text-sm leading-snug'
-                          }
+                      return (
+                        <button
+                          key={opt}
+                          type="button"
+                          disabled={v4Answered}
+                          onClick={() => setV4Selected(opt)}
+                          className={`px-4 py-3.5 rounded-lg border text-left transition-colors flex items-center justify-between gap-2 min-h-[50px] ${stateClass}`}
                         >
-                          {opt}
-                        </span>
-                        {v4Answered && isTarget && (
-                          <CheckCircle2 className="w-4 h-4 shrink-0 text-[#1f5135] dark:text-[#8fd1a8]" />
-                        )}
-                        {v4Answered && isSelected && !isTarget && (
-                          <XCircle className="w-4 h-4 shrink-0 text-[#8a2c2c] dark:text-[#e59898]" />
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
+                          <span
+                            className={
+                              v4Task.isMonoOptions
+                                ? 'font-mono tabular-nums text-sm'
+                                : 'text-sm leading-snug'
+                            }
+                          >
+                            <span className="font-mono text-xs opacity-50 mr-2">{idx + 1}.</span>
+                            {opt}
+                          </span>
+                          {v4Answered && isTarget && (
+                            <CheckCircle2 className="w-4 h-4 shrink-0 text-[#1f5135] dark:text-[#8fd1a8]" />
+                          )}
+                          {v4Answered && isSelected && !isTarget && (
+                            <XCircle className="w-4 h-4 shrink-0 text-[#8a2c2c] dark:text-[#e59898]" />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
 
                 {v4Answered && (
                   <div
@@ -690,14 +905,16 @@ export const IpLabWorkbench: React.FC<IpLabWorkbenchProps> = ({
                   </div>
                 )}
 
-                <div className="pt-1 flex items-center justify-between gap-3">
+                <div className="pt-1 flex flex-wrap items-center justify-between gap-3">
                   <span className="text-xs text-[#726b64] dark:text-[#78869c]">
-                    Серии по 5 верных ответов сохраняются в локальные квитанции
+                    {useManualForCurrentTask
+                      ? 'Прогресс сохраняется локально по каждому навыку'
+                      : 'Клавиши 1–4 для выбора, Enter для проверки · прогресс сохраняется'}
                   </span>
                   {!v4Answered ? (
                     <button
                       type="button"
-                      disabled={!v4Selected}
+                      disabled={useManualForCurrentTask ? !v4ManualInput.trim() : !v4Selected}
                       onClick={handleCheckV4}
                       className="px-5 py-2.5 rounded-md bg-[#1e3a8a] dark:bg-[#2563eb] text-white text-xs sm:text-sm font-medium hover:bg-[#172e6e] dark:hover:bg-[#1d4ed8] disabled:opacity-40 transition-colors whitespace-nowrap"
                     >
@@ -718,7 +935,37 @@ export const IpLabWorkbench: React.FC<IpLabWorkbenchProps> = ({
             </div>
           )}
 
-          {/* 1B: IPv4 Calculator + 32-Bit Visualizer */}
+          {/* 1B: 4-Level VLSM Trainer */}
+          {v4Tab === 'vlsm' && (
+            <VlsmTrainerPanel
+              onSolved={(solvedLevel, taskId) => {
+                recordIpReceipt(`vlsm-l${solvedLevel}`, taskId);
+                recordLessonPracticeSolved();
+              }}
+            />
+          )}
+
+          {/* 1C: Wildcard & ACL / OSPF */}
+          {v4Tab === 'wildcard' && (
+            <WildcardAclPanel
+              onSolved={(wcLevel) => {
+                recordIpReceipt(`wildcard-l${wcLevel}`, `wildcard-l${wcLevel}`);
+                recordLessonPracticeSolved();
+              }}
+            />
+          )}
+
+          {/* 1D: Longest Prefix Match (LPM) Routing Simulator */}
+          {v4Tab === 'lpm' && (
+            <LpmTrainerPanel
+              onSolved={(taskId) => {
+                recordIpReceipt('ipv4-lpm', taskId);
+                recordLessonPracticeSolved();
+              }}
+            />
+          )}
+
+          {/* 1E: IPv4 Subnet Calculator + 3-Row 32-Bit Visualizer (IP / Mask / Wildcard) */}
           {v4Tab === 'calculator' && (
             <div className="rounded-[10px] border border-[#dfd8ca] dark:border-[#253349] bg-[#fffdf9] dark:bg-[#141d2c] p-5 sm:p-6 space-y-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
@@ -730,21 +977,21 @@ export const IpLabWorkbench: React.FC<IpLabWorkbenchProps> = ({
                     Калькулятор подсетей IPv4 и 32-битная граница
                   </h2>
                   <p className="text-xs sm:text-sm text-[#57534e] dark:text-[#a5b1c4] mt-1">
-                    Введите адрес и выберите префикс от /8 до /32 (поддерживаются RFC 3021 /31 и host-маршрут /32).
+                    Принимает <code className="font-mono">IP</code> или сразу <code className="font-mono">IP/CIDR</code>{' '}
+                    (например, <code className="font-mono">10.20.4.77/26</code>); поддерживаются /8–/32 и RFC 3021 /31.
                   </p>
                 </div>
-
                 <div className="flex flex-wrap gap-1.5">
                   {IPV4_CALC_PRESETS.map((p) => (
                     <button
                       key={p.label}
                       type="button"
                       onClick={() => {
-                        setCalcIp(p.ip);
+                        setCalcIp(`${p.ip}/${p.prefix}`);
                         setCalcPrefix(p.prefix);
                       }}
                       className={`px-2.5 py-1.5 rounded-md border text-xs transition-colors ${
-                        calcIp === p.ip && calcPrefix === p.prefix
+                        calcResult?.ip === p.ip && calcResult?.prefix === p.prefix
                           ? 'bg-[#ecf0fa] dark:bg-[#19263c] border-[#c7d4ec] dark:border-[#2f466b] text-[#1e3a8a] dark:text-[#8cb4f0] font-semibold'
                           : 'bg-[#faf8f4] dark:bg-[#0d131d] border-[#dfd8ca] dark:border-[#253349] text-[#57534e] dark:text-[#a5b1c4] hover:border-[#cdc4b2]'
                       }`}
@@ -761,28 +1008,25 @@ export const IpLabWorkbench: React.FC<IpLabWorkbenchProps> = ({
                     htmlFor="iplab-v4-ip"
                     className="block text-xs font-semibold text-[#726b64] dark:text-[#78869c] mb-1.5"
                   >
-                    IPv4-адрес узла
+                    IPv4-адрес или IP/CIDR
                   </label>
                   <input
                     id="iplab-v4-ip"
                     type="text"
                     value={calcIp}
-                    onChange={(e) => setCalcIp(e.target.value)}
-                    placeholder="192.168.10.77"
+                    onChange={(e) => handleCalcIpChange(e.target.value)}
+                    placeholder="10.20.4.77/26"
                     className="w-full px-3.5 py-2.5 rounded-md border border-[#cdc4b2] dark:border-[#344662] bg-[#faf8f4] dark:bg-[#0d131d] font-mono tabular-nums text-base sm:text-sm text-[#1c1917] dark:text-[#ede9e0] focus:outline-none focus:border-[#1e3a8a] dark:focus:border-[#8cb4f0]"
                   />
                 </div>
 
                 <div>
                   <div className="flex items-center justify-between text-xs mb-1.5">
-                    <label
-                      htmlFor="iplab-v4-prefix"
-                      className="font-semibold text-[#726b64] dark:text-[#78869c]"
-                    >
+                    <label htmlFor="iplab-v4-prefix" className="font-semibold text-[#726b64] dark:text-[#78869c]">
                       Префикс маски
                     </label>
                     <span className="font-mono tabular-nums font-semibold text-[#1e3a8a] dark:text-[#8cb4f0]">
-                      /{calcPrefix} · {maskText(calcPrefix)}
+                      /{calcResult?.prefix ?? calcPrefix} · {maskText(calcResult?.prefix ?? calcPrefix)}
                     </span>
                   </div>
                   <input
@@ -790,8 +1034,15 @@ export const IpLabWorkbench: React.FC<IpLabWorkbenchProps> = ({
                     type="range"
                     min={8}
                     max={32}
-                    value={calcPrefix}
-                    onChange={(e) => setCalcPrefix(Number(e.target.value))}
+                    value={calcResult?.prefix ?? calcPrefix}
+                    onChange={(e) => {
+                      const nextP = Number(e.target.value);
+                      setCalcPrefix(nextP);
+                      const parsed = parseIpv4OrCidr(calcIp);
+                      if (parsed && parsed.prefix !== null) {
+                        setCalcIp(`${parsed.ip}/${nextP}`);
+                      }
+                    }}
                     className="w-full h-2 rounded-lg appearance-none cursor-pointer bg-[#dfd8ca] dark:bg-[#253349] accent-[#1e3a8a] dark:accent-[#8cb4f0] mt-2"
                   />
                   <div className="flex justify-between font-mono text-[11px] text-[#726b64] dark:text-[#78869c] mt-1.5">
@@ -809,122 +1060,173 @@ export const IpLabWorkbench: React.FC<IpLabWorkbenchProps> = ({
                   role="status"
                   className="p-4 rounded-lg border border-[#e3c8c8] dark:border-[#512c30] bg-[#f8efef] dark:bg-[#2a181a] text-sm text-[#8a2c2c] dark:text-[#e59898]"
                 >
-                  Введите корректный IPv4-адрес из четырёх чисел от 0 до 255 (например,{' '}
-                  <code className="font-mono">192.168.10.77</code>).
+                  Введите корректный IPv4-адрес или префикс (например,{' '}
+                  <code className="font-mono">10.20.4.77/26</code> или <code className="font-mono">192.168.10.77</code>).
                 </div>
               ) : (
                 <>
-                  {/* 6-cell editorial metric grid */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                    <div className="p-3.5 rounded-lg border border-[#dfd8ca] dark:border-[#253349] bg-[#faf8f4] dark:bg-[#0d131d]">
-                      <div className="text-xs text-[#726b64] dark:text-[#78869c]">Адрес сети</div>
-                      <div className="font-mono tabular-nums text-base font-semibold text-[#1e3a8a] dark:text-[#8cb4f0] mt-0.5 whitespace-nowrap">
-                        {calcResult.network}/{calcResult.prefix}
-                      </div>
+                  {/* IANA / RFC space classification line */}
+                  <div className="p-3.5 rounded-lg border border-[#dfd8ca] dark:border-[#253349] bg-[#f4f0e7] dark:bg-[#101723] flex flex-wrap items-baseline justify-between gap-2 text-xs sm:text-sm">
+                    <div className="space-y-0.5">
+                      <span className="font-semibold text-[#1c1917] dark:text-[#ede9e0]">
+                        {calcResult.special.category}
+                      </span>
+                      <span className="mx-2 text-[#726b64]" aria-hidden="true">·</span>
+                      <span className="font-mono text-xs text-[#1e3a8a] dark:text-[#8cb4f0]">
+                        {calcResult.special.prefix} ({calcResult.special.rfc})
+                      </span>
+                      <p className="text-xs text-[#57534e] dark:text-[#a5b1c4]">{calcResult.special.note}</p>
                     </div>
-
-                    <div className="p-3.5 rounded-lg border border-[#dfd8ca] dark:border-[#253349] bg-[#faf8f4] dark:bg-[#0d131d]">
-                      <div className="text-xs text-[#726b64] dark:text-[#78869c]">
-                        {calcResult.isRfc3021
-                          ? 'Второй адрес стыка (нет broadcast)'
-                          : calcResult.isHostRoute
-                          ? 'Одиночный хост (нет broadcast)'
-                          : 'Broadcast подсети'}
-                      </div>
-                      <div className="font-mono tabular-nums text-base font-semibold text-[#1c1917] dark:text-[#ede9e0] mt-0.5 whitespace-nowrap">
-                        {calcResult.broadcast}
-                      </div>
-                    </div>
-
-                    <div className="p-3.5 rounded-lg border border-[#dfd8ca] dark:border-[#253349] bg-[#faf8f4] dark:bg-[#0d131d]">
-                      <div className="text-xs text-[#726b64] dark:text-[#78869c]">Диапазон рабочих хостов</div>
-                      <div className="font-mono tabular-nums text-sm font-semibold text-[#1f5135] dark:text-[#8fd1a8] mt-1 whitespace-nowrap">
-                        {calcResult.first} — {calcResult.last}
-                      </div>
-                    </div>
-
-                    <div className="p-3.5 rounded-lg border border-[#dfd8ca] dark:border-[#253349] bg-[#faf8f4] dark:bg-[#0d131d]">
-                      <div className="text-xs text-[#726b64] dark:text-[#78869c]">Маска и шаг блока</div>
-                      <div className="font-mono tabular-nums text-sm font-semibold text-[#1c1917] dark:text-[#ede9e0] mt-1 whitespace-nowrap">
-                        {calcResult.mask}
-                      </div>
-                      <div className="text-xs text-[#57534e] dark:text-[#a5b1c4] mt-0.5">
-                        Шаг {calcResult.stepSize} в {calcResult.stepOctet}-м октете
-                      </div>
-                    </div>
-
-                    <div className="p-3.5 rounded-lg border border-[#dfd8ca] dark:border-[#253349] bg-[#faf8f4] dark:bg-[#0d131d]">
-                      <div className="text-xs text-[#726b64] dark:text-[#78869c]">Адресов всего / рабочих</div>
-                      <div className="font-mono tabular-nums text-base font-semibold text-[#1c1917] dark:text-[#ede9e0] mt-0.5">
-                        {calcResult.total.toLocaleString('ru-RU')} / {calcResult.usable.toLocaleString('ru-RU')}
-                      </div>
-                      {calcResult.isRfc3021 && (
-                        <div className="text-xs text-[#1e3a8a] dark:text-[#8cb4f0] mt-0.5">
-                          RFC 3021: оба адреса рабочие на P2P-линке
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="p-3.5 rounded-lg border border-[#dfd8ca] dark:border-[#253349] bg-[#faf8f4] dark:bg-[#0d131d]">
-                      <div className="text-xs text-[#726b64] dark:text-[#78869c]">Обратная маска (Wildcard)</div>
-                      <div className="font-mono tabular-nums text-sm font-semibold text-[#1c1917] dark:text-[#ede9e0] mt-1 whitespace-nowrap">
-                        {calcResult.wildcard}
-                      </div>
-                      <div className="text-xs text-[#57534e] dark:text-[#a5b1c4] mt-0.5">
-                        Для ACL и OSPF <span className="font-mono">network</span>
-                      </div>
-                    </div>
+                    <span className="text-xs font-mono text-[#726b64] dark:text-[#78869c] shrink-0">
+                      Глобально в IANA: {calcResult.special.globallyReachable}
+                    </span>
                   </div>
 
-                  {/* 32-bit visual bar */}
-                  <div className="p-4 rounded-lg border border-[#dfd8ca] dark:border-[#253349] bg-[#f4f0e7] dark:bg-[#101723] space-y-2.5">
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#57534e] dark:text-[#a5b1c4]">
-                      <span className="font-semibold text-[#1c1917] dark:text-[#ede9e0]">
-                        32 бита адреса · граница сети и хоста (/{calcResult.prefix})
-                      </span>
-                      <div className="flex items-center gap-3">
-                        <span className="text-[#1e3a8a] dark:text-[#8cb4f0] font-medium">
-                          Сетевая часть: {calcResult.prefix} бит
-                        </span>
-                        <span aria-hidden="true">·</span>
-                        <span>Хостовая часть: {32 - calcResult.prefix} бит</span>
+                  {/* 6-cell editorial metric grid with 1-click Copy */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                    {[
+                      {
+                        key: 'net',
+                        label: 'Адрес сети',
+                        val: `${calcResult.network}/${calcResult.prefix}`,
+                        tone: 'text-[#1e3a8a] dark:text-[#8cb4f0]',
+                        sub: null,
+                      },
+                      {
+                        key: 'bcast',
+                        label: calcResult.isRfc3021
+                          ? 'Второй узел P2P (RFC 3021)'
+                          : calcResult.isHostRoute
+                          ? 'Одиночный узел (/32)'
+                          : 'Broadcast-адрес',
+                        val: calcResult.broadcast,
+                        tone: 'text-[#1c1917] dark:text-[#ede9e0]',
+                        sub: null,
+                      },
+                      {
+                        key: 'range',
+                        label: 'Диапазон рабочих хостов',
+                        val: `${calcResult.first} – ${calcResult.last}`,
+                        tone: 'text-[#1f5135] dark:text-[#8fd1a8]',
+                        sub: `Рабочих хостов: ${calcResult.usable.toLocaleString('ru-RU')} (из ${calcResult.total.toLocaleString('ru-RU')})`,
+                      },
+                      {
+                        key: 'mask',
+                        label: 'Десятичная маска',
+                        val: calcResult.mask,
+                        tone: 'text-[#1c1917] dark:text-[#ede9e0]',
+                        sub:
+                          calcResult.prefix % 8 === 0
+                            ? `Граница октета №${calcResult.prefix / 8}`
+                            : `Шаг ${calcResult.stepSize} в ${calcResult.stepOctet}-м октете`,
+                      },
+                      {
+                        key: 'wc',
+                        label: 'Обратная маска (Wildcard)',
+                        val: calcResult.wildcard,
+                        tone: 'text-[#1c1917] dark:text-[#ede9e0]',
+                        sub: `Cisco ACL / OSPF: ${calcResult.network} ${calcResult.wildcard}`,
+                      },
+                      {
+                        key: 'hosts',
+                        label: 'Ёмкость блока',
+                        val: `${calcResult.usable.toLocaleString('ru-RU')} хостов`,
+                        tone: 'text-[#1c1917] dark:text-[#ede9e0]',
+                        sub: calcResult.isRfc3021
+                          ? 'RFC 3021: оба адреса рабочие на P2P-линке'
+                          : `Всего адресов: ${calcResult.total.toLocaleString('ru-RU')}`,
+                        noCopy: true,
+                      },
+                    ].map((cell) => (
+                      <div
+                        key={cell.key}
+                        className="p-3.5 rounded-lg border border-[#dfd8ca] dark:border-[#253349] bg-[#faf8f4] dark:bg-[#0d131d] flex items-start justify-between gap-2 min-w-0"
+                      >
+                        <div className="min-w-0">
+                          <div className="text-xs text-[#726b64] dark:text-[#78869c]">{cell.label}</div>
+                          <div className={`font-mono tabular-nums text-sm sm:text-base font-semibold mt-0.5 break-all ${cell.tone}`}>
+                            {cell.val}
+                          </div>
+                          {cell.sub && (
+                            <div className="text-[11px] text-[#57534e] dark:text-[#a5b1c4] mt-0.5">{cell.sub}</div>
+                          )}
+                        </div>
+                        {!cell.noCopy && (
+                          <button
+                            type="button"
+                            onClick={() => copyCalcField(cell.key, cell.val)}
+                            className="shrink-0 p-1.5 rounded border border-transparent hover:border-[#dfd8ca] dark:hover:border-[#253349] text-[#726b64] hover:text-[#1c1917] dark:hover:text-[#ede9e0]"
+                            title="Скопировать значение"
+                            aria-label={`Скопировать ${cell.label}`}
+                          >
+                            {copiedCalcKey === cell.key ? (
+                              <Check className="w-3.5 h-3.5 text-[#1f5135] dark:text-[#8fd1a8]" />
+                            ) : (
+                              <Copy className="w-3.5 h-3.5" />
+                            )}
+                          </button>
+                        )}
                       </div>
-                    </div>
+                    ))}
+                  </div>
 
-                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
+                  {/* 3-Row 32-Bit Visualizer: IP / Mask / Wildcard */}
+                  <div className="p-4 rounded-lg border border-[#dfd8ca] dark:border-[#253349] bg-[#faf8f4] dark:bg-[#0d131d] space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <span className="font-semibold text-[#1c1917] dark:text-[#ede9e0]">
+                        32 бита: IP-адрес · Маска (1/0) · Wildcard (0/1)
+                      </span>
+                      <span className="font-mono text-[#726b64] dark:text-[#78869c]">
+                        Сеть: {calcResult.prefix} бит · Хост: {32 - calcResult.prefix} бит
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
                       {[0, 1, 2, 3].map((octIdx) => {
                         const startBit = octIdx * 8;
-                        const slice = calcResult.ipBits.slice(startBit, startBit + 8);
-                        const decVal = parseInt(slice, 2);
+                        const ipSlice = calcResult.ipBits.slice(startBit, startBit + 8);
+                        const maskSlice = calcResult.maskBits.slice(startBit, startBit + 8);
+                        const wcSlice = calcResult.wildcardBits.slice(startBit, startBit + 8);
+                        const decVal = parseInt(ipSlice, 2);
                         return (
                           <div
                             key={octIdx}
-                            className="p-2.5 rounded-md border border-[#dfd8ca] dark:border-[#253349] bg-[#fffdf9] dark:bg-[#141d2c]"
+                            className="p-2.5 rounded-md border border-[#dfd8ca] dark:border-[#253349] bg-[#fffdf9] dark:bg-[#141d2c] space-y-1"
                           >
-                            <div className="flex items-center justify-between text-[11px] text-[#726b64] dark:text-[#78869c] mb-1.5">
+                            <div className="flex items-center justify-between text-[11px] text-[#726b64] dark:text-[#78869c] mb-1">
                               <span>Октет {octIdx + 1}</span>
                               <span className="font-mono tabular-nums font-semibold text-[#1c1917] dark:text-[#ede9e0]">
                                 {decVal}
                               </span>
                             </div>
-                            <div className="grid grid-cols-8 gap-0.5 font-mono text-xs text-center">
-                              {slice.split('').map((bit, bIdx) => {
-                                const globalBit = startBit + bIdx;
-                                const isNet = globalBit < calcResult.prefix;
-                                return (
-                                  <span
-                                    key={bIdx}
-                                    className={`py-1 rounded-[3px] tabular-nums ${
-                                      isNet
+                            {[
+                              { tag: 'IP', bitsStr: ipSlice, kind: 'ip' },
+                              { tag: 'M', bitsStr: maskSlice, kind: 'mask' },
+                              { tag: 'W', bitsStr: wcSlice, kind: 'wc' },
+                            ].map((row) => (
+                              <div key={row.tag} className="grid grid-cols-9 gap-0.5 font-mono text-[11px] text-center tabular-nums items-center">
+                                <span className="text-[10px] text-[#726b64] dark:text-[#78869c] text-left">{row.tag}</span>
+                                {row.bitsStr.split('').map((bit, bIdx) => {
+                                  const isNet = startBit + bIdx < calcResult.prefix;
+                                  const cls =
+                                    row.kind === 'ip'
+                                      ? isNet
                                         ? 'bg-[#ecf0fa] dark:bg-[#19263c] text-[#1e3a8a] dark:text-[#8cb4f0] font-semibold'
                                         : 'bg-[#f1ece3] dark:bg-[#1b2535] text-[#57534e] dark:text-[#a5b1c4]'
-                                    }`}
-                                  >
-                                    {bit}
-                                  </span>
-                                );
-                              })}
-                            </div>
+                                      : row.kind === 'mask'
+                                      ? bit === '1'
+                                        ? 'bg-[#eef5f0] dark:bg-[#13251d] text-[#1f5135] dark:text-[#8fd1a8]'
+                                        : 'text-[#a8a29e] dark:text-[#64748b]'
+                                      : bit === '1'
+                                      ? 'bg-[#f4f0e7] dark:bg-[#1b2535] text-[#1c1917] dark:text-[#dad5cb]'
+                                      : 'text-[#a8a29e] dark:text-[#64748b]';
+                                  return (
+                                    <span key={bIdx} className={`py-0.5 rounded-[2px] ${cls}`}>
+                                      {bit}
+                                    </span>
+                                  );
+                                })}
+                              </div>
+                            ))}
                           </div>
                         );
                       })}
@@ -935,22 +1237,44 @@ export const IpLabWorkbench: React.FC<IpLabWorkbenchProps> = ({
             </div>
           )}
 
-          {/* 1C: 8 Bits of an Octet */}
+          {/* 1F: 8 Bits of an Octet (with Working Octet Selector + Wildcard Byte!) */}
           {v4Tab === 'bits' && (
             <div className="rounded-[10px] border border-[#dfd8ca] dark:border-[#253349] bg-[#fffdf9] dark:bg-[#141d2c] p-5 sm:p-6 space-y-5">
-              <div>
-                <h2
-                  className="text-xl sm:text-2xl font-semibold text-[#1c1917] dark:text-[#ede9e0]"
-                  style={{ fontFamily: "'Source Serif 4', 'Fraunces', Georgia, serif" }}
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <h2
+                    className="text-xl sm:text-2xl font-semibold text-[#1c1917] dark:text-[#ede9e0]"
+                    style={{ fontFamily: "'Source Serif 4', 'Fraunces', Georgia, serif" }}
+                  >
+                    8 битов рабочего октета: 128, 64, 32, 16, 8, 4, 2, 1
+                  </h2>
+                  <p className="text-xs sm:text-sm text-[#57534e] dark:text-[#a5b1c4] mt-1 max-w-2xl">
+                    Выберите рабочий октет (2-й, 3-й или 4-й) и кликните по любому биту — увидите маску, шаг и байт Wildcard.
+                  </p>
+                </div>
+
+                <div
+                  role="group"
+                  aria-label="Рабочий октет"
+                  className="grid grid-cols-3 w-full sm:w-auto sm:inline-flex gap-1 p-1 rounded-lg border border-[#dfd8ca] dark:border-[#253349] bg-[#f4f0e7] dark:bg-[#101723]"
                 >
-                  8 битов рабочего октета: 128, 64, 32, 16, 8, 4, 2, 1
-                </h2>
-                <p className="text-xs sm:text-sm text-[#57534e] dark:text-[#a5b1c4] mt-1 max-w-2xl">
-                  В маске IPv4 единицы всегда идут сплошным рядом слева направо — перед{' '}
-                  <code className="font-mono bg-[#f1ece2] dark:bg-[#101723] px-1 rounded">1</code> не может
-                  стоять <code className="font-mono bg-[#f1ece2] dark:bg-[#101723] px-1 rounded">0</code>.
-                  Клик по любому биту автоматически заполняет все позиции левее.
-                </p>
+                  {([2, 3, 4] as const).map((oct) => (
+                    <button
+                      key={oct}
+                      type="button"
+                      onClick={() => setWorkingOctet(oct)}
+                      aria-pressed={workingOctet === oct}
+                      className={`px-2 sm:px-2.5 py-1.5 rounded-md text-xs font-semibold text-center sm:whitespace-nowrap transition-colors ${
+                        workingOctet === oct
+                          ? 'bg-[#fffdf9] dark:bg-[#1b2638] text-[#1e3a8a] dark:text-[#8cb4f0] shadow-xs'
+                          : 'text-[#57534e] dark:text-[#a5b1c4]'
+                      }`}
+                    >
+                      <span className="sm:hidden">{oct}-й (/{(oct - 1) * 8}–{oct * 8})</span>
+                      <span className="hidden sm:inline">{oct}-й октет (/{(oct - 1) * 8}–/{oct * 8})</span>
+                    </button>
+                  ))}
+                </div>
               </div>
 
               <div className="grid grid-cols-4 sm:grid-cols-8 gap-2 max-w-2xl">
@@ -978,31 +1302,37 @@ export const IpLabWorkbench: React.FC<IpLabWorkbenchProps> = ({
                 ))}
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-2xl">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 <div className="p-3.5 rounded-lg border border-[#dfd8ca] dark:border-[#253349] bg-[#faf8f4] dark:bg-[#0d131d]">
                   <div className="text-xs text-[#726b64] dark:text-[#78869c]">Двоичный октет</div>
                   <div className="font-mono tabular-nums text-base font-semibold text-[#1e3a8a] dark:text-[#8cb4f0] mt-0.5 tracking-wider">
                     {bits.join('')}
                   </div>
                   <div className="text-xs text-[#57534e] dark:text-[#a5b1c4] mt-0.5">
-                    {octetOnes} из 8 бит · префикс /{24 + octetOnes} (в 4-м октете)
+                    {octetOnes} из 8 бит · префикс /{octetCidr}
                   </div>
                 </div>
-
                 <div className="p-3.5 rounded-lg border border-[#dfd8ca] dark:border-[#253349] bg-[#faf8f4] dark:bg-[#0d131d]">
-                  <div className="text-xs text-[#726b64] dark:text-[#78869c]">Значение маски</div>
+                  <div className="text-xs text-[#726b64] dark:text-[#78869c]">Байт маски</div>
                   <div className="font-mono tabular-nums text-2xl font-semibold text-[#1c1917] dark:text-[#ede9e0] mt-0.5">
                     {octetDecimal}
                   </div>
+                  <div className="font-mono text-xs text-[#57534e] dark:text-[#a5b1c4] mt-0.5">{maskText(octetCidr)}</div>
                 </div>
-
                 <div className="p-3.5 rounded-lg border border-[#dfd8ca] dark:border-[#253349] bg-[#faf8f4] dark:bg-[#0d131d]">
                   <div className="text-xs text-[#726b64] dark:text-[#78869c]">Шаг подсети</div>
                   <div className="font-mono tabular-nums text-2xl font-semibold text-[#1f5135] dark:text-[#8fd1a8] mt-0.5">
                     {octetStep}
                   </div>
+                  <div className="font-mono text-xs text-[#57534e] dark:text-[#a5b1c4] mt-0.5">256 − {octetDecimal}</div>
+                </div>
+                <div className="p-3.5 rounded-lg border border-[#dfd8ca] dark:border-[#253349] bg-[#faf8f4] dark:bg-[#0d131d]">
+                  <div className="text-xs text-[#726b64] dark:text-[#78869c]">Байт Wildcard</div>
+                  <div className="font-mono tabular-nums text-2xl font-semibold text-[#1c1917] dark:text-[#ede9e0] mt-0.5">
+                    {octetWildcardByte}
+                  </div>
                   <div className="font-mono text-xs text-[#57534e] dark:text-[#a5b1c4] mt-0.5">
-                    256 − {octetDecimal}
+                    255 − {octetDecimal} · {wildcardText(octetCidr)}
                   </div>
                 </div>
               </div>
@@ -1029,19 +1359,52 @@ export const IpLabWorkbench: React.FC<IpLabWorkbenchProps> = ({
             </div>
           )}
 
-          {/* 1D: CIDR Cheatsheet Table */}
+          {/* 1G: CIDR Cheatsheet Table (/8–/32 + Wildcard column + keyboard access) */}
           {v4Tab === 'cheatsheet' && (
             <div className="rounded-[10px] border border-[#dfd8ca] dark:border-[#253349] bg-[#fffdf9] dark:bg-[#141d2c] p-5 sm:p-6 space-y-4">
-              <div>
-                <h2
-                  className="text-xl sm:text-2xl font-semibold text-[#1c1917] dark:text-[#ede9e0]"
-                  style={{ fontFamily: "'Source Serif 4', 'Fraunces', Georgia, serif" }}
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <h2
+                    className="text-xl sm:text-2xl font-semibold text-[#1c1917] dark:text-[#ede9e0]"
+                    style={{ fontFamily: "'Source Serif 4', 'Fraunces', Georgia, serif" }}
+                  >
+                    Справочная таблица префиксов CIDR и Wildcard
+                  </h2>
+                  <p className="text-xs sm:text-sm text-[#57534e] dark:text-[#a5b1c4] mt-1">
+                    Выберите любую строку (кликом или Enter), чтобы сразу открыть этот префикс в калькуляторе.
+                  </p>
+                </div>
+
+                <div
+                  role="group"
+                  aria-label="Диапазон префиксов"
+                  className="grid grid-cols-2 w-full sm:w-auto sm:inline-flex gap-1 p-1 rounded-lg border border-[#dfd8ca] dark:border-[#253349] bg-[#f4f0e7] dark:bg-[#101723]"
                 >
-                  Справочная таблица префиксов CIDR (/16–/32)
-                </h2>
-                <p className="text-xs sm:text-sm text-[#57534e] dark:text-[#a5b1c4] mt-1">
-                  Нажмите на любую строку, чтобы сразу разобрать этот префикс в калькуляторе.
-                </p>
+                  <button
+                    type="button"
+                    onClick={() => setCidrScope('common')}
+                    aria-pressed={cidrScope === 'common'}
+                    className={`px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap transition-colors ${
+                      cidrScope === 'common'
+                        ? 'bg-[#fffdf9] dark:bg-[#1b2638] text-[#1e3a8a] dark:text-[#8cb4f0] shadow-xs'
+                        : 'text-[#57534e] dark:text-[#a5b1c4]'
+                    }`}
+                  >
+                    Частые (/16–/32)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setCidrScope('all')}
+                    aria-pressed={cidrScope === 'all'}
+                    className={`px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap transition-colors ${
+                      cidrScope === 'all'
+                        ? 'bg-[#fffdf9] dark:bg-[#1b2638] text-[#1e3a8a] dark:text-[#8cb4f0] shadow-xs'
+                        : 'text-[#57534e] dark:text-[#a5b1c4]'
+                    }`}
+                  >
+                    Все (/8–/32 · § 5.4)
+                  </button>
+                </div>
               </div>
 
               <div className="overflow-x-auto rounded-lg border border-[#dfd8ca] dark:border-[#253349]">
@@ -1050,41 +1413,58 @@ export const IpLabWorkbench: React.FC<IpLabWorkbenchProps> = ({
                     <tr className="border-b border-[#dfd8ca] dark:border-[#253349] bg-[#f4f0e7] dark:bg-[#131b29] text-[#57534e] dark:text-[#a5b1c4]">
                       <th className="py-2.5 px-3 font-semibold whitespace-nowrap">CIDR</th>
                       <th className="py-2.5 px-3 font-semibold whitespace-nowrap">Маска</th>
-                      <th className="py-2.5 px-3 font-semibold whitespace-nowrap">Рабочий октет и шаг</th>
-                      <th className="py-2.5 px-3 font-semibold whitespace-nowrap text-right">Адресов</th>
+                      <th className="py-2.5 px-3 font-semibold whitespace-nowrap">Wildcard</th>
+                      <th className="py-2.5 px-3 font-semibold whitespace-nowrap">Шаг / октет</th>
                       <th className="py-2.5 px-3 font-semibold whitespace-nowrap text-right">Рабочих</th>
+                      <th className="py-2.5 px-3 font-semibold whitespace-nowrap text-right">Разбор</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#dfd8ca] dark:divide-[#253349]">
-                    {CIDR_TABLE_PREFIXES.map((p) => {
+                    {cidrPrefixes.map((p) => {
                       const step = interestingOctet(p);
                       const total = Math.pow(2, 32 - p);
                       const usable = p === 32 ? 1 : p === 31 ? 2 : total - 2;
+                      const openPrefix = () => {
+                        setCalcPrefix(p);
+                        const parsed = parseIpv4OrCidr(calcIp);
+                        if (parsed) setCalcIp(`${parsed.ip}/${p}`);
+                        setV4Tab('calculator');
+                      };
                       return (
                         <tr
                           key={p}
-                          onClick={() => {
-                            setCalcPrefix(p);
-                            setV4Tab('calculator');
+                          tabIndex={0}
+                          onClick={openPrefix}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              openPrefix();
+                            }
                           }}
-                          className="cursor-pointer hover:bg-[#f4f0e7]/70 dark:hover:bg-[#1b2638]/60 transition-colors text-[#292524] dark:text-[#dad5cb]"
+                          className="cursor-pointer hover:bg-[#f4f0e7]/70 dark:hover:bg-[#1b2638]/60 focus:outline-none focus:bg-[#ecf0fa]/70 dark:focus:bg-[#19263c]/70 transition-colors text-[#292524] dark:text-[#dad5cb]"
                         >
                           <td className="py-2.5 px-3 font-mono tabular-nums font-semibold text-[#1e3a8a] dark:text-[#8cb4f0] whitespace-nowrap">
                             /{p}
                           </td>
-                          <td className="py-2.5 px-3 font-mono tabular-nums whitespace-nowrap">
-                            {maskText(p)}
+                          <td className="py-2.5 px-3 font-mono tabular-nums whitespace-nowrap">{maskText(p)}</td>
+                          <td className="py-2.5 px-3 font-mono tabular-nums text-[#57534e] dark:text-[#a5b1c4] whitespace-nowrap">
+                            {wildcardText(p)}
                           </td>
-                          <td className="py-2.5 px-3 whitespace-nowrap">
-                            Шаг <span className="font-mono tabular-nums font-semibold">{step.step}</span> в{' '}
-                            {step.octet}-м октете
-                          </td>
-                          <td className="py-2.5 px-3 font-mono tabular-nums text-right whitespace-nowrap">
-                            {total.toLocaleString('ru-RU')}
+                          <td className="py-2.5 px-3 whitespace-nowrap text-xs">
+                            {step.isFullBoundary ? (
+                              <span>Граница {step.octet}-го октета</span>
+                            ) : (
+                              <span>
+                                Шаг <span className="font-mono tabular-nums font-semibold">{step.step}</span> · {step.octet}-й окт.
+                              </span>
+                            )}
                           </td>
                           <td className="py-2.5 px-3 font-mono tabular-nums font-semibold text-[#1f5135] dark:text-[#8fd1a8] text-right whitespace-nowrap">
                             {usable.toLocaleString('ru-RU')}
-                            {p === 31 ? ' (RFC 3021)' : ''}
+                            {p === 31 ? ' (P2P)' : ''}
+                          </td>
+                          <td className="py-2.5 px-3 text-right whitespace-nowrap text-xs text-[#1e3a8a] dark:text-[#8cb4f0] font-medium">
+                            Открыть →
                           </td>
                         </tr>
                       );
@@ -1101,17 +1481,14 @@ export const IpLabWorkbench: React.FC<IpLabWorkbenchProps> = ({
        * STACK 2: IPv6
        * ==================================================================== */}
       {stack === 'ipv6' && (
-        <div className="space-y-5">
+        <div className="space-y-5 min-w-0">
           {/* Sub-tabs */}
-          <div
-            role="tablist"
-            aria-label="Инструменты IPv6"
-            className="flex flex-wrap items-center gap-1.5"
-          >
+          <div role="tablist" aria-label="Инструменты IPv6" className="flex flex-wrap items-center gap-1.5">
             {(
               [
-                ['practice', 'Тренажёр · 5 навыков'],
+                ['practice', 'Тренажёр · 7 навыков'],
                 ['inspector', 'Разбор адреса IPv6'],
+                ['tools', 'EUI-64 и /48→/64'],
                 ['guide', 'Шпаргалка IPv6'],
               ] as const
             ).map(([id, label]) => (
@@ -1132,71 +1509,78 @@ export const IpLabWorkbench: React.FC<IpLabWorkbenchProps> = ({
             ))}
           </div>
 
-          {/* 2A: IPv6 Drill Trainer */}
+          {/* 2A: IPv6 7-Skill Drill (No-repeat deck!) */}
           {v6Tab === 'practice' && (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
               <aside className="order-2 lg:order-1 lg:col-span-4 rounded-[10px] border border-[#dfd8ca] dark:border-[#253349] bg-[#fffdf9] dark:bg-[#141d2c] p-4 space-y-3">
-                <p className="text-xs font-semibold text-[#726b64] dark:text-[#78869c]">
-                  Режимы тренировки · серия 10 заданий
-                </p>
-                <div className="grid grid-cols-1 gap-1">
-                  {IPV6_PRACTICE_MODES.map((m) => (
-                    <button
-                      key={m.id}
-                      type="button"
-                      onClick={() => startV6Mode(m.id)}
-                      className={`w-full text-left px-3 py-2 rounded-md border text-xs transition-colors ${
-                        v6Mode === m.id
-                          ? 'bg-[#ecf0fa] dark:bg-[#19263c] border-[#c7d4ec] dark:border-[#2f466b] text-[#1e3a8a] dark:text-[#8cb4f0] font-semibold'
-                          : 'bg-[#faf8f4] dark:bg-[#0d131d] border-transparent text-[#292524] dark:text-[#dad5cb] hover:border-[#dfd8ca] dark:hover:border-[#253349]'
-                      }`}
-                    >
-                      {m.label}
-                    </button>
-                  ))}
+                <div className="text-xs font-semibold text-[#726b64] dark:text-[#78869c]">
+                  Навыки IPv6 (серия без повторов)
                 </div>
-
-                <div className="pt-3 border-t border-[#dfd8ca] dark:border-[#253349] space-y-2">
-                  <div className="flex items-center justify-between text-xs text-[#57534e] dark:text-[#a5b1c4]">
-                    <span>
-                      {v6Done
-                        ? 'Подход завершён'
-                        : `Задание ${v6Index + 1} из ${IPV6_SERIES_TOTAL}`}
-                    </span>
-                    <span className="font-mono tabular-nums font-semibold text-[#1f5135] dark:text-[#8fd1a8]">
-                      {v6CorrectCount} верно
-                    </span>
-                  </div>
-                  <div className="h-1.5 rounded-full bg-[#dfd8ca] dark:bg-[#253349] overflow-hidden">
-                    <div
-                      className="h-full bg-[#1e3a8a] dark:bg-[#8cb4f0] transition-all duration-200"
-                      style={{ width: `${v6Progress}%` }}
-                    />
-                  </div>
+                <div className="space-y-1">
+                  {IPV6_PRACTICE_MODES.map((m) => {
+                    const active = v6Mode === m.id;
+                    const count = v6Mastery[m.id] || 0;
+                    return (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() => startV6Mode(m.id)}
+                        className={`w-full text-left px-3 py-2 rounded-md border text-xs transition-colors flex items-center justify-between gap-2 ${
+                          active
+                            ? 'bg-[#ecf0fa] dark:bg-[#19263c] border-[#c7d4ec] dark:border-[#2f466b] text-[#1e3a8a] dark:text-[#8cb4f0] font-semibold'
+                            : 'bg-[#faf8f4] dark:bg-[#0d131d] border-transparent text-[#292524] dark:text-[#dad5cb] hover:border-[#dfd8ca] dark:hover:border-[#253349]'
+                        }`}
+                      >
+                        <span>{m.label}</span>
+                        {count > 0 && (
+                          <span className="font-mono tabular-nums text-[11px] text-[#1f5135] dark:text-[#8fd1a8]">
+                            ✓ {count}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="pt-3 border-t border-[#dfd8ca] dark:border-[#253349] flex items-center justify-between text-xs text-[#57534e] dark:text-[#a5b1c4]">
+                  <span>
+                    Прогресс{' '}
+                    <strong className="font-mono tabular-nums text-[#1c1917] dark:text-[#ede9e0]">
+                      {Math.min(v6Index + 1, v6Series.length)}/{v6Series.length}
+                    </strong>
+                  </span>
+                  <span>
+                    Верно:{' '}
+                    <strong className="font-mono tabular-nums text-[#1f5135] dark:text-[#8fd1a8]">
+                      {v6CorrectCount}
+                    </strong>
+                  </span>
                 </div>
               </aside>
 
-              <div className="order-1 lg:order-2 lg:col-span-8 rounded-[10px] border border-[#dfd8ca] dark:border-[#253349] bg-[#fffdf9] dark:bg-[#141d2c] p-5 sm:p-6 space-y-5">
+              <div className="order-1 lg:order-2 lg:col-span-8 rounded-[10px] border border-[#dfd8ca] dark:border-[#253349] bg-[#fffdf9] dark:bg-[#141d2c] p-5 sm:p-6 space-y-5 min-w-0">
                 {v6Done ? (
                   <div className="space-y-4">
-                    <div className="text-xs font-mono text-[#726b64] dark:text-[#78869c]">
-                      Итог серии · {IPV6_PRACTICE_MODES.find((m) => m.id === v6Mode)?.label}
-                    </div>
+                    <div className="text-xs font-mono text-[#726b64] dark:text-[#78869c]">Серия IPv6 завершена</div>
                     <h2
                       className="text-2xl font-semibold text-[#1c1917] dark:text-[#ede9e0]"
                       style={{ fontFamily: "'Source Serif 4', 'Fraunces', Georgia, serif" }}
                     >
-                      {v6CorrectCount} из {IPV6_SERIES_TOTAL} верных ответов
+                      Результат: {v6CorrectCount} из {v6Series.length}
                     </h2>
-                    <p className="text-sm text-[#57534e] dark:text-[#a5b1c4] max-w-xl">
-                      {v6CorrectCount >= 8
-                        ? 'Отличный результат: основные конструкции IPv6 читаются уверенно.'
-                        : v6CorrectCount >= 7
-                        ? 'Хороший темп. Загляните в шпаргалку по RFC 5952 и закрепите граничные случаи.'
-                        : 'Откройте вкладку «Разбор адреса IPv6» — проверьте сжатие :: и структуру /64, затем повторите серию.'}
+                    <p className="text-sm text-[#57534e] dark:text-[#a5b1c4]">
+                      {v6CorrectCount >= 7
+                        ? 'Порог зачёта (7/10) пройден. Можно переходить к следующему навыку или повторить серию.'
+                        : 'Для зачёта серии нужно минимум 7 верных ответов. Попробуйте ещё раз.'}
                     </p>
                     {v6ReceiptSaved !== null && (
-                      <p role="status" className="text-sm text-[#57534e] dark:text-[#a5b1c4]">
+                      <p
+                        role="status"
+                        className={`text-xs font-medium ${
+                          v6ReceiptSaved
+                            ? 'text-[#1f5135] dark:text-[#8fd1a8]'
+                            : 'text-[#8a2c2c] dark:text-[#e59898]'
+                        }`}
+                      >
                         {v6ReceiptSaved ? 'Локальная квитанция сохранена.' : 'Не удалось сохранить локальную квитанцию.'}
                       </p>
                     )}
@@ -1206,16 +1590,15 @@ export const IpLabWorkbench: React.FC<IpLabWorkbenchProps> = ({
                       className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-md bg-[#1e3a8a] dark:bg-[#2563eb] text-white text-xs sm:text-sm font-medium hover:bg-[#172e6e] transition-colors"
                     >
                       <RotateCcw className="w-4 h-4" />
-                      Ещё 10 заданий
+                      <span>Ещё {IPV6_SERIES_TOTAL} заданий</span>
                     </button>
                   </div>
                 ) : (
                   <>
                     <div className="text-xs font-mono tabular-nums text-[#726b64] dark:text-[#78869c]">
-                      Задание {String(v6Index + 1).padStart(2, '0')} / {IPV6_SERIES_TOTAL} ·{' '}
+                      Задание {String(v6Index + 1).padStart(2, '0')} / {v6Series.length} ·{' '}
                       {IPV6_PRACTICE_MODES.find((m) => m.id === v6Mode)?.label}
                     </div>
-
                     <h2
                       className="text-lg sm:text-xl font-semibold text-[#1c1917] dark:text-[#ede9e0] leading-relaxed break-words"
                       style={{ fontFamily: "'Source Serif 4', 'Fraunces', Georgia, serif" }}
@@ -1243,19 +1626,13 @@ export const IpLabWorkbench: React.FC<IpLabWorkbenchProps> = ({
                             }
                           }}
                           disabled={v6Checked}
-                          placeholder={
-                            v6Mode === 'prefix'
-                              ? 'Например, 2001:db8:1234:5678::/64'
-                              : v6Mode === 'expand'
-                              ? '8 групп по 4 hex-цифры через :'
-                              : 'Например, 2001:db8::42'
-                          }
+                          placeholder={v6Task.placeholder || 'Введите IPv6-адрес'}
                           className="w-full px-3.5 py-2.5 rounded-md border border-[#cdc4b2] dark:border-[#344662] bg-[#faf8f4] dark:bg-[#0d131d] font-mono text-base sm:text-sm text-[#1c1917] dark:text-[#ede9e0] focus:outline-none focus:border-[#1e3a8a] dark:focus:border-[#8cb4f0]"
                         />
                       </div>
                     ) : (
                       <div className="grid grid-cols-1 gap-2">
-                        {v6Task.options?.map((opt) => {
+                        {v6Task.options?.map((opt, idx) => {
                           const isSelected = v6Picked === opt;
                           const isTarget = opt === v6Task.answer;
                           let cls =
@@ -1283,7 +1660,10 @@ export const IpLabWorkbench: React.FC<IpLabWorkbenchProps> = ({
                               onClick={() => setV6Picked(opt)}
                               className={`px-4 py-3 rounded-lg border text-left text-sm flex items-center justify-between gap-2 transition-colors ${cls}`}
                             >
-                              <span>{opt}</span>
+                              <span>
+                                <span className="font-mono text-xs opacity-50 mr-2">{idx + 1}.</span>
+                                {opt}
+                              </span>
                               {v6Checked && isTarget && (
                                 <CheckCircle2 className="w-4 h-4 shrink-0 text-[#1f5135] dark:text-[#8fd1a8]" />
                               )}
@@ -1305,17 +1685,13 @@ export const IpLabWorkbench: React.FC<IpLabWorkbenchProps> = ({
                             : 'bg-[#f8efef] dark:bg-[#2a181a] border-[#e3c8c8] dark:border-[#512c30] text-[#8a2c2c] dark:text-[#e59898]'
                         }`}
                       >
-                        <div className="font-semibold">
-                          {v6Ok ? 'Верно.' : 'Не совсем.'}
-                        </div>
+                        <div className="font-semibold">{v6Ok ? 'Верно.' : 'Не совсем.'}</div>
                         {!v6Ok && (
                           <div className="text-xs font-mono break-all text-[#1c1917] dark:text-[#ede9e0]">
                             Эталон: {v6Task.answer}
                           </div>
                         )}
-                        <p className="text-xs sm:text-sm text-[#292524] dark:text-[#dad5cb]">
-                          {v6Task.explanation}
-                        </p>
+                        <p className="text-xs sm:text-sm text-[#292524] dark:text-[#dad5cb]">{v6Task.explanation}</p>
                       </div>
                     )}
 
@@ -1335,7 +1711,7 @@ export const IpLabWorkbench: React.FC<IpLabWorkbenchProps> = ({
                           onClick={handleNextV6}
                           className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-md bg-[#1e3a8a] dark:bg-[#2563eb] text-white text-xs sm:text-sm font-medium hover:bg-[#172e6e] transition-colors"
                         >
-                          <span>{v6Index + 1 >= IPV6_SERIES_TOTAL ? 'Завершить серию' : 'Дальше'}</span>
+                          <span>{v6Index + 1 >= v6Series.length ? 'Завершить серию' : 'Дальше'}</span>
                           <ArrowRight className="w-4 h-4" />
                         </button>
                       )}
@@ -1346,7 +1722,7 @@ export const IpLabWorkbench: React.FC<IpLabWorkbenchProps> = ({
             </div>
           )}
 
-          {/* 2B: Interactive IPv6 Address Inspector */}
+          {/* 2B: Multi-Prefix IPv6 Inspector (/32, /48, /56, /64, /127, /128) */}
           {v6Tab === 'inspector' && (
             <div className="rounded-[10px] border border-[#dfd8ca] dark:border-[#253349] bg-[#fffdf9] dark:bg-[#141d2c] p-5 sm:p-6 space-y-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
@@ -1355,24 +1731,22 @@ export const IpLabWorkbench: React.FC<IpLabWorkbenchProps> = ({
                     className="text-xl sm:text-2xl font-semibold text-[#1c1917] dark:text-[#ede9e0]"
                     style={{ fontFamily: "'Source Serif 4', 'Fraunces', Georgia, serif" }}
                   >
-                    Разбор адреса IPv6: 8 хекстетов, RFC 5952 и /64
+                    Разбор адреса IPv6 и префиксов (/32–/128)
                   </h2>
                   <p className="text-xs sm:text-sm text-[#57534e] dark:text-[#a5b1c4] mt-1">
-                    Введите любой сокращённый или полный адрес — инструмент разложит его на 128 бит, сожмёт по RFC 5952 и определит область действия.
+                    Вставьте адрес или <code className="font-mono">IPv6/префикс</code> — инспектор разложит 8 хекстетов и посчитает сеть для выбранной маски.
                   </p>
                 </div>
-
                 <div className="flex flex-wrap gap-1.5">
                   {IPV6_INSPECT_PRESETS.map((p) => (
                     <button
                       key={p.label}
                       type="button"
-                      onClick={() => setV6InspectInput(p.value)}
-                      className={`px-2.5 py-1.5 rounded-md border text-xs transition-colors ${
-                        v6InspectInput.trim().toLowerCase() === p.value.toLowerCase()
-                          ? 'bg-[#ecf0fa] dark:bg-[#19263c] border-[#c7d4ec] dark:border-[#2f466b] text-[#1e3a8a] dark:text-[#8cb4f0] font-semibold'
-                          : 'bg-[#faf8f4] dark:bg-[#0d131d] border-[#dfd8ca] dark:border-[#253349] text-[#57534e] dark:text-[#a5b1c4] hover:border-[#cdc4b2]'
-                      }`}
+                      onClick={() => {
+                        setV6InspectInput(p.value);
+                        setV6InspectPrefix(p.prefix);
+                      }}
+                      className="px-2.5 py-1.5 rounded-md border border-[#dfd8ca] dark:border-[#253349] bg-[#faf8f4] dark:bg-[#0d131d] text-xs text-[#57534e] dark:text-[#a5b1c4] hover:border-[#cdc4b2] dark:hover:border-[#344662] transition-colors"
                     >
                       {p.label}
                     </button>
@@ -1380,21 +1754,52 @@ export const IpLabWorkbench: React.FC<IpLabWorkbenchProps> = ({
                 </div>
               </div>
 
-              <div>
-                <label
-                  htmlFor="iplab-v6-inspect"
-                  className="block text-xs font-semibold text-[#726b64] dark:text-[#78869c] mb-1.5"
-                >
-                  IPv6-адрес для разбора
-                </label>
-                <input
-                  id="iplab-v6-inspect"
-                  type="text"
-                  value={v6InspectInput}
-                  onChange={(e) => setV6InspectInput(e.target.value)}
-                  placeholder="2001:db8::42"
-                  className="w-full px-3.5 py-2.5 rounded-md border border-[#cdc4b2] dark:border-[#344662] bg-[#faf8f4] dark:bg-[#0d131d] font-mono text-base sm:text-sm text-[#1c1917] dark:text-[#ede9e0] focus:outline-none focus:border-[#1e3a8a] dark:focus:border-[#8cb4f0]"
-                />
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+                <div className="md:col-span-8">
+                  <label htmlFor="iplab-v6-inspect" className="block text-xs font-semibold text-[#726b64] dark:text-[#78869c] mb-1">
+                    IPv6-адрес (можно сразу с /48, /56, /64 или /127)
+                  </label>
+                  <input
+                    id="iplab-v6-inspect"
+                    type="text"
+                    value={v6InspectInput}
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      setV6InspectInput(v);
+                      const m = v.match(/\/(\d{1,3})$/);
+                      if (m) {
+                        const n = Number(m[1]);
+                        if (n >= 0 && n <= 128) setV6InspectPrefix(n);
+                      }
+                    }}
+                    placeholder="2001:db8:abcd:100::1/56"
+                    className="w-full px-3.5 py-2.5 rounded-md border border-[#cdc4b2] dark:border-[#344662] bg-[#faf8f4] dark:bg-[#0d131d] font-mono text-base sm:text-sm text-[#1c1917] dark:text-[#ede9e0]"
+                  />
+                </div>
+                <div className="md:col-span-4">
+                  <div className="text-xs font-semibold text-[#726b64] dark:text-[#78869c] mb-1">
+                    Быстрая маска префикса
+                  </div>
+                  <div className="flex flex-wrap gap-1">
+                    {IPV6_PREFIX_CHOICES.map((p) => (
+                      <button
+                        key={p}
+                        type="button"
+                        onClick={() => {
+                          setV6InspectPrefix(p);
+                          setV6InspectInput((prev) => `${prev.trim().split('/')[0]}/${p}`);
+                        }}
+                        className={`px-2 py-2 rounded-md border font-mono text-xs transition-colors ${
+                          v6Inspection.prefixLength === p
+                            ? 'bg-[#ecf0fa] dark:bg-[#19263c] border-[#c7d4ec] dark:border-[#2f466b] text-[#1e3a8a] dark:text-[#8cb4f0] font-semibold'
+                            : 'bg-[#faf8f4] dark:bg-[#0d131d] border-[#dfd8ca] dark:border-[#253349] text-[#57534e] dark:text-[#a5b1c4]'
+                        }`}
+                      >
+                        /{p}
+                      </button>
+                    ))}
+                  </div>
+                </div>
               </div>
 
               {!v6Inspection.valid ? (
@@ -1406,90 +1811,97 @@ export const IpLabWorkbench: React.FC<IpLabWorkbenchProps> = ({
                 </div>
               ) : (
                 <>
-                  {/* 8 hextets visual strip */}
-                  <div className="p-4 rounded-lg border border-[#dfd8ca] dark:border-[#253349] bg-[#f4f0e7] dark:bg-[#101723] space-y-2.5">
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#57534e] dark:text-[#a5b1c4]">
-                      <span className="font-semibold text-[#1c1917] dark:text-[#ede9e0]">
-                        8 групп по 16 бит (128 бит)
-                      </span>
-                      <div className="flex items-center gap-3">
-                        <span className="text-[#1e3a8a] dark:text-[#8cb4f0] font-medium">
-                          Группы 1–4: префикс сети (/64)
-                        </span>
-                        <span aria-hidden="true">·</span>
-                        <span>Группы 5–8: Interface ID (64 бита)</span>
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-4 sm:grid-cols-8 gap-1.5">
-                      {v6Inspection.hextets.map((hex, idx) => {
-                        const isNet = idx < 4;
-                        return (
-                          <div
-                            key={idx}
-                            className={`p-2 rounded-md border text-center ${
-                              isNet
-                                ? 'bg-[#ecf0fa] dark:bg-[#19263c] border-[#c7d4ec] dark:border-[#2f466b]'
-                                : 'bg-[#fffdf9] dark:bg-[#141d2c] border-[#dfd8ca] dark:border-[#253349]'
-                            }`}
-                          >
-                            <div className="text-[10px] font-mono text-[#726b64] dark:text-[#78869c]">
-                              #{idx + 1}
-                            </div>
-                            <div
-                              className={`font-mono tabular-nums text-xs sm:text-sm font-semibold mt-0.5 ${
-                                isNet
-                                  ? 'text-[#1e3a8a] dark:text-[#8cb4f0]'
-                                  : 'text-[#1c1917] dark:text-[#ede9e0]'
-                              }`}
-                            >
-                              {hex}
-                            </div>
+                  {/* 8 Hextets Visual Grid */}
+                  <div className="grid grid-cols-4 sm:grid-cols-8 gap-2">
+                    {v6Inspection.hextets.map((hx, idx) => {
+                      const inPrefix = (idx + 1) * 16 <= v6Inspection.prefixLength;
+                      const partial = idx * 16 < v6Inspection.prefixLength && !inPrefix;
+                      return (
+                        <div
+                          key={idx}
+                          className={`p-2 rounded-md border text-center ${
+                            inPrefix
+                              ? 'bg-[#ecf0fa] dark:bg-[#19263c] border-[#c7d4ec] dark:border-[#2f466b]'
+                              : partial
+                              ? 'bg-[#f4f0e7] dark:bg-[#192434] border-[#1e3a8a]/50 dark:border-[#8cb4f0]/50'
+                              : 'bg-[#faf8f4] dark:bg-[#0d131d] border-[#dfd8ca] dark:border-[#253349]'
+                          }`}
+                        >
+                          <div className="text-[10px] text-[#726b64] dark:text-[#78869c]">H{idx + 1}</div>
+                          <div className="font-mono text-xs sm:text-sm font-semibold text-[#1c1917] dark:text-[#ede9e0] mt-0.5">
+                            {hx}
                           </div>
-                        );
-                      })}
-                    </div>
+                        </div>
+                      );
+                    })}
                   </div>
 
-                  {/* Key decoded forms */}
+                  {/* Key decoded forms with 1-click Copy */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    <div className="p-3.5 rounded-lg border border-[#dfd8ca] dark:border-[#253349] bg-[#faf8f4] dark:bg-[#0d131d]">
-                      <div className="text-xs text-[#726b64] dark:text-[#78869c]">
-                        Каноническая форма (RFC 5952)
+                    {[
+                      {
+                        key: 'comp',
+                        label: 'Каноническая форма (RFC 5952)',
+                        val: v6Inspection.compressed,
+                        tone: 'text-[#1e3a8a] dark:text-[#8cb4f0]',
+                      },
+                      {
+                        key: 'net',
+                        label: `Сетевой префикс /${v6Inspection.prefixLength}`,
+                        val: v6Inspection.networkAtPrefix,
+                        tone: 'text-[#1f5135] dark:text-[#8fd1a8]',
+                      },
+                      {
+                        key: 'exp',
+                        label: 'Полная форма (8 × 4 hex)',
+                        val: v6Inspection.expanded,
+                        tone: 'text-[#1c1917] dark:text-[#ede9e0]',
+                        wide: true,
+                      },
+                    ].map((row) => (
+                      <div
+                        key={row.key}
+                        className={`p-3.5 rounded-lg border border-[#dfd8ca] dark:border-[#253349] bg-[#faf8f4] dark:bg-[#0d131d] flex items-start justify-between gap-2 ${
+                          row.wide ? 'md:col-span-2' : ''
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <div className="text-xs text-[#726b64] dark:text-[#78869c]">{row.label}</div>
+                          <div className={`font-mono text-sm font-semibold mt-1 break-all ${row.tone}`}>
+                            {row.val}
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => copyV6Field(row.key, row.val)}
+                          className="shrink-0 p-1.5 rounded border border-transparent hover:border-[#dfd8ca] dark:hover:border-[#253349] text-[#726b64] hover:text-[#1c1917] dark:hover:text-[#ede9e0]"
+                          title="Скопировать"
+                          aria-label={`Скопировать ${row.label}`}
+                        >
+                          {copiedV6Key === row.key ? (
+                            <Check className="w-3.5 h-3.5 text-[#1f5135] dark:text-[#8fd1a8]" />
+                          ) : (
+                            <Copy className="w-3.5 h-3.5" />
+                          )}
+                        </button>
                       </div>
-                      <div className="font-mono text-sm sm:text-base font-semibold text-[#1e3a8a] dark:text-[#8cb4f0] mt-1 break-all">
-                        {v6Inspection.compressed}
-                      </div>
-                    </div>
+                    ))}
 
-                    <div className="p-3.5 rounded-lg border border-[#dfd8ca] dark:border-[#253349] bg-[#faf8f4] dark:bg-[#0d131d]">
-                      <div className="text-xs text-[#726b64] dark:text-[#78869c]">Сетевой префикс /64</div>
-                      <div className="font-mono text-sm sm:text-base font-semibold text-[#1f5135] dark:text-[#8fd1a8] mt-1 break-all">
-                        {v6Inspection.prefix64}
-                      </div>
-                    </div>
-
-                    <div className="p-3.5 rounded-lg border border-[#dfd8ca] dark:border-[#253349] bg-[#faf8f4] dark:bg-[#0d131d] md:col-span-2">
-                      <div className="text-xs text-[#726b64] dark:text-[#78869c]">Полная форма (8 × 4 hex)</div>
-                      <div className="font-mono text-xs sm:text-sm text-[#1c1917] dark:text-[#ede9e0] mt-1 break-all">
-                        {v6Inspection.expanded}
-                      </div>
-                    </div>
-
-                    <div className="p-4 rounded-lg border border-[#dfd8ca] dark:border-[#253349] bg-[#f4f0e7] dark:bg-[#131b29] md:col-span-2 space-y-1">
+                    <div className="p-4 rounded-lg border border-[#dfd8ca] dark:border-[#253349] bg-[#f4f0e7] dark:bg-[#131b29] md:col-span-2 space-y-1.5">
                       <div className="flex flex-wrap items-center gap-2 text-sm">
                         <strong className="font-semibold text-[#1c1917] dark:text-[#ede9e0]">
                           {v6Inspection.typeName}
                         </strong>
-                        <span aria-hidden="true" className="text-[#726b64]">
-                          ·
-                        </span>
+                        <span aria-hidden="true" className="text-[#726b64]">·</span>
                         <span className="font-mono text-xs text-[#1e3a8a] dark:text-[#8cb4f0]">
                           {v6Inspection.typeRange}
                         </span>
                       </div>
                       <p className="text-xs sm:text-sm text-[#57534e] dark:text-[#a5b1c4] leading-relaxed">
                         {v6Inspection.typeNote}
+                      </p>
+                      <p className="text-xs text-[#1e3a8a] dark:text-[#8cb4f0] font-medium">
+                        {v6Inspection.prefixNote}
                       </p>
                     </div>
                   </div>
@@ -1498,7 +1910,10 @@ export const IpLabWorkbench: React.FC<IpLabWorkbenchProps> = ({
             </div>
           )}
 
-          {/* 2C: Concise IPv6 Editorial Guide */}
+          {/* 2C: EUI-64 & IPv6 Prefix Slicer */}
+          {v6Tab === 'tools' && <Ipv6ToolsPanel />}
+
+          {/* 2D: Concise IPv6 Editorial Guide */}
           {v6Tab === 'guide' && (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <section className="rounded-[10px] border border-[#dfd8ca] dark:border-[#253349] bg-[#fffdf9] dark:bg-[#141d2c] p-5 space-y-2.5">
@@ -1507,14 +1922,13 @@ export const IpLabWorkbench: React.FC<IpLabWorkbenchProps> = ({
                   className="text-lg font-semibold text-[#1c1917] dark:text-[#ede9e0]"
                   style={{ fontFamily: "'Source Serif 4', 'Fraunces', Georgia, serif" }}
                 >
-                  Структура /64 и 128 бит
+                  Иерархия /48 → /56 → /64 и P2P /127
                 </h3>
                 <p className="text-sm text-[#292524] dark:text-[#dad5cb] leading-relaxed">
-                  IPv6 состоит из 8 групп по 16 бит (1 hex-цифра = 4 бита). В стандартной локальной сети{' '}
-                  <code className="font-mono bg-[#f1ece2] dark:bg-[#101723] px-1 rounded">/64</code> первые 4
-                  группы задают префикс сети, а последние 4 — идентификатор интерфейса. На P2P-стыках между
-                  маршрутизаторами часто используют{' '}
-                  <code className="font-mono bg-[#f1ece2] dark:bg-[#101723] px-1 rounded">/127</code>.
+                  Один hex-символ (nibble) = 4 бита. Организация обычно получает <code className="font-mono">/48</code>{' '}
+                  (256 филиалов <code className="font-mono">/56</code> или 65 536 сетей <code className="font-mono">/64</code>).
+                  Клиентские VLAN всегда оставляют <code className="font-mono">/64</code> ради SLAAC, а для P2P-линков
+                  RFC 6164 рекомендует <code className="font-mono">/127</code>.
                 </p>
               </section>
 
@@ -1524,13 +1938,12 @@ export const IpLabWorkbench: React.FC<IpLabWorkbenchProps> = ({
                   className="text-lg font-semibold text-[#1c1917] dark:text-[#ede9e0]"
                   style={{ fontFamily: "'Source Serif 4', 'Fraunces', Georgia, serif" }}
                 >
-                  Правила сокращения (RFC 5952)
+                  Modified EUI-64 (3 шага из MAC)
                 </h3>
                 <p className="text-sm text-[#292524] dark:text-[#dad5cb] leading-relaxed">
-                  Убирайте ведущие нули внутри каждой группы. Самую длинную серию из двух и более нулевых групп
-                  заменяйте на <code className="font-mono bg-[#f1ece2] dark:bg-[#101723] px-1 rounded">::</code>{' '}
-                  (только один раз в адресе). При равной длине цепочек сжимается первая слева; одиночный ноль
-                  остаётся <code className="font-mono bg-[#f1ece2] dark:bg-[#101723] px-1 rounded">0</code>.
+                  1) Разделите 48-битный MAC пополам (OUI | NIC). 2) Вставьте в середину{' '}
+                  <code className="font-mono">ff:fe</code>. 3) Инвертируйте 7-й бит первого байта (U/L,{' '}
+                  <code className="font-mono">XOR 0x02</code>): например, <code className="font-mono">00 → 02</code>.
                 </p>
               </section>
 
@@ -1573,21 +1986,16 @@ export const IpLabWorkbench: React.FC<IpLabWorkbenchProps> = ({
                 <ol className="space-y-2 text-xs sm:text-sm text-[#292524] dark:text-[#dad5cb]">
                   <li>
                     <span className="font-mono text-[#1e3a8a] dark:text-[#8cb4f0] mr-2">01</span>
-                    <strong>Link-Local:</strong> интерфейс сразу формирует адрес из{' '}
-                    <span className="font-mono">fe80::/10</span>.
+                    <strong>Link-Local:</strong> интерфейс сразу формирует адрес из <span className="font-mono">fe80::/10</span>.
                   </li>
                   <li>
                     <span className="font-mono text-[#1e3a8a] dark:text-[#8cb4f0] mr-2">02</span>
-                    <strong>Router Advertisement (RA):</strong> маршрутизатор объявляет префикс{' '}
-                    <span className="font-mono">/64</span> и шлюз.
+                    <strong>DAD:</strong> проверка уникальности адреса через Neighbor Solicitation с источником{' '}
+                    <span className="font-mono">::</span>.
                   </li>
                   <li>
                     <span className="font-mono text-[#1e3a8a] dark:text-[#8cb4f0] mr-2">03</span>
-                    <strong>SLAAC + DAD:</strong> хост собирает глобальный адрес и проверяет его уникальность на канале.
-                  </li>
-                  <li>
-                    <span className="font-mono text-[#1e3a8a] dark:text-[#8cb4f0] mr-2">04</span>
-                    <strong>NDP (NS/NA):</strong> поверх ICMPv6 находит MAC-адреса соседей вместо ARP.
+                    <strong>RA + SLAAC:</strong> маршрутизатор шлёт префикс <span className="font-mono">/64</span> в Router Advertisement, хост собирает глобальный адрес.
                   </li>
                 </ol>
               </section>
