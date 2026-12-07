@@ -56,6 +56,10 @@
       b.classList.toggle('active',on);
       by(b.getAttribute('aria-controls')).hidden = !on;
     }
+    const lab = document.querySelector('[data-ipv6-lab]');
+    const labUrl = new URL(lab.href);
+    labUrl.searchParams.set('mode', active);
+    lab.href = labUrl.href;
     const panel = by('layer-' + active);
     by('readTime').textContent = '§ 5.5 · ' + panel.dataset.minutes + ' мин';
     sections = [...panel.querySelectorAll('section')];

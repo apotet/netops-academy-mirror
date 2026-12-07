@@ -3389,6 +3389,7 @@
               <div class="step-badge">03</div>
               <div class="step-content">
                 <strong>Проверка источника через strict uRPF</strong>
+                <p>Чтобы проверить обратный путь, маршрутизатор ищет маршрут к IP отправителя, как если бы собирался послать ему ответ. Например, если пакет от <code>192.168.10.140</code> пришёл через <code>Gi0/0</code>, а маршрут обратно указывает на <code>Gi0/1</code>, интерфейсы не совпадают.</p>
                 <p>
                   Если strict uRPF включён на входе, устройство проверяет, ведёт ли выбранный обратный путь к адресу источника через интерфейс приёма. При отсутствии допустимого обратного пути или несовпадении интерфейса пакет может быть отброшен. Условия проверки зависят от платформы и настроек, в том числе от того, разрешено ли учитывать маршрут по умолчанию.
                 </p>
@@ -4795,7 +4796,7 @@ show ip arp 192.168.10.140</pre>
           cNodeLocalTitle.textContent = basic ? "Сосед в сети" : "Получатель (L2)";
           cNodeLocalIp.setAttribute("class", "csvg-node-ip");
           cNodeLocalIp.textContent = dstIp;
-          cNodeLocalSub.textContent = basic ? "напрямую" : "MAC BB:40";
+          cNodeLocalSub.textContent = basic ? "напрямую" : "MAC узла";
           cNodeRemoteTitle.textContent = basic ? "Другой отдел" : "Внешний узел";
           cNodeRemoteIp.setAttribute("class", "csvg-node-sub");
           cNodeRemoteIp.textContent = "—";
@@ -4995,7 +4996,7 @@ show ip arp 192.168.10.140</pre>
 
         if (opts.kind === "direct") {
           compassL2Val.classList.add("is-ok");
-          compassL2Val.textContent = "Dst MAC: BB:40 (получатель)";
+          compassL2Val.textContent = "Dst MAC: MAC текущего получателя";
           compassL2Note.textContent = "ARP ищет MAC самого " + opts.dstIp + ". Коммутатор L2 доставляет кадр напрямую в его порт.";
           compassL3Val.textContent = "Dst IP: " + opts.dstIp;
           compassL3Note.textContent = "IP-пакет едет внутри кадра без участия таблицы маршрутизации шлюза.";

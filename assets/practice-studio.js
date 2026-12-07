@@ -64689,11 +64689,13 @@ function lm(e, t, n, r) {
 		};
 	}
 	let i, a = am(n);
-	if (e === "5.4" && a?.searchParams.get("tab") === "ip-lab") {
-		let t = sm(n), r = new URL("special-ipv4.html", t ? `${t}net05-5-1-preview-v2/` : em);
+	if (e === "5.4" || e === "5.5") {
+		let t = sm(n), r = new URL(e === "5.4" ? "special-ipv4.html" : "ipv6.html", t ? `${t}net05-5-1-preview-v2/` : em);
 		r.searchParams.set("section", e);
-		let o = a.searchParams.get("mode");
-		(o === "practice" || o === "deep") && r.searchParams.set("mode", o), i = r.href;
+		let o = a?.searchParams.get("mode");
+		if (o === "basic" || o === "practice" || o === "deep") r.searchParams.set("mode", o);
+		else if (e === "5.5") r.searchParams.set("mode", "practice");
+		i = r.href;
 	} else {
 		let t = cm(n, r);
 		i = e === "5.1" ? t : `${t}?section=${encodeURIComponent(e)}`;
@@ -64830,7 +64832,7 @@ var _m = ({ embedded: e = !1, onRequestThemeToggle: t }) => {
 		} catch {
 			return e ? "hub" : "network-cli";
 		}
-	}), [i, a] = (0, C.useState)(gm), [o, s] = (0, C.useState)(!1), [c, l] = (0, C.useState)(et), [u, d] = (0, C.useState)(() => gt().length), [f, p] = (0, C.useState)(dm), [m, h] = (0, C.useState)(0), g = i ? "dark" : "light", _ = f?.source === "from-param" && (f.fromId?.startsWith("sys01-") ? n === "linux-lab" : f.paragraph === "5.3" ? n === "ip-lab" || n === "linux-lab" : n === "ip-lab") ? f : null, v = (() => {
+	}), [i, a] = (0, C.useState)(gm), [o, s] = (0, C.useState)(!1), [c, l] = (0, C.useState)(et), [u, d] = (0, C.useState)(() => gt().length), [f, p] = (0, C.useState)(dm), [m, h] = (0, C.useState)(0), g = i ? "dark" : "light", _ = f?.source === "from-param" && (f.fromId?.startsWith("sys01-") ? n === "linux-lab" : (f.paragraph === "5.3" || f.paragraph === "5.4") ? n === "ip-lab" || n === "linux-lab" : n === "ip-lab") ? f : null, v = (() => {
 		if (!_) return null;
 		let e = _.fromId ? Pp(_.fromId) : null, t = Ip(_.href, e, {
 			paragraph: _.paragraph,
