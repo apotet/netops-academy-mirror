@@ -378,7 +378,7 @@ export const VlsmTrainerPanel: React.FC<VlsmTrainerPanelProps> = ({ onSolved }) 
               type="button"
               data-vlsm-check="true"
               onClick={handleCheckCurrentTask}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-[#1e3a8a] hover:bg-[#172e6e] dark:bg-[#2563eb] dark:hover:bg-[#1d4ed8] text-white text-xs sm:text-sm font-semibold transition-colors"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md text-xs sm:text-sm border border-[#bfb29b] dark:border-[#6f624f] bg-[#e8dfd0] dark:bg-[#363027] text-[#1c1917] dark:text-[#f5efe4] font-semibold hover:bg-[#ddd1bc] dark:hover:bg-[#443c31] hover:border-[#a8997f] dark:hover:border-[#8a7a63] disabled:bg-[#f4f0e7] dark:disabled:bg-[#1a2230] disabled:border-[#dfd8ca] dark:disabled:border-[#263245] disabled:text-[#9a9287] dark:disabled:text-[#667388] disabled:opacity-80 shadow-xs disabled:shadow-none transition-colors cursor-pointer disabled:cursor-default"
             >
               Проверить план
             </button>

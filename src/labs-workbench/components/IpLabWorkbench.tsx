@@ -951,7 +951,7 @@ export const IpLabWorkbench: React.FC<IpLabWorkbenchProps> = ({
                       type="button"
                       disabled={useManualForCurrentTask ? !v4ManualInput.trim() : !v4Selected}
                       onClick={handleCheckV4}
-                      className="px-5 py-2.5 rounded-md bg-[#1e3a8a] dark:bg-[#2563eb] text-white text-xs sm:text-sm font-medium hover:bg-[#172e6e] dark:hover:bg-[#1d4ed8] disabled:opacity-40 transition-colors whitespace-nowrap"
+                      className="px-5 py-2.5 rounded-md text-xs sm:text-sm border border-[#bfb29b] dark:border-[#6f624f] bg-[#e8dfd0] dark:bg-[#363027] text-[#1c1917] dark:text-[#f5efe4] font-semibold hover:bg-[#ddd1bc] dark:hover:bg-[#443c31] hover:border-[#a8997f] dark:hover:border-[#8a7a63] disabled:bg-[#f4f0e7] dark:disabled:bg-[#1a2230] disabled:border-[#dfd8ca] dark:disabled:border-[#263245] disabled:text-[#9a9287] dark:disabled:text-[#667388] disabled:opacity-80 shadow-xs disabled:shadow-none transition-colors cursor-pointer disabled:cursor-default whitespace-nowrap"
                     >
                       Проверить ответ
                     </button>
@@ -959,7 +959,7 @@ export const IpLabWorkbench: React.FC<IpLabWorkbenchProps> = ({
                     <button
                       type="button"
                       onClick={handleNextV4}
-                      className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-md bg-[#1e3a8a] dark:bg-[#2563eb] text-white text-xs sm:text-sm font-medium hover:bg-[#172e6e] dark:hover:bg-[#1d4ed8] transition-colors whitespace-nowrap"
+                      className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-md text-xs sm:text-sm border border-[#bfb29b] dark:border-[#6f624f] bg-[#e8dfd0] dark:bg-[#363027] text-[#1c1917] dark:text-[#f5efe4] font-semibold hover:bg-[#ddd1bc] dark:hover:bg-[#443c31] hover:border-[#a8997f] dark:hover:border-[#8a7a63] disabled:bg-[#f4f0e7] dark:disabled:bg-[#1a2230] disabled:border-[#dfd8ca] dark:disabled:border-[#263245] disabled:text-[#9a9287] dark:disabled:text-[#667388] disabled:opacity-80 shadow-xs disabled:shadow-none transition-colors cursor-pointer disabled:cursor-default whitespace-nowrap"
                     >
                       <span>Следующее задание</span>
                       <ArrowRight className="w-4 h-4" />
@@ -1622,7 +1622,7 @@ export const IpLabWorkbench: React.FC<IpLabWorkbenchProps> = ({
                     <button
                       type="button"
                       onClick={() => startV6Mode(v6Mode)}
-                      className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-md bg-[#1e3a8a] dark:bg-[#2563eb] text-white text-xs sm:text-sm font-medium hover:bg-[#172e6e] transition-colors"
+                      className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-md text-xs sm:text-sm border border-[#bfb29b] dark:border-[#6f624f] bg-[#e8dfd0] dark:bg-[#363027] text-[#1c1917] dark:text-[#f5efe4] font-semibold hover:bg-[#ddd1bc] dark:hover:bg-[#443c31] hover:border-[#a8997f] dark:hover:border-[#8a7a63] disabled:bg-[#f4f0e7] dark:disabled:bg-[#1a2230] disabled:border-[#dfd8ca] dark:disabled:border-[#263245] disabled:text-[#9a9287] dark:disabled:text-[#667388] disabled:opacity-80 shadow-xs disabled:shadow-none transition-colors cursor-pointer disabled:cursor-default"
                     >
                       <RotateCcw className="w-4 h-4" />
                       <span>Ещё {IPV6_SERIES_TOTAL} заданий</span>
@@ -1769,7 +1769,7 @@ export const IpLabWorkbench: React.FC<IpLabWorkbenchProps> = ({
                           type="button"
                           disabled={v6Task.input ? !v6Input.trim() : !v6Picked}
                           onClick={handleCheckV6}
-                          className="px-5 py-2.5 rounded-md bg-[#1e3a8a] dark:bg-[#2563eb] text-white text-xs sm:text-sm font-medium hover:bg-[#172e6e] disabled:opacity-40 transition-colors"
+                          className="px-5 py-2.5 rounded-md text-xs sm:text-sm border border-[#bfb29b] dark:border-[#6f624f] bg-[#e8dfd0] dark:bg-[#363027] text-[#1c1917] dark:text-[#f5efe4] font-semibold hover:bg-[#ddd1bc] dark:hover:bg-[#443c31] hover:border-[#a8997f] dark:hover:border-[#8a7a63] disabled:bg-[#f4f0e7] dark:disabled:bg-[#1a2230] disabled:border-[#dfd8ca] dark:disabled:border-[#263245] disabled:text-[#9a9287] dark:disabled:text-[#667388] disabled:opacity-80 shadow-xs disabled:shadow-none transition-colors cursor-pointer disabled:cursor-default"
                         >
                           Проверить
                         </button>
@@ -1777,7 +1777,7 @@ export const IpLabWorkbench: React.FC<IpLabWorkbenchProps> = ({
                         <button
                           type="button"
                           onClick={handleNextV6}
-                          className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-md bg-[#1e3a8a] dark:bg-[#2563eb] text-white text-xs sm:text-sm font-medium hover:bg-[#172e6e] transition-colors"
+                          className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-md text-xs sm:text-sm border border-[#bfb29b] dark:border-[#6f624f] bg-[#e8dfd0] dark:bg-[#363027] text-[#1c1917] dark:text-[#f5efe4] font-semibold hover:bg-[#ddd1bc] dark:hover:bg-[#443c31] hover:border-[#a8997f] dark:hover:border-[#8a7a63] disabled:bg-[#f4f0e7] dark:disabled:bg-[#1a2230] disabled:border-[#dfd8ca] dark:disabled:border-[#263245] disabled:text-[#9a9287] dark:disabled:text-[#667388] disabled:opacity-80 shadow-xs disabled:shadow-none transition-colors cursor-pointer disabled:cursor-default"
                         >
                           <span>{v6Index + 1 >= v6Series.length ? 'Завершить серию' : 'Дальше'}</span>
                           <ArrowRight className="w-4 h-4" />

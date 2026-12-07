@@ -468,7 +468,7 @@ export const WildcardAclPanel: React.FC<WildcardAclPanelProps> = ({ onSolved }) 
                 type="button"
                 disabled={task.kind === 'to-wildcard' ? !inputVal.trim() : !pickedMatch}
                 onClick={handleCheck}
-                className="px-5 py-2.5 rounded-md bg-[#1e3a8a] dark:bg-[#2563eb] text-white text-xs sm:text-sm font-medium hover:bg-[#172e6e] disabled:opacity-40 transition-colors"
+                className="px-5 py-2.5 rounded-md text-xs sm:text-sm border border-[#bfb29b] dark:border-[#6f624f] bg-[#e8dfd0] dark:bg-[#363027] text-[#1c1917] dark:text-[#f5efe4] font-semibold hover:bg-[#ddd1bc] dark:hover:bg-[#443c31] hover:border-[#a8997f] dark:hover:border-[#8a7a63] disabled:bg-[#f4f0e7] dark:disabled:bg-[#1a2230] disabled:border-[#dfd8ca] dark:disabled:border-[#263245] disabled:text-[#9a9287] dark:disabled:text-[#667388] disabled:opacity-80 shadow-xs disabled:shadow-none transition-colors cursor-pointer disabled:cursor-default"
               >
                 Проверить ответ
               </button>
@@ -476,7 +476,7 @@ export const WildcardAclPanel: React.FC<WildcardAclPanelProps> = ({ onSolved }) 
               <button
                 type="button"
                 onClick={handleNext}
-                className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-md bg-[#1e3a8a] dark:bg-[#2563eb] text-white text-xs sm:text-sm font-medium hover:bg-[#172e6e] transition-colors"
+                className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-md text-xs sm:text-sm border border-[#bfb29b] dark:border-[#6f624f] bg-[#e8dfd0] dark:bg-[#363027] text-[#1c1917] dark:text-[#f5efe4] font-semibold hover:bg-[#ddd1bc] dark:hover:bg-[#443c31] hover:border-[#a8997f] dark:hover:border-[#8a7a63] disabled:bg-[#f4f0e7] dark:disabled:bg-[#1a2230] disabled:border-[#dfd8ca] dark:disabled:border-[#263245] disabled:text-[#9a9287] dark:disabled:text-[#667388] disabled:opacity-80 shadow-xs disabled:shadow-none transition-colors cursor-pointer disabled:cursor-default"
               >
                 <span>Следующее задание</span>
                 <ArrowRight className="w-4 h-4" />
