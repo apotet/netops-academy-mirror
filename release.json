@@ -9,7 +9,7 @@
   "manifestSha256": "8068360e1c0f2d2ac1ba2cb12bdf32b45cb9e695dd038ff7c8ddd9cc11aefaf5",
   "scenarioCount": 12,
   "reviewVersion": 3,
-  "updatedAt": "2026-12-07T04:30:08.289Z",
+  "updatedAt": "2026-12-07T05:27:19.059Z",
   "studioSourceBranch": "gennady-labs-src",
   "studioDrill": {
     "networkCli": 56,
@@ -29,8 +29,8 @@
     "firmwareReference": "MES 4.0.22",
     "credit": "none"
   },
-  "studioSourceCommit": "c69dae9e4523cd68dd13e26aa830004bb2882826",
-  "version": "20261206-iplab-v2.1",
-  "studioCommit": "c69dae9e4523cd68dd13e26aa830004bb2882826",
-  "notes": "IP Lab v2.1: fixed CSS @layer base/utilities cascade order in practiceEmbed.css so button backgrounds/borders render properly, and added designer option selection highlight (cobalt accent rail, active keycap, outer halo, radio check) across IPv4, IPv6, Wildcard/ACL, and LPM trainers."
+  "studioSourceCommit": "8c4e7aedf07c968be505db5149380033c0f8276f",
+  "version": "20261206-iplab-v2.2",
+  "studioCommit": "8c4e7aedf07c968be505db5149380033c0f8276f",
+  "notes": "IP Lab v2.2: unwrapped Tailwind @layer utilities so button text/color classes outrank host unlayered button{color:inherit}, and restyled trainer primary buttons (Проверить ответ / Дальше / Проверить план / Проверить маршрут) in warm beige / taupe-beige with >11:1 WCAG AAA contrast in both light and dark themes."
 }
