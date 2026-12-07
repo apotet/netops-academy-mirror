@@ -120,13 +120,13 @@
     },
     diagnosis: {
       notes: [
-        ['Уточните способ назначения', 'Для офисного ПК адрес APIPA почти всегда указывает на обрыв обмена с DHCP-сервером, ретранслятором или неверный VLAN.'],
+        ['Уточните способ назначения', 'Если офисный ПК сам выбрал link-local, проверьте, почему на этом интерфейсе нет пригодной настройки DHCP. Сам адрес не доказывает сбой сервера.'],
         ['127.0.0.53 в Linux', 'Весь блок 127/8 — loopback. Адрес 127.0.0.53 принадлежит локальному кэширующему резолверу systemd-resolved.']
       ],
       terms: [
         ['Loopback (127/8)', 'внутренний программный интерфейс хоста; пакеты не покидают машину'],
         ['APIPA (169.254/16)', 'автоматическая локальная адресация канала (RFC 3927) при отсутствии пригодной конфигурации DHCP'],
-        ['CGNAT (100.64/10)', 'общее пространство оператора (RFC 6598), сигнализирующее о двойном NAT на стыке ISP'],
+        ['CGNAT (100.64/10)', 'адресное пространство RFC 6598 для сетей операторов; один адрес из него не доказывает наличие NAT'],
         ['systemd-resolved', 'системный DNS-резолвер Linux, слушающий на loopback-адресе 127.0.0.53:53']
       ]
     },
@@ -185,13 +185,13 @@
     },
     path: {
       notes: [
-        ['169.254.169.254 — не авария', 'В AWS, GCP, Azure и OpenStack этот link-local адрес обслуживает сервис метаданных инстанса (IMDS).'],
-        ['CGNAT в оверлеях', 'Tailscale и часть корпоративных VPN используют 100.64.0.0/10, чтобы не конфликтовать с домашними сетями RFC 1918.']
+        ['Идите от порта к пулу', 'Проверьте линк и VLAN. Если клиент отправил запрос, проследите, где он исчез: на коммутаторе, у ретранслятора или на сервере.'],
+        ['Отдельно проверьте обратный путь', 'Если сервер уже ответил, ищите, где теряется предложение адреса: проверьте обратный маршрут и счётчики DHCP Snooping.']
       ],
       terms: [
-        ['IMDS', 'Instance Metadata Service — облачный сервис метаданных ВМ по link-local адресу 169.254.169.254'],
-        ['DHCP Snooping', 'механизм защиты L2-коммутатора, отбрасывающий ответы DHCP-сервера с недоверенных портов'],
-        ['Relay (ip helper-address)', 'ретрансляция широковещательного DHCPDISCOVER в unicast к центральному серверу (с полем giaddr)']
+        ['DHCPDISCOVER', 'первый запрос клиента: «Есть ли здесь сервер, который выдаёт адреса?»'],
+        ['DHCP Snooping', 'защита коммутатора, которая обычно блокирует серверные DHCP-ответы на недоверенных портах'],
+        ['Relay (ip helper-address)', 'ретранслятор на шлюзе, пересылающий запрос к DHCP-серверу в другой сети']
       ]
     },
     collisions: {
@@ -228,29 +228,45 @@
     },
     deepblitz: {
       notes: [
-        ['Бинарная проверка /10', '64 = 01000000, 127 = 01111111. Совпадают 8 бит первого октета + 2 старших бита второго → префикс /10.'],
+        ['Посчитайте общие биты', 'Сравните двоичные записи границ второго октета. Посчитайте совпадающие биты слева до первого отличия, затем прибавьте неизменный первый октет.'],
         ['Обратный путь DHCP', 'При сбое после DHCP Offer сверяйте поле giaddr, обратную маршрутизацию к ретранслятору и счётчики DHCP Snooping.']
       ],
       terms: [
         ['giaddr', 'поле Gateway IP Address в пакете DHCP, по которому сервер определяет подсеть клиента и адрес relay'],
-        ['TCP/UDP 67–68', 'порты протокола DHCP (67 — сервер/relay, 68 — клиент)']
+        ['UDP 67/68', 'в DHCPv4 порт UDP 67 используется на стороне сервера, UDP 68 — на стороне клиента']
       ]
     }
   };
 
   /* ===================== MODE SWITCHING & OUTLINE ===================== */
+  MARGIN_DATA['depth-start'] = {
+    notes: [['Назначение и достижимость — разные вещи', 'При проверке адреса сначала уточните его назначение, затем посмотрите маршрут и правила конкретного стыка.']],
+    terms: [['Трафик link-local', 'обмен в пределах одного канала; маршрутизатор не пересылает такие пакеты между сетями']]
+  };
   MARGIN_DATA['address-map'] = {
     notes: [['Документация', 'Для примеров берите один из трёх блоков TEST-NET.']],
     terms: [['CGNAT', 'Операторская трансляция адресов.'], ['PAT', 'Трансляция с учётом портов.']]
   };
-  MARGIN_DATA.boundaries = MARGIN_DATA.private;
-  MARGIN_DATA['link-local-elective'] = MARGIN_DATA.path;
+  MARGIN_DATA.boundaries = {
+    notes: [['Смотрите на второй октет', 'У границ 172.16–31 и 100.64–127 соседнее число уже меняет категорию. Проверяйте и нижний, и верхний предел.']],
+    terms: [['RFC 1918', 'три блока для частных сетей'], ['RFC 6598', 'отдельное адресное пространство для сетей операторов']]
+  };
+  MARGIN_DATA['link-local-elective'] = {
+    notes: [['Отличайте адрес назначения от адреса интерфейса', 'Запрос к 169.254.169.254 в облачной машине может быть штатным обращением к метаданным, а не признаком сбоя DHCP.']],
+    terms: [['IMDS', 'служба метаданных облачной машины'], ['BGP-соседство', 'сеанс, в котором два устройства обмениваются маршрутами']]
+  };
   MARGIN_DATA['linux-cli'] = {
     notes: [['Читайте локальный адрес', 'Адрес привязки сокета подскажет, доступен ли сервис через сетевой интерфейс.']],
     terms: [['Loopback', 'Локальный путь внутри хоста.'], ['MASQUERADE', 'Подмена источника адресом выходного интерфейса.']]
   };
-  MARGIN_DATA['service-incident'] = MARGIN_DATA['linux-cli'];
-  MARGIN_DATA['practice-questions'] = MARGIN_DATA['address-map'];
+  MARGIN_DATA['service-incident'] = {
+    notes: [['Начните с наблюдения', 'Не меняйте настройки, пока не выясните, где проверять: на компьютере сотрудника, в сети или на сервере.']],
+    terms: [['Привязка сокета', 'локальный адрес и порт, на которых приложение принимает соединения']]
+  };
+  MARGIN_DATA['practice-questions'] = {
+    notes: [['Обоснуйте ответ одной проверкой', 'Назовите адрес или интерфейс, который проверите, и объясните, какой результат изменит ваш вывод.']],
+    terms: [['WAN', 'интерфейс в сторону внешней сети'], ['DHCP relay', 'пересылка запросов о выдаче адреса между сетями'], ['Loopback', 'локальный путь внутри самого устройства']]
+  };
 
   let activeLayer = 'basic';
   let lastNoteKey = '';
@@ -305,7 +321,10 @@
     heading.className = 'rail-heading';
     heading.textContent = headingText;
     block.append(heading);
+    appendMarginRows(block, rows, isGlossary);
+  }
 
+  function appendMarginRows(block, rows, isGlossary) {
     for (const [label, body] of rows) {
       if (isGlossary) {
         const entry = document.createElement('p');
@@ -327,6 +346,29 @@
         block.append(entry);
       }
     }
+  }
+
+  function installInlineMarginNotes() {
+    for (const section of document.querySelectorAll('#basic section.lesson-section[id], #deep section.lesson-section[id]')) {
+      const data = MARGIN_DATA[section.id];
+      const heading = section.querySelector('h2');
+      if (!data || !heading) continue;
+
+      const disclosure = document.createElement('details');
+      disclosure.className = 'lesson-disclosure inline-section-notes';
+      const summary = document.createElement('summary');
+      summary.textContent = 'Заметка к разделу';
+      summary.setAttribute('aria-label', 'Заметка к разделу: ' + heading.textContent.trim());
+      disclosure.append(summary);
+
+      const body = document.createElement('div');
+      body.className = 'inline-notes-body';
+      appendMarginRows(body, data.notes, false);
+      appendMarginRows(body, data.terms, true);
+      disclosure.append(body);
+      heading.after(disclosure);
+    }
+    document.documentElement.classList.add('has-inline-section-notes');
   }
 
   function updateReadingNotes(force) {
@@ -830,6 +872,7 @@
   }
 
   /* ===================== INIT MODE & SCROLL LISTENERS ===================== */
+  installInlineMarginNotes();
   setMode(url.searchParams.get('mode'), false);
 
   window.addEventListener('scroll', queueReadingNotes, { passive: true });
