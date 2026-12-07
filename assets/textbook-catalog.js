@@ -342,7 +342,7 @@ const TEXTBOOK_STAGES = [
             title: 'Нарезка под задачу (VLSM) и суммаризация маршрутов',
             summary: 'Выделение подсетей разного размера с запасом под рост, проверка границ и суммаризация префиксов.',
             status: 'ready',
-            href: './net05-5-1-preview-v2/?section=5.3',
+            href: './net05-5-1-preview-v2/vlsm.html?section=5.3',
           },
           {
             code: '§ 5.4',
