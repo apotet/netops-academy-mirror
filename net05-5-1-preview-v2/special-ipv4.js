@@ -52,6 +52,11 @@
   function applyTheme(dark, persist) {
     const next = dark ? 'dark' : 'light';
     document.documentElement.dataset.theme = next;
+    for (const link of document.querySelectorAll('[data-lab][href*="tab=ip-lab"]')) {
+      const target = new URL(link.href);
+      target.searchParams.set('theme', next);
+      link.href = target.href;
+    }
     const label = byId('themeLabel');
     const icon = byId('themeIcon');
     if (label) label.textContent = dark ? 'Светлая' : 'Тёмная';
@@ -392,7 +397,8 @@
     byId('readTime').textContent = '§ 5.4 · ' + layers[activeLayer] + ' мин';
     for (const link of document.querySelectorAll('[data-lab]')) {
       const target = new URL(link.href);
-      if (activeLayer === 'deep') target.searchParams.set('mode', 'deep');
+      if (activeLayer === 'practice' && target.searchParams.get('tab') === 'ip-lab') target.searchParams.set('mode', 'practice');
+      else if (activeLayer === 'deep') target.searchParams.set('mode', 'deep');
       else target.searchParams.delete('mode');
       link.href = target.href;
     }

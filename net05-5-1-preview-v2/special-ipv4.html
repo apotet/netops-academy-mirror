@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,500;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="vlsm.css?v=20261206-53-54-v7" />
-  <script defer src="special-ipv4.js?v=20261207-layers"></script>
+  <script defer src="special-ipv4.js?v=20261207-ticket"></script>
 <style>
 .article-main { min-width: 0; }
 .lesson-section pre { max-width: 100%; overflow-x: auto; padding: 1rem; background: var(--surface); border: 1px solid var(--border); font-family: "JetBrains Mono", monospace; }
@@ -19,6 +19,15 @@
 @media (max-width: 560px) {
   .depth-switcher .layer-name-full { display: none; }
   .depth-switcher .layer-name-short { display: inline; }
+}
+@media (max-width: 700px) {
+  #address-map .table-wrap, #address-map table, #address-map tbody { display: block; width: 100%; min-width: 0; }
+  #address-map thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #address-map tr { display: block; padding: .6rem 0; }
+  #address-map tbody td { display: grid; grid-template-columns: minmax(5rem, 32%) minmax(0, 1fr); gap: .4rem; white-space: normal; overflow-wrap: anywhere; }
+  #address-map tbody td::before { content: attr(data-column); }
+  #address-map tbody td:last-child { display: block; }
+  #address-map tbody td:last-child::before { display: block; margin-bottom: .2rem; }
 }
 </style></head>
 <body>
@@ -254,8 +263,27 @@
               Адрес <code>100.77.12.4</code> попадает в операторский диапазон CGNAT (<code>100.64.0.0/10</code>). Между вашим роутером и публичным интернетом стоит ещё одна ступень трансляции у провайдера: входящий пакет извне не знает, на какой клиентский роутер его направить, пока на внешней ступени нет правила или пока оператор не выделит «белый» IPv4 (либо IPv6 / туннель наружу).
             </p>
           </details>
-        </section></div><div id="deep" hidden><section class="lesson-section" id="address-map">
+        </section></div><div id="deep" hidden><section class="lesson-section" id="service-incident">
 <p class="section-index">2.1</p>
+<h2>Рабочий мини-инцидент</h2>
+<p>Пришёл тикет: «у сотрудника на удалёнке не открывается внутренняя админка по адресу <code>10.30.0.80:8080</code>, остальные сервисы работают».</p>
+<p>Сотрудник подключён по VPN. На его машине <code>ip -br a</code> показывает <code>tun0</code> с адресом <code>10.30.0.57/24</code>, а сервис на сервере запущен как <code>127.0.0.1:8080</code>.</p>
+<fieldset class="vlsm-incident">
+<legend>Что проверите первым?</legend>
+<button type="button" data-correct="false" data-answer="Работа других сервисов даёт повод сначала проверить конкретный порт приложения. Переподключение VPN не изменит адрес прослушивания.">Переподключить VPN</button>
+<button type="button" data-correct="true" data-answer="Верно. На сервере сверьте ss -tulpn: сокет на 127.0.0.1:8080 принимает локальные обращения, а клиент идёт на 10.30.0.80:8080.">Посмотреть локальный адрес сокета в ss</button>
+<button type="button" data-correct="false" data-answer="Разрешение в фильтре не создаёт слушающий сокет на адресе VPN. Сначала проверьте привязку приложения.">Изменить правило межсетевого экрана</button>
+<p role="status"></p></fieldset>
+<details class="lesson-disclosure">
+<summary>
+Разбор вывода ss
+</summary>
+<p>Привязка к loopback уже объясняет симптом. Сервис слушает <code>127.0.0.1:8080</code> — то есть только петлю самого сервера. Пакет из VPN приходит на адрес <code>10.30.0.80</code>, а на такой адрес никто не слушает. Решение: попросить владельца сервиса привязать его к <code>10.30.0.80:8080</code> с доступом только из согласованной сети — либо ходить через SSH-туннель. Проверяется одной командой на сервере: <code>ss -tulpn | grep 8080</code>.</p>
+<p>Именно поэтому в § 2.5 стоит разбор <code>0.0.0.0</code> против <code>127.0.0.1</code>: это не теория, а самая частая причина «порт открыт, но недоступен».</p>
+</details>
+</section>
+<section class="lesson-section" id="address-map">
+<p class="section-index">2.2</p>
 <h2>Карта адресов, с которыми вы встретитесь на работе</h2>
 <p>Основной источник по специальным назначениям IPv4 — <strong>IANA Special-Purpose</strong>. Ниже — рабочая подборка. Для multicast у IANA есть <a href="https://www.iana.org/assignments/multicast-addresses/">отдельный реестр групп</a>.</p>
 <div class="table-wrap"><table class="editorial-table">
@@ -376,7 +404,7 @@
 <section class="lesson-section" id="registry" data-depth-only hidden>
 <p class="section-index">Блок 1</p>
 <h2>Реестр IANA и флаги префиксов</h2>
-<p>Таблица из § 2.1 — упрощённая выжимка. Настоящий источник — <a href="https://www.iana.org/assignments/iana-ipv4-special-registry/">реестр IANA IPv4 Special-Purpose</a> (<code>RFC 6890</code>). В нём у каждого блока есть четыре булевых атрибута, и в них вся инженерная суть:</p>
+<p>Таблица из § 2.2 — упрощённая выжимка. Настоящий источник — <a href="https://www.iana.org/assignments/iana-ipv4-special-registry/">реестр IANA IPv4 Special-Purpose</a> (<code>RFC 6890</code>). В нём у каждого блока есть четыре булевых атрибута, и в них вся инженерная суть:</p>
 <ul>
 <li><strong>Source</strong> — можно ли использовать адрес как адрес отправителя;</li>
 <li><strong>Destination</strong> — можно ли использовать его как адрес получателя;</li>
@@ -396,7 +424,7 @@
 </ul>
 </section>
 <section class="lesson-section" id="boundaries">
-<p class="section-index">2.2</p>
+<p class="section-index">2.3</p>
 <h2>Границы, на которых ошибаются чаще всего</h2>
 <p>Три пары чисел, которые надо помнить наизусть — именно на них ломается интуиция:</p>
 <ul>
@@ -424,7 +452,7 @@
 <p><strong>Как лечить:</strong> переопределить пул Docker в <code>/etc/docker/daemon.json</code> (<code>"bip": "10.200.0.1/24"</code>), предварительно проверить пересечения и согласовать окно перезапуска: возможен простой контейнеров. Долгосрочно — выбирать пулы контейнеров и Kubernetes по единому реестру <strong><abbr title="Учёт и планирование адресных пулов">IPAM</abbr></strong> (учёт и выдача адресов), сверяя с VPN-клиентами и партнёрскими стыками. Даже редкий на вид <code>/16</code> внутри <code>10.0.0.0/8</code> нужно проверять на пересечения заранее.</p>
 </section>
 <section class="lesson-section" id="path">
-<p class="section-index">2.3</p>
+<p class="section-index">2.4</p>
 <h2>Диагностика <code>169.254.0.0/16</code> (APIPA) по шагам</h2>
 <p>Сначала главное, что нужно держать в голове:</p>
 <blockquote class="pull-quote">
@@ -433,20 +461,20 @@
 <p>Идите по цепочке от простого к сложному. На каждом шаге один вопрос — и один ответ «да/нет».</p>
 <p><strong>Шаг 1. Кабель и линк.</strong> Есть ли физический линк? Горит ли индикатор, поднят ли интерфейс в <code>ip link</code>? Сломанный патч-корд и мёртвая розетка дают ровно ту же картину, что и упавший сервер.</p>
 <p><strong>Шаг 2. Порт и VLAN.</strong> В правильном ли VLAN порт на коммутаторе? Не в <code>shutdown</code>? Не в «карантинном» VLAN для незнакомых устройств? Если порт смотрит в VLAN, где нет DHCP-сервера и нет ретрансляции, адрес не придёт никогда.</p>
-<p><strong>Шаг 3. Защита на коммутаторе — <code><abbr title="Коммутатор проверяет, откуда пришёл серверный DHCP-ответ">DHCP Snooping</abbr></code>.</strong> <code>DHCP Snooping</code> — это защита коммутатора: он помечает порты как «доверенные» и «недоверенные» и <strong>выбрасывает серверные DHCP-ответы, пришедшие с недоверенного порта</strong>. Смысл — не дать злоумышленнику поднять свой DHCP и раздать всем свой шлюз. Обратная сторона: если uplink к настоящему DHCP-серверу забыли сделать доверенным, ответы тихо отбрасываются и клиент уходит в APIPA. Смотрите счётчики <code>show ip dhcp snooping statistics</code> — сопоставьте причину отбрасывания, порт и время с захватом пакетов.</p>
-<p><strong>Шаг 4. Пересылка запросов — <code><abbr title="Ретрансляция запроса к удалённому серверу">ip helper-address</abbr></code>.</strong> Если DHCP-сервер стоит в другом VLAN, запрос должен кто-то переслать. <code>ip helper-address</code> — это настройка на шлюзе (SVI или интерфейсе), которая превращает широковещательный DHCP-запрос в обычный пакет к конкретному серверу. Нет этой строки — нет адреса. Есть, но с опечаткой в IP сервера — то же самое. <code>show running-config interface Vlan10</code> покажет истину.</p>
+<p><strong>Шаг 3. Защита на коммутаторе — <code><abbr title="Коммутатор проверяет, откуда пришёл серверный DHCP-ответ">DHCP Snooping</abbr></code>.</strong> <code>DHCP Snooping</code> — это защита коммутатора: он помечает порты как «доверенные» и «недоверенные» и <strong>выбрасывает серверные DHCP-ответы, пришедшие с недоверенного порта</strong>. Смысл — не дать злоумышленнику поднять свой DHCP и раздать всем свой шлюз. Обратная сторона: если uplink (восходящий порт к вышестоящему устройству) на пути к настоящему DHCP-серверу забыли сделать доверенным, ответы тихо отбрасываются и клиент уходит в APIPA. Смотрите счётчики <code>show ip dhcp snooping statistics</code> — сопоставьте причину отбрасывания, порт и время с захватом пакетов.</p>
+<p><strong>Шаг 4. Пересылка запросов — <code><abbr title="Ретрансляция запроса к удалённому серверу">ip helper-address</abbr></code>.</strong> Если DHCP-сервер стоит в другом VLAN, запрос должен кто-то переслать. <code>ip helper-address</code> — это настройка на шлюзе (SVI — интерфейсе шлюза для VLAN — или маршрутизируемом порту), которая превращает широковещательный DHCP-запрос в обычный пакет к конкретному серверу. Нет этой строки — нет адреса. Есть, но с опечаткой в IP сервера — то же самое. <code>show running-config interface Vlan10</code> покажет истину.</p>
 <p><strong>Шаг 5. Пул адресов.</strong> Последнее по порядку, но не по важности: закончились свободные аренды в пуле. Узнаётся по <code>show ip dhcp pool</code> (сколько выдано из скольких) и по логам сервера. Плюс проверьте, что служба DHCP вообще запущена.</p>
 <p><strong>Итог цепочки:</strong> линк → порт/VLAN → DHCP Snooping → ip helper-address → пул. Пять шагов, каждый проверяет конкретный участок, и вы никогда не перезагружаете сервер «на всякий случай».</p>
 </section>
 <section class="lesson-section" id="link-local-elective" data-depth-only hidden>
-<p class="section-index">Блок 4</p>
+<p class="section-index">Блок 3</p>
 <h2>Факультатив: когда <code>169.254/16</code> используют намеренно</h2>
 <p><code>169.254.x.x</code> — не всегда симптом. В двух сценариях он штатный.</p>
 <p><strong>Облачные метаданные (IMDS).</strong> <code><abbr title="Служба метаданных облачной машины">IMDS</abbr></code> — служба метаданных облачной машины: по ней инстанс узнаёт свой идентификатор, регион, временные ключи. В AWS, GCP, Azure и OpenStack эта служба отвечает на <code>169.254.169.254</code>. Инженер, увидевший в логах обращение к этому адресу, не должен искать проблему с DHCP — это нормальная работа облачной машины.</p>
 <p><strong>Облачный BGP-пиринг.</strong> <code><abbr title="Протокол обмена маршрутами">BGP</abbr></code> — протокол обмена маршрутами между сетями. В туннеле AWS Site-to-Site VPN внутренним концам можно явно назначить поддерживаемый /30 из 169.254.0.0/16 для BGP-соседства. Это согласованная адресация туннеля, отдельная от автоподбора по RFC 3927. Сами маршруты, которыми они обмениваются, при этом принадлежат корпоративным префиксам — link-local здесь служит лишь транспортом для служебного диалога.</p>
 </section>
 <section class="lesson-section" id="linux-cli">
-<p class="section-index">2.4</p>
+<p class="section-index">2.5</p>
 <h2>Живой CLI с построчным разбором</h2>
 <p>Три команды, которые закрывают половину ежедневной диагностики адресов. Разбираем пример вывода учебного шлюза: внутренний интерфейс <code>lan0</code>, внешний <code>wan0</code>.</p>
 <pre tabindex="0" class="bash"><code>$ ip -br a
@@ -480,7 +508,7 @@ Chain POSTROUTING (policy ACCEPT)
 </ul>
 </section>
 <section class="lesson-section" id="edge" data-depth-only hidden>
-<p class="section-index">Блок 3</p>
+<p class="section-index">Блок 4</p>
 <h2>Bogons на периметре: Cisco IOS и Linux</h2>
 <p><strong>Bogon</strong> — адрес, который не должен приходить из интернета: частный, loopback, link-local, нераспределённое пространство. Фильтрация таких источников на входе (<code>ingress bogon</code> / <code>martian filtering</code>) — базовая гигиена периметра: она отсекает подделку источника и часть сканирований ещё до остальных правил.</p>
 <p>Главное правило: <strong>фильтр зависит от роли интерфейса.</strong> Пакет с источником <code>127.0.0.0/8</code> на внешнем канале однозначно аномален. А вот частный адрес на согласованном частном MPLS/VPN-стыке или <code>100.64.0.0/10</code> на CGNAT-аплинке могут быть абсолютно легитимными. Для ещё не выделенного глобального пространства используют обновляемые BGP-фиды (например, Team Cymru Bogons), проверяя свежесть и источник списка.</p>
@@ -518,20 +546,7 @@ interface GigabitEthernet0/0
             <div id="wan-result" class="wan-verdict" role="status" aria-live="polite"></div>
           </figure>
         </section>
-<section class="lesson-section" id="service-incident">
-<p class="section-index">2.5</p>
-<h2>Рабочий мини-инцидент</h2>
-<p>Пришёл тикет: «у сотрудника на удалёнке не открывается внутренняя админка по адресу <code>10.30.0.80:8080</code>, остальные сервисы работают».</p>
-<p>Сотрудник подключён по VPN. На его машине <code>ip -br a</code> показывает <code>tun0</code> с адресом <code>10.30.0.57/24</code>, а сервис на сервере запущен как <code>127.0.0.1:8080</code>.</p>
-<p><strong>Вопрос:</strong> в чём причина?</p>
-<details class="lesson-disclosure">
-<summary>
-Сверить разбор
-</summary>
-<p>Привязка к loopback уже объясняет симптом. Сервис слушает <code>127.0.0.1:8080</code> — то есть только петлю самого сервера. Пакет из VPN приходит на адрес <code>10.30.0.80</code>, а на такой адрес никто не слушает. Решение: попросить владельца сервиса привязать его к <code>10.30.0.80:8080</code> с доступом только из согласованной сети — либо ходить через SSH-туннель. Проверяется одной командой на сервере: <code>ss -tulpn | grep 8080</code>.</p>
-<p>Именно поэтому в § 2.4 стоит разбор <code>0.0.0.0</code> против <code>127.0.0.1</code>: это не теория, а самая частая причина «порт открыт, но недоступен».</p>
-</details>
-</section>
+
 <section class="lesson-section" id="practice-questions">
 <p class="section-index">2.6</p>
 <h2>Вопросы для самопроверки</h2>
@@ -576,9 +591,9 @@ interface GigabitEthernet0/0
           </figure>
 
           <details class="lesson-disclosure" id="deepSelfCheck">
-            <summary>Самостоятельная диагностика: DHCPDISCOVER прошёл через relay, сервер выдал Offer, но клиент его не получил — где искать дальше?</summary>
+            <summary>Самостоятельная диагностика: DHCPDISCOVER (первичный запрос клиента на поиск DHCP-сервера) прошёл через relay, сервер выдал Offer, но клиент его не получил — где искать дальше?</summary>
             <p>
-              Проследите <strong>обратный путь</strong> от DHCP-сервера к шлюзу-ретранслятору (<code><abbr title="Поле DHCP с адресом ретранслятора">giaddr</abbr></code>) и далее в клиентский VLAN. Сопоставьте захваты пакетов (<code>tcpdump</code>) и счётчики отбрасывания <strong><abbr title="Коммутатор проверяет, откуда пришёл серверный DHCP-ответ">DHCP Snooping</abbr></strong> (недоверенный порт коммутатора) или ACL на интерфейсе; вносите изменения только после точной локализации точки потери.
+              Проследите <strong>обратный путь</strong> от DHCP-сервера к шлюзу-ретранслятору (<code><abbr title="Поле DHCP с адресом ретранслятора">giaddr</abbr></code> — поле DHCP с адресом ретранслятора) и далее в клиентский VLAN. Сопоставьте захваты пакетов (<code>tcpdump</code>) и счётчики отбрасывания <strong><abbr title="Коммутатор проверяет, откуда пришёл серверный DHCP-ответ">DHCP Snooping</abbr></strong> (недоверенный порт коммутатора) или ACL на интерфейсе; вносите изменения только после точной локализации точки потери.
             </p>
           </details>
         </section></div>      <!-- ===================== COMPLETION BAR ===================== -->

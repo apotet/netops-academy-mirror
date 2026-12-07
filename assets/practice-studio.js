@@ -64688,9 +64688,20 @@ function lm(e, t, n, r) {
 			paragraph: e
 		};
 	}
-	let i = cm(n, r);
+	let href;
+	if (e === "5.4" && am(n)?.searchParams.get("tab") === "ip-lab") {
+		const root = sm(n);
+		const lesson = new URL("special-ipv4.html", root ? root + "net05-5-1-preview-v2/" : em);
+		lesson.searchParams.set("section", e);
+		const mode = am(n).searchParams.get("mode");
+		if (mode === "practice" || mode === "deep") lesson.searchParams.set("mode", mode);
+		href = lesson.href;
+	} else {
+		const base = cm(n, r);
+		href = e === "5.1" ? base : base + "?section=" + encodeURIComponent(e);
+	}
 	return {
-		href: e === "5.1" ? i : `${i}?section=${encodeURIComponent(e)}`,
+		href,
 		label: `← К § ${e}`,
 		title: `Вернуться к параграфу § ${e} урока NET-05`,
 		source: "from-param",
