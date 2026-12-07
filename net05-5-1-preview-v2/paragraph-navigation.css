@@ -1,4 +1,26 @@
 /* Shared editorial navigation for all NET-05 paragraphs. */
+
+/* A shared paper tint; the rule and weight mark the current paragraph. */
+.chapter-toc {
+  --toc-row-tint: var(--surface-subtle);
+  --toc-current-rule: #896444;
+}
+html[data-theme="dark"] .chapter-toc {
+  --toc-row-tint: #2b241e;
+  --toc-current-rule: #caa477;
+}
+.chapter-toc .chapter-toc-item:hover,
+.chapter-toc .chapter-toc-item[aria-current="page"] {
+  background: var(--toc-row-tint);
+  color: var(--ink);
+}
+.chapter-toc .chapter-toc-item[aria-current="page"] {
+  box-shadow: inset 2px 0 var(--toc-current-rule);
+  font-weight: 600;
+}
+.chapter-toc .chapter-toc-item[aria-current="page"] .toc-time {
+  color: var(--ink-secondary);
+}
 .net05-paragraph-nav {
   display: grid;
   grid-template-columns: minmax(0, 1fr) max-content minmax(0, 1fr);
