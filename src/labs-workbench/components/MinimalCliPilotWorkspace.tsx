@@ -17,7 +17,7 @@ import {
   Terminal as TerminalIcon,
   X,
 } from 'lucide-react';
-import type { DeviceState, GoalPredicate, NetworkState, Scenario } from '../../cli-lab/engine/types';
+import type { DeviceState, GoalPredicate, NetworkState, Scenario, VendorId } from '../../cli-lab/engine/types';
 import { describeGoalCriterion, evaluatePredicate } from '../../cli-lab/engine/GoalEvaluator';
 import { formatEltexRunningConfig } from '../../cli-lab/vendors/eltex-mes';
 import { getDeviceRunningConfig, type PacketPathTrace } from '../engines/ciscoBridge';
@@ -282,6 +282,41 @@ function computeSimpleLineDiff(beforeText: string, afterText: string): readonly 
   return raw.filter((_, idx) => changedIndices.has(idx));
 }
 
+function getDeviceShortOsTag(dev: DeviceState): string | null {
+  if (dev.vendor === 'linux-host') return null;
+  switch (dev.vendor) {
+    case 'eltex-mes': return 'MES';
+    case 'huawei-vrp': return 'VRP';
+    case 'h3c-comware': return 'CW';
+    case 'mikrotik-ros': return 'ROS';
+    case 'siemens-scalance': return 'SCAL';
+    default:
+      if (dev.platform === 'nx-os') return 'NX-OS';
+      if (dev.platform === 'asa') return 'ASA';
+      if (dev.platform === 'ftd') return 'FTD';
+      if (dev.platform === 'wlc') return 'WLC';
+      return 'IOS';
+  }
+}
+
+function getDeviceFullOsLabel(dev?: DeviceState): string {
+  if (!dev) return 'Cisco IOS';
+  if (dev.vendor === 'linux-host') return 'Linux';
+  switch (dev.vendor) {
+    case 'eltex-mes': return 'Eltex MES';
+    case 'huawei-vrp': return 'Huawei VRP';
+    case 'h3c-comware': return 'H3C Comware';
+    case 'mikrotik-ros': return 'MikroTik ROS';
+    case 'siemens-scalance': return 'Siemens';
+    default:
+      if (dev.platform === 'nx-os') return 'Cisco NX-OS';
+      if (dev.platform === 'asa') return 'Cisco ASA';
+      if (dev.platform === 'ftd') return 'Cisco FTD';
+      if (dev.platform === 'wlc') return 'Cisco WLC';
+      return 'Cisco IOS';
+  }
+}
+
 function shortIfName(name: string): string {
   return name
     .replace('GigabitEthernet', 'Gi')
@@ -326,7 +361,9 @@ export interface MinimalCliPilotWorkspaceProps {
   readonly scenarioSelector: React.ReactNode;
   readonly trackCatalogPanel?: React.ReactNode;
   readonly trackCatalogLabel?: string;
-  readonly vendorSwitch?: React.ReactNode;
+  readonly vendorOptions?: readonly { readonly id: VendorId; readonly label: string }[];
+  readonly selectedVendor?: VendorId;
+  readonly onVendorChange?: (vendor: VendorId) => void;
   readonly brief: string;
   readonly description: string;
   readonly mode: TrainingMode;
@@ -378,7 +415,9 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
   scenarioSelector,
   trackCatalogPanel,
   trackCatalogLabel,
-  vendorSwitch,
+  vendorOptions,
+  selectedVendor,
+  onVendorChange,
   brief,
   description,
   mode,
@@ -1221,16 +1260,16 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
   // Unified Slim Context Bar above the console in normal mode
   const renderNormalTopContextStrip = () => {
     const tabBtn = (active: boolean) =>
-      `inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium whitespace-nowrap transition-colors ${
+      `inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1 rounded text-[11.5px] sm:text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
         active
-          ? 'bg-stone-900 text-stone-50 dark:bg-[#242424] dark:text-white'
-          : 'text-stone-700 dark:text-stone-300 hover:bg-[#ebe4d5] dark:hover:bg-[#161616]'
+          ? 'bg-stone-900 text-stone-50 dark:bg-[#24211c] dark:text-[#f5f0e6]'
+          : 'text-stone-700 dark:text-[#bfb7a9] hover:bg-[#ebe4d5] dark:hover:bg-[#1c1a16]'
       }`;
 
     return (
-      <div className="rounded-lg border border-[#dfd8c8] dark:border-[#1f1f1f] bg-[#f7f3ea] dark:bg-[#0b0b0b] overflow-hidden">
-        <div className="px-3 py-1.5 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-1">
+      <div className="rounded-lg border border-[#dfd8c8] dark:border-[#35312b] bg-[#f7f3ea] dark:bg-[#131210] overflow-hidden">
+        <div className="px-2.5 sm:px-3 py-1.5 flex flex-nowrap items-center justify-between gap-1.5">
+          <div className="flex flex-nowrap items-center gap-1 min-w-0 overflow-x-auto [scrollbar-width:none]">
             <button
               type="button"
               aria-expanded={openTab === 'task'}
@@ -1291,7 +1330,7 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
             )}
           </div>
 
-          <div className="flex items-center gap-2 text-[11.5px] font-mono text-stone-500 dark:text-stone-400">
+          <div className="flex items-center gap-2 text-[11.5px] font-mono text-stone-500 dark:text-[#9e9688] shrink-0">
             {openTab === null && activeStage ? (
               <span className="hidden md:inline truncate max-w-[260px]">
                 Этап: {activeStage.shortTitle}
@@ -1306,9 +1345,10 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
                 type="button"
                 onClick={closeTopPanel}
                 aria-label="Скрыть панель задания"
-                className="inline-flex items-center gap-1 px-2 py-1 rounded text-[12px] font-sans hover:bg-[#e8e0cf] dark:hover:bg-[#24211c] text-stone-600 dark:text-[#bfb7a9] hover:text-stone-950 dark:hover:text-[#f5f0e6] whitespace-nowrap transition-colors"
+                title="Скрыть панель"
+                className="inline-flex items-center gap-1 px-1.5 sm:px-2 py-1 rounded text-[12px] font-sans hover:bg-[#e8e0cf] dark:hover:bg-[#24211c] text-stone-600 dark:text-[#bfb7a9] hover:text-stone-950 dark:hover:text-[#f5f0e6] whitespace-nowrap shrink-0 transition-colors"
               >
-                <span>Скрыть</span>
+                <span className="hidden sm:inline">Скрыть</span>
                 <ChevronUp className="w-3.5 h-3.5" />
               </button>
             )}
@@ -1333,14 +1373,15 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
     >
       {/* Ultra-slim single top bar (#000000) */}
       <div className="shrink-0 min-h-10 px-3 py-1.5 flex items-center justify-between gap-2 bg-[#000000] border-b border-[#1a1a1a]">
-        {/* Left: Devices with Alt+1..9 hints */}
+        {/* Left: Single-line horizontally scrollable devices with OS tags & clear active marker */}
         <div
           role="group"
           aria-label="Устройства терминала"
-          className="flex items-center gap-1 overflow-x-auto min-w-0"
+          className="flex flex-1 flex-nowrap items-center gap-1 overflow-x-auto min-w-0 [scrollbar-width:none]"
         >
           {devices.map((dev, index) => {
             const active = dev.id === selectedNodeId;
+            const osTag = getDeviceShortOsTag(dev);
             return (
               <button
                 key={dev.id}
@@ -1350,17 +1391,38 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
                   onSelectNode(dev.id);
                   window.requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }));
                 }}
-                title={index < 9 ? `${dev.hostname} (Alt+${index + 1})` : dev.hostname}
+                title={
+                  index < 9
+                    ? `${dev.hostname}${osTag ? ` · ${osTag}` : ''} (Alt+${index + 1})`
+                    : `${dev.hostname}${osTag ? ` · ${osTag}` : ''}`
+                }
                 className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-[12px] font-mono whitespace-nowrap shrink-0 transition-colors focus-visible:outline focus-visible:outline-1 focus-visible:outline-white/70 ${
                   active
-                    ? 'bg-[#171717] text-white border border-[#333333]'
-                    : 'text-[#808080] border border-transparent hover:text-[#d4d4d4] hover:bg-[#0d0d0d]'
+                    ? 'bg-[#23201b] text-[#faf6ee] border border-[#575046] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
+                    : 'text-[#8a8377] border border-transparent hover:text-[#e7e1d6] hover:bg-[#141311]'
                 }`}
               >
-                {!isMobile && index < 9 && devices.length > 1 && (
-                  <span className="text-[10px] tabular-nums text-[#525252]">{index + 1}</span>
+                {active && (
+                  <span
+                    aria-hidden="true"
+                    className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.75)] shrink-0"
+                  />
                 )}
-                <span>{dev.hostname}</span>
+                {!isMobile && index < 9 && devices.length > 1 && (
+                  <span className={`text-[10px] tabular-nums ${active ? 'text-[#a89f91]' : 'text-[#5c564e]'}`}>
+                    {index + 1}
+                  </span>
+                )}
+                <span className={active ? 'font-semibold text-white' : ''}>{dev.hostname}</span>
+                {osTag && (
+                  <span
+                    className={`text-[10px] tracking-wide ${
+                      active ? 'text-[#b8afa2]' : 'text-[#666057]'
+                    }`}
+                  >
+                    · {osTag}
+                  </span>
+                )}
               </button>
             );
           })}
@@ -1504,6 +1566,39 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
                 <span className="hidden sm:inline">Схема</span>
               </button>
             </>
+          )}
+
+          {/* Compact Multi-Vendor OS Selector (active dropdown on multi-vendor labs, read-only badge on fixed-OS nodes) */}
+          {vendorOptions && vendorOptions.length > 1 && onVendorChange && !isLinuxNode ? (
+            <div className="relative w-[124px] sm:w-[144px] shrink-0">
+              <select
+                aria-label="Операционная система узла"
+                value={selectedVendor ?? selectedDevice?.vendor ?? vendorOptions[0].id}
+                onChange={(e) => {
+                  onVendorChange(e.target.value as VendorId);
+                  window.requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }));
+                }}
+                className="w-full appearance-none pl-2.5 pr-6 py-1 rounded text-[11.5px] font-mono bg-[#141311] hover:bg-[#1e1c18] text-[#f5f0e6] border border-[#35312b] focus:outline-none focus:border-[#6e6559] cursor-pointer truncate transition-colors"
+              >
+                {vendorOptions.map((opt) => (
+                  <option key={opt.id} value={opt.id} className="bg-[#1b1916] text-[#f5f0e6]">
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown
+                className="w-3.5 h-3.5 text-[#9e9688] pointer-events-none absolute right-2 top-1/2 -translate-y-1/2"
+                aria-hidden="true"
+              />
+            </div>
+          ) : (
+            <span
+              data-os-badge="true"
+              title="Операционная система активного узла"
+              className="inline-flex items-center justify-center px-2.5 py-1 rounded text-[11.5px] font-mono text-[#bfb7a9] bg-[#131210] border border-[#2b2823] whitespace-nowrap shrink-0 select-none"
+            >
+              {getDeviceFullOsLabel(selectedDevice)}
+            </span>
           )}
 
           <button
@@ -1708,6 +1803,8 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
                 : 'Команда, ? или Tab'
               : isLinuxNode
               ? 'ip -br a, ping …, help'
+              : selectedDevice?.vendor === 'eltex-mes'
+              ? 'Команда, ? или Tab'
               : 'show ip int brief, conf t, ? или Tab'
           }
           autoComplete="off"
@@ -1768,9 +1865,9 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
       >
         <div
           onClick={(e) => e.stopPropagation()}
-          className="w-full max-w-[940px] max-h-[90vh] flex flex-col rounded-xl border border-[#262626] bg-[#080808] text-[#ededed] shadow-2xl overflow-hidden"
+          className="w-full max-w-[940px] max-h-[90vh] flex flex-col rounded-xl border border-[#35312b] bg-[#131210] text-[#f5f0e6] shadow-2xl overflow-hidden"
         >
-          <div className="shrink-0 px-3 sm:px-4 py-2 sm:py-2.5 border-b border-[#1c1c1c] flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 bg-[#050505]">
+          <div className="shrink-0 px-3 sm:px-4 py-2 sm:py-2.5 border-b border-[#35312b] flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 bg-[#1b1916]">
             <span className="order-1 text-[13px] font-semibold text-white whitespace-nowrap">
               Схема сети
             </span>
@@ -1790,7 +1887,7 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
               <div
                 role="group"
                 aria-label="Вид схемы"
-                className="flex items-center p-0.5 rounded-md bg-[#121212] border border-[#222222] shrink-0"
+                className="flex items-center p-0.5 rounded-md bg-[#131210] border border-[#35312b] shrink-0"
               >
                 {layerOptions.map(([id, label]) => (
                   <button
@@ -1800,8 +1897,8 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
                     onClick={() => setTopologyLayer(id)}
                     className={`px-2 sm:px-2.5 py-1 text-[11px] sm:text-[11.5px] font-medium rounded whitespace-nowrap transition-colors ${
                       topologyLayer === id
-                        ? 'bg-[#262626] text-white'
-                        : 'text-[#8a8a8a] hover:text-[#d4d4d4]'
+                        ? 'bg-[#2a2620] text-[#f5f0e6]'
+                        : 'text-[#9e9688] hover:text-[#f5f0e6]'
                     }`}
                   >
                     {label}
@@ -1848,7 +1945,7 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
             </div>
           )}
 
-          <div className="dark shrink-0 h-[380px] sm:h-[460px] p-3 bg-[#080808] flex flex-col min-h-0">
+          <div className="dark shrink-0 h-[380px] sm:h-[460px] p-3 bg-[#131210] flex flex-col min-h-0">
             <TopologyCanvas
               key={`${scenarioId}:${resetIndex}`}
               positionKey={isSandbox ? scenarioId : undefined}
@@ -1874,7 +1971,7 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
             />
           </div>
 
-          <div className="shrink-0 px-4 py-2.5 border-t border-[#1c1c1c] bg-[#050505] flex flex-wrap items-center justify-between gap-2 text-[11.5px]">
+          <div className="shrink-0 px-4 py-2.5 border-t border-[#35312b] bg-[#1b1916] flex flex-wrap items-center justify-between gap-2 text-[11.5px]">
             <div className="font-mono text-[#a3a3a3] truncate min-w-0">
               {selectedDevice ? summarizeDeviceForTopology(selectedDevice) : ''}
             </div>
@@ -1937,7 +2034,6 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
               </button>
             )}
             <div className="min-w-0">{scenarioSelector}</div>
-            {vendorSwitch}
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5 shrink-0">

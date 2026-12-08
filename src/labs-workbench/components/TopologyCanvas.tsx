@@ -82,6 +82,23 @@ function getPrimaryIpLabel(dev: DeviceState): string | undefined {
   return undefined;
 }
 
+function getDeviceOsShortCode(device?: DeviceState): string {
+  if (!device) return 'IOS';
+  switch (device.vendor) {
+    case 'eltex-mes': return 'MES';
+    case 'huawei-vrp': return 'VRP';
+    case 'h3c-comware': return 'CW';
+    case 'mikrotik-ros': return 'ROS';
+    case 'siemens-scalance': return 'SCAL';
+    default:
+      if (device.platform === 'nx-os') return 'NX-OS';
+      if (device.platform === 'asa') return 'ASA';
+      if (device.platform === 'ftd') return 'FTD';
+      if (device.platform === 'wlc') return 'WLC';
+      return 'IOS';
+  }
+}
+
 function getDeviceSubtitle(
   dev: DeviceState,
   kind: 'switch' | 'router' | 'host',
@@ -355,14 +372,14 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
   }
 
   const sizeControl = showSizeControl ? (
-    <div role="group" aria-label="Размер топологии" className="inline-flex shrink-0 rounded-md border border-[#dfd8c8] dark:border-slate-700 bg-[#ede7da] dark:bg-slate-800 p-0.5">
+    <div role="group" aria-label="Размер топологии" className="inline-flex shrink-0 rounded-md border border-[#dfd8c8] dark:border-[#35312b] bg-[#ede7da] dark:bg-[#131210] p-0.5">
       {([['compact', 'Компакт'], ['standard', 'Стандарт'], ['fullscreen', 'Во весь экран']] as const).map(([mode, label]) => (
         <button
           key={mode}
           type="button"
           ref={mode === 'fullscreen' && !fullscreen ? fullscreenButton : undefined}
           aria-pressed={mode === (fullscreen ? 'fullscreen' : desktopSize.size)}
-          className="px-1.5 py-1 rounded whitespace-nowrap text-xs font-medium text-stone-700 dark:text-slate-300 hover:text-stone-950 dark:hover:text-white aria-pressed:bg-[#fcfaf4] dark:aria-pressed:bg-slate-600 aria-pressed:text-stone-950 dark:aria-pressed:text-white"
+          className="px-1.5 py-1 rounded whitespace-nowrap text-xs font-medium text-stone-700 dark:text-[#bfb7a9] hover:text-stone-950 dark:hover:text-[#f5f0e6] aria-pressed:bg-[#fcfaf4] dark:aria-pressed:bg-[#2a2620] aria-pressed:text-stone-950 dark:aria-pressed:text-[#f5f0e6]"
           onClick={() => {
             if (mode === 'fullscreen') {
               if (!fullscreen) openFullscreen();
@@ -381,7 +398,7 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
   const zoomControls = (
     <div className="ml-auto flex items-center gap-1" role="group" aria-label="Масштаб">
       <button type="button" className={topologyButton} aria-label="Уменьшить масштаб" onClick={() => viewport.zoomBy(1 / 1.2)}>−</button>
-      <output className="px-1.5 py-1 text-xs font-mono rounded text-stone-700 dark:text-slate-200 bg-[#fcfaf4] dark:bg-slate-900">{Math.round(zoom * 100)}%</output>
+      <output className="px-1.5 py-1 text-xs font-mono rounded text-stone-700 dark:text-[#e7e1d6] bg-[#fcfaf4] dark:bg-[#1b1916]">{Math.round(zoom * 100)}%</output>
       <button type="button" className={topologyButton} aria-label="Увеличить масштаб" onClick={() => viewport.zoomBy(1.2)}>+</button>
     </div>
   );
@@ -406,9 +423,9 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
     : [];
   const enabledPorts = physicalPorts.filter((port) => port.adminUp);
   const canvas = (
-    <div className={`flex flex-col w-full select-none ${compactDesktop ? 'h-full min-h-0' : 'h-full min-h-[260px]'} ${renderGraph ? 'bg-[#f3eee2]' : 'bg-[#f5f1e6]'} dark:bg-[#08101d] rounded-lg border border-[#dfd8c8] dark:border-slate-800 overflow-hidden`}>
+    <div className={`flex flex-col w-full select-none ${compactDesktop ? 'h-full min-h-0' : 'h-full min-h-[260px]'} ${renderGraph ? 'bg-[#f3eee2]' : 'bg-[#f5f1e6]'} dark:bg-[#131210] rounded-lg border border-[#dfd8c8] dark:border-[#35312b] overflow-hidden`}>
       {fullscreen && (
-        <div className="shrink-0 flex flex-wrap items-center gap-1.5 px-3 py-2 bg-[#fcfaf4] dark:bg-[#0b1322] border-b border-[#dfd8c8] dark:border-slate-800">
+        <div className="shrink-0 flex flex-wrap items-center gap-1.5 px-3 py-2 bg-[#fcfaf4] dark:bg-[#1b1916] border-b border-[#dfd8c8] dark:border-[#35312b]">
           {layers.map(([id, label]) => (
             <button type="button" key={id} className={topologyButton} aria-pressed={overlay === id} onClick={() => onChangeOverlay(id)}>{label}</button>
           ))}
@@ -436,7 +453,7 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
         >
           <defs>
             <pattern id={gridId} width="24" height="24" patternUnits="userSpaceOnUse">
-              <circle cx="1" cy="1" r="1" className="fill-[#cfc6b4]/75 dark:fill-slate-700/45" />
+              <circle cx="1" cy="1" r="1" className="fill-[#cfc6b4]/75 dark:fill-[#3d372f]/65" />
             </pattern>
           </defs>
           <rect x={x - width * 4} y={y - height * 4} width={width * 9} height={height * 9} fill={`url(#${gridId})`} />
@@ -600,7 +617,7 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
                 ? 'fill-amber-50 dark:fill-amber-950/95 stroke-amber-400 dark:stroke-amber-600'
                 : tone === 'trunk'
                 ? 'fill-sky-50 dark:fill-sky-950/95 stroke-sky-400 dark:stroke-sky-600'
-                : 'fill-white/95 dark:fill-slate-900/95 stroke-[#bfb5a0] dark:stroke-slate-600';
+                : 'fill-white/95 dark:fill-[#1b1916]/95 stroke-[#bfb5a0] dark:stroke-[#474139]';
 
             const textClass =
               tone === 'down'
@@ -609,7 +626,7 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
                 ? 'fill-amber-900 dark:fill-amber-200'
                 : tone === 'trunk'
                 ? 'fill-sky-900 dark:fill-sky-200'
-                : 'fill-stone-900 dark:fill-slate-100';
+                : 'fill-stone-900 dark:fill-[#f5f0e6]';
 
             return (
               <g
@@ -623,7 +640,7 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
                     y1={lbl.socketY}
                     x2={lbl.x}
                     y2={lbl.y}
-                    className="stroke-stone-400/70 dark:stroke-slate-600/80"
+                    className="stroke-stone-400/70 dark:stroke-[#575046]/80"
                     strokeWidth={1}
                     strokeDasharray="2 2"
                   />
@@ -722,11 +739,11 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
                   className={
                     isActive
                       ? isHost
-                        ? 'fill-[#fcfaf4] dark:fill-[#0d1c2e] stroke-emerald-600 dark:stroke-emerald-400'
-                        : 'fill-[#fcfaf4] dark:fill-[#0d1c2e] stroke-[#1e3a8a] dark:stroke-sky-400'
+                        ? 'fill-[#fcfaf4] dark:fill-[#24211c] stroke-emerald-600 dark:stroke-emerald-400'
+                        : 'fill-[#fcfaf4] dark:fill-[#24211c] stroke-[#1e3a8a] dark:stroke-sky-400'
                       : isHost
-                      ? 'fill-[#f0ebe0] dark:fill-[#0f1a2a] stroke-[#c7beab] dark:stroke-slate-700 hover:stroke-emerald-600 dark:hover:stroke-emerald-400'
-                      : 'fill-[#fcfaf4] dark:fill-[#0f1a2a] stroke-[#c7beab] dark:stroke-slate-700 hover:stroke-[#1e3a8a] dark:hover:stroke-sky-400'
+                      ? 'fill-[#f0ebe0] dark:fill-[#1b1916] stroke-[#c7beab] dark:stroke-[#3d372f] hover:stroke-emerald-600 dark:hover:stroke-emerald-400'
+                      : 'fill-[#fcfaf4] dark:fill-[#1b1916] stroke-[#c7beab] dark:stroke-[#3d372f] hover:stroke-[#1e3a8a] dark:hover:stroke-sky-400'
                   }
                   strokeWidth={isActive ? 2.4 : 1.4}
                 />
@@ -743,16 +760,14 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
                       ? 'fill-emerald-700 dark:fill-emerald-400'
                       : isRouter
                       ? 'fill-indigo-700 dark:fill-indigo-300'
-                      : 'fill-stone-500 dark:fill-slate-400'
+                      : 'fill-stone-500 dark:fill-[#a89f91]'
                   }
                 >
                   {isHost
                     ? isActive && hostVlan !== null
                       ? 'PC'
                       : 'PC / LINUX'
-                    : isRouter
-                    ? 'ROUTER'
-                    : 'SWITCH'}
+                    : `${isRouter ? (isActive && isStpRoot ? 'RT' : 'ROUTER') : (isActive && isStpRoot ? 'SW' : 'SWITCH')} · ${getDeviceOsShortCode(dev)}`}
                 </text>
 
                 {/* Top-Right Contextual Status Badges inside card */}
@@ -864,7 +879,7 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
                       rx={4}
                       className={
                         hostOperUp
-                          ? 'fill-[#fcfaf4] dark:fill-slate-950/90 stroke-[#d6cebc] dark:stroke-slate-700'
+                          ? 'fill-[#fcfaf4] dark:fill-[#131210]/95 stroke-[#d6cebc] dark:stroke-[#3d372f]'
                           : 'fill-rose-50 dark:fill-rose-950/80 stroke-rose-300 dark:stroke-rose-700'
                       }
                       strokeWidth={1}
@@ -875,7 +890,7 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
                       textAnchor="middle"
                       className={
                         hostOperUp
-                          ? 'fill-stone-800 dark:fill-slate-200 text-[10px] font-mono font-medium'
+                          ? 'fill-stone-800 dark:fill-[#e7e1d6] text-[10px] font-mono font-medium'
                           : 'fill-rose-700 dark:fill-rose-300 text-[10px] font-mono font-semibold'
                       }
                     >
@@ -887,7 +902,7 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
                     x={w / 2}
                     y={h - 11}
                     textAnchor="middle"
-                    className="fill-stone-500 dark:fill-slate-300 text-[10.5px] font-mono"
+                    className="fill-stone-500 dark:fill-[#bfb7a9] text-[10.5px] font-mono"
                   >
                     {subtitle}
                   </text>
@@ -900,7 +915,7 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
       </div>
 
       {eltexPorts.length > 0 && (
-        <ul aria-label="Порты Eltex" className="shrink-0 flex flex-wrap gap-2 px-3 py-1.5 text-xs text-stone-700 dark:text-slate-200">
+        <ul aria-label="Порты Eltex" className="shrink-0 flex flex-wrap gap-2 px-3 py-1.5 text-xs text-stone-700 dark:text-[#e7e1d6]">
           {eltexPorts.map((port) => (
             <li key={port.name} className="font-mono">
               {port.name.replace(/^GigabitEthernet/i, 'gi')} · admin {port.adminUp ? 'up' : 'down'}
@@ -909,7 +924,7 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
         </ul>
       )}
       {singleDevice && singleDevice.vendor !== 'eltex-mes' && (
-        <aside aria-label="Состояние портов" className="self-center mb-3 mx-3 px-3 py-2 shrink-0 rounded-lg border border-[#dfd8c8] dark:border-slate-700 bg-[#fcfaf4] dark:bg-slate-900 text-xs text-stone-700 dark:text-slate-200">
+        <aside aria-label="Состояние портов" className="self-center mb-3 mx-3 px-3 py-2 shrink-0 rounded-lg border border-[#dfd8c8] dark:border-[#35312b] bg-[#fcfaf4] dark:bg-[#1b1916] text-xs text-stone-700 dark:text-[#e7e1d6]">
           <p className="font-semibold">{singleDevice.hostname} · Порты включены {enabledPorts.length}/{physicalPorts.length}</p>
           {enabledPorts.length > 0 && (
             <p className="mt-1 font-mono">{enabledPorts.slice(0, 6).map((port) => shortIf(port.name)).join(' · ')}
@@ -919,7 +934,7 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
         </aside>
       )}
       {!fullscreen && (
-        <div className="shrink-0 flex flex-wrap items-center gap-1.5 px-3 py-2 bg-[#fcfaf4] dark:bg-[#0b1322] border-t border-[#dfd8c8] dark:border-slate-800">
+        <div className="shrink-0 flex flex-wrap items-center gap-1.5 px-3 py-2 bg-[#fcfaf4] dark:bg-[#1b1916] border-t border-[#dfd8c8] dark:border-[#35312b]">
           {controls}
           {sizeControl ?? (!hideFullscreenButton && <button type="button" ref={fullscreenButton} className={topologyButton} onClick={openFullscreen}>На весь экран</button>)}
           {zoomControls}
@@ -930,7 +945,7 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
       <div
         className={`shrink-0 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3 ${
           compact ? 'py-1.5 text-[10.5px]' : 'py-2 text-[11px]'
-        } bg-[#fcfaf4] dark:bg-[#0b1322] border-t border-[#dfd8c8] dark:border-slate-800 text-stone-600 dark:text-slate-300`}
+        } bg-[#fcfaf4] dark:bg-[#1b1916] border-t border-[#dfd8c8] dark:border-[#35312b] text-stone-600 dark:text-[#bfb7a9]`}
       >
         <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 font-mono">
           <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
@@ -949,7 +964,7 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
           </span>
         </div>
         {!compact && !compactDesktop && !renderGraph && (
-          <span className="text-[10.5px] text-stone-500 dark:text-slate-400 hidden sm:inline">
+          <span className="text-[10.5px] text-stone-500 dark:text-[#9e9688] hidden sm:inline">
             Клик по узлу — консоль / Ping из PC · Клик по кабелю — обрыв L1
           </span>
         )}

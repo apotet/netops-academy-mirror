@@ -2662,36 +2662,12 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
         : CLI_MASTERY_TIERS.find((t) => t.id === activeTierFilter);
     const trackCatalogLabel = activeTierMeta ? activeTierMeta.shortLabel : `Треки (${scenarios.length})`;
 
-    const minimalVendorSwitch = eltexPilot ? (
-      <div
-        role="group"
-        aria-label="Вендор оборудования"
-        className="inline-flex items-center p-0.5 rounded-md bg-[#ede7da] dark:bg-[#1b1916] border border-[#dfd8c8] dark:border-[#35312b] shrink-0"
-      >
-        {(["cisco-ios", "eltex-mes"] as const).map((id) => {
-          const active = id === (eltexActive ? "eltex-mes" : "cisco-ios");
-          return (
-            <button
-              key={id}
-              type="button"
-              aria-pressed={active}
-              onClick={() => {
-                if (active) return;
-                vendorSwitchTarget.current = id === "eltex-mes" ? eltexPilot.id : baseBundle.scenario.id;
-                setSelectedVendor(id);
-              }}
-              className={`px-2 py-1 text-[11.5px] font-medium rounded whitespace-nowrap transition-colors ${
-                active
-                  ? "bg-[#fcfaf4] dark:bg-[#2a2620] text-stone-950 dark:text-[#f5f0e6] shadow-xs"
-                  : "text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200"
-              }`}
-            >
-              {id === "cisco-ios" ? "Cisco IOS" : "Eltex MES"}
-            </button>
-          );
-        })}
-      </div>
-    ) : undefined;
+    const minimalVendorOptions = eltexPilot
+      ? ([
+          { id: "cisco-ios", label: "Cisco IOS" },
+          { id: "eltex-mes", label: "Eltex MES" },
+        ] as const)
+      : undefined;
 
     const minimalTrackCatalogPanel = (
       <div className="space-y-2">
@@ -2906,7 +2882,19 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
         scenarioSelector={renderScenarioSelect(isMobile)}
         trackCatalogPanel={minimalTrackCatalogPanel}
         trackCatalogLabel={trackCatalogLabel}
-        vendorSwitch={minimalVendorSwitch}
+        vendorOptions={minimalVendorOptions}
+        selectedVendor={eltexActive ? "eltex-mes" : "cisco-ios"}
+        onVendorChange={
+          eltexPilot
+            ? (nextVendor) => {
+                const target = nextVendor === "eltex-mes" ? "eltex-mes" : "cisco-ios";
+                if (target === (eltexActive ? "eltex-mes" : "cisco-ios")) return;
+                vendorSwitchTarget.current =
+                  target === "eltex-mes" ? eltexPilot.id : baseBundle.scenario.id;
+                setSelectedVendor(target);
+              }
+            : undefined
+        }
         brief={taskBrief ?? taskDescription}
         description={taskDescription}
         mode={training.mode}

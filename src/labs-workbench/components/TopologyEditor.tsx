@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { editBuilderNetwork, type BuilderNetworkChange } from '../engines/otherLabsEngine';
 import type { NetworkState } from '../../cli-lab/engine/types';
 
-export const topologyButton = 'px-2 py-1 text-xs font-medium rounded-md border border-[#cfc6b4] dark:border-slate-600 bg-[#fcfaf4] dark:bg-slate-900 text-stone-700 dark:text-slate-100 hover:bg-[#ede7da] dark:hover:bg-slate-800 aria-pressed:bg-[#ede7da] dark:aria-pressed:bg-slate-700 whitespace-nowrap disabled:opacity-50';
+export const topologyButton = 'px-2 py-1 text-xs font-medium rounded-md border border-[#cfc6b4] dark:border-[#3d372f] bg-[#fcfaf4] dark:bg-[#1b1916] text-stone-700 dark:text-[#f5f0e6] hover:bg-[#ede7da] dark:hover:bg-[#26231e] aria-pressed:bg-[#ede7da] dark:aria-pressed:bg-[#302c26] whitespace-nowrap disabled:opacity-50';
 
 export function useTopologyEditor(state: NetworkState, onChange?: (state: NetworkState, select?: string) => void) {
   const [connecting, setConnecting] = useState(false);
