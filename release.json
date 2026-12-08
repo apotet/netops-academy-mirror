@@ -3,18 +3,18 @@
   "commit": "66e582faa5f37e39cf9d388f3dac3d940a968a46",
   "tree": "2090a9aab88860c1e1ccee9977dc0956a066de89",
   "base": "/netops-academy-mirror/",
-  "sourceDelta": "feat(linux-lab): Wave 2 Batch 4 (3.4 LVM, 4.1-4.3 net, 4.1->9.1 SW1 move with aliases, NET-05 § 5.1-5.5 return links, 28/28 labs)",
+  "sourceDelta": "feat(linux-lab): Wave 2 Batch 5 — Track 6 Web Stacks & Proxies (6.1-6.4: Nginx Reverse Proxy, 502/504+PostgreSQL, HTTPS/TLS+301, Squid ACL, 32/32 labs across 8 tracks)",
   "surface": "public test mirror, no course credit",
   "interactiveReview": true,
   "manifestSha256": "8068360e1c0f2d2ac1ba2cb12bdf32b45cb9e695dd038ff7c8ddd9cc11aefaf5",
   "scenarioCount": 12,
   "reviewVersion": 3,
-  "updatedAt": "2026-12-08T00:30:25.775Z",
+  "updatedAt": "2026-12-08T01:29:16.119Z",
   "studioSourceBranch": "gennady-labs-src",
   "studioDrill": {
     "networkCli": 56,
-    "linuxLab": 28,
-    "linuxNegative": 34,
+    "linuxLab": 32,
+    "linuxNegative": 46,
     "pilotLabs": 12,
     "notes": "Live milestones; six two-level conceptual hints; command examples after attempt completion only."
   },
@@ -29,8 +29,8 @@
     "firmwareReference": "MES 4.0.22",
     "credit": "none"
   },
-  "studioSourceCommit": "89e36374f781cdce76104077171a1a343c43a4b1",
-  "version": "20261208-linux-b4",
-  "studioCommit": "89e36374f781cdce76104077171a1a343c43a4b1",
-  "notes": "Linux Lab Wave 2 Batch 4: 28/28 scenarios across 7 tracks (new 3.4 LVM extend, 4.1 read-only passport, 4.2 interface UP+IP/24, 4.3 stack recovery; moved SW1 cross-topology 4.1 -> 9.1 with preserved scenarioRef & aliases), fixed NET-05 § 5.1-5.5 return links (incl. from=net05-5.4 in 5.3 with mode & theme), synced textbook catalog."
+  "studioSourceCommit": "bb15465673a902312abe22e2bed727143594d624",
+  "version": "20261208-linux-b5",
+  "studioCommit": "bb15465673a902312abe22e2bed727143594d624",
+  "notes": "Linux Lab Wave 2 Batch 5: 32/32 scenarios across 8 tracks — added Track 6 (6.1 Nginx Reverse Proxy, 6.2 502/504+PostgreSQL incident, 6.3 HTTPS/TLS + 301 redirect, 6.4 Squid Forward Proxy ACL & IMDS block), synced SYS-03 textbook catalog links, preserved all 28 existing labs, NET-05 return links, Network CLI 56/56, and Eltex 3/3."
 }
