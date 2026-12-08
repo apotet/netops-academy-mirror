@@ -52497,7 +52497,7 @@ function Wu(e) {
 	};
 }
 // src/labs-workbench/components/TopologyEditor.tsx
-var Gu = "px-2 py-1 text-xs font-medium rounded-md border border-[#cfc6b4] dark:border-slate-600 bg-[#fcfaf4] dark:bg-slate-900 text-stone-700 dark:text-slate-100 hover:bg-[#ede7da] dark:hover:bg-slate-800 aria-pressed:bg-[#ede7da] dark:aria-pressed:bg-slate-700 whitespace-nowrap disabled:opacity-50";
+var Gu = "px-2 py-1 text-xs font-medium rounded-md border border-[#cfc6b4] dark:border-[#3d372f] bg-[#fcfaf4] dark:bg-[#1b1916] text-stone-700 dark:text-[#f5f0e6] hover:bg-[#ede7da] dark:hover:bg-[#26231e] aria-pressed:bg-[#ede7da] dark:aria-pressed:bg-[#302c26] whitespace-nowrap disabled:opacity-50";
 function Ku(e, t) {
 	let [n, r] = (0, C.useState)(!1), [i, a] = (0, C.useState)(), [o, s] = (0, C.useState)("");
 	function c(n) {
@@ -52785,7 +52785,18 @@ function $u(e) {
 	let i = t.find((e) => e.ipv4);
 	if (i?.ipv4) return `${i.ipv4.address}/${i.ipv4.prefix}`;
 }
-function ed(e, t, n, r, i) {
+function ed(e) {
+	if (!e) return "IOS";
+	switch (e.vendor) {
+		case "eltex-mes": return "MES";
+		case "huawei-vrp": return "VRP";
+		case "h3c-comware": return "CW";
+		case "mikrotik-ros": return "ROS";
+		case "siemens-scalance": return "SCAL";
+		default: return e.platform === "nx-os" ? "NX-OS" : e.platform === "asa" ? "ASA" : e.platform === "ftd" ? "FTD" : e.platform === "wlc" ? "WLC" : "IOS";
+	}
+}
+function td(e, t, n, r, i) {
 	if (t === "host") {
 		let t = $u(e);
 		return i ? t ?? "no IPv4" : t ? `${t} · DOWN` : "NO-CARRIER";
@@ -52802,7 +52813,7 @@ function ed(e, t, n, r, i) {
 	let a = Object.values(e.interfaces).filter((e) => !/^(Vlan|Loopback)/i.test(e.name)), o = a.filter((e) => e.adminUp).length;
 	return a.length ? `L1 ${o}/${a.length} UP` : $u(e) ?? "UP";
 }
-function td(e, t, n, r, i, a, o) {
+function nd(e, t, n, r, i, a, o) {
 	let s = e.devices[n], c = s?.interfaces[r], l = bu(r);
 	if (!s || !c) return {
 		text: l,
@@ -52865,7 +52876,7 @@ function td(e, t, n, r, i, a, o) {
 		tone: "up"
 	};
 }
-var nd = ({ state: e, activeDeviceId: t, overlay: n, selectedLinkIndex: r, activeTrace: i, onSelectDevice: a, onSelectLink: o, compact: s = !1, hideFullscreenButton: c = !1, desktopSize: l, onChangeOverlay: u, onGoToConsole: d, onGoToTasks: f, onEdit: p, initialPositions: m, positionKey: h, renderGraph: g }) => {
+var rd = ({ state: e, activeDeviceId: t, overlay: n, selectedLinkIndex: r, activeTrace: i, onSelectDevice: a, onSelectLink: o, compact: s = !1, hideFullscreenButton: c = !1, desktopSize: l, onChangeOverlay: u, onGoToConsole: d, onGoToTasks: f, onEdit: p, initialPositions: m, positionKey: h, renderGraph: g }) => {
 	let [_, v] = (0, C.useState)(() => I(h)), [y, b] = (0, C.useState)(!1), x = _u(), S = x && l, w = !y && S && l.size === "compact", T = (0, C.useRef)(null), ee = (0, C.useRef)(null), E = (0, C.useId)(), te = (0, C.useRef)(!1), D = Ku(e, p ? (t, n) => {
 		te.current = !(!n || e.devices[n]);
 		let r = Object.fromEntries(Object.entries(_).filter(([e]) => t.devices[e]));
@@ -52899,7 +52910,7 @@ var nd = ({ state: e, activeDeviceId: t, overlay: n, selectedLinkIndex: r, activ
 		for (let t of i.links) {
 			let r = e.links[t.index];
 			if (!r) continue;
-			let i = e.devices[r.a]?.interfaces[r.aIf], c = e.devices[r.b]?.interfaces[r.bIf], l = td(e, A, r.a, r.aIf, r.up, !!c?.adminUp, n), u = td(e, A, r.b, r.bIf, r.up, !!i?.adminUp, n);
+			let i = e.devices[r.a]?.interfaces[r.aIf], c = e.devices[r.b]?.interfaces[r.bIf], l = nd(e, A, r.a, r.aIf, r.up, !!c?.adminUp, n), u = nd(e, A, r.b, r.bIf, r.up, !!i?.adminUp, n);
 			r.up && i?.adminUp && c?.adminUp || s.push({
 				x0: t.midX - 11,
 				x1: t.midX + 11,
@@ -52954,7 +52965,7 @@ var nd = ({ state: e, activeDeviceId: t, overlay: n, selectedLinkIndex: r, activ
 	let ge = S ? /* @__PURE__ */ (0, $.jsx)("div", {
 		role: "group",
 		"aria-label": "Размер топологии",
-		className: "inline-flex shrink-0 rounded-md border border-[#dfd8c8] dark:border-slate-700 bg-[#ede7da] dark:bg-slate-800 p-0.5",
+		className: "inline-flex shrink-0 rounded-md border border-[#dfd8c8] dark:border-[#35312b] bg-[#ede7da] dark:bg-[#131210] p-0.5",
 		children: [
 			["compact", "Компакт"],
 			["standard", "Стандарт"],
@@ -52963,7 +52974,7 @@ var nd = ({ state: e, activeDeviceId: t, overlay: n, selectedLinkIndex: r, activ
 			type: "button",
 			ref: e === "fullscreen" && !y ? ee : void 0,
 			"aria-pressed": e === (y ? "fullscreen" : l.size),
-			className: "px-1.5 py-1 rounded whitespace-nowrap text-xs font-medium text-stone-700 dark:text-slate-300 hover:text-stone-950 dark:hover:text-white aria-pressed:bg-[#fcfaf4] dark:aria-pressed:bg-slate-600 aria-pressed:text-stone-950 dark:aria-pressed:text-white",
+			className: "px-1.5 py-1 rounded whitespace-nowrap text-xs font-medium text-stone-700 dark:text-[#bfb7a9] hover:text-stone-950 dark:hover:text-[#f5f0e6] aria-pressed:bg-[#fcfaf4] dark:aria-pressed:bg-[#2a2620] aria-pressed:text-stone-950 dark:aria-pressed:text-[#f5f0e6]",
 			onClick: () => {
 				e === "fullscreen" ? y || he() : (l.changeSize(e), ce.fit(), y && k());
 			},
@@ -52982,7 +52993,7 @@ var nd = ({ state: e, activeDeviceId: t, overlay: n, selectedLinkIndex: r, activ
 				children: "−"
 			}),
 			/* @__PURE__ */ (0, $.jsxs)("output", {
-				className: "px-1.5 py-1 text-xs font-mono rounded text-stone-700 dark:text-slate-200 bg-[#fcfaf4] dark:bg-slate-900",
+				className: "px-1.5 py-1 text-xs font-mono rounded text-stone-700 dark:text-[#e7e1d6] bg-[#fcfaf4] dark:bg-[#1b1916]",
 				children: [Math.round(pe * 100), "%"]
 			}),
 			/* @__PURE__ */ (0, $.jsx)("button", {
@@ -53003,14 +53014,14 @@ var nd = ({ state: e, activeDeviceId: t, overlay: n, selectedLinkIndex: r, activ
 		if (i) for (let t of i.hops) e.set(t.linkIndex, t.status);
 		return e;
 	}, [i]), j = y && x && ie.nodes.length === 1 ? e.devices[ie.nodes[0].id] : void 0, M = Object.values(e.devices).filter((e) => e.vendor === "eltex-mes").flatMap((e) => Object.values(e.interfaces).filter((e) => /^GigabitEthernet\d/i.test(e.name))), be = j ? Object.values(j.interfaces).filter((e) => /^(FastEthernet|GigabitEthernet|Ethernet|eth)\d/i.test(e.name) && !e.name.includes(".")) : [], xe = be.filter((e) => e.adminUp), N = /* @__PURE__ */ (0, $.jsxs)("div", {
-		className: `flex flex-col w-full select-none ${w ? "h-full min-h-0" : "h-full min-h-[260px]"} ${g ? "bg-[#f3eee2]" : "bg-[#f5f1e6]"} dark:bg-[#08101d] rounded-lg border border-[#dfd8c8] dark:border-slate-800 overflow-hidden`,
+		className: `flex flex-col w-full select-none ${w ? "h-full min-h-0" : "h-full min-h-[260px]"} ${g ? "bg-[#f3eee2]" : "bg-[#f5f1e6]"} dark:bg-[#131210] rounded-lg border border-[#dfd8c8] dark:border-[#35312b] overflow-hidden`,
 		children: [
 			y && /* @__PURE__ */ (0, $.jsxs)("div", {
-				className: "shrink-0 flex flex-wrap items-center gap-1.5 px-3 py-2 bg-[#fcfaf4] dark:bg-[#0b1322] border-b border-[#dfd8c8] dark:border-slate-800",
+				className: "shrink-0 flex flex-wrap items-center gap-1.5 px-3 py-2 bg-[#fcfaf4] dark:bg-[#1b1916] border-b border-[#dfd8c8] dark:border-[#35312b]",
 				children: [
 					ve.map(([e, t]) => /* @__PURE__ */ (0, $.jsx)("button", {
 						type: "button",
-						className: "px-2 py-1 text-xs font-medium rounded-md border border-[#cfc6b4] dark:border-slate-600 bg-[#fcfaf4] dark:bg-slate-900 text-stone-700 dark:text-slate-100 hover:bg-[#ede7da] dark:hover:bg-slate-800 aria-pressed:bg-[#ede7da] dark:aria-pressed:bg-slate-700 whitespace-nowrap disabled:opacity-50",
+						className: "px-2 py-1 text-xs font-medium rounded-md border border-[#cfc6b4] dark:border-[#3d372f] bg-[#fcfaf4] dark:bg-[#1b1916] text-stone-700 dark:text-[#f5f0e6] hover:bg-[#ede7da] dark:hover:bg-[#26231e] aria-pressed:bg-[#ede7da] dark:aria-pressed:bg-[#302c26] whitespace-nowrap disabled:opacity-50",
 						"aria-pressed": n === e,
 						onClick: () => u(e),
 						children: t
@@ -53019,7 +53030,7 @@ var nd = ({ state: e, activeDeviceId: t, overlay: n, selectedLinkIndex: r, activ
 					ge,
 					/* @__PURE__ */ (0, $.jsx)("select", {
 						"aria-label": "Устройство",
-						className: "px-2 py-1 text-xs font-medium rounded-md border border-[#cfc6b4] dark:border-slate-600 bg-[#fcfaf4] dark:bg-slate-900 text-stone-700 dark:text-slate-100 hover:bg-[#ede7da] dark:hover:bg-slate-800 aria-pressed:bg-[#ede7da] dark:aria-pressed:bg-slate-700 whitespace-nowrap disabled:opacity-50 max-w-[10rem] text-base! sm:text-xs!",
+						className: "px-2 py-1 text-xs font-medium rounded-md border border-[#cfc6b4] dark:border-[#3d372f] bg-[#fcfaf4] dark:bg-[#1b1916] text-stone-700 dark:text-[#f5f0e6] hover:bg-[#ede7da] dark:hover:bg-[#26231e] aria-pressed:bg-[#ede7da] dark:aria-pressed:bg-[#302c26] whitespace-nowrap disabled:opacity-50 max-w-[10rem] text-base! sm:text-xs!",
 						value: O,
 						onChange: (e) => ne(e.target.value),
 						children: Object.values(e.devices).map((e) => /* @__PURE__ */ (0, $.jsx)("option", {
@@ -53029,20 +53040,20 @@ var nd = ({ state: e, activeDeviceId: t, overlay: n, selectedLinkIndex: r, activ
 					}),
 					/* @__PURE__ */ (0, $.jsx)("button", {
 						type: "button",
-						className: "px-2 py-1 text-xs font-medium rounded-md border border-[#cfc6b4] dark:border-slate-600 bg-[#fcfaf4] dark:bg-slate-900 text-stone-700 dark:text-slate-100 hover:bg-[#ede7da] dark:hover:bg-slate-800 aria-pressed:bg-[#ede7da] dark:aria-pressed:bg-slate-700 whitespace-nowrap disabled:opacity-50",
+						className: "px-2 py-1 text-xs font-medium rounded-md border border-[#cfc6b4] dark:border-[#3d372f] bg-[#fcfaf4] dark:bg-[#1b1916] text-stone-700 dark:text-[#f5f0e6] hover:bg-[#ede7da] dark:hover:bg-[#26231e] aria-pressed:bg-[#ede7da] dark:aria-pressed:bg-[#302c26] whitespace-nowrap disabled:opacity-50",
 						onClick: () => k(d),
 						children: "Консоль"
 					}),
 					/* @__PURE__ */ (0, $.jsx)("button", {
 						type: "button",
-						className: "px-2 py-1 text-xs font-medium rounded-md border border-[#cfc6b4] dark:border-slate-600 bg-[#fcfaf4] dark:bg-slate-900 text-stone-700 dark:text-slate-100 hover:bg-[#ede7da] dark:hover:bg-slate-800 aria-pressed:bg-[#ede7da] dark:aria-pressed:bg-slate-700 whitespace-nowrap disabled:opacity-50",
+						className: "px-2 py-1 text-xs font-medium rounded-md border border-[#cfc6b4] dark:border-[#3d372f] bg-[#fcfaf4] dark:bg-[#1b1916] text-stone-700 dark:text-[#f5f0e6] hover:bg-[#ede7da] dark:hover:bg-[#26231e] aria-pressed:bg-[#ede7da] dark:aria-pressed:bg-[#302c26] whitespace-nowrap disabled:opacity-50",
 						onClick: () => k(f),
 						children: "Задачи"
 					}),
 					/* @__PURE__ */ (0, $.jsx)("button", {
 						type: "button",
 						autoFocus: !0,
-						className: "px-2 py-1 text-xs font-medium rounded-md border border-[#cfc6b4] dark:border-slate-600 bg-[#fcfaf4] dark:bg-slate-900 text-stone-700 dark:text-slate-100 hover:bg-[#ede7da] dark:hover:bg-slate-800 aria-pressed:bg-[#ede7da] dark:aria-pressed:bg-slate-700 whitespace-nowrap disabled:opacity-50",
+						className: "px-2 py-1 text-xs font-medium rounded-md border border-[#cfc6b4] dark:border-[#3d372f] bg-[#fcfaf4] dark:bg-[#1b1916] text-stone-700 dark:text-[#f5f0e6] hover:bg-[#ede7da] dark:hover:bg-[#26231e] aria-pressed:bg-[#ede7da] dark:aria-pressed:bg-[#302c26] whitespace-nowrap disabled:opacity-50",
 						onClick: () => k(),
 						children: "Выход"
 					}),
@@ -53069,7 +53080,7 @@ var nd = ({ state: e, activeDeviceId: t, overlay: n, selectedLinkIndex: r, activ
 								cx: "1",
 								cy: "1",
 								r: "1",
-								className: "fill-[#cfc6b4]/75 dark:fill-slate-700/45"
+								className: "fill-[#cfc6b4]/75 dark:fill-[#3d372f]/65"
 							})
 						}) }),
 						/* @__PURE__ */ (0, $.jsx)("rect", {
@@ -53179,7 +53190,7 @@ var nd = ({ state: e, activeDeviceId: t, overlay: n, selectedLinkIndex: r, activ
 								}, `${n.a}-${n.aIf}-${n.b}-${n.bIf}-${t.index}`);
 							}),
 							ae.map((e) => {
-								let t = oe[e.key] ?? "up", n = t === "down" ? "fill-rose-50 dark:fill-rose-950/95 stroke-rose-400 dark:stroke-rose-700" : t === "stp-blk" ? "fill-amber-50 dark:fill-amber-950/95 stroke-amber-400 dark:stroke-amber-600" : t === "trunk" ? "fill-sky-50 dark:fill-sky-950/95 stroke-sky-400 dark:stroke-sky-600" : "fill-white/95 dark:fill-slate-900/95 stroke-[#bfb5a0] dark:stroke-slate-600", r = t === "down" ? "fill-rose-800 dark:fill-rose-200" : t === "stp-blk" ? "fill-amber-900 dark:fill-amber-200" : t === "trunk" ? "fill-sky-900 dark:fill-sky-200" : "fill-stone-900 dark:fill-slate-100";
+								let t = oe[e.key] ?? "up", n = t === "down" ? "fill-rose-50 dark:fill-rose-950/95 stroke-rose-400 dark:stroke-rose-700" : t === "stp-blk" ? "fill-amber-50 dark:fill-amber-950/95 stroke-amber-400 dark:stroke-amber-600" : t === "trunk" ? "fill-sky-50 dark:fill-sky-950/95 stroke-sky-400 dark:stroke-sky-600" : "fill-white/95 dark:fill-[#1b1916]/95 stroke-[#bfb5a0] dark:stroke-[#474139]", r = t === "down" ? "fill-rose-800 dark:fill-rose-200" : t === "stp-blk" ? "fill-amber-900 dark:fill-amber-200" : t === "trunk" ? "fill-sky-900 dark:fill-sky-200" : "fill-stone-900 dark:fill-[#f5f0e6]";
 								return /* @__PURE__ */ (0, $.jsxs)("g", {
 									className: "cursor-pointer",
 									"data-topology-link": e.linkIndex,
@@ -53189,7 +53200,7 @@ var nd = ({ state: e, activeDeviceId: t, overlay: n, selectedLinkIndex: r, activ
 											y1: e.socketY,
 											x2: e.x,
 											y2: e.y,
-											className: "stroke-stone-400/70 dark:stroke-slate-600/80",
+											className: "stroke-stone-400/70 dark:stroke-[#575046]/80",
 											strokeWidth: 1,
 											strokeDasharray: "2 2"
 										}),
@@ -53218,7 +53229,7 @@ var nd = ({ state: e, activeDeviceId: t, overlay: n, selectedLinkIndex: r, activ
 							ie.nodes.map((t) => {
 								let r = e.devices[t.id];
 								if (!r) return null;
-								let i = t.id === O, a = t.kind === "host", o = t.kind === "router", s = A.bridges[t.id], c = !!(s && s.rootDevice === t.id && re > 1), l = a ? Qu(e, t.id) : null, u = l === null ? null : Zu(l), d = a ? e.links.find((e) => e.a === t.id || e.b === t.id) : void 0, f = a ? Object.values(r.interfaces)[0] : void 0, p = d && a ? e.devices[d.a === t.id ? d.b : d.a]?.interfaces[d.a === t.id ? d.bIf : d.aIf] : void 0, m = !a || !!(f?.adminUp && (!d || d.up && (p?.adminUp ?? !0))), h = ed(r, t.kind, n, A, m), g = t.width, _ = t.height;
+								let i = t.id === O, a = t.kind === "host", o = t.kind === "router", s = A.bridges[t.id], c = !!(s && s.rootDevice === t.id && re > 1), l = a ? Qu(e, t.id) : null, u = l === null ? null : Zu(l), d = a ? e.links.find((e) => e.a === t.id || e.b === t.id) : void 0, f = a ? Object.values(r.interfaces)[0] : void 0, p = d && a ? e.devices[d.a === t.id ? d.b : d.a]?.interfaces[d.a === t.id ? d.bIf : d.aIf] : void 0, m = !a || !!(f?.adminUp && (!d || d.up && (p?.adminUp ?? !0))), h = td(r, t.kind, n, A, m), g = t.width, _ = t.height;
 								return /* @__PURE__ */ (0, $.jsxs)("g", {
 									transform: `translate(${t.x - g / 2}, ${t.y - _ / 2})`,
 									className: "cursor-pointer",
@@ -53244,7 +53255,7 @@ var nd = ({ state: e, activeDeviceId: t, overlay: n, selectedLinkIndex: r, activ
 											width: g,
 											height: _,
 											rx: a ? 10 : 8,
-											className: i ? a ? "fill-[#fcfaf4] dark:fill-[#0d1c2e] stroke-emerald-600 dark:stroke-emerald-400" : "fill-[#fcfaf4] dark:fill-[#0d1c2e] stroke-[#1e3a8a] dark:stroke-sky-400" : a ? "fill-[#f0ebe0] dark:fill-[#0f1a2a] stroke-[#c7beab] dark:stroke-slate-700 hover:stroke-emerald-600 dark:hover:stroke-emerald-400" : "fill-[#fcfaf4] dark:fill-[#0f1a2a] stroke-[#c7beab] dark:stroke-slate-700 hover:stroke-[#1e3a8a] dark:hover:stroke-sky-400",
+											className: i ? a ? "fill-[#fcfaf4] dark:fill-[#24211c] stroke-emerald-600 dark:stroke-emerald-400" : "fill-[#fcfaf4] dark:fill-[#24211c] stroke-[#1e3a8a] dark:stroke-sky-400" : a ? "fill-[#f0ebe0] dark:fill-[#1b1916] stroke-[#c7beab] dark:stroke-[#3d372f] hover:stroke-emerald-600 dark:hover:stroke-emerald-400" : "fill-[#fcfaf4] dark:fill-[#1b1916] stroke-[#c7beab] dark:stroke-[#3d372f] hover:stroke-[#1e3a8a] dark:hover:stroke-sky-400",
 											strokeWidth: i ? 2.4 : 1.4
 										}),
 										/* @__PURE__ */ (0, $.jsx)("text", {
@@ -53253,8 +53264,8 @@ var nd = ({ state: e, activeDeviceId: t, overlay: n, selectedLinkIndex: r, activ
 											fontSize: "9.5",
 											fontWeight: "600",
 											fontFamily: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
-											className: a ? "fill-emerald-700 dark:fill-emerald-400" : o ? "fill-indigo-700 dark:fill-indigo-300" : "fill-stone-500 dark:fill-slate-400",
-											children: a ? i && l !== null ? "PC" : "PC / LINUX" : o ? "ROUTER" : "SWITCH"
+											className: a ? "fill-emerald-700 dark:fill-emerald-400" : o ? "fill-indigo-700 dark:fill-indigo-300" : "fill-stone-500 dark:fill-[#a89f91]",
+											children: a ? i && l !== null ? "PC" : "PC / LINUX" : `${o ? i && c ? "RT" : "ROUTER" : i && c ? "SW" : "SWITCH"} · ${ed(r)}`
 										}),
 										a && l !== null && u && /* @__PURE__ */ (0, $.jsxs)("g", {
 											transform: `translate(${g - 42}, 6)`,
@@ -53347,20 +53358,20 @@ var nd = ({ state: e, activeDeviceId: t, overlay: n, selectedLinkIndex: r, activ
 												width: g - 18,
 												height: 19,
 												rx: 4,
-												className: m ? "fill-[#fcfaf4] dark:fill-slate-950/90 stroke-[#d6cebc] dark:stroke-slate-700" : "fill-rose-50 dark:fill-rose-950/80 stroke-rose-300 dark:stroke-rose-700",
+												className: m ? "fill-[#fcfaf4] dark:fill-[#131210]/95 stroke-[#d6cebc] dark:stroke-[#3d372f]" : "fill-rose-50 dark:fill-rose-950/80 stroke-rose-300 dark:stroke-rose-700",
 												strokeWidth: 1
 											}), /* @__PURE__ */ (0, $.jsx)("text", {
 												x: (g - 18) / 2,
 												y: 13,
 												textAnchor: "middle",
-												className: m ? "fill-stone-800 dark:fill-slate-200 text-[10px] font-mono font-medium" : "fill-rose-700 dark:fill-rose-300 text-[10px] font-mono font-semibold",
+												className: m ? "fill-stone-800 dark:fill-[#e7e1d6] text-[10px] font-mono font-medium" : "fill-rose-700 dark:fill-rose-300 text-[10px] font-mono font-semibold",
 												children: h
 											})]
 										}) : /* @__PURE__ */ (0, $.jsx)("text", {
 											x: g / 2,
 											y: _ - 11,
 											textAnchor: "middle",
-											className: "fill-stone-500 dark:fill-slate-300 text-[10.5px] font-mono",
+											className: "fill-stone-500 dark:fill-[#bfb7a9] text-[10.5px] font-mono",
 											children: h
 										})
 									]
@@ -53372,7 +53383,7 @@ var nd = ({ state: e, activeDeviceId: t, overlay: n, selectedLinkIndex: r, activ
 			}),
 			M.length > 0 && /* @__PURE__ */ (0, $.jsx)("ul", {
 				"aria-label": "Порты Eltex",
-				className: "shrink-0 flex flex-wrap gap-2 px-3 py-1.5 text-xs text-stone-700 dark:text-slate-200",
+				className: "shrink-0 flex flex-wrap gap-2 px-3 py-1.5 text-xs text-stone-700 dark:text-[#e7e1d6]",
 				children: M.map((e) => /* @__PURE__ */ (0, $.jsxs)("li", {
 					className: "font-mono",
 					children: [
@@ -53384,7 +53395,7 @@ var nd = ({ state: e, activeDeviceId: t, overlay: n, selectedLinkIndex: r, activ
 			}),
 			j && j.vendor !== "eltex-mes" && /* @__PURE__ */ (0, $.jsxs)("aside", {
 				"aria-label": "Состояние портов",
-				className: "self-center mb-3 mx-3 px-3 py-2 shrink-0 rounded-lg border border-[#dfd8c8] dark:border-slate-700 bg-[#fcfaf4] dark:bg-slate-900 text-xs text-stone-700 dark:text-slate-200",
+				className: "self-center mb-3 mx-3 px-3 py-2 shrink-0 rounded-lg border border-[#dfd8c8] dark:border-[#35312b] bg-[#fcfaf4] dark:bg-[#1b1916] text-xs text-stone-700 dark:text-[#e7e1d6]",
 				children: [/* @__PURE__ */ (0, $.jsxs)("p", {
 					className: "font-semibold",
 					children: [
@@ -53400,13 +53411,13 @@ var nd = ({ state: e, activeDeviceId: t, overlay: n, selectedLinkIndex: r, activ
 				})]
 			}),
 			!y && /* @__PURE__ */ (0, $.jsxs)("div", {
-				className: "shrink-0 flex flex-wrap items-center gap-1.5 px-3 py-2 bg-[#fcfaf4] dark:bg-[#0b1322] border-t border-[#dfd8c8] dark:border-slate-800",
+				className: "shrink-0 flex flex-wrap items-center gap-1.5 px-3 py-2 bg-[#fcfaf4] dark:bg-[#1b1916] border-t border-[#dfd8c8] dark:border-[#35312b]",
 				children: [
 					me,
 					ge ?? (!c && /* @__PURE__ */ (0, $.jsx)("button", {
 						type: "button",
 						ref: ee,
-						className: "px-2 py-1 text-xs font-medium rounded-md border border-[#cfc6b4] dark:border-slate-600 bg-[#fcfaf4] dark:bg-slate-900 text-stone-700 dark:text-slate-100 hover:bg-[#ede7da] dark:hover:bg-slate-800 aria-pressed:bg-[#ede7da] dark:aria-pressed:bg-slate-700 whitespace-nowrap disabled:opacity-50",
+						className: "px-2 py-1 text-xs font-medium rounded-md border border-[#cfc6b4] dark:border-[#3d372f] bg-[#fcfaf4] dark:bg-[#1b1916] text-stone-700 dark:text-[#f5f0e6] hover:bg-[#ede7da] dark:hover:bg-[#26231e] aria-pressed:bg-[#ede7da] dark:aria-pressed:bg-[#302c26] whitespace-nowrap disabled:opacity-50",
 						onClick: he,
 						children: "На весь экран"
 					})),
@@ -53415,7 +53426,7 @@ var nd = ({ state: e, activeDeviceId: t, overlay: n, selectedLinkIndex: r, activ
 			}),
 			D.toolbar(t, r),
 			/* @__PURE__ */ (0, $.jsxs)("div", {
-				className: `shrink-0 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3 ${s ? "py-1.5 text-[10.5px]" : "py-2 text-[11px]"} bg-[#fcfaf4] dark:bg-[#0b1322] border-t border-[#dfd8c8] dark:border-slate-800 text-stone-600 dark:text-slate-300`,
+				className: `shrink-0 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3 ${s ? "py-1.5 text-[10.5px]" : "py-2 text-[11px]"} bg-[#fcfaf4] dark:bg-[#1b1916] border-t border-[#dfd8c8] dark:border-[#35312b] text-stone-600 dark:text-[#bfb7a9]`,
 				children: [/* @__PURE__ */ (0, $.jsxs)("div", {
 					className: "flex flex-wrap items-center gap-x-3.5 gap-y-1 font-mono",
 					children: [
@@ -53447,7 +53458,7 @@ var nd = ({ state: e, activeDeviceId: t, overlay: n, selectedLinkIndex: r, activ
 						})
 					]
 				}), !s && !w && !g && /* @__PURE__ */ (0, $.jsx)("span", {
-					className: "text-[10.5px] text-stone-500 dark:text-slate-400 hidden sm:inline",
+					className: "text-[10.5px] text-stone-500 dark:text-[#9e9688] hidden sm:inline",
 					children: "Клик по узлу — консоль / Ping из PC · Клик по кабелю — обрыв L1"
 				})]
 			})
@@ -53464,15 +53475,15 @@ var nd = ({ state: e, activeDeviceId: t, overlay: n, selectedLinkIndex: r, activ
 	}), document.body)] });
 };
 // src/labs-workbench/components/TrainingModeSystem.tsx
-function rd(e, t, n = 0) {
+function id(e, t, n = 0) {
 	return t ? n >= 8 ? 900 : e <= 1 ? 300 : e === 2 ? 480 : 720 : 300;
 }
-function id(e) {
+function ad(e) {
 	let t = Math.max(0, Math.floor(e)), n = Math.floor(t / 60), r = t % 60;
 	return `${String(n).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
 }
-function ad({ scenarioKey: e, difficulty: t, hasGoals: n, goalCount: r = 0, disableTimer: i = !1, onResetLab: a, onModeSwitch: o, getGoalsSnapshot: s, onExamPassed: c }) {
-	let [l, u] = (0, C.useState)("learn"), [d, f] = (0, C.useState)(0), [p, m] = (0, C.useState)(0), h = rd(t, n, r), [g, _] = (0, C.useState)("ready"), [v, y] = (0, C.useState)(h), [b, x] = (0, C.useState)(null), S = (0, C.useRef)(null), w = (0, C.useRef)(null), T = (0, C.useRef)(g);
+function od({ scenarioKey: e, difficulty: t, hasGoals: n, goalCount: r = 0, disableTimer: i = !1, onResetLab: a, onModeSwitch: o, getGoalsSnapshot: s, onExamPassed: c }) {
+	let [l, u] = (0, C.useState)("learn"), [d, f] = (0, C.useState)(0), [p, m] = (0, C.useState)(0), h = id(t, n, r), [g, _] = (0, C.useState)("ready"), [v, y] = (0, C.useState)(h), [b, x] = (0, C.useState)(null), S = (0, C.useRef)(null), w = (0, C.useRef)(null), T = (0, C.useRef)(g);
 	T.current = g;
 	let ee = (0, C.useRef)(l);
 	ee.current = l;
@@ -53488,7 +53499,7 @@ function ad({ scenarioKey: e, difficulty: t, hasGoals: n, goalCount: r = 0, disa
 		w.current = null, S.current = null;
 	}
 	(0, C.useEffect)(() => {
-		let e = rd(t, n, r);
+		let e = id(t, n, r);
 		f(0), m(0), x(null), n ? u((t) => (t === "exam" ? (D(e), _("running")) : (O(), y(e), _("ready")), t)) : (O(), y(e), u((e) => e === "exam" ? "learn" : e), _("ready"));
 	}, [
 		e,
@@ -53576,7 +53587,7 @@ function ad({ scenarioKey: e, difficulty: t, hasGoals: n, goalCount: r = 0, disa
 		showLiveGoalStatus: l !== "exam" || g === "submitted"
 	};
 }
-var od = ({ mode: e, hasGoals: t, onChange: n, compact: r = !1 }) => /* @__PURE__ */ (0, $.jsx)("div", {
+var sd = ({ mode: e, hasGoals: t, onChange: n, compact: r = !1 }) => /* @__PURE__ */ (0, $.jsx)("div", {
 	role: "group",
 	"aria-label": "Режим работы в лаборатории",
 	className: "inline-flex items-center p-0.5 rounded-md bg-[#ede7da] dark:bg-slate-800/90 border border-[#dfd8c8] dark:border-slate-700",
@@ -53605,14 +53616,14 @@ var od = ({ mode: e, hasGoals: t, onChange: n, compact: r = !1 }) => /* @__PURE_
 		className: `${r ? "px-2 py-1 text-[11px]" : "px-2.5 py-1 text-xs"} font-medium rounded whitespace-nowrap transition-colors ${t.disabled ? "opacity-40 cursor-not-allowed text-stone-400 dark:text-slate-500" : e === t.id ? t.id === "exam" ? "bg-[#1e3a8a] dark:bg-sky-600 text-white shadow-xs" : "bg-[#fcfaf4] dark:bg-slate-900 text-stone-900 dark:text-slate-100 shadow-xs" : "text-stone-600 dark:text-slate-400 hover:text-stone-950 dark:hover:text-slate-100"}`,
 		children: t.label
 	}, t.id))
-}), sd = ({ phase: e, remainingSeconds: t, onSubmit: n, onRestart: r, compact: i = !1, hideTimer: a = !1 }) => /* @__PURE__ */ (0, $.jsxs)("div", {
+}), cd = ({ phase: e, remainingSeconds: t, onSubmit: n, onRestart: r, compact: i = !1, hideTimer: a = !1 }) => /* @__PURE__ */ (0, $.jsxs)("div", {
 	className: "inline-flex items-center gap-2 shrink-0",
 	children: [!a && /* @__PURE__ */ (0, $.jsxs)("div", {
 		className: `inline-flex items-center gap-1.5 font-mono tabular-nums font-semibold ${i ? "text-xs" : "text-xs px-2.5 py-1 rounded-md border"} ${!a && e === "running" && t <= 60 ? "text-rose-700 dark:text-rose-400 border-rose-300 dark:border-rose-800 bg-rose-50/70 dark:bg-rose-950/50" : "text-stone-800 dark:text-slate-100 border-[#dfd8c8] dark:border-slate-700 bg-[#f3eee2] dark:bg-slate-900"}`,
 		"aria-label": "Оставшееся время проверки",
 		children: [
 			/* @__PURE__ */ (0, $.jsx)(ie, { className: "w-3.5 h-3.5" }),
-			/* @__PURE__ */ (0, $.jsx)("span", { children: id(t) }),
+			/* @__PURE__ */ (0, $.jsx)("span", { children: ad(t) }),
 			e === "running" && !i && /* @__PURE__ */ (0, $.jsx)("span", {
 				className: "font-sans font-normal text-[11px] text-stone-500 dark:text-slate-400",
 				children: "· без подсказок"
@@ -53629,7 +53640,7 @@ var od = ({ mode: e, hasGoals: t, onChange: n, compact: r = !1 }) => /* @__PURE_
 		className: "inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md border border-[#cfc6b4] dark:border-slate-700 bg-[#fcfaf4] dark:bg-slate-900 text-stone-800 dark:text-slate-200 hover:bg-[#ede7da] dark:hover:bg-slate-800 whitespace-nowrap",
 		children: [/* @__PURE__ */ (0, $.jsx)(Te, { className: "w-3.5 h-3.5" }), "Новая попытка"]
 	})]
-}), cd = ({ verdict: e, onRetry: t, onReviewInLearn: n, hideTimer: r = !1 }) => /* @__PURE__ */ (0, $.jsxs)("div", {
+}), ld = ({ verdict: e, onRetry: t, onReviewInLearn: n, hideTimer: r = !1 }) => /* @__PURE__ */ (0, $.jsxs)("div", {
 	className: `p-4 rounded-lg border space-y-3 text-xs ${e.passed ? "bg-emerald-50/75 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-800" : "bg-rose-50/65 dark:bg-rose-950/30 border-rose-300 dark:border-rose-800"}`,
 	children: [
 		/* @__PURE__ */ (0, $.jsxs)("div", {
@@ -53644,7 +53655,7 @@ var od = ({ mode: e, hasGoals: t, onChange: n, compact: r = !1 }) => /* @__PURE_
 					"/",
 					e.totalCount,
 					" целей",
-					!r && ` · время ${id(e.elapsedSeconds)} / ${id(e.timeLimitSeconds)}`
+					!r && ` · время ${ad(e.elapsedSeconds)} / ${ad(e.timeLimitSeconds)}`
 				]
 			})]
 		}),
@@ -53673,13 +53684,13 @@ var od = ({ mode: e, hasGoals: t, onChange: n, compact: r = !1 }) => /* @__PURE_
 			})]
 		})
 	]
-}), ld = ({ phase: e, hideLockIcon: t = !1 }) => /* @__PURE__ */ (0, $.jsx)("div", {
+}), ud = ({ phase: e, hideLockIcon: t = !1 }) => /* @__PURE__ */ (0, $.jsx)("div", {
 	className: "flex items-center justify-between gap-2 px-3 py-2 bg-[#0f1727] border-t border-slate-800 text-[11px] text-slate-400",
 	children: /* @__PURE__ */ (0, $.jsxs)("span", {
 		className: "inline-flex items-center gap-1.5",
 		children: [!t && /* @__PURE__ */ (0, $.jsx)(ye, { className: "w-3 h-3 text-amber-400" }), e === "submitted" ? "Попытка зафиксирована. Нажмите «Новая попытка» или переключитесь в «Обучение»." : "Режим проверки: шаблонные команды и пошаговые подсказки отключены. По окончании нажмите «Зафиксировать и проверить»."]
 	})
-}), ud = ({ labName: e, scenarioSelector: t, mode: n, hasGoals: r, onModeChange: i, examPhase: a, remainingSeconds: o, onExamSubmit: s, onExamRestart: c, onReset: l, onExit: u, dockOpen: d, onToggleDock: f, dockTabs: p, activeDockTab: m, onSelectDockTab: h, missionStrip: g, terminalPane: _, dockContent: v, mobileDockTitle: y = "Панель", hideExamTimer: b = !1 }) => ((0, C.useEffect)(() => {
+}), dd = ({ labName: e, scenarioSelector: t, mode: n, hasGoals: r, onModeChange: i, examPhase: a, remainingSeconds: o, onExamSubmit: s, onExamRestart: c, onReset: l, onExit: u, dockOpen: d, onToggleDock: f, dockTabs: p, activeDockTab: m, onSelectDockTab: h, missionStrip: g, terminalPane: _, dockContent: v, mobileDockTitle: y = "Панель", hideExamTimer: b = !1 }) => ((0, C.useEffect)(() => {
 	let e = document.body.style.overflow;
 	document.body.style.overflow = "hidden";
 	let t = (e) => {
@@ -53717,12 +53728,12 @@ var od = ({ mode: e, hasGoals: t, onChange: n, compact: r = !1 }) => /* @__PURE_
 			}),
 			/* @__PURE__ */ (0, $.jsxs)("div", {
 				className: "flex flex-wrap items-center gap-2",
-				children: [/* @__PURE__ */ (0, $.jsx)(od, {
+				children: [/* @__PURE__ */ (0, $.jsx)(sd, {
 					mode: n,
 					hasGoals: r,
 					onChange: i,
 					compact: !0
-				}), n === "exam" && /* @__PURE__ */ (0, $.jsx)(sd, {
+				}), n === "exam" && /* @__PURE__ */ (0, $.jsx)(cd, {
 					phase: a,
 					remainingSeconds: o,
 					onSubmit: s,
@@ -53849,7 +53860,7 @@ var od = ({ mode: e, hasGoals: t, onChange: n, compact: r = !1 }) => /* @__PURE_
 	})]
 }));
 // src/labs-workbench/components/FullscreenMissionHud.tsx
-function dd({ description: e, brief: t, mode: n, step: r, stepsComplete: i, goals: a, onNextScenario: o }) {
+function fd({ description: e, brief: t, mode: n, step: r, stepsComplete: i, goals: a, onNextScenario: o }) {
 	let [s, c] = (0, C.useState)("task"), l = n === "learn" ? [
 		["task", "Задание"],
 		["step", "Этап"],
@@ -53970,7 +53981,7 @@ function dd({ description: e, brief: t, mode: n, step: r, stepsComplete: i, goal
 	});
 }
 // src/labs-workbench/components/drillPilotHints.ts
-var fd = {
+var pd = {
 	"cisco-trunk-basic": ["Начните со стороны SW1: сопоставьте настройки межкоммутаторного порта со списком VLAN.", "На Fa0/1 проверьте административное состояние и режим trunk. VLAN 10 и 20 должны существовать; на порту разрешены только они."],
 	"cisco-three-switch-l2-diagnostics": ["Проследите путь SW1 → SW2 → SW3. Сравните оба межкоммутаторных соединения и состояние VLAN на промежуточном коммутаторе.", "VLAN 10 должна быть разрешена на обоих соединениях и активна на SW2. После восстановления пути проверьте, что исправление сохранено на SW2."],
 	"l3-router-on-a-stick": ["Проследите путь PC1 → SW1 → R1 → PC2. Где кадр меняет VLAN и где пакет впервые нуждается в маршрутизации?", "Проверьте оба физических порта, разрешённые VLAN на trunk и соответствие тегов и адресов шлюзов двум подынтерфейсам R1."],
@@ -53996,7 +54007,7 @@ var fd = {
 	"linux-cisco-trunk-ssh-bridge": ["Сбой распределён по обеим сторонам стыка: отдельно проверь состояние линка и режим передачи VLAN 20 на коммутаторе Cisco и отдельно — маску подсети, таблицу соседей и шлюз на VLAN-подынтерфейсе Linux.", "Убедись, что порт SW-EDGE к Linux поднят и передаёт тегированный VLAN 20, на Linux-подынтерфейсе стоит чистая маска /24 (без узкой /28) и шлюз 10.20.20.1, а после починки проверь не только отклик ICMP, но и таблицу соседей ARP, выход за шлюз и доступ по SSH к 10.20.20.20."]
 };
 // src/labs-workbench/components/DrillGuidance.tsx
-function pd(e, t, n, r) {
+function md(e, t, n, r) {
 	let i = t + ":" + n, [a, o] = (0, C.useState)(null);
 	return (0, C.useEffect)(() => {
 		o(e ? r ? i : (e) => e === i ? e : null : null);
@@ -54011,21 +54022,21 @@ function pd(e, t, n, r) {
 		}
 	};
 }
-var md = /\b(?:show|configure|conf t|mkdir|touch|echo|chmod|chown|systemctl|journalctl|grep|find|cat|tail|head|whoami|hostname|pwd|ls|cd|start|restart|ping|ufw|sudo|dig|nslookup|getent|tcpdump|sshd|sysctl|iptables|sed|tee|ip (?:addr|a|route|r|link|l|dhcp|arp|access-group)|ps|ss|switchport|shutdown|copy running-config|write memory|wr|terminal monitor|security-level|packet-tracer|vrf definition|flow monitor|power inline|wireless fabric enable|failover lan|router ospf|spanning-tree portfast)\b/i;
-function hd(e) {
+var hd = /\b(?:show|configure|conf t|mkdir|touch|echo|chmod|chown|systemctl|journalctl|grep|find|cat|tail|head|whoami|hostname|pwd|ls|cd|start|restart|ping|ufw|sudo|dig|nslookup|getent|tcpdump|sshd|sysctl|iptables|sed|tee|ip (?:addr|a|route|r|link|l|dhcp|arp|access-group)|ps|ss|switchport|shutdown|copy running-config|write memory|wr|terminal monitor|security-level|packet-tracer|vrf definition|flow monitor|power inline|wireless fabric enable|failover lan|router ospf|spanning-tree portfast)\b/i;
+function gd(e) {
 	let t = "", n = -1, r = 0, i = 0;
 	for (let a = 0; a < e.length; a++) if (e[a] === "(") r++ === 0 && (n = a);
 	else if (e[a] === ")" && r > 0 && --r === 0) {
 		t += e.slice(i, n);
 		let r = e.slice(n, a + 1);
-		!md.test(r) && !r.includes(">>") && (t += r), i = a + 1;
+		!hd.test(r) && !r.includes(">>") && (t += r), i = a + 1;
 	}
 	return t + e.slice(i);
 }
-function gd(e) {
-	return hd(e).replace(/выполните wr/gi, "сохраните конфигурацию").replace(/\bwr(?=\s+на|\.)/gi, "Сохраните конфигурацию").replace(/\bterminal monitor\s*\+\s*show logging\b/gi, "Включите просмотр событий и изучите журнал").replace(/\bterminal monitor\b/gi, "просмотр событий в консоли").replace(/\bshow logging\b/gi, "журнал событий").replace(/\bshow wireless client summary\b/gi, "проверьте сводку клиентов").replace(/\bshow firepower policy\b/gi, "состояние политики Firepower").replace(/добавьте 20 через add и выполните no shutdown/gi, "добавьте VLAN 20, не удаляя VLAN 10, и включите порт").replace(/\bno shutdown\b/gi, "порт включён").replace(/\benable secret\b/gi, "пароль привилегированного режима").replace(/\bservice password-encryption\b/gi, "шифрование паролей в конфигурации").replace(/\bexec-timeout 5 0\b/gi, "автоотключение через 5 минут бездействия").replace(/\blogin local\b/gi, "локальная аутентификация").replace(/\bswitchport mode\b/gi, "режим порта").replace(/\bswitchport trunk native vlan\b/gi, "native VLAN").replace(/\bswitchport port-security\b/gi, "Port Security").replace(/\bspanning-tree portfast\b/gi, "PortFast").replace(/\bspanning-tree bpduguard enable\b/gi, "BPDU Guard").replace(/\brouter ospf\b/gi, "процесс OSPF").replace(/\bip multicast-routing\b/gi, "маршрутизацию multicast").replace(/\bip igmp snooping\b/gi, "IGMP Snooping").replace(/\bip pim sparse-mode\b/gi, "PIM Sparse Mode").replace(/\bundebug all\b/gi, "выключите отладку").replace(/\bclear line 1\b/gi, "сбросьте линию 1").replace(/\bpacket-tracer outside\b/gi, "проверка HTTPS-трафика со стороны outside").replace(/[\t ]+([,.!?;:])/g, "$1").replace(/ {2,}/g, " ").trim();
+function _d(e) {
+	return gd(e).replace(/выполните wr/gi, "сохраните конфигурацию").replace(/\bwr(?=\s+на|\.)/gi, "Сохраните конфигурацию").replace(/\bterminal monitor\s*\+\s*show logging\b/gi, "Включите просмотр событий и изучите журнал").replace(/\bterminal monitor\b/gi, "просмотр событий в консоли").replace(/\bshow logging\b/gi, "журнал событий").replace(/\bshow wireless client summary\b/gi, "проверьте сводку клиентов").replace(/\bshow firepower policy\b/gi, "состояние политики Firepower").replace(/добавьте 20 через add и выполните no shutdown/gi, "добавьте VLAN 20, не удаляя VLAN 10, и включите порт").replace(/\bno shutdown\b/gi, "порт включён").replace(/\benable secret\b/gi, "пароль привилегированного режима").replace(/\bservice password-encryption\b/gi, "шифрование паролей в конфигурации").replace(/\bexec-timeout 5 0\b/gi, "автоотключение через 5 минут бездействия").replace(/\blogin local\b/gi, "локальная аутентификация").replace(/\bswitchport mode\b/gi, "режим порта").replace(/\bswitchport trunk native vlan\b/gi, "native VLAN").replace(/\bswitchport port-security\b/gi, "Port Security").replace(/\bspanning-tree portfast\b/gi, "PortFast").replace(/\bspanning-tree bpduguard enable\b/gi, "BPDU Guard").replace(/\brouter ospf\b/gi, "процесс OSPF").replace(/\bip multicast-routing\b/gi, "маршрутизацию multicast").replace(/\bip igmp snooping\b/gi, "IGMP Snooping").replace(/\bip pim sparse-mode\b/gi, "PIM Sparse Mode").replace(/\bundebug all\b/gi, "выключите отладку").replace(/\bclear line 1\b/gi, "сбросьте линию 1").replace(/\bpacket-tracer outside\b/gi, "проверка HTTPS-трафика со стороны outside").replace(/[\t ]+([,.!?;:])/g, "$1").replace(/ {2,}/g, " ").trim();
 }
-var _d = {
+var vd = {
 	"ls-hidden-workspace": "Скрытые файлы в рабочем каталоге показаны",
 	"find-incident-log": "Найден журнал инцидента в /var/log/netops",
 	"worker-service-active": "Сервис netops-worker активен и слушает TCP-порт 9200",
@@ -54069,12 +54080,12 @@ var _d = {
 	"bridge-linux-l3-fixed": "На Linux eth0.20 задана чистая маска 10.20.20.10/24 без /28 и шлюз 10.20.20.1",
 	"bridge-verify-l2-l3-ssh": "Подтверждены ARP (REACHABLE), связность с 10.20.20.20 и 10.99.20.5 и доступ по SSH"
 };
-function vd(e, t) {
-	return _d[e] ?? gd(t).replace(/\s+\(>>\)/g, "");
+function yd(e, t) {
+	return vd[e] ?? _d(t).replace(/\s+\(>>\)/g, "");
 }
-var yd = "px-2 py-1 rounded text-left font-semibold hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-300";
-function bd({ scenarioId: e, finished: t, onFinish: n, onRestart: r, reference: i, vendorHints: a }) {
-	let [o, s] = (0, C.useState)(0), c = a ?? (Object.hasOwn(fd, e) ? fd[e] : void 0), l = i.filter((e) => e.trim().length > 0);
+var bd = "px-2 py-1 rounded text-left font-semibold hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-300";
+function xd({ scenarioId: e, finished: t, onFinish: n, onRestart: r, reference: i, vendorHints: a }) {
+	let [o, s] = (0, C.useState)(0), c = a ?? (Object.hasOwn(pd, e) ? pd[e] : void 0), l = i.filter((e) => e.trim().length > 0);
 	return /* @__PURE__ */ (0, $.jsx)("section", {
 		"aria-label": "Отработка",
 		className: "shrink-0 max-h-44 overflow-y-auto border-t border-slate-800 bg-[#10192b] px-2.5 py-1.5 text-xs text-slate-200",
@@ -54084,7 +54095,7 @@ function bd({ scenarioId: e, finished: t, onFinish: n, onRestart: r, reference: 
 				className: "flex flex-wrap items-center justify-between gap-1",
 				children: [/* @__PURE__ */ (0, $.jsx)("strong", { children: "Разбор после попытки" }), /* @__PURE__ */ (0, $.jsx)("button", {
 					type: "button",
-					className: yd,
+					className: bd,
 					onClick: r,
 					children: "Начать заново"
 				})]
@@ -54101,12 +54112,12 @@ function bd({ scenarioId: e, finished: t, onFinish: n, onRestart: r, reference: 
 			children: [c && /* @__PURE__ */ (0, $.jsx)("button", {
 				type: "button",
 				"aria-expanded": o > 0,
-				className: yd + " text-sky-200",
+				className: bd + " text-sky-200",
 				onClick: () => s(+!o),
 				children: "Застрял?"
 			}), /* @__PURE__ */ (0, $.jsx)("button", {
 				type: "button",
-				className: yd + " ml-auto text-slate-300",
+				className: bd + " ml-auto text-slate-300",
 				onClick: n,
 				children: "Завершить и посмотреть разбор"
 			})]
@@ -54119,7 +54130,7 @@ function bd({ scenarioId: e, finished: t, onFinish: n, onRestart: r, reference: 
 				c[0]
 			] }), o === 1 ? /* @__PURE__ */ (0, $.jsx)("button", {
 				type: "button",
-				className: yd + " text-sky-200",
+				className: bd + " text-sky-200",
 				onClick: () => s(2),
 				children: "Что проверить?"
 			}) : /* @__PURE__ */ (0, $.jsxs)("p", { children: [
@@ -54131,7 +54142,7 @@ function bd({ scenarioId: e, finished: t, onFinish: n, onRestart: r, reference: 
 	});
 }
 // src/labs-workbench/components/MinimalCliPilotWorkspace.tsx
-var xd = [
+var Sd = [
 	{
 		id: "stage-r1-phys",
 		shortTitle: "R1 · Gi0/0",
@@ -54240,36 +54251,36 @@ var xd = [
 		]
 	}
 ];
-function Sd(e) {
+function Cd(e) {
 	let t = e;
 	if (typeof t.device == "string") return t.device;
 	if (typeof t.fromDevice == "string") return t.fromDevice;
 	if (typeof t.fromHost == "string") return t.fromHost;
 }
-function Cd(e, t, n, r) {
-	let i = gd(e).replace(/^(На|Для|Переключите консоль на|Выберите|Откройте)\s+[A-Za-z0-9_-]+[:,.\s]+/i, "").trim().split(/\s+/).slice(0, 3).join(" ").replace(/[.,;:]+$/, "");
+function wd(e, t, n, r) {
+	let i = _d(e).replace(/^(На|Для|Переключите консоль на|Выберите|Откройте)\s+[A-Za-z0-9_-]+[:,.\s]+/i, "").trim().split(/\s+/).slice(0, 3).join(" ").replace(/[.,;:]+$/, "");
 	return r && t ? `${t} · ${(i.length > 18 ? i.slice(0, 17).trim() + "…" : i) || `Этап ${n + 1}`}` : i.length > 24 ? i.slice(0, 23).trim() + "…" : i || `Этап ${n + 1}`;
 }
-function wd(e, t, n) {
-	if (e.id === "l3-router-on-a-stick") return xd;
+function Td(e, t, n) {
+	if (e.id === "l3-router-on-a-stick") return Sd;
 	let r = e.steps ?? [];
 	if (!r.length) return [];
-	let i = n ?? fd[e.id], a = t.length > 1, o = t[0];
+	let i = n ?? pd[e.id], a = t.length > 1, o = t[0];
 	return r.map((n, r) => {
 		let s;
 		for (let t of n.accept ?? []) {
-			let n = Sd(t);
+			let n = Cd(t);
 			if (n && e.initialState.devices[n]) {
 				s = n;
 				break;
 			}
 		}
 		s ||= t.find((e) => n.instruction.toLowerCase().includes(e.hostname.toLowerCase()))?.id ?? o?.id ?? "sw1";
-		let c = (e.initialState.devices[s] ?? o)?.hostname ?? s.toUpperCase(), l = (n.accept ?? []).map((t) => gd(_n(t, e.initialState))).filter(Boolean).join("; "), u = n.explanation && gd(n.explanation) || (i && r === 0 ? i[0] : "") || gd(n.instruction), d = l || (i ? i[1] : "") || gd(n.instruction), f = n.hint?.trim() || "Используйте контекстную справку ? и Tab в консоли для уточнения синтаксиса.";
+		let c = (e.initialState.devices[s] ?? o)?.hostname ?? s.toUpperCase(), l = (n.accept ?? []).map((t) => _d(_n(t, e.initialState))).filter(Boolean).join("; "), u = n.explanation && _d(n.explanation) || (i && r === 0 ? i[0] : "") || _d(n.instruction), d = l || (i ? i[1] : "") || _d(n.instruction), f = n.hint?.trim() || "Используйте контекстную справку ? и Tab в консоли для уточнения синтаксиса.";
 		return {
 			id: n.id || `step-${r + 1}`,
-			shortTitle: Cd(n.instruction, c, r, a),
-			title: gd(n.instruction),
+			shortTitle: wd(n.instruction, c, r, a),
+			title: _d(n.instruction),
 			deviceId: s,
 			deviceLabel: c,
 			predicates: n.accept ?? [],
@@ -54282,7 +54293,7 @@ function wd(e, t, n) {
 		};
 	});
 }
-function Td(e, t) {
+function Ed(e, t) {
 	let n = e.split("\n"), r = t.split("\n"), i = n.length, a = r.length, o = Array.from({ length: i + 1 }, () => Array(a + 1).fill(0));
 	for (let e = i - 1; e >= 0; e--) for (let t = a - 1; t >= 0; t--) o[e][t] = n[e] === r[t] ? o[e + 1][t + 1] + 1 : Math.max(o[e + 1][t], o[e][t + 1]);
 	let s = [], c = 0, l = 0;
@@ -54309,182 +54320,205 @@ function Td(e, t) {
 		if (e.type !== "ctx") for (let e = Math.max(0, t - 1); e <= Math.min(s.length - 1, t + 1); e++) u.add(e);
 	}), u.size === 0 ? [] : s.filter((e, t) => u.has(t));
 }
-function Ed(e) {
+function Dd(e) {
+	if (e.vendor === "linux-host") return null;
+	switch (e.vendor) {
+		case "eltex-mes": return "MES";
+		case "huawei-vrp": return "VRP";
+		case "h3c-comware": return "CW";
+		case "mikrotik-ros": return "ROS";
+		case "siemens-scalance": return "SCAL";
+		default: return e.platform === "nx-os" ? "NX-OS" : e.platform === "asa" ? "ASA" : e.platform === "ftd" ? "FTD" : e.platform === "wlc" ? "WLC" : "IOS";
+	}
+}
+function Od(e) {
+	if (!e) return "Cisco IOS";
+	if (e.vendor === "linux-host") return "Linux";
+	switch (e.vendor) {
+		case "eltex-mes": return "Eltex MES";
+		case "huawei-vrp": return "Huawei VRP";
+		case "h3c-comware": return "H3C Comware";
+		case "mikrotik-ros": return "MikroTik ROS";
+		case "siemens-scalance": return "Siemens";
+		default: return e.platform === "nx-os" ? "Cisco NX-OS" : e.platform === "asa" ? "Cisco ASA" : e.platform === "ftd" ? "Cisco FTD" : e.platform === "wlc" ? "Cisco WLC" : "Cisco IOS";
+	}
+}
+function kd(e) {
 	return e.replace("GigabitEthernet", "Gi").replace("FastEthernet", "Fa").replace("Port-channel", "Po").replace("Loopback", "Lo");
 }
-function Dd(e) {
+function Ad(e) {
 	let t = Object.values(e.interfaces);
 	if (e.vendor === "linux-host") {
 		let n = t[0], r = n?.ipv4 ? `${n.ipv4.address}/${n.ipv4.prefix}` : "без IP", i = e.routes.find((e) => e.prefixLen === 0)?.nextHop;
 		return `${e.hostname} · ${n?.name ?? "eth0"} ${r}${i ? ` · gw ${i}` : ""}`;
 	}
 	let n = t.slice(0, 6).map((e) => {
-		let t = Ed(e.name);
+		let t = kd(e.name);
 		return e.adminUp ? e.ipv4 ? `${t}${e.dot1qVlan ? ` (v${e.dot1qVlan})` : ""} ${e.ipv4.address}/${e.ipv4.prefix}` : e.switchport?.mode === "trunk" ? `${t} trunk[${e.switchport.trunkAllowed?.length ? e.switchport.trunkAllowed.join(",") : "all"}]` : e.switchport?.mode === "access" ? `${t} acc v${e.switchport.accessVlan ?? 1}` : `${t} up` : `${t} down`;
 	}), r = t.length > 6 ? ` (+${t.length - 6})` : "";
 	return `${e.hostname} · ${n.join(" · ")}${r}`;
 }
-var Od = ({ scenario: e, isSandbox: t, scenarioSelector: n, trackCatalogPanel: r, trackCatalogLabel: i, vendorSwitch: a, brief: o, description: s, mode: c, onModeChange: l, isFullscreen: u, onToggleFullscreen: d, isMobile: f, resetIndex: p, onReset: m, initialState: h, netState: g, goalEvalState: _, completedStepIds: v, devices: y, selectedNodeId: b, isLinuxNode: x, onSelectNode: S, currentPrompt: w, lines: T, input: E, onInputChange: O, onRunCommand: k, onInputKeyDown: A, onClearConsole: ie, onCiscoHelp: ae, onMobileTab: oe, onMobileUp: se, onMobileDown: ce, inputRef: de, scrollContainerRef: pe, outputEndRef: me, goals: he, dynamicHint: ge, stepReference: _e, vendorDrillHints: ye, activeTrace: M, showLiveLogsControl: xe, liveLogsEnabled: P, onToggleLiveLogs: Se, terminalMonitorOn: Ce, onToggleTerminalMonitor: Ee, onTopologyEdit: De, onNextScenario: Oe }) => {
-	let ke = e.id, Ae = e.title, F = !t && he.length > 0, je = (0, C.useMemo)(() => (e.concepts ?? []).some((e) => e.toLowerCase().includes("stp")) || Ae.toLowerCase().includes("stp") || Ae.toLowerCase().includes("spanning"), [e.concepts, Ae]), Ne = c === "learn" ? "learn" : "drill";
+var jd = ({ scenario: e, isSandbox: t, scenarioSelector: n, trackCatalogPanel: r, trackCatalogLabel: i, vendorOptions: a, selectedVendor: o, onVendorChange: s, brief: c, description: l, mode: u, onModeChange: d, isFullscreen: f, onToggleFullscreen: p, isMobile: m, resetIndex: h, onReset: g, initialState: _, netState: v, goalEvalState: y, completedStepIds: b, devices: x, selectedNodeId: S, isLinuxNode: w, onSelectNode: T, currentPrompt: E, lines: O, input: k, onInputChange: A, onRunCommand: ie, onInputKeyDown: ae, onClearConsole: oe, onCiscoHelp: se, onMobileTab: ce, onMobileUp: de, onMobileDown: pe, inputRef: me, scrollContainerRef: he, outputEndRef: ge, goals: _e, dynamicHint: ye, stepReference: M, vendorDrillHints: xe, activeTrace: P, showLiveLogsControl: Se, liveLogsEnabled: Ce, onToggleLiveLogs: Ee, terminalMonitorOn: De, onToggleTerminalMonitor: Oe, onTopologyEdit: ke, onNextScenario: Ae }) => {
+	let F = e.id, je = e.title, Ne = !t && _e.length > 0, Pe = (0, C.useMemo)(() => (e.concepts ?? []).some((e) => e.toLowerCase().includes("stp")) || je.toLowerCase().includes("stp") || je.toLowerCase().includes("spanning"), [e.concepts, je]), Fe = u === "learn" ? "learn" : "drill";
 	(0, C.useEffect)(() => {
-		c === "exam" && l("drill");
-	}, [c, l]);
-	let [Pe, Fe] = (0, C.useState)("task"), [Ie, Re] = (0, C.useState)(!1), [ze, Be] = (0, C.useState)("short"), [Ve, He] = (0, C.useState)({}), [Ue, We] = (0, C.useState)(!1), [Ge, Ke] = (0, C.useState)(!1), [I, L] = (0, C.useState)("vlan"), [qe, Je] = (0, C.useState)(null), [Ye, Xe] = (0, C.useState)(null), Ze = (0, C.useMemo)(() => F ? wd(e, y, ye) : [], [
-		F,
+		u === "exam" && d("drill");
+	}, [u, d]);
+	let [Ie, Re] = (0, C.useState)("task"), [ze, Be] = (0, C.useState)(!1), [Ve, He] = (0, C.useState)("short"), [Ue, We] = (0, C.useState)({}), [Ge, Ke] = (0, C.useState)(!1), [I, L] = (0, C.useState)(!1), [qe, Je] = (0, C.useState)("vlan"), [Ye, Xe] = (0, C.useState)(null), [Ze, R] = (0, C.useState)(null), Qe = (0, C.useMemo)(() => Ne ? Td(e, x, xe) : [], [
+		Ne,
 		e,
-		y,
-		ye
-	]), [R, Qe] = (0, C.useState)(Ze[0]?.id ?? "");
+		x,
+		xe
+	]), [$e, et] = (0, C.useState)(Qe[0]?.id ?? "");
 	(0, C.useEffect)(() => {
-		Qe(Ze[0]?.id ?? ""), He({}), We(!1), Xe(null), Je(null), Re(!1), L(je ? "stp" : "vlan"), F || Pe !== "stages" && Pe !== "hints" || Fe("task");
-	}, [ke, p]);
-	let $e = (0, C.useRef)(u);
+		et(Qe[0]?.id ?? ""), We({}), Ke(!1), R(null), Xe(null), Be(!1), Je(Pe ? "stp" : "vlan"), Ne || Ie !== "stages" && Ie !== "hints" || Re("task");
+	}, [F, h]);
+	let tt = (0, C.useRef)(f);
 	(0, C.useEffect)(() => {
-		u && !$e.current && (Fe(null), Re(!1)), $e.current = u;
-	}, [u]), (0, C.useEffect)(() => {
-		if (f || Ge || Ie) return;
-		let e = window.requestAnimationFrame(() => de.current?.focus({ preventScroll: !0 }));
+		f && !tt.current && (Re(null), Be(!1)), tt.current = f;
+	}, [f]), (0, C.useEffect)(() => {
+		if (m || I || ze) return;
+		let e = window.requestAnimationFrame(() => me.current?.focus({ preventScroll: !0 }));
 		return () => window.cancelAnimationFrame(e);
 	}, [
+		m,
+		F,
+		h,
+		Fe,
 		f,
-		ke,
-		p,
-		Ne,
-		u,
-		Ge,
-		Ie,
-		de
+		I,
+		ze,
+		me
 	]), (0, C.useEffect)(() => {
-		let e = pe.current;
+		let e = he.current;
 		e && (e.scrollTop = e.scrollHeight);
 	}, [
-		T.length,
-		b,
-		u,
-		pe
+		O.length,
+		S,
+		f,
+		he
 	]);
-	let et = (0, C.useMemo)(() => Ze.map((e) => {
-		let t = e.predicates.length > 0 ? e.predicates.every((e) => hn(_, e).passed) : !!(e.fallbackStepId && v.includes(e.fallbackStepId));
+	let nt = (0, C.useMemo)(() => Qe.map((e) => {
+		let t = e.predicates.length > 0 ? e.predicates.every((e) => hn(y, e).passed) : !!(e.fallbackStepId && b.includes(e.fallbackStepId));
 		return {
 			...e,
 			passed: t
 		};
 	}), [
-		Ze,
-		_,
-		v
-	]), tt = (0, C.useMemo)(() => et.filter((e) => e.passed).length, [et]), nt = (0, C.useMemo)(() => he.filter((e) => e.passed).length, [he]), rt = F && nt === he.length, it = (0, C.useMemo)(() => et.find((e) => e.id === R) ?? et[0], [R, et]), at = Ne === "learn" ? 3 : 2, ot = it ? Math.min(Ve[it.id] ?? 0, at) : 0;
+		Qe,
+		y,
+		b
+	]), rt = (0, C.useMemo)(() => nt.filter((e) => e.passed).length, [nt]), it = (0, C.useMemo)(() => _e.filter((e) => e.passed).length, [_e]), at = Ne && it === _e.length, ot = (0, C.useMemo)(() => nt.find((e) => e.id === $e) ?? nt[0], [$e, nt]), st = Fe === "learn" ? 3 : 2, ct = ot ? Math.min(Ue[ot.id] ?? 0, st) : 0;
 	(0, C.useEffect)(() => {
-		if (!et.length) return;
-		let e = et.find((e) => e.id === R);
-		if (e && e.deviceId === b && !e.passed) return;
-		let t = et.find((e) => e.deviceId === b && !e.passed);
-		t && Qe(t.id);
-	}, [b]);
-	let st = (0, C.useRef)(/* @__PURE__ */ new Set()), ct = (0, C.useRef)("");
+		if (!nt.length) return;
+		let e = nt.find((e) => e.id === $e);
+		if (e && e.deviceId === S && !e.passed) return;
+		let t = nt.find((e) => e.deviceId === S && !e.passed);
+		t && et(t.id);
+	}, [S]);
+	let lt = (0, C.useRef)(/* @__PURE__ */ new Set()), ut = (0, C.useRef)("");
 	(0, C.useEffect)(() => {
-		let e = `${ke}:${p}`, t = et.length > 0 ? et : he, n = new Set(t.filter((e) => e.passed).map((e) => e.id));
-		if (ct.current !== e) {
-			ct.current = e, st.current = n;
+		let e = `${F}:${h}`, t = nt.length > 0 ? nt : _e, n = new Set(t.filter((e) => e.passed).map((e) => e.id));
+		if (ut.current !== e) {
+			ut.current = e, lt.current = n;
 			return;
 		}
-		let r = t.find((e) => e.passed && !st.current.has(e.id));
-		if (st.current = n, !r) return;
+		let r = t.find((e) => e.passed && !lt.current.has(e.id));
+		if (lt.current = n, !r) return;
 		let i = "title" in r ? r.title : r.label;
-		Xe(rt ? `Сценарий выполнен (${nt}/${he.length})` : `Выполнено: ${i}`);
-		let a = window.setTimeout(() => Xe(null), 3500);
+		R(at ? `Сценарий выполнен (${it}/${_e.length})` : `Выполнено: ${i}`);
+		let a = window.setTimeout(() => R(null), 3500);
 		return () => window.clearTimeout(a);
 	}, [
-		et,
-		he,
-		rt,
 		nt,
-		ke,
-		p
+		_e,
+		at,
+		it,
+		F,
+		h
 	]), (0, C.useEffect)(() => {
-		if (!u && !Ge) return;
+		if (!f && !I) return;
 		let e = document.body.style.overflow;
 		return document.body.style.overflow = "hidden", () => {
 			document.body.style.overflow = e;
 		};
-	}, [u, Ge]);
-	let lt = (0, C.useCallback)(() => {
-		Fe(null), window.requestAnimationFrame(() => de.current?.focus({ preventScroll: !0 }));
-	}, [de]), ut = (0, C.useCallback)((e) => {
-		Fe((t) => {
+	}, [f, I]);
+	let dt = (0, C.useCallback)(() => {
+		Re(null), window.requestAnimationFrame(() => me.current?.focus({ preventScroll: !0 }));
+	}, [me]), ft = (0, C.useCallback)((e) => {
+		Re((t) => {
 			let n = t === e ? null : e;
-			return n === null && window.requestAnimationFrame(() => de.current?.focus({ preventScroll: !0 })), n;
+			return n === null && window.requestAnimationFrame(() => me.current?.focus({ preventScroll: !0 })), n;
 		});
-	}, [de]);
+	}, [me]);
 	(0, C.useEffect)(() => {
 		let e = (e) => {
 			if (e.key === "Escape") {
-				if (Ge) {
-					e.preventDefault(), Ke(!1), window.requestAnimationFrame(() => de.current?.focus({ preventScroll: !0 }));
+				if (I) {
+					e.preventDefault(), L(!1), window.requestAnimationFrame(() => me.current?.focus({ preventScroll: !0 }));
 					return;
 				}
-				if (Ie) {
-					e.preventDefault(), Re(!1), window.requestAnimationFrame(() => de.current?.focus({ preventScroll: !0 }));
+				if (ze) {
+					e.preventDefault(), Be(!1), window.requestAnimationFrame(() => me.current?.focus({ preventScroll: !0 }));
 					return;
 				}
-				if (u && Pe !== null) {
-					e.preventDefault(), lt();
+				if (f && Ie !== null) {
+					e.preventDefault(), dt();
 					return;
 				}
-				if (u) {
-					e.preventDefault(), d(!1);
+				if (f) {
+					e.preventDefault(), p(!1);
 					return;
 				}
 			}
 			if (e.altKey && !e.ctrlKey && !e.metaKey) {
 				let t = Number(e.key);
-				if (t >= 1 && t <= Math.min(9, y.length)) {
+				if (t >= 1 && t <= Math.min(9, x.length)) {
 					e.preventDefault();
-					let n = y[t - 1];
-					n && (S(n.id), Ge || window.requestAnimationFrame(() => de.current?.focus({ preventScroll: !0 })));
+					let n = x[t - 1];
+					n && (T(n.id), I || window.requestAnimationFrame(() => me.current?.focus({ preventScroll: !0 })));
 					return;
 				}
 				let n = e.key.toLowerCase();
 				if (n === "m" || n === "ь") {
-					e.preventDefault(), Ke((e) => !e);
+					e.preventDefault(), L((e) => !e);
 					return;
 				}
 				if (n === "f" || n === "а") {
-					e.preventDefault(), d(!u);
+					e.preventDefault(), p(!f);
 					return;
 				}
 				if (n === "t" || n === "е") {
-					e.preventDefault(), ut("task");
+					e.preventDefault(), ft("task");
 					return;
 				}
 			}
-			(e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "b" && F && (e.preventDefault(), ut("stages"));
+			(e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "b" && Ne && (e.preventDefault(), ft("stages"));
 		};
 		return window.addEventListener("keydown", e), () => window.removeEventListener("keydown", e);
 	}, [
-		lt,
-		y,
-		F,
-		de,
-		u,
-		S,
-		d,
-		Pe,
-		ut,
-		Ge,
-		Ie
+		dt,
+		x,
+		Ne,
+		me,
+		f,
+		T,
+		p,
+		Ie,
+		ft,
+		I,
+		ze
 	]);
-	let dt = (0, C.useCallback)((e) => e.vendor === "eltex-mes" ? $n(e) : kc(e), []), ft = (0, C.useMemo)(() => {
+	let pt = (0, C.useCallback)((e) => e.vendor === "eltex-mes" ? $n(e) : kc(e), []), mt = (0, C.useMemo)(() => {
 		let e = {};
-		for (let t of Object.values(h.devices)) t.vendor !== "linux-host" && (e[t.id] = dt(t));
+		for (let t of Object.values(_.devices)) t.vendor !== "linux-host" && (e[t.id] = pt(t));
 		return e;
-	}, [dt, h]), pt = (0, C.useMemo)(() => {
+	}, [pt, _]), ht = (0, C.useMemo)(() => {
 		let e = [];
-		for (let t of Object.values(g.devices)) {
+		for (let t of Object.values(v.devices)) {
 			if (t.vendor === "linux-host") continue;
-			let n = ft[t.id] ?? "", r = dt(t);
+			let n = mt[t.id] ?? "", r = pt(t);
 			if (n === r) continue;
-			let i = Td(n, r);
+			let i = Ed(n, r);
 			i.length && e.push({
 				deviceId: t.id,
 				hostname: t.hostname,
@@ -54495,55 +54529,55 @@ var Od = ({ scenario: e, isSandbox: t, scenarioSelector: n, trackCatalogPanel: r
 		}
 		return e;
 	}, [
-		dt,
-		ft,
-		g
-	]), mt = (0, C.useMemo)(() => pt.reduce((e, t) => e + t.addedCount + t.removedCount, 0), [pt]), ht = (0, C.useMemo)(() => {
-		for (let e = T.length - 1; e >= 0; e--) if (T[e].kind === "cmd") return e;
+		pt,
+		mt,
+		v
+	]), gt = (0, C.useMemo)(() => ht.reduce((e, t) => e + t.addedCount + t.removedCount, 0), [ht]), _t = (0, C.useMemo)(() => {
+		for (let e = O.length - 1; e >= 0; e--) if (O[e].kind === "cmd") return e;
 		return -1;
-	}, [T]), gt = (0, C.useMemo)(() => {
-		if (!M) return null;
-		let e = M.hops.find((e) => e.status === "blocked"), t = g.devices[M.fromId]?.hostname ?? M.fromId, n = g.devices[M.toId]?.hostname ?? M.toId;
-		if (M.reachable) {
-			let e = [t, ...M.hops.map((e) => g.devices[e.toId]?.hostname ?? e.toId)].join(" → ");
+	}, [O]), vt = (0, C.useMemo)(() => {
+		if (!P) return null;
+		let e = P.hops.find((e) => e.status === "blocked"), t = v.devices[P.fromId]?.hostname ?? P.fromId, n = v.devices[P.toId]?.hostname ?? P.toId;
+		if (P.reachable) {
+			let e = [t, ...P.hops.map((e) => v.devices[e.toId]?.hostname ?? e.toId)].join(" → ");
 			return {
 				reachable: !0,
 				shortLabel: `Пакет: ${t} → ${n} OK`,
-				detail: `${e} · ${M.summary}`
+				detail: `${e} · ${P.summary}`
 			};
 		}
-		let r = e ? g.devices[e.toId]?.hostname ?? g.devices[e.fromId]?.hostname ?? "" : "";
+		let r = e ? v.devices[e.toId]?.hostname ?? v.devices[e.fromId]?.hostname ?? "" : "";
 		return {
 			reachable: !1,
 			shortLabel: r ? `Обрыв на ${r}` : "Пакет не дошёл",
-			detail: e?.note || M.summary
+			detail: e?.note || P.summary
 		};
-	}, [M, g.devices]), _t = g.devices[b] ?? y[0], vt = (0, C.useCallback)((e) => {
-		S(e);
-	}, [S]), yt = (e) => {
-		if (Pe === null) return null;
-		let n = e ? "bg-[#080808] text-[#ededed] border-b border-[#1c1c1c]" : "bg-[#fcfaf4] dark:bg-[#0b0b0b] text-stone-900 dark:text-stone-100 border-b border-[#dfd8c8] dark:border-[#1f1f1f]", r = e ? "text-[#8c8c8c]" : "text-stone-600 dark:text-stone-400", i = e ? "border-[#242424]" : "border-[#dfd8c8] dark:border-[#242424]", a = e ? "bg-[#121212] border-[#222222]" : "bg-[#ede7da] dark:bg-[#141414] border-[#dfd8c8] dark:border-[#242424]", c = e ? "bg-[#262626] text-white" : "bg-[#fcfaf4] dark:bg-[#262626] text-stone-950 dark:text-white shadow-xs", u = e ? "text-[#808080] hover:text-[#d4d4d4]" : "text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200", d = e ? "border-[#242424] bg-[#101010] text-[#d4d4d4] hover:border-[#3a3a3a] hover:text-white" : "border-[#dfd8c8] dark:border-[#242424] bg-[#f6f1e6] dark:bg-[#121212] text-stone-800 dark:text-stone-200 hover:border-[#bfb5a0] dark:hover:border-[#3a3a3a]";
+	}, [P, v.devices]), yt = v.devices[S] ?? x[0], bt = (0, C.useCallback)((e) => {
+		T(e);
+	}, [T]), xt = (e) => {
+		if (Ie === null) return null;
+		let n = e ? "bg-[#080808] text-[#ededed] border-b border-[#1c1c1c]" : "bg-[#fcfaf4] dark:bg-[#0b0b0b] text-stone-900 dark:text-stone-100 border-b border-[#dfd8c8] dark:border-[#1f1f1f]", r = e ? "text-[#8c8c8c]" : "text-stone-600 dark:text-stone-400", i = e ? "border-[#242424]" : "border-[#dfd8c8] dark:border-[#242424]", a = e ? "bg-[#121212] border-[#222222]" : "bg-[#ede7da] dark:bg-[#141414] border-[#dfd8c8] dark:border-[#242424]", o = e ? "bg-[#262626] text-white" : "bg-[#fcfaf4] dark:bg-[#262626] text-stone-950 dark:text-white shadow-xs", s = e ? "text-[#808080] hover:text-[#d4d4d4]" : "text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200", u = e ? "border-[#242424] bg-[#101010] text-[#d4d4d4] hover:border-[#3a3a3a] hover:text-white" : "border-[#dfd8c8] dark:border-[#242424] bg-[#f6f1e6] dark:bg-[#121212] text-stone-800 dark:text-stone-200 hover:border-[#bfb5a0] dark:hover:border-[#3a3a3a]";
 		return /* @__PURE__ */ (0, $.jsxs)("div", {
 			role: "region",
 			"aria-label": "Выплывающая панель контекста",
 			className: `shrink-0 px-3.5 py-2.5 text-[13px] leading-snug max-h-[38vh] overflow-y-auto ${n}`,
 			children: [
-				Pe === "task" && /* @__PURE__ */ (0, $.jsxs)("div", {
+				Ie === "task" && /* @__PURE__ */ (0, $.jsxs)("div", {
 					className: "space-y-2",
 					children: [
 						/* @__PURE__ */ (0, $.jsxs)("div", {
 							className: "flex flex-wrap items-center justify-between gap-2",
 							children: [/* @__PURE__ */ (0, $.jsxs)("div", {
 								className: "flex flex-wrap items-center gap-2",
-								children: [s !== o && /* @__PURE__ */ (0, $.jsx)("div", {
+								children: [l !== c && /* @__PURE__ */ (0, $.jsx)("div", {
 									role: "group",
 									"aria-label": "Детализация задания",
 									className: `inline-flex items-center p-0.5 rounded-md border ${a}`,
 									children: [["short", "Коротко"], ["detailed", "Подробно"]].map(([e, t]) => /* @__PURE__ */ (0, $.jsx)("button", {
 										type: "button",
-										"aria-pressed": ze === e,
-										onClick: () => Be(e),
-										className: `px-2.5 py-0.5 text-[11.5px] font-medium rounded whitespace-nowrap transition-colors ${ze === e ? c : u}`,
+										"aria-pressed": Ve === e,
+										onClick: () => He(e),
+										className: `px-2.5 py-0.5 text-[11.5px] font-medium rounded whitespace-nowrap transition-colors ${Ve === e ? o : s}`,
 										children: t
 									}, e))
 								}), t && /* @__PURE__ */ (0, $.jsx)("span", {
@@ -54553,35 +54587,35 @@ var Od = ({ scenario: e, isSandbox: t, scenarioSelector: n, trackCatalogPanel: r
 							}), /* @__PURE__ */ (0, $.jsxs)("div", {
 								className: `flex flex-wrap items-center gap-2.5 text-[12px] ${r}`,
 								children: [
-									e && F && /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [/* @__PURE__ */ (0, $.jsx)("div", {
+									e && Ne && /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [/* @__PURE__ */ (0, $.jsx)("div", {
 										role: "group",
 										"aria-label": "Режим в полном экране",
 										className: `inline-flex items-center p-0.5 rounded-md border ${a}`,
 										children: [["learn", "Обучение"], ["drill", "Отработка"]].map(([e, t]) => /* @__PURE__ */ (0, $.jsx)("button", {
 											type: "button",
-											"aria-pressed": Ne === e,
-											onClick: () => l(e),
-											className: `px-2 py-0.5 text-[11px] font-medium rounded whitespace-nowrap transition-colors ${Ne === e ? c : u}`,
+											"aria-pressed": Fe === e,
+											onClick: () => d(e),
+											className: `px-2 py-0.5 text-[11px] font-medium rounded whitespace-nowrap transition-colors ${Fe === e ? o : s}`,
 											children: t
 										}, e))
 									}), /* @__PURE__ */ (0, $.jsxs)("button", {
 										type: "button",
-										onClick: m,
+										onClick: g,
 										className: "inline-flex items-center gap-1 text-[11.5px] hover:text-white whitespace-nowrap",
 										children: [/* @__PURE__ */ (0, $.jsx)(Te, { className: "w-3 h-3" }), "Сброс"]
 									})] }),
-									F && /* @__PURE__ */ (0, $.jsxs)("span", {
+									Ne && /* @__PURE__ */ (0, $.jsxs)("span", {
 										className: "font-mono tabular-nums",
 										children: [
 											"Цели: ",
-											nt,
+											it,
 											"/",
-											he.length
+											_e.length
 										]
 									}),
 									e && /* @__PURE__ */ (0, $.jsxs)("button", {
 										type: "button",
-										onClick: lt,
+										onClick: dt,
 										className: "inline-flex items-center gap-1 hover:underline underline-offset-4 whitespace-nowrap",
 										children: ["Скрыть", /* @__PURE__ */ (0, $.jsx)(D, { className: "w-3.5 h-3.5" })]
 									})
@@ -54590,11 +54624,11 @@ var Od = ({ scenario: e, isSandbox: t, scenarioSelector: n, trackCatalogPanel: r
 						}),
 						/* @__PURE__ */ (0, $.jsx)("p", {
 							className: "max-w-4xl",
-							children: ze === "short" ? o : s
+							children: Ve === "short" ? c : l
 						}),
-						F && (ze === "detailed" || s === o) && /* @__PURE__ */ (0, $.jsx)("ul", {
+						Ne && (Ve === "detailed" || l === c) && /* @__PURE__ */ (0, $.jsx)("ul", {
 							className: `pt-2 border-t ${i} grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-1.5 text-[12px]`,
-							children: he.map((t) => /* @__PURE__ */ (0, $.jsxs)("li", {
+							children: _e.map((t) => /* @__PURE__ */ (0, $.jsxs)("li", {
 								className: "flex items-start gap-2",
 								children: [t.passed ? /* @__PURE__ */ (0, $.jsx)(ne, { className: "w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5" }) : /* @__PURE__ */ (0, $.jsx)(re, { className: `w-3.5 h-3.5 shrink-0 mt-0.5 ${e ? "text-[#3a3a3a]" : "text-stone-300 dark:text-stone-600"}` }), /* @__PURE__ */ (0, $.jsx)("span", {
 									className: t.passed ? `${r} line-through` : "",
@@ -54602,18 +54636,18 @@ var Od = ({ scenario: e, isSandbox: t, scenarioSelector: n, trackCatalogPanel: r
 								})]
 							}, t.id))
 						}),
-						rt && Oe && /* @__PURE__ */ (0, $.jsx)("div", {
+						at && Ae && /* @__PURE__ */ (0, $.jsx)("div", {
 							className: "pt-1",
 							children: /* @__PURE__ */ (0, $.jsxs)("button", {
 								type: "button",
-								onClick: Oe,
+								onClick: Ae,
 								className: `inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${e ? "bg-white text-black hover:bg-[#e5e5e5]" : "bg-stone-900 text-stone-50 dark:bg-stone-100 dark:text-stone-950"}`,
 								children: ["Следующий сценарий", /* @__PURE__ */ (0, $.jsx)(ee, { className: "w-3.5 h-3.5" })]
 							})
 						})
 					]
 				}),
-				Pe === "stages" && F && it && /* @__PURE__ */ (0, $.jsxs)("div", {
+				Ie === "stages" && Ne && ot && /* @__PURE__ */ (0, $.jsxs)("div", {
 					className: "space-y-3",
 					children: [
 						/* @__PURE__ */ (0, $.jsxs)("div", {
@@ -54623,20 +54657,20 @@ var Od = ({ scenario: e, isSandbox: t, scenarioSelector: n, trackCatalogPanel: r
 								children: "Можно выполнять этапы в любом удобном порядке — каждый проверяется по живому состоянию стенда."
 							}), e && /* @__PURE__ */ (0, $.jsxs)("button", {
 								type: "button",
-								onClick: lt,
+								onClick: dt,
 								className: `inline-flex items-center gap-1 text-[12px] ${r} hover:underline underline-offset-4 whitespace-nowrap`,
 								children: ["Скрыть", /* @__PURE__ */ (0, $.jsx)(D, { className: "w-3.5 h-3.5" })]
 							})]
 						}),
 						/* @__PURE__ */ (0, $.jsx)("div", {
 							className: "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-2",
-							children: et.map((t, n) => {
-								let i = t.id === it.id;
+							children: nt.map((t, n) => {
+								let i = t.id === ot.id;
 								return /* @__PURE__ */ (0, $.jsxs)("button", {
 									type: "button",
 									"aria-pressed": i,
-									onClick: () => Qe(t.id),
-									className: `text-left px-3 py-2 rounded-md border transition-colors ${i ? e ? "border-[#525252] bg-[#161616] text-white" : "border-stone-900 dark:border-[#525252] bg-[#efe9dc] dark:bg-[#191919] text-stone-950 dark:text-white" : d}`,
+									onClick: () => et(t.id),
+									className: `text-left px-3 py-2 rounded-md border transition-colors ${i ? e ? "border-[#525252] bg-[#161616] text-white" : "border-stone-900 dark:border-[#525252] bg-[#efe9dc] dark:bg-[#191919] text-stone-950 dark:text-white" : u}`,
 									children: [/* @__PURE__ */ (0, $.jsxs)("div", {
 										className: "flex items-center justify-between gap-1.5 text-[11.5px] font-mono",
 										children: [/* @__PURE__ */ (0, $.jsxs)("span", {
@@ -54660,52 +54694,52 @@ var Od = ({ scenario: e, isSandbox: t, scenarioSelector: n, trackCatalogPanel: r
 								className: "min-w-0",
 								children: [/* @__PURE__ */ (0, $.jsx)("span", {
 									className: "font-medium",
-									children: it.title
-								}), it.passed && /* @__PURE__ */ (0, $.jsx)("span", {
+									children: ot.title
+								}), ot.passed && /* @__PURE__ */ (0, $.jsx)("span", {
 									className: "ml-2 text-emerald-500 text-[12px]",
 									children: "· Выполнено"
 								})]
 							}), /* @__PURE__ */ (0, $.jsxs)("div", {
 								className: "flex items-center gap-2 shrink-0",
-								children: [b !== it.deviceId && /* @__PURE__ */ (0, $.jsxs)("button", {
+								children: [S !== ot.deviceId && /* @__PURE__ */ (0, $.jsxs)("button", {
 									type: "button",
 									onClick: () => {
-										S(it.deviceId), window.requestAnimationFrame(() => de.current?.focus({ preventScroll: !0 }));
+										T(ot.deviceId), window.requestAnimationFrame(() => me.current?.focus({ preventScroll: !0 }));
 									},
-									className: `inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded border transition-colors ${d}`,
+									className: `inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded border transition-colors ${u}`,
 									children: [
 										"Перейти на ",
-										it.deviceLabel,
+										ot.deviceLabel,
 										/* @__PURE__ */ (0, $.jsx)(ee, { className: "w-3 h-3" })
 									]
 								}), /* @__PURE__ */ (0, $.jsxs)("button", {
 									type: "button",
 									onClick: () => {
-										He((e) => ({
+										We((e) => ({
 											...e,
-											[it.id]: Math.max(e[it.id] ?? 0, 1)
-										})), Fe("hints");
+											[ot.id]: Math.max(e[ot.id] ?? 0, 1)
+										})), Re("hints");
 									},
-									className: `inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded border transition-colors ${d}`,
+									className: `inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded border transition-colors ${u}`,
 									children: [/* @__PURE__ */ (0, $.jsx)(ve, { className: "w-3.5 h-3.5" }), "Подсказка по этапу"]
 								})]
 							})]
 						})
 					]
 				}),
-				Pe === "hints" && F && it && /* @__PURE__ */ (0, $.jsxs)("div", {
+				Ie === "hints" && Ne && ot && /* @__PURE__ */ (0, $.jsxs)("div", {
 					className: "space-y-3",
 					children: [/* @__PURE__ */ (0, $.jsxs)("div", {
 						className: "flex flex-wrap items-center justify-between gap-2",
 						children: [/* @__PURE__ */ (0, $.jsx)("div", {
 							className: "flex flex-wrap items-center gap-1.5",
-							children: et.map((t, n) => {
-								let r = t.id === it.id;
+							children: nt.map((t, n) => {
+								let r = t.id === ot.id;
 								return /* @__PURE__ */ (0, $.jsxs)("button", {
 									type: "button",
 									"aria-pressed": r,
-									onClick: () => Qe(t.id),
-									className: `inline-flex items-center gap-1 px-2 py-1 text-[11.5px] font-mono rounded border whitespace-nowrap transition-colors ${r ? e ? "border-[#525252] bg-[#1a1a1a] text-white" : "border-stone-900 dark:border-[#525252] bg-[#efe9dc] dark:bg-[#1a1a1a] text-stone-950 dark:text-white" : d}`,
+									onClick: () => et(t.id),
+									className: `inline-flex items-center gap-1 px-2 py-1 text-[11.5px] font-mono rounded border whitespace-nowrap transition-colors ${r ? e ? "border-[#525252] bg-[#1a1a1a] text-white" : "border-stone-900 dark:border-[#525252] bg-[#efe9dc] dark:bg-[#1a1a1a] text-stone-950 dark:text-white" : u}`,
 									children: [/* @__PURE__ */ (0, $.jsxs)("span", { children: [
 										n + 1,
 										". ",
@@ -54715,7 +54749,7 @@ var Od = ({ scenario: e, isSandbox: t, scenarioSelector: n, trackCatalogPanel: r
 							})
 						}), e && /* @__PURE__ */ (0, $.jsxs)("button", {
 							type: "button",
-							onClick: lt,
+							onClick: dt,
 							className: `inline-flex items-center gap-1 text-[12px] ${r} hover:underline underline-offset-4 whitespace-nowrap`,
 							children: ["Скрыть", /* @__PURE__ */ (0, $.jsx)(D, { className: "w-3.5 h-3.5" })]
 						})]
@@ -54726,43 +54760,43 @@ var Od = ({ scenario: e, isSandbox: t, scenarioSelector: n, trackCatalogPanel: r
 								className: "flex flex-wrap items-center justify-between gap-2",
 								children: [/* @__PURE__ */ (0, $.jsxs)("div", {
 									className: "text-[12.5px] font-medium",
-									children: [it.title, /* @__PURE__ */ (0, $.jsxs)("span", {
+									children: [ot.title, /* @__PURE__ */ (0, $.jsxs)("span", {
 										className: `ml-2 font-mono text-[11.5px] font-normal tabular-nums ${r}`,
 										children: [
 											"уровень ",
-											ot,
+											ct,
 											"/",
-											at
+											st
 										]
 									})]
 								}), /* @__PURE__ */ (0, $.jsxs)("div", {
 									className: "flex items-center gap-2",
-									children: [ot < at && /* @__PURE__ */ (0, $.jsxs)("button", {
+									children: [ct < st && /* @__PURE__ */ (0, $.jsxs)("button", {
 										type: "button",
-										onClick: () => He((e) => ({
+										onClick: () => We((e) => ({
 											...e,
-											[it.id]: Math.min((e[it.id] ?? 0) + 1, at)
+											[ot.id]: Math.min((e[ot.id] ?? 0) + 1, st)
 										})),
-										className: `inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded border transition-colors ${d}`,
-										children: [/* @__PURE__ */ (0, $.jsx)(ve, { className: "w-3.5 h-3.5" }), ot === 0 ? `Показать идею (1/${at})` : ot === 1 ? `Показать параметры (2/${at})` : "Показать команды (3/3)"]
-									}), ot > 0 && /* @__PURE__ */ (0, $.jsx)("button", {
+										className: `inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded border transition-colors ${u}`,
+										children: [/* @__PURE__ */ (0, $.jsx)(ve, { className: "w-3.5 h-3.5" }), ct === 0 ? `Показать идею (1/${st})` : ct === 1 ? `Показать параметры (2/${st})` : "Показать команды (3/3)"]
+									}), ct > 0 && /* @__PURE__ */ (0, $.jsx)("button", {
 										type: "button",
-										onClick: () => He((e) => ({
+										onClick: () => We((e) => ({
 											...e,
-											[it.id]: 0
+											[ot.id]: 0
 										})),
 										className: `text-[11.5px] ${r} hover:underline underline-offset-4`,
 										children: "Свернуть"
 									})]
 								})]
 							}),
-							ot === 0 ? /* @__PURE__ */ (0, $.jsxs)("p", {
+							ct === 0 ? /* @__PURE__ */ (0, $.jsxs)("p", {
 								className: `text-[12.5px] ${r}`,
 								children: [
 									"Подсказки для этапа «",
-									it.shortTitle,
+									ot.shortTitle,
 									"» скрыты. Нажмите кнопку выше, чтобы открыть 1-й уровень (идея без команд)",
-									Ne === "learn" ? ", затем параметры и при желании команды." : " — в режиме «Отработка» синтаксис команд скрыт до выполнения."
+									Fe === "learn" ? ", затем параметры и при желании команды." : " — в режиме «Отработка» синтаксис команд скрыт до выполнения."
 								]
 							}) : /* @__PURE__ */ (0, $.jsxs)("div", {
 								className: "space-y-2 max-w-4xl",
@@ -54772,37 +54806,37 @@ var Od = ({ scenario: e, isSandbox: t, scenarioSelector: n, trackCatalogPanel: r
 										children: [/* @__PURE__ */ (0, $.jsx)("span", {
 											className: `font-mono text-[11px] mr-2 ${r}`,
 											children: "1 · Идея"
-										}), /* @__PURE__ */ (0, $.jsx)("span", { children: it.hints[0] })]
+										}), /* @__PURE__ */ (0, $.jsx)("span", { children: ot.hints[0] })]
 									}),
-									ot >= 2 && /* @__PURE__ */ (0, $.jsxs)("div", {
+									ct >= 2 && /* @__PURE__ */ (0, $.jsxs)("div", {
 										className: `text-[12.5px] pt-1.5 border-t ${i}`,
 										children: [/* @__PURE__ */ (0, $.jsx)("span", {
 											className: `font-mono text-[11px] mr-2 ${r}`,
 											children: "2 · Параметры"
-										}), /* @__PURE__ */ (0, $.jsx)("span", { children: it.hints[1] })]
+										}), /* @__PURE__ */ (0, $.jsx)("span", { children: ot.hints[1] })]
 									}),
-									Ne === "learn" && ot >= 3 && /* @__PURE__ */ (0, $.jsxs)("div", {
+									Fe === "learn" && ct >= 3 && /* @__PURE__ */ (0, $.jsxs)("div", {
 										className: `text-[12.5px] pt-1.5 border-t ${i}`,
 										children: [/* @__PURE__ */ (0, $.jsx)("div", {
 											className: `font-mono text-[11px] mb-1 ${r}`,
 											children: "3 · Команды (пример)"
 										}), /* @__PURE__ */ (0, $.jsx)("code", {
 											className: `block px-2.5 py-1.5 rounded font-mono text-[12px] break-words ${e ? "bg-[#000000] border border-[#242424] text-[#ededed]" : "bg-[#0a0a0a] text-[#ededed]"}`,
-											children: it.hints[2] || ge.nextCommand
+											children: ot.hints[2] || ye.nextCommand
 										})]
 									})
 								]
 							}),
-							Ne === "drill" && rt && _e.length > 0 && /* @__PURE__ */ (0, $.jsxs)("div", {
+							Fe === "drill" && at && M.length > 0 && /* @__PURE__ */ (0, $.jsxs)("div", {
 								className: `pt-2 border-t ${i} space-y-2`,
 								children: [/* @__PURE__ */ (0, $.jsx)("button", {
 									type: "button",
-									onClick: () => We((e) => !e),
-									className: `inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded border transition-colors ${d}`,
-									children: Ue ? "Скрыть разбор" : "Разбор после попытки"
-								}), Ue && /* @__PURE__ */ (0, $.jsx)("ol", {
+									onClick: () => Ke((e) => !e),
+									className: `inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded border transition-colors ${u}`,
+									children: Ge ? "Скрыть разбор" : "Разбор после попытки"
+								}), Ge && /* @__PURE__ */ (0, $.jsx)("ol", {
 									className: `space-y-1 font-mono text-[11.5px] ${r}`,
-									children: _e.map((e, t) => /* @__PURE__ */ (0, $.jsxs)("li", {
+									children: M.map((e, t) => /* @__PURE__ */ (0, $.jsxs)("li", {
 										className: "break-words",
 										children: [/* @__PURE__ */ (0, $.jsxs)("span", {
 											className: "tabular-nums opacity-60 mr-1.5",
@@ -54814,7 +54848,7 @@ var Od = ({ scenario: e, isSandbox: t, scenarioSelector: n, trackCatalogPanel: r
 						]
 					})]
 				}),
-				Pe === "diff" && /* @__PURE__ */ (0, $.jsxs)("div", {
+				Ie === "diff" && /* @__PURE__ */ (0, $.jsxs)("div", {
 					className: "space-y-2.5",
 					children: [/* @__PURE__ */ (0, $.jsxs)("div", {
 						className: "flex items-center justify-between gap-2",
@@ -54823,16 +54857,16 @@ var Od = ({ scenario: e, isSandbox: t, scenarioSelector: n, trackCatalogPanel: r
 							children: "Изменения running-config относительно стартового стенда"
 						}), e && /* @__PURE__ */ (0, $.jsxs)("button", {
 							type: "button",
-							onClick: lt,
+							onClick: dt,
 							className: `inline-flex items-center gap-1 text-[12px] ${r} hover:underline underline-offset-4`,
 							children: ["Скрыть", /* @__PURE__ */ (0, $.jsx)(D, { className: "w-3.5 h-3.5" })]
 						})]
-					}), pt.length === 0 ? /* @__PURE__ */ (0, $.jsx)("p", {
+					}), ht.length === 0 ? /* @__PURE__ */ (0, $.jsx)("p", {
 						className: `text-[12.5px] ${r}`,
 						children: "Изменений конфигурации относительно стартового состояния пока нет."
 					}) : /* @__PURE__ */ (0, $.jsx)("div", {
 						className: "grid grid-cols-1 lg:grid-cols-2 gap-3",
-						children: pt.map((e) => /* @__PURE__ */ (0, $.jsxs)("div", {
+						children: ht.map((e) => /* @__PURE__ */ (0, $.jsxs)("div", {
 							className: "space-y-1",
 							children: [/* @__PURE__ */ (0, $.jsxs)("div", {
 								className: "font-mono text-[12px] font-semibold",
@@ -54857,195 +54891,237 @@ var Od = ({ scenario: e, isSandbox: t, scenarioSelector: n, trackCatalogPanel: r
 				})
 			]
 		});
-	}, bt = () => {
-		let e = (e) => `inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium whitespace-nowrap transition-colors ${e ? "bg-stone-900 text-stone-50 dark:bg-[#242424] dark:text-white" : "text-stone-700 dark:text-stone-300 hover:bg-[#ebe4d5] dark:hover:bg-[#161616]"}`;
+	}, St = () => {
+		let e = (e) => `inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1 rounded text-[11.5px] sm:text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${e ? "bg-stone-900 text-stone-50 dark:bg-[#24211c] dark:text-[#f5f0e6]" : "text-stone-700 dark:text-[#bfb7a9] hover:bg-[#ebe4d5] dark:hover:bg-[#1c1a16]"}`;
 		return /* @__PURE__ */ (0, $.jsxs)("div", {
-			className: "rounded-lg border border-[#dfd8c8] dark:border-[#1f1f1f] bg-[#f7f3ea] dark:bg-[#0b0b0b] overflow-hidden",
+			className: "rounded-lg border border-[#dfd8c8] dark:border-[#35312b] bg-[#f7f3ea] dark:bg-[#131210] overflow-hidden",
 			children: [/* @__PURE__ */ (0, $.jsxs)("div", {
-				className: "px-3 py-1.5 flex flex-wrap items-center justify-between gap-2",
+				className: "px-2.5 sm:px-3 py-1.5 flex flex-nowrap items-center justify-between gap-1.5",
 				children: [/* @__PURE__ */ (0, $.jsxs)("div", {
-					className: "flex flex-wrap items-center gap-1",
+					className: "flex flex-nowrap items-center gap-1 min-w-0 overflow-x-auto [scrollbar-width:none]",
 					children: [
 						/* @__PURE__ */ (0, $.jsxs)("button", {
 							type: "button",
-							"aria-expanded": Pe === "task",
-							onClick: () => ut("task"),
-							className: e(Pe === "task"),
-							children: [/* @__PURE__ */ (0, $.jsx)("span", { children: t ? "Стенд" : "Задание" }), Pe === "task" ? /* @__PURE__ */ (0, $.jsx)(D, { className: "w-3.5 h-3.5 opacity-75" }) : /* @__PURE__ */ (0, $.jsx)(te, { className: "w-3.5 h-3.5 opacity-75" })]
+							"aria-expanded": Ie === "task",
+							onClick: () => ft("task"),
+							className: e(Ie === "task"),
+							children: [/* @__PURE__ */ (0, $.jsx)("span", { children: t ? "Стенд" : "Задание" }), Ie === "task" ? /* @__PURE__ */ (0, $.jsx)(D, { className: "w-3.5 h-3.5 opacity-75" }) : /* @__PURE__ */ (0, $.jsx)(te, { className: "w-3.5 h-3.5 opacity-75" })]
 						}),
-						F && et.length > 0 && /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [/* @__PURE__ */ (0, $.jsxs)("button", {
+						Ne && nt.length > 0 && /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [/* @__PURE__ */ (0, $.jsxs)("button", {
 							type: "button",
-							"aria-expanded": Pe === "stages",
-							onClick: () => ut("stages"),
-							className: e(Pe === "stages"),
+							"aria-expanded": Ie === "stages",
+							onClick: () => ft("stages"),
+							className: e(Ie === "stages"),
 							children: [/* @__PURE__ */ (0, $.jsx)("span", { children: "Этапы" }), /* @__PURE__ */ (0, $.jsxs)("span", {
-								className: `font-mono tabular-nums text-[11px] ${tt === et.length ? "text-emerald-500" : "opacity-70"}`,
+								className: `font-mono tabular-nums text-[11px] ${rt === nt.length ? "text-emerald-500" : "opacity-70"}`,
 								children: [
-									tt,
+									rt,
 									"/",
-									et.length
+									nt.length
 								]
 							})]
 						}), /* @__PURE__ */ (0, $.jsxs)("button", {
 							type: "button",
-							"aria-expanded": Pe === "hints",
-							onClick: () => ut("hints"),
-							className: e(Pe === "hints"),
+							"aria-expanded": Ie === "hints",
+							onClick: () => ft("hints"),
+							className: e(Ie === "hints"),
 							children: [/* @__PURE__ */ (0, $.jsx)(ve, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ (0, $.jsx)("span", { children: "Подсказки" })]
 						})] }),
-						mt > 0 && /* @__PURE__ */ (0, $.jsxs)("button", {
+						gt > 0 && /* @__PURE__ */ (0, $.jsxs)("button", {
 							type: "button",
-							"aria-expanded": Pe === "diff",
-							onClick: () => ut("diff"),
-							className: e(Pe === "diff"),
+							"aria-expanded": Ie === "diff",
+							onClick: () => ft("diff"),
+							className: e(Ie === "diff"),
 							children: [
 								/* @__PURE__ */ (0, $.jsx)(ue, { className: "w-3.5 h-3.5" }),
 								/* @__PURE__ */ (0, $.jsx)("span", { children: "Diff" }),
 								/* @__PURE__ */ (0, $.jsxs)("span", {
 									className: "font-mono tabular-nums text-[11px] text-emerald-500",
-									children: ["+", mt]
+									children: ["+", gt]
 								})
 							]
 						})
 					]
 				}), /* @__PURE__ */ (0, $.jsxs)("div", {
-					className: "flex items-center gap-2 text-[11.5px] font-mono text-stone-500 dark:text-stone-400",
-					children: [Pe === null && it ? /* @__PURE__ */ (0, $.jsxs)("span", {
+					className: "flex items-center gap-2 text-[11.5px] font-mono text-stone-500 dark:text-[#9e9688] shrink-0",
+					children: [Ie === null && ot ? /* @__PURE__ */ (0, $.jsxs)("span", {
 						className: "hidden md:inline truncate max-w-[260px]",
-						children: ["Этап: ", it.shortTitle]
+						children: ["Этап: ", ot.shortTitle]
 					}) : /* @__PURE__ */ (0, $.jsxs)("span", {
 						className: "hidden md:inline",
-						children: [y.length > 1 ? `Alt+1..${Math.min(9, y.length)} узлы · ` : "", "Alt+M схема · Alt+F экран"]
-					}), Pe !== null && /* @__PURE__ */ (0, $.jsxs)("button", {
+						children: [x.length > 1 ? `Alt+1..${Math.min(9, x.length)} узлы · ` : "", "Alt+M схема · Alt+F экран"]
+					}), Ie !== null && /* @__PURE__ */ (0, $.jsxs)("button", {
 						type: "button",
-						onClick: lt,
+						onClick: dt,
 						"aria-label": "Скрыть панель задания",
-						className: "inline-flex items-center gap-1 px-2 py-1 rounded text-[12px] font-sans hover:bg-[#e8e0cf] dark:hover:bg-[#24211c] text-stone-600 dark:text-[#bfb7a9] hover:text-stone-950 dark:hover:text-[#f5f0e6] whitespace-nowrap transition-colors",
-						children: [/* @__PURE__ */ (0, $.jsx)("span", { children: "Скрыть" }), /* @__PURE__ */ (0, $.jsx)(D, { className: "w-3.5 h-3.5" })]
+						title: "Скрыть панель",
+						className: "inline-flex items-center gap-1 px-1.5 sm:px-2 py-1 rounded text-[12px] font-sans hover:bg-[#e8e0cf] dark:hover:bg-[#24211c] text-stone-600 dark:text-[#bfb7a9] hover:text-stone-950 dark:hover:text-[#f5f0e6] whitespace-nowrap shrink-0 transition-colors",
+						children: [/* @__PURE__ */ (0, $.jsx)("span", {
+							className: "hidden sm:inline",
+							children: "Скрыть"
+						}), /* @__PURE__ */ (0, $.jsx)(D, { className: "w-3.5 h-3.5" })]
 					})]
 				})]
-			}), yt(!1)]
+			}), xt(!1)]
 		});
-	}, xt = (e) => /* @__PURE__ */ (0, $.jsxs)("div", {
-		className: `flex flex-col bg-[#000000] text-[#ededed] overflow-hidden ${e ? "flex-1 min-h-0" : f ? "flex-1 min-h-[380px] h-[calc(100dvh-260px)] max-h-[520px] rounded-lg border border-[#1f1f1f]" : "h-[clamp(360px,calc(100vh-375px),620px)] min-h-[360px] rounded-lg border border-[#1f1f1f]"}`,
+	}, Ct = (e) => /* @__PURE__ */ (0, $.jsxs)("div", {
+		className: `flex flex-col bg-[#000000] text-[#ededed] overflow-hidden ${e ? "flex-1 min-h-0" : m ? "flex-1 min-h-[380px] h-[calc(100dvh-260px)] max-h-[520px] rounded-lg border border-[#1f1f1f]" : "h-[clamp(360px,calc(100vh-375px),620px)] min-h-[360px] rounded-lg border border-[#1f1f1f]"}`,
 		children: [
 			/* @__PURE__ */ (0, $.jsxs)("div", {
 				className: "shrink-0 min-h-10 px-3 py-1.5 flex items-center justify-between gap-2 bg-[#000000] border-b border-[#1a1a1a]",
 				children: [/* @__PURE__ */ (0, $.jsx)("div", {
 					role: "group",
 					"aria-label": "Устройства терминала",
-					className: "flex items-center gap-1 overflow-x-auto min-w-0",
-					children: y.map((e, t) => {
-						let n = e.id === b;
+					className: "flex flex-1 flex-nowrap items-center gap-1 overflow-x-auto min-w-0 [scrollbar-width:none]",
+					children: x.map((e, t) => {
+						let n = e.id === S, r = Dd(e);
 						return /* @__PURE__ */ (0, $.jsxs)("button", {
 							type: "button",
 							"aria-pressed": n,
 							onClick: () => {
-								S(e.id), window.requestAnimationFrame(() => de.current?.focus({ preventScroll: !0 }));
+								T(e.id), window.requestAnimationFrame(() => me.current?.focus({ preventScroll: !0 }));
 							},
-							title: t < 9 ? `${e.hostname} (Alt+${t + 1})` : e.hostname,
-							className: `inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-[12px] font-mono whitespace-nowrap shrink-0 transition-colors focus-visible:outline focus-visible:outline-1 focus-visible:outline-white/70 ${n ? "bg-[#171717] text-white border border-[#333333]" : "text-[#808080] border border-transparent hover:text-[#d4d4d4] hover:bg-[#0d0d0d]"}`,
-							children: [!f && t < 9 && y.length > 1 && /* @__PURE__ */ (0, $.jsx)("span", {
-								className: "text-[10px] tabular-nums text-[#525252]",
-								children: t + 1
-							}), /* @__PURE__ */ (0, $.jsx)("span", { children: e.hostname })]
+							title: t < 9 ? `${e.hostname}${r ? ` · ${r}` : ""} (Alt+${t + 1})` : `${e.hostname}${r ? ` · ${r}` : ""}`,
+							className: `inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-[12px] font-mono whitespace-nowrap shrink-0 transition-colors focus-visible:outline focus-visible:outline-1 focus-visible:outline-white/70 ${n ? "bg-[#23201b] text-[#faf6ee] border border-[#575046] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]" : "text-[#8a8377] border border-transparent hover:text-[#e7e1d6] hover:bg-[#141311]"}`,
+							children: [
+								n && /* @__PURE__ */ (0, $.jsx)("span", {
+									"aria-hidden": "true",
+									className: "w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.75)] shrink-0"
+								}),
+								!m && t < 9 && x.length > 1 && /* @__PURE__ */ (0, $.jsx)("span", {
+									className: `text-[10px] tabular-nums ${n ? "text-[#a89f91]" : "text-[#5c564e]"}`,
+									children: t + 1
+								}),
+								/* @__PURE__ */ (0, $.jsx)("span", {
+									className: n ? "font-semibold text-white" : "",
+									children: e.hostname
+								}),
+								r && /* @__PURE__ */ (0, $.jsxs)("span", {
+									className: `text-[10px] tracking-wide ${n ? "text-[#b8afa2]" : "text-[#666057]"}`,
+									children: ["· ", r]
+								})
+							]
 						}, e.id);
 					})
 				}), /* @__PURE__ */ (0, $.jsxs)("div", {
 					className: "flex items-center gap-1 shrink-0",
 					children: [
-						gt && /* @__PURE__ */ (0, $.jsx)("button", {
+						vt && /* @__PURE__ */ (0, $.jsx)("button", {
 							type: "button",
-							onClick: () => Ke(!0),
+							onClick: () => L(!0),
 							title: "Показать трассу пакета на схеме (Alt+M)",
-							className: `hidden md:inline-flex items-center gap-1.5 px-2 py-1 rounded text-[11px] font-mono whitespace-nowrap transition-colors border mr-1 ${gt.reachable ? "border-[#1f3a2c] bg-[#07140d] text-emerald-400 hover:bg-[#0b1f14]" : "border-[#3f1d1d] bg-[#160808] text-rose-400 hover:bg-[#220c0c]"}`,
-							children: /* @__PURE__ */ (0, $.jsx)("span", { children: gt.shortLabel })
+							className: `hidden md:inline-flex items-center gap-1.5 px-2 py-1 rounded text-[11px] font-mono whitespace-nowrap transition-colors border mr-1 ${vt.reachable ? "border-[#1f3a2c] bg-[#07140d] text-emerald-400 hover:bg-[#0b1f14]" : "border-[#3f1d1d] bg-[#160808] text-rose-400 hover:bg-[#220c0c]"}`,
+							children: /* @__PURE__ */ (0, $.jsx)("span", { children: vt.shortLabel })
 						}),
-						xe && !x && /* @__PURE__ */ (0, $.jsxs)("div", {
+						Se && !w && /* @__PURE__ */ (0, $.jsxs)("div", {
 							className: "inline-flex items-center gap-1 mr-0.5",
 							children: [/* @__PURE__ */ (0, $.jsxs)("button", {
 								type: "button",
 								role: "switch",
-								"aria-checked": P,
-								onClick: Se,
+								"aria-checked": Ce,
+								onClick: Ee,
 								title: "Живые логи Syslog",
-								className: `inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-mono whitespace-nowrap border transition-colors ${P ? "border-[#1f3a2c] bg-[#07140d] text-emerald-400" : "border-[#262626] bg-[#0d0d0d] text-[#808080] hover:text-white"}`,
+								className: `inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-mono whitespace-nowrap border transition-colors ${Ce ? "border-[#1f3a2c] bg-[#07140d] text-emerald-400" : "border-[#262626] bg-[#0d0d0d] text-[#808080] hover:text-white"}`,
 								children: [
 									/* @__PURE__ */ (0, $.jsx)(we, { className: "w-3 h-3" }),
 									/* @__PURE__ */ (0, $.jsx)("span", {
 										className: "hidden sm:inline",
 										children: "Логи"
 									}),
-									/* @__PURE__ */ (0, $.jsx)("span", { children: P ? "ON" : "OFF" })
+									/* @__PURE__ */ (0, $.jsx)("span", { children: Ce ? "ON" : "OFF" })
 								]
-							}), P && Ne === "learn" && /* @__PURE__ */ (0, $.jsxs)("button", {
+							}), Ce && Fe === "learn" && /* @__PURE__ */ (0, $.jsxs)("button", {
 								type: "button",
-								onClick: Ee,
+								onClick: Oe,
 								title: "terminal monitor",
-								className: `hidden sm:inline-flex px-1.5 py-1 rounded text-[10.5px] font-mono border whitespace-nowrap transition-colors ${Ce ? "border-[#2c3b4a] bg-[#0a131c] text-sky-300" : "border-[#242424] bg-[#0d0d0d] text-[#737373] hover:text-white"}`,
-								children: ["mon:", Ce ? "ON" : "OFF"]
+								className: `hidden sm:inline-flex px-1.5 py-1 rounded text-[10.5px] font-mono border whitespace-nowrap transition-colors ${De ? "border-[#2c3b4a] bg-[#0a131c] text-sky-300" : "border-[#242424] bg-[#0d0d0d] text-[#737373] hover:text-white"}`,
+								children: ["mon:", De ? "ON" : "OFF"]
 							})]
 						}),
 						e && /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [
 							/* @__PURE__ */ (0, $.jsx)("button", {
 								type: "button",
-								"aria-expanded": Pe === "task",
-								onClick: () => ut("task"),
+								"aria-expanded": Ie === "task",
+								onClick: () => ft("task"),
 								title: "Задание (Alt+T)",
-								className: `inline-flex items-center gap-1 px-2 py-1 rounded text-[11.5px] font-medium whitespace-nowrap transition-colors border ${Pe === "task" ? "border-[#333333] bg-[#171717] text-white" : "border-transparent text-[#a3a3a3] hover:text-white hover:bg-[#111111]"}`,
+								className: `inline-flex items-center gap-1 px-2 py-1 rounded text-[11.5px] font-medium whitespace-nowrap transition-colors border ${Ie === "task" ? "border-[#333333] bg-[#171717] text-white" : "border-transparent text-[#a3a3a3] hover:text-white hover:bg-[#111111]"}`,
 								children: /* @__PURE__ */ (0, $.jsx)("span", { children: t ? "Стенд" : "Задание" })
 							}),
-							F && et.length > 0 && /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [/* @__PURE__ */ (0, $.jsxs)("button", {
+							Ne && nt.length > 0 && /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [/* @__PURE__ */ (0, $.jsxs)("button", {
 								type: "button",
-								"aria-expanded": Pe === "stages",
-								onClick: () => ut("stages"),
+								"aria-expanded": Ie === "stages",
+								onClick: () => ft("stages"),
 								title: "Этапы (Ctrl+B)",
-								className: `inline-flex items-center gap-1 px-2 py-1 rounded text-[11.5px] font-medium whitespace-nowrap transition-colors border ${Pe === "stages" ? "border-[#333333] bg-[#171717] text-white" : "border-transparent text-[#a3a3a3] hover:text-white hover:bg-[#111111]"}`,
+								className: `inline-flex items-center gap-1 px-2 py-1 rounded text-[11.5px] font-medium whitespace-nowrap transition-colors border ${Ie === "stages" ? "border-[#333333] bg-[#171717] text-white" : "border-transparent text-[#a3a3a3] hover:text-white hover:bg-[#111111]"}`,
 								children: [/* @__PURE__ */ (0, $.jsx)("span", {
 									className: "hidden sm:inline",
 									children: "Этапы"
 								}), /* @__PURE__ */ (0, $.jsxs)("span", {
-									className: `font-mono tabular-nums text-[11px] ${tt === et.length ? "text-emerald-400" : "text-[#737373]"}`,
+									className: `font-mono tabular-nums text-[11px] ${rt === nt.length ? "text-emerald-400" : "text-[#737373]"}`,
 									children: [
-										tt,
+										rt,
 										"/",
-										et.length
+										nt.length
 									]
 								})]
 							}), /* @__PURE__ */ (0, $.jsxs)("button", {
 								type: "button",
-								"aria-expanded": Pe === "hints",
-								onClick: () => ut("hints"),
+								"aria-expanded": Ie === "hints",
+								onClick: () => ft("hints"),
 								title: "Поэтапные подсказки",
-								className: `inline-flex items-center gap-1 px-2 py-1 rounded text-[11.5px] font-medium whitespace-nowrap transition-colors border ${Pe === "hints" ? "border-[#333333] bg-[#171717] text-white" : "border-transparent text-[#a3a3a3] hover:text-white hover:bg-[#111111]"}`,
+								className: `inline-flex items-center gap-1 px-2 py-1 rounded text-[11.5px] font-medium whitespace-nowrap transition-colors border ${Ie === "hints" ? "border-[#333333] bg-[#171717] text-white" : "border-transparent text-[#a3a3a3] hover:text-white hover:bg-[#111111]"}`,
 								children: [/* @__PURE__ */ (0, $.jsx)(ve, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ (0, $.jsx)("span", {
 									className: "hidden md:inline",
 									children: "Подсказки"
 								})]
 							})] }),
-							mt > 0 && /* @__PURE__ */ (0, $.jsxs)("button", {
+							gt > 0 && /* @__PURE__ */ (0, $.jsxs)("button", {
 								type: "button",
-								"aria-expanded": Pe === "diff",
-								onClick: () => ut("diff"),
+								"aria-expanded": Ie === "diff",
+								onClick: () => ft("diff"),
 								title: "Изменения конфига",
-								className: `hidden sm:inline-flex items-center gap-1 px-2 py-1 rounded text-[11.5px] font-mono whitespace-nowrap transition-colors border ${Pe === "diff" ? "border-[#333333] bg-[#171717] text-white" : "border-transparent text-emerald-400 hover:bg-[#111111]"}`,
-								children: ["+", mt]
+								className: `hidden sm:inline-flex items-center gap-1 px-2 py-1 rounded text-[11.5px] font-mono whitespace-nowrap transition-colors border ${Ie === "diff" ? "border-[#333333] bg-[#171717] text-white" : "border-transparent text-emerald-400 hover:bg-[#111111]"}`,
+								children: ["+", gt]
 							}),
 							/* @__PURE__ */ (0, $.jsxs)("button", {
 								type: "button",
-								onClick: () => Ke((e) => !e),
+								onClick: () => L((e) => !e),
 								title: "Схема сети (Alt+M)",
-								className: `inline-flex items-center gap-1 px-2 py-1 rounded text-[11.5px] font-medium whitespace-nowrap transition-colors border ${Ge ? "border-[#333333] bg-[#171717] text-white" : "border-transparent text-[#a3a3a3] hover:text-white hover:bg-[#111111]"}`,
+								className: `inline-flex items-center gap-1 px-2 py-1 rounded text-[11.5px] font-medium whitespace-nowrap transition-colors border ${I ? "border-[#333333] bg-[#171717] text-white" : "border-transparent text-[#a3a3a3] hover:text-white hover:bg-[#111111]"}`,
 								children: [/* @__PURE__ */ (0, $.jsx)(N, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ (0, $.jsx)("span", {
 									className: "hidden sm:inline",
 									children: "Схема"
 								})]
 							})
 						] }),
+						a && a.length > 1 && s && !w ? /* @__PURE__ */ (0, $.jsxs)("div", {
+							className: "relative w-[124px] sm:w-[144px] shrink-0",
+							children: [/* @__PURE__ */ (0, $.jsx)("select", {
+								"aria-label": "Операционная система узла",
+								value: o ?? yt?.vendor ?? a[0].id,
+								onChange: (e) => {
+									s(e.target.value), window.requestAnimationFrame(() => me.current?.focus({ preventScroll: !0 }));
+								},
+								className: "w-full appearance-none pl-2.5 pr-6 py-1 rounded text-[11.5px] font-mono bg-[#141311] hover:bg-[#1e1c18] text-[#f5f0e6] border border-[#35312b] focus:outline-none focus:border-[#6e6559] cursor-pointer truncate transition-colors",
+								children: a.map((e) => /* @__PURE__ */ (0, $.jsx)("option", {
+									value: e.id,
+									className: "bg-[#1b1916] text-[#f5f0e6]",
+									children: e.label
+								}, e.id))
+							}), /* @__PURE__ */ (0, $.jsx)(te, {
+								className: "w-3.5 h-3.5 text-[#9e9688] pointer-events-none absolute right-2 top-1/2 -translate-y-1/2",
+								"aria-hidden": "true"
+							})]
+						}) : /* @__PURE__ */ (0, $.jsx)("span", {
+							"data-os-badge": "true",
+							title: "Операционная система активного узла",
+							className: "inline-flex items-center justify-center px-2.5 py-1 rounded text-[11.5px] font-mono text-[#bfb7a9] bg-[#131210] border border-[#2b2823] whitespace-nowrap shrink-0 select-none",
+							children: Od(yt)
+						}),
 						/* @__PURE__ */ (0, $.jsxs)("button", {
 							type: "button",
 							onClick: () => {
-								ie(), de.current?.focus({ preventScroll: !0 });
+								oe(), me.current?.focus({ preventScroll: !0 });
 							},
 							title: "Очистить консоль (Ctrl+L)",
 							"aria-label": "Очистить консоль",
@@ -55057,7 +55133,7 @@ var Od = ({ scenario: e, isSandbox: t, scenarioSelector: n, trackCatalogPanel: r
 						}),
 						e && /* @__PURE__ */ (0, $.jsxs)("button", {
 							type: "button",
-							onClick: () => d(!1),
+							onClick: () => p(!1),
 							title: "Выйти из полноэкранного режима (Esc)",
 							className: "inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-[11.5px] font-medium text-[#d4d4d4] hover:text-white bg-[#141414] hover:bg-[#1f1f1f] border border-[#262626] whitespace-nowrap transition-colors ml-0.5",
 							children: [
@@ -55072,8 +55148,8 @@ var Od = ({ scenario: e, isSandbox: t, scenarioSelector: n, trackCatalogPanel: r
 					]
 				})]
 			}),
-			e && yt(!0),
-			Ye && /* @__PURE__ */ (0, $.jsxs)("div", {
+			e && xt(!0),
+			Ze && /* @__PURE__ */ (0, $.jsxs)("div", {
 				role: "status",
 				"aria-live": "polite",
 				className: "shrink-0 px-3.5 py-1.5 bg-[#07120c] border-b border-[#163322] flex items-center justify-between gap-2 text-[12px] text-emerald-400",
@@ -55081,24 +55157,24 @@ var Od = ({ scenario: e, isSandbox: t, scenarioSelector: n, trackCatalogPanel: r
 					className: "inline-flex items-center gap-2 truncate",
 					children: [/* @__PURE__ */ (0, $.jsx)(ne, { className: "w-3.5 h-3.5 shrink-0" }), /* @__PURE__ */ (0, $.jsx)("span", {
 						className: "truncate",
-						children: Ye
+						children: Ze
 					})]
-				}), rt && Oe && /* @__PURE__ */ (0, $.jsx)("button", {
+				}), at && Ae && /* @__PURE__ */ (0, $.jsx)("button", {
 					type: "button",
-					onClick: Oe,
+					onClick: Ae,
 					className: "shrink-0 text-[11.5px] font-medium text-emerald-300 underline underline-offset-4 hover:text-white whitespace-nowrap",
 					children: "Следующий →"
 				})]
 			}),
 			/* @__PURE__ */ (0, $.jsxs)("div", {
-				ref: pe,
-				onClick: () => de.current?.focus({ preventScroll: !0 }),
+				ref: he,
+				onClick: () => me.current?.focus({ preventScroll: !0 }),
 				role: "log",
 				"aria-label": "Вывод терминала NetOps",
 				"aria-live": "polite",
-				className: `flex-1 min-h-0 overflow-y-auto cursor-text font-mono bg-[#000000] ${f ? "px-3 py-2.5 text-[12.5px] leading-[1.48] space-y-1.5" : e ? "px-5 py-4 text-[13.5px] leading-[1.58] space-y-1.5" : "px-4 py-3.5 text-[13.5px] leading-[1.56] space-y-1.5"}`,
-				children: [T.map((e, t) => {
-					let n = ht !== -1 && t >= ht;
+				className: `flex-1 min-h-0 overflow-y-auto cursor-text font-mono bg-[#000000] ${m ? "px-3 py-2.5 text-[12.5px] leading-[1.48] space-y-1.5" : e ? "px-5 py-4 text-[13.5px] leading-[1.58] space-y-1.5" : "px-4 py-3.5 text-[13.5px] leading-[1.56] space-y-1.5"}`,
+				children: [O.map((e, t) => {
+					let n = _t !== -1 && t >= _t;
 					return /* @__PURE__ */ (0, $.jsxs)("div", {
 						className: "whitespace-pre-wrap break-words",
 						children: [
@@ -55118,7 +55194,7 @@ var Od = ({ scenario: e, isSandbox: t, scenarioSelector: n, trackCatalogPanel: r
 								children: e.text
 							}),
 							e.kind === "info" && /* @__PURE__ */ (0, $.jsx)("div", {
-								className: n || t === T.length - 1 ? "text-[#d4d4d4] text-[12px]" : "text-[#666666] text-[12px]",
+								className: n || t === O.length - 1 ? "text-[#d4d4d4] text-[12px]" : "text-[#666666] text-[12px]",
 								children: e.text
 							}),
 							e.kind === "syslog-err" && /* @__PURE__ */ (0, $.jsx)("div", {
@@ -55135,29 +55211,29 @@ var Od = ({ scenario: e, isSandbox: t, scenarioSelector: n, trackCatalogPanel: r
 							})
 						]
 					}, e.id);
-				}), /* @__PURE__ */ (0, $.jsx)("div", { ref: me })]
+				}), /* @__PURE__ */ (0, $.jsx)("div", { ref: ge })]
 			}),
-			f && /* @__PURE__ */ (0, $.jsxs)("div", {
+			m && /* @__PURE__ */ (0, $.jsxs)("div", {
 				className: "shrink-0 flex items-center gap-1.5 px-3 py-1.5 bg-[#050505] border-t border-[#1a1a1a] overflow-x-auto",
 				children: [
 					/* @__PURE__ */ (0, $.jsx)("button", {
 						type: "button",
 						onMouseDown: (e) => e.preventDefault(),
-						onClick: oe,
+						onClick: ce,
 						className: "px-2.5 py-1 min-h-[28px] text-xs font-mono rounded border border-[#262626] bg-[#111111] text-[#e5e5e5] active:bg-[#222222] whitespace-nowrap",
 						children: "Tab"
 					}),
-					!x && /* @__PURE__ */ (0, $.jsx)("button", {
+					!w && /* @__PURE__ */ (0, $.jsx)("button", {
 						type: "button",
 						onMouseDown: (e) => e.preventDefault(),
-						onClick: ae,
+						onClick: se,
 						className: "px-2.5 py-1 min-h-[28px] text-xs font-mono rounded border border-[#262626] bg-[#111111] text-[#e5e5e5] active:bg-[#222222] whitespace-nowrap",
 						children: "?"
 					}),
 					/* @__PURE__ */ (0, $.jsx)("button", {
 						type: "button",
 						onMouseDown: (e) => e.preventDefault(),
-						onClick: se,
+						onClick: de,
 						"aria-label": "Предыдущая команда",
 						className: "px-2.5 py-1 min-h-[28px] text-xs font-mono rounded border border-[#262626] bg-[#111111] text-[#e5e5e5] active:bg-[#222222] whitespace-nowrap",
 						children: "↑"
@@ -55165,7 +55241,7 @@ var Od = ({ scenario: e, isSandbox: t, scenarioSelector: n, trackCatalogPanel: r
 					/* @__PURE__ */ (0, $.jsx)("button", {
 						type: "button",
 						onMouseDown: (e) => e.preventDefault(),
-						onClick: ce,
+						onClick: pe,
 						"aria-label": "Следующая команда",
 						className: "px-2.5 py-1 min-h-[28px] text-xs font-mono rounded border border-[#262626] bg-[#111111] text-[#e5e5e5] active:bg-[#222222] whitespace-nowrap",
 						children: "↓"
@@ -55174,7 +55250,7 @@ var Od = ({ scenario: e, isSandbox: t, scenarioSelector: n, trackCatalogPanel: r
 						type: "button",
 						onMouseDown: (e) => e.preventDefault(),
 						onClick: () => {
-							O(""), de.current?.focus({ preventScroll: !0 });
+							A(""), me.current?.focus({ preventScroll: !0 });
 						},
 						"aria-label": "Сбросить строку ввода",
 						className: "px-2.5 py-1 min-h-[28px] text-xs font-mono rounded border border-[#262626] bg-[#111111] text-[#a3a3a3] active:bg-[#222222] whitespace-nowrap",
@@ -55184,21 +55260,21 @@ var Od = ({ scenario: e, isSandbox: t, scenarioSelector: n, trackCatalogPanel: r
 			}),
 			/* @__PURE__ */ (0, $.jsxs)("form", {
 				onSubmit: (e) => {
-					e.preventDefault(), k(E);
+					e.preventDefault(), ie(k);
 				},
-				className: `shrink-0 flex items-center gap-2 bg-[#000000] border-t border-[#1a1a1a] ${f ? "px-3 py-2" : e ? "px-5 py-3" : "px-4 py-2.5"}`,
+				className: `shrink-0 flex items-center gap-2 bg-[#000000] border-t border-[#1a1a1a] ${m ? "px-3 py-2" : e ? "px-5 py-3" : "px-4 py-2.5"}`,
 				children: [
 					/* @__PURE__ */ (0, $.jsx)("span", {
 						className: "font-mono text-[13px] text-[#a3a3a3] whitespace-nowrap select-none",
-						children: w
+						children: E
 					}),
 					/* @__PURE__ */ (0, $.jsx)("input", {
-						ref: de,
+						ref: me,
 						type: "text",
-						value: E,
-						onChange: (e) => O(e.target.value),
-						onKeyDown: A,
-						placeholder: f ? x ? "Команда или help" : "Команда, ? или Tab" : x ? "ip -br a, ping …, help" : "show ip int brief, conf t, ? или Tab",
+						value: k,
+						onChange: (e) => A(e.target.value),
+						onKeyDown: ae,
+						placeholder: m ? w ? "Команда или help" : "Команда, ? или Tab" : w ? "ip -br a, ping …, help" : yt?.vendor === "eltex-mes" ? "Команда, ? или Tab" : "show ip int brief, conf t, ? или Tab",
 						autoComplete: "off",
 						autoCorrect: "off",
 						autoCapitalize: "none",
@@ -55207,14 +55283,14 @@ var Od = ({ scenario: e, isSandbox: t, scenarioSelector: n, trackCatalogPanel: r
 						"aria-label": "Строка ввода команды терминала",
 						className: "flex-1 min-w-0 bg-transparent text-white font-mono text-[16px] md:text-[13.5px] leading-tight placeholder:text-[#404040] focus:outline-none"
 					}),
-					!f && !x && /* @__PURE__ */ (0, $.jsx)("button", {
+					!m && !w && /* @__PURE__ */ (0, $.jsx)("button", {
 						type: "button",
-						onClick: ae,
+						onClick: se,
 						title: "Контекстная справка ?",
 						className: "px-2 py-0.5 text-xs font-mono rounded border border-[#262626] bg-[#0a0a0a] text-[#8a8a8a] hover:text-white hover:border-[#404040] shrink-0 transition-colors",
 						children: "?"
 					}),
-					f && /* @__PURE__ */ (0, $.jsx)("button", {
+					m && /* @__PURE__ */ (0, $.jsx)("button", {
 						type: "submit",
 						onMouseDown: (e) => e.preventDefault(),
 						className: "px-2.5 py-1 text-xs font-mono rounded border border-[#2e2e2e] bg-[#141414] text-[#e5e5e5] hover:bg-[#1f1f1f] whitespace-nowrap shrink-0",
@@ -55223,20 +55299,20 @@ var Od = ({ scenario: e, isSandbox: t, scenarioSelector: n, trackCatalogPanel: r
 				]
 			})
 		]
-	}), St = () => Ge ? /* @__PURE__ */ (0, $.jsx)("div", {
+	}), z = () => I ? /* @__PURE__ */ (0, $.jsx)("div", {
 		role: "dialog",
 		"aria-modal": "true",
 		"aria-label": "Схема сети",
 		onClick: () => {
-			Ke(!1), window.requestAnimationFrame(() => de.current?.focus({ preventScroll: !0 }));
+			L(!1), window.requestAnimationFrame(() => me.current?.focus({ preventScroll: !0 }));
 		},
 		className: "fixed inset-0 z-[70] flex items-center justify-center p-3 sm:p-6 bg-black/75 backdrop-blur-[2px]",
 		children: /* @__PURE__ */ (0, $.jsxs)("div", {
 			onClick: (e) => e.stopPropagation(),
-			className: "w-full max-w-[940px] max-h-[90vh] flex flex-col rounded-xl border border-[#262626] bg-[#080808] text-[#ededed] shadow-2xl overflow-hidden",
+			className: "w-full max-w-[940px] max-h-[90vh] flex flex-col rounded-xl border border-[#35312b] bg-[#131210] text-[#f5f0e6] shadow-2xl overflow-hidden",
 			children: [
 				/* @__PURE__ */ (0, $.jsxs)("div", {
-					className: "shrink-0 px-3 sm:px-4 py-2 sm:py-2.5 border-b border-[#1c1c1c] flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 bg-[#050505]",
+					className: "shrink-0 px-3 sm:px-4 py-2 sm:py-2.5 border-b border-[#35312b] flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 bg-[#1b1916]",
 					children: [
 						/* @__PURE__ */ (0, $.jsx)("span", {
 							className: "order-1 text-[13px] font-semibold text-white whitespace-nowrap",
@@ -55245,7 +55321,7 @@ var Od = ({ scenario: e, isSandbox: t, scenarioSelector: n, trackCatalogPanel: r
 						/* @__PURE__ */ (0, $.jsxs)("button", {
 							type: "button",
 							onClick: () => {
-								Ke(!1), window.requestAnimationFrame(() => de.current?.focus({ preventScroll: !0 }));
+								L(!1), window.requestAnimationFrame(() => me.current?.focus({ preventScroll: !0 }));
 							},
 							"aria-label": "Закрыть схему",
 							className: "order-2 sm:order-3 inline-flex items-center gap-1.5 px-2 py-1 rounded text-xs text-[#8a8a8a] hover:text-white hover:bg-[#171717] transition-colors shrink-0",
@@ -55259,26 +55335,26 @@ var Od = ({ scenario: e, isSandbox: t, scenarioSelector: n, trackCatalogPanel: r
 							children: [/* @__PURE__ */ (0, $.jsx)("div", {
 								role: "group",
 								"aria-label": "Вид схемы",
-								className: "flex items-center p-0.5 rounded-md bg-[#121212] border border-[#222222] shrink-0",
-								children: (je ? [
+								className: "flex items-center p-0.5 rounded-md bg-[#131210] border border-[#35312b] shrink-0",
+								children: (Pe ? [
 									["vlan", "L1/L2 · VLAN"],
 									["stp", "STP"],
 									["l3", "L3 · IP"]
 								] : [["vlan", "L1/L2 · Порты и VLAN"], ["l3", "L3 · IP и маршруты"]]).map(([e, t]) => /* @__PURE__ */ (0, $.jsx)("button", {
 									type: "button",
-									"aria-pressed": I === e,
-									onClick: () => L(e),
-									className: `px-2 sm:px-2.5 py-1 text-[11px] sm:text-[11.5px] font-medium rounded whitespace-nowrap transition-colors ${I === e ? "bg-[#262626] text-white" : "text-[#8a8a8a] hover:text-[#d4d4d4]"}`,
+									"aria-pressed": qe === e,
+									onClick: () => Je(e),
+									className: `px-2 sm:px-2.5 py-1 text-[11px] sm:text-[11.5px] font-medium rounded whitespace-nowrap transition-colors ${qe === e ? "bg-[#2a2620] text-[#f5f0e6]" : "text-[#9e9688] hover:text-[#f5f0e6]"}`,
 									children: t
 								}, e))
 							}), /* @__PURE__ */ (0, $.jsx)("div", {
 								className: "hidden sm:flex items-center gap-1 overflow-x-auto max-w-[340px]",
-								children: y.map((e) => {
-									let t = e.id === b;
+								children: x.map((e) => {
+									let t = e.id === S;
 									return /* @__PURE__ */ (0, $.jsx)("button", {
 										type: "button",
 										"aria-pressed": t,
-										onClick: () => vt(e.id),
+										onClick: () => bt(e.id),
 										className: `px-2 py-0.5 text-[11px] font-mono rounded border whitespace-nowrap transition-colors ${t ? "bg-[#1c1c1c] text-white border-[#3f3f3f]" : "text-[#737373] border-transparent hover:text-[#d4d4d4] hover:bg-[#121212]"}`,
 										children: e.hostname
 									}, e.id);
@@ -55287,115 +55363,111 @@ var Od = ({ scenario: e, isSandbox: t, scenarioSelector: n, trackCatalogPanel: r
 						})
 					]
 				}),
-				gt && /* @__PURE__ */ (0, $.jsx)("div", {
-					className: `shrink-0 px-4 py-2 border-b text-[12px] flex items-start justify-between gap-3 ${gt.reachable ? "bg-[#07140d] border-[#153022] text-emerald-300" : "bg-[#160808] border-[#381818] text-rose-300"}`,
+				vt && /* @__PURE__ */ (0, $.jsx)("div", {
+					className: `shrink-0 px-4 py-2 border-b text-[12px] flex items-start justify-between gap-3 ${vt.reachable ? "bg-[#07140d] border-[#153022] text-emerald-300" : "bg-[#160808] border-[#381818] text-rose-300"}`,
 					children: /* @__PURE__ */ (0, $.jsxs)("div", {
 						className: "min-w-0",
 						children: [/* @__PURE__ */ (0, $.jsx)("span", {
 							className: "font-semibold mr-2",
-							children: gt.reachable ? "✓ Пакет доставлен" : "✕ Точка обрыва"
+							children: vt.reachable ? "✓ Пакет доставлен" : "✕ Точка обрыва"
 						}), /* @__PURE__ */ (0, $.jsx)("span", {
 							className: "opacity-90",
-							children: gt.detail
+							children: vt.detail
 						})]
 					})
 				}),
 				/* @__PURE__ */ (0, $.jsx)("div", {
-					className: "dark shrink-0 h-[380px] sm:h-[460px] p-3 bg-[#080808] flex flex-col min-h-0",
-					children: /* @__PURE__ */ (0, $.jsx)(nd, {
-						positionKey: t ? ke : void 0,
-						state: g,
-						activeDeviceId: b,
-						overlay: I,
-						selectedLinkIndex: qe,
-						activeTrace: M,
-						onSelectDevice: (e) => vt(e),
-						onSelectLink: (e) => Je(e === qe ? null : e),
-						onChangeOverlay: (e) => L(e),
+					className: "dark shrink-0 h-[380px] sm:h-[460px] p-3 bg-[#131210] flex flex-col min-h-0",
+					children: /* @__PURE__ */ (0, $.jsx)(rd, {
+						positionKey: t ? F : void 0,
+						state: v,
+						activeDeviceId: S,
+						overlay: qe,
+						selectedLinkIndex: Ye,
+						activeTrace: P,
+						onSelectDevice: (e) => bt(e),
+						onSelectLink: (e) => Xe(e === Ye ? null : e),
+						onChangeOverlay: (e) => Je(e),
 						onGoToConsole: () => {
-							Ke(!1), window.requestAnimationFrame(() => de.current?.focus({ preventScroll: !0 }));
+							L(!1), window.requestAnimationFrame(() => me.current?.focus({ preventScroll: !0 }));
 						},
 						onGoToTasks: () => {
-							Ke(!1), Fe("task");
+							L(!1), Re("task");
 						},
-						onEdit: t ? De : void 0,
-						compact: f,
+						onEdit: t ? ke : void 0,
+						compact: m,
 						hideFullscreenButton: !0
-					}, `${ke}:${p}`)
+					}, `${F}:${h}`)
 				}),
 				/* @__PURE__ */ (0, $.jsxs)("div", {
-					className: "shrink-0 px-4 py-2.5 border-t border-[#1c1c1c] bg-[#050505] flex flex-wrap items-center justify-between gap-2 text-[11.5px]",
+					className: "shrink-0 px-4 py-2.5 border-t border-[#35312b] bg-[#1b1916] flex flex-wrap items-center justify-between gap-2 text-[11.5px]",
 					children: [/* @__PURE__ */ (0, $.jsx)("div", {
 						className: "font-mono text-[#a3a3a3] truncate min-w-0",
-						children: _t ? Dd(_t) : ""
+						children: yt ? Ad(yt) : ""
 					}), /* @__PURE__ */ (0, $.jsxs)("button", {
 						type: "button",
 						onClick: () => {
-							Ke(!1), window.requestAnimationFrame(() => de.current?.focus({ preventScroll: !0 }));
+							L(!1), window.requestAnimationFrame(() => me.current?.focus({ preventScroll: !0 }));
 						},
 						className: "inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-[11.5px] font-medium bg-[#1a1a1a] hover:bg-[#262626] text-white border border-[#303030] whitespace-nowrap shrink-0 transition-colors",
-						children: [/* @__PURE__ */ (0, $.jsx)(Me, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ (0, $.jsxs)("span", { children: ["К консоли ", _t?.hostname ?? ""] })]
+						children: [/* @__PURE__ */ (0, $.jsx)(Me, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ (0, $.jsxs)("span", { children: ["К консоли ", yt?.hostname ?? ""] })]
 					})]
 				})
 			]
 		})
 	}) : null;
-	return u ? /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [/* @__PURE__ */ (0, $.jsx)("div", {
+	return f ? /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [/* @__PURE__ */ (0, $.jsx)("div", {
 		role: "dialog",
 		"aria-modal": "true",
-		"aria-label": `Полноэкранная консоль · ${Ae}`,
+		"aria-label": `Полноэкранная консоль · ${je}`,
 		className: "fixed inset-0 z-50 h-screen w-screen flex flex-col bg-[#000000] text-[#ededed] overflow-hidden",
-		children: xt(!0)
-	}), St()] }) : /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+		children: Ct(!0)
+	}), z()] }) : /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [/* @__PURE__ */ (0, $.jsxs)("div", {
 		className: "space-y-2",
 		children: [
 			/* @__PURE__ */ (0, $.jsxs)("div", {
 				className: "flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#dfd8c8] dark:border-[#35312b]",
 				children: [/* @__PURE__ */ (0, $.jsxs)("div", {
 					className: "flex flex-wrap items-center gap-2 min-w-0",
-					children: [
-						r && /* @__PURE__ */ (0, $.jsxs)("button", {
-							type: "button",
-							"aria-expanded": Ie,
-							onClick: () => Re((e) => !e),
-							className: `inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md border whitespace-nowrap transition-colors ${Ie ? "border-stone-900 bg-stone-900 text-stone-50 dark:border-stone-300 dark:bg-stone-100 dark:text-stone-950" : "border-[#cfc6b4] dark:border-[#35312b] bg-[#fcfaf4] dark:bg-[#1b1916] text-stone-800 dark:text-[#e7e1d6] hover:bg-[#ede7da] dark:hover:bg-[#24211c]"}`,
-							children: [
-								/* @__PURE__ */ (0, $.jsx)(fe, { className: "w-3.5 h-3.5" }),
-								/* @__PURE__ */ (0, $.jsx)("span", { children: i ?? "Треки" }),
-								/* @__PURE__ */ (0, $.jsx)(te, { className: `w-3.5 h-3.5 transition-transform ${Ie ? "rotate-180" : ""}` })
-							]
-						}),
-						/* @__PURE__ */ (0, $.jsx)("div", {
-							className: "min-w-0",
-							children: n
-						}),
-						a
-					]
+					children: [r && /* @__PURE__ */ (0, $.jsxs)("button", {
+						type: "button",
+						"aria-expanded": ze,
+						onClick: () => Be((e) => !e),
+						className: `inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md border whitespace-nowrap transition-colors ${ze ? "border-stone-900 bg-stone-900 text-stone-50 dark:border-stone-300 dark:bg-stone-100 dark:text-stone-950" : "border-[#cfc6b4] dark:border-[#35312b] bg-[#fcfaf4] dark:bg-[#1b1916] text-stone-800 dark:text-[#e7e1d6] hover:bg-[#ede7da] dark:hover:bg-[#24211c]"}`,
+						children: [
+							/* @__PURE__ */ (0, $.jsx)(fe, { className: "w-3.5 h-3.5" }),
+							/* @__PURE__ */ (0, $.jsx)("span", { children: i ?? "Треки" }),
+							/* @__PURE__ */ (0, $.jsx)(te, { className: `w-3.5 h-3.5 transition-transform ${ze ? "rotate-180" : ""}` })
+						]
+					}), /* @__PURE__ */ (0, $.jsx)("div", {
+						className: "min-w-0",
+						children: n
+					})]
 				}), /* @__PURE__ */ (0, $.jsxs)("div", {
 					className: "flex flex-wrap items-center gap-1.5 shrink-0",
 					children: [
-						F && /* @__PURE__ */ (0, $.jsx)("div", {
+						Ne && /* @__PURE__ */ (0, $.jsx)("div", {
 							role: "group",
 							"aria-label": "Режим тренажёра",
 							className: "flex items-center p-0.5 rounded-md bg-[#ede7da] dark:bg-[#1b1916] border border-[#dfd8c8] dark:border-[#35312b]",
 							children: [["learn", "Обучение"], ["drill", "Отработка"]].map(([e, t]) => /* @__PURE__ */ (0, $.jsx)("button", {
 								type: "button",
-								"aria-pressed": Ne === e,
-								onClick: () => l(e),
-								className: `px-2.5 py-1 text-xs font-medium rounded whitespace-nowrap transition-colors ${Ne === e ? "bg-[#fcfaf4] dark:bg-[#2a2620] text-stone-950 dark:text-[#f5f0e6] shadow-xs" : "text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200"}`,
+								"aria-pressed": Fe === e,
+								onClick: () => d(e),
+								className: `px-2.5 py-1 text-xs font-medium rounded whitespace-nowrap transition-colors ${Fe === e ? "bg-[#fcfaf4] dark:bg-[#2a2620] text-stone-950 dark:text-[#f5f0e6] shadow-xs" : "text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200"}`,
 								children: t
 							}, e))
 						}),
 						/* @__PURE__ */ (0, $.jsxs)("button", {
 							type: "button",
-							onClick: () => Ke(!0),
+							onClick: () => L(!0),
 							title: "Открыть схему сети (Alt+M)",
 							className: "inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md border border-[#cfc6b4] dark:border-[#35312b] bg-[#fcfaf4] dark:bg-[#1b1916] text-stone-800 dark:text-[#e7e1d6] hover:bg-[#ede7da] dark:hover:bg-[#24211c] whitespace-nowrap transition-colors",
 							children: [/* @__PURE__ */ (0, $.jsx)(N, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ (0, $.jsx)("span", { children: "Схема" })]
 						}),
 						/* @__PURE__ */ (0, $.jsxs)("button", {
 							type: "button",
-							onClick: m,
+							onClick: g,
 							title: "Сбросить стенд",
 							className: "inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md border border-[#cfc6b4] dark:border-[#35312b] bg-[#fcfaf4] dark:bg-[#1b1916] text-stone-800 dark:text-[#e7e1d6] hover:bg-[#ede7da] dark:hover:bg-[#24211c] whitespace-nowrap transition-colors",
 							children: [/* @__PURE__ */ (0, $.jsx)(Te, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ (0, $.jsx)("span", {
@@ -55405,7 +55477,7 @@ var Od = ({ scenario: e, isSandbox: t, scenarioSelector: n, trackCatalogPanel: r
 						}),
 						/* @__PURE__ */ (0, $.jsxs)("button", {
 							type: "button",
-							onClick: () => d(!0),
+							onClick: () => p(!0),
 							title: "Полный экран (Alt+F)",
 							className: "inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md bg-stone-900 dark:bg-stone-100 text-stone-50 dark:text-stone-950 hover:bg-stone-800 dark:hover:bg-white whitespace-nowrap transition-colors",
 							children: [/* @__PURE__ */ (0, $.jsx)(j, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ (0, $.jsx)("span", {
@@ -55416,20 +55488,20 @@ var Od = ({ scenario: e, isSandbox: t, scenarioSelector: n, trackCatalogPanel: r
 					]
 				})]
 			}),
-			Ie && r && /* @__PURE__ */ (0, $.jsx)("div", {
+			ze && r && /* @__PURE__ */ (0, $.jsx)("div", {
 				className: "rounded-lg border border-[#dfd8c8] dark:border-[#1f1f1f] bg-[#f7f3ea] dark:bg-[#0b0b0b] p-3",
 				children: r
 			}),
-			bt(),
+			St(),
 			/* @__PURE__ */ (0, $.jsx)("div", {
 				className: "flex flex-col min-w-0",
-				children: xt(!1)
+				children: Ct(!1)
 			})
 		]
-	}), St()] });
+	}), z()] });
 };
 // src/labs-workbench/components/LabNavigation.tsx
-function kd({ labs: e, activeLab: t, onSelect: n, inDrawer: r, singleLineScroll: i }) {
+function Md({ labs: e, activeLab: t, onSelect: n, inDrawer: r, singleLineScroll: i }) {
 	return /* @__PURE__ */ (0, $.jsx)("nav", {
 		"aria-label": "Выбор инженерной лаборатории",
 		role: "tablist",
@@ -55451,7 +55523,7 @@ function kd({ labs: e, activeLab: t, onSelect: n, inDrawer: r, singleLineScroll:
 	});
 }
 // src/labs-workbench/components/MobileLabShell.tsx
-function Ad() {
+function Nd() {
 	let [e, t] = (0, C.useState)(() => typeof window > "u" ? !1 : window.innerWidth < 768);
 	return (0, C.useEffect)(() => {
 		if (typeof window > "u") return;
@@ -55459,7 +55531,7 @@ function Ad() {
 		return n(), e.addEventListener("change", n), () => e.removeEventListener("change", n);
 	}, []), e;
 }
-function jd() {
+function Pd() {
 	let e = (0, C.useRef)(typeof window < "u" ? window.innerHeight : 0), t = (0, C.useRef)(typeof window < "u" ? window.innerWidth : 0), [n, r] = (0, C.useState)(() => {
 		if (typeof window > "u") return {
 			viewportHeight: null,
@@ -55496,8 +55568,8 @@ function jd() {
 		};
 	}, []), n;
 }
-var Md = ({ scenarioTitle: e, deviceTabs: t, activeDeviceId: n, onSelectDevice: r, activeDockTab: i, onChangeDockTab: a, goalsBadge: o, drawerContent: s, studioMenu: c, onReset: l, onExpandConsole: u, children: d }) => {
-	let { viewportHeight: f, viewportOffsetTop: p, keyboardOpen: m } = jd(), [h, g] = (0, C.useState)(!1);
+var Fd = ({ scenarioTitle: e, deviceTabs: t, activeDeviceId: n, onSelectDevice: r, activeDockTab: i, onChangeDockTab: a, goalsBadge: o, drawerContent: s, studioMenu: c, onReset: l, onExpandConsole: u, children: d }) => {
+	let { viewportHeight: f, viewportOffsetTop: p, keyboardOpen: m } = Pd(), [h, g] = (0, C.useState)(!1);
 	(0, C.useEffect)(() => {
 		if (typeof document > "u") return;
 		let e = document.body.style.overflow, t = document.documentElement.style.overscrollBehavior;
@@ -55693,7 +55765,7 @@ var Md = ({ scenarioTitle: e, deviceTabs: t, activeDeviceId: n, onSelectDevice: 
 								children: [/* @__PURE__ */ (0, $.jsx)("div", {
 									className: "font-semibold text-stone-700 dark:text-slate-300",
 									children: "Лаборатория"
-								}), /* @__PURE__ */ (0, $.jsx)(kd, {
+								}), /* @__PURE__ */ (0, $.jsx)(Md, {
 									labs: c.labItems,
 									activeLab: c.activeLabTab,
 									onSelect: (e) => {
@@ -55742,7 +55814,7 @@ var Md = ({ scenarioTitle: e, deviceTabs: t, activeDeviceId: n, onSelectDevice: 
 			})
 		]
 	});
-}, Nd = ({ onTab: e, onHelp: t, onUp: n, onDown: r, showHelpKey: i = !0, disabled: a = !1 }) => /* @__PURE__ */ (0, $.jsxs)("div", {
+}, Id = ({ onTab: e, onHelp: t, onUp: n, onDown: r, showHelpKey: i = !0, disabled: a = !1 }) => /* @__PURE__ */ (0, $.jsxs)("div", {
 	className: "shrink-0 flex items-center gap-1.5 px-2 py-1 bg-[#0e1729] border-t border-slate-800 overflow-x-auto no-scrollbar",
 	children: [
 		/* @__PURE__ */ (0, $.jsx)("button", {
@@ -55780,11 +55852,11 @@ var Md = ({ scenarioTitle: e, deviceTabs: t, activeDeviceId: n, onSelectDevice: 
 			children: "↓"
 		})
 	]
-}), Pd = [], Fd = [];
-function Id(e) {
+}), Ld = [], Rd = [];
+function zd(e) {
 	return e.severity <= 3 ? "syslog-err" : e.severity === 4 ? "syslog-warn" : e.severity === 7 ? "syslog-debug" : "syslog-info";
 }
-function Ld(e, t) {
+function Bd(e, t) {
 	let n = t;
 	for (let r of Object.values(t.devices)) {
 		if (r.vendor !== "cisco-ios" || (r.syslogRuntime?.buffer.length ?? 0) > 0) continue;
@@ -55793,7 +55865,7 @@ function Ld(e, t) {
 	}
 	return n;
 }
-var Rd = [
+var Vd = [
 	{
 		id: "tasks",
 		label: "Задание"
@@ -55807,7 +55879,7 @@ var Rd = [
 		label: "Инспектор"
 	}
 ];
-function zd(e, t, n) {
+function Hd(e, t, n) {
 	let r = e.devices[t], i = r ? Object.values(r.interfaces)[0] : void 0, a = i?.name ?? "eth0", o = yc(e, t, a);
 	return {
 		hostname: r?.hostname.toLowerCase() ?? t,
@@ -55882,7 +55954,7 @@ function zd(e, t, n) {
 		}
 	};
 }
-function Bd(e, t, n) {
+function Ud(e, t, n) {
 	let r = e.devices[t], i = r ? Object.values(r.interfaces)[0] : void 0;
 	return {
 		...n,
@@ -55900,8 +55972,8 @@ function Bd(e, t, n) {
 		})
 	};
 }
-var Vd = (e, t, n) => nl(e, Ic(e, t), n), Hd = (e) => e.vendor === "eltex-mes", Ud = (e) => Hd(e) ? cr(e) : xc(e);
-function Wd(e, t, n, r) {
+var Wd = (e, t, n) => nl(e, Ic(e, t), n), Gd = (e) => e.vendor === "eltex-mes", Kd = (e) => Gd(e) ? cr(e) : xc(e);
+function qd(e, t, n, r) {
 	let i = e.steps ?? [], a = i.findIndex((e) => !t.has(e.id)), o = i[a];
 	return {
 		activeStepIndex: a,
@@ -55924,9 +55996,9 @@ function Wd(e, t, n, r) {
 		}))
 	};
 }
-function Gd(e, t, n = !1) {
-	let r = Ud(e.scenario), i = e.scenario.vendor === "cisco-ios" && !!e.scenario.liveLogsDefault, a = n ? void 0 : $e(e.scenario, e.isSandbox), o, s, c = {};
-	a ? (r.setState(a.netState), o = r.getState(), s = o.devices[a.selectedNodeId] ? a.selectedNodeId : o.activeDeviceId, o.devices[s]?.vendor === e.scenario.vendor && (r.selectDevice(s), o = r.getState()), c = a.hostShells ?? {}) : (o = r.getState(), i && (o = Ld(e.scenario, o), r.setState(o)), s = o.activeDeviceId);
+function Jd(e, t, n = !1) {
+	let r = Kd(e.scenario), i = e.scenario.vendor === "cisco-ios" && !!e.scenario.liveLogsDefault, a = n ? void 0 : $e(e.scenario, e.isSandbox), o, s, c = {};
+	a ? (r.setState(a.netState), o = r.getState(), s = o.devices[a.selectedNodeId] ? a.selectedNodeId : o.activeDeviceId, o.devices[s]?.vendor === e.scenario.vendor && (r.selectDevice(s), o = r.getState()), c = a.hostShells ?? {}) : (o = r.getState(), i && (o = Bd(e.scenario, o), r.setState(o)), s = o.activeDeviceId);
 	let l = [{
 		id: t(),
 		kind: "info",
@@ -55947,7 +56019,7 @@ function Gd(e, t, n = !1) {
 		initialLines: l
 	};
 }
-var Kd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggleConsoleFullscreen: r, mobileStudioProps: i }) => {
+var Yd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggleConsoleFullscreen: r, mobileStudioProps: i }) => {
 	let a = (0, C.useMemo)(() => e ? [{
 		scenario: e,
 		category: "Свободная практика",
@@ -55978,7 +56050,7 @@ var Kd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 			window.removeEventListener("popstate", e), window.removeEventListener("hashchange", e);
 		};
 	}, [a]);
-	let [c, l] = (0, C.useState)(!1), [u, d] = (0, C.useState)("all"), [f, p] = (0, C.useState)(() => new Set(mt().filter((e) => e.outcome === "passed").map((e) => e.scenario.id))), m = Ad(), h = vu(), [g, _] = (0, C.useState)("terminal"), [v, y] = (0, C.useState)(""), [b, x] = (0, C.useState)(null);
+	let [c, l] = (0, C.useState)(!1), [u, d] = (0, C.useState)("all"), [f, p] = (0, C.useState)(() => new Set(mt().filter((e) => e.outcome === "passed").map((e) => e.scenario.id))), m = Nd(), h = vu(), [g, _] = (0, C.useState)("terminal"), [v, y] = (0, C.useState)(""), [b, x] = (0, C.useState)(null);
 	(0, C.useEffect)(() => {
 		Je(o);
 	}, [o]);
@@ -55997,7 +56069,7 @@ var Kd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 	}, [a, w.scenario.id]), [ae, oe] = (0, C.useState)(!1), se = n ?? ae, ce = (0, C.useCallback)((e) => {
 		r ? r(e) : oe(e);
 	}, [r]), [ue, de] = (0, C.useState)(!1), [fe, pe] = (0, C.useState)("tasks"), [me, he] = (0, C.useState)("ports"), M = (0, C.useRef)(1), be = (0, C.useRef)(null);
-	be.current ||= Gd(A, () => ++M.current);
+	be.current ||= Jd(A, () => ++M.current);
 	let xe = be.current, N = (0, C.useRef)(xe.engine), [P, Se] = (0, C.useState)(xe.netState), [De, Oe] = (0, C.useState)(xe.selectedNodeId), [ke, Ae] = (0, C.useState)(() => ht("cli")), [F, je] = (0, C.useState)(0), [Le, Re] = (0, C.useState)("vlan"), [ze, Be] = (0, C.useState)(null), [Ve, He] = (0, C.useState)(null), [Ue, We] = (0, C.useState)("ports"), Ge = (0, C.useRef)(xe.scenarioId), Ke = (0, C.useRef)(xe.restored), [I, Ye] = (0, C.useState)(xe.defaultLive), [Xe, Ze] = (0, C.useState)("all"), R = (0, C.useRef)(0), [Qe, $e] = (0, C.useState)(() => {
 		if (typeof window > "u") return !0;
 		let e = window.localStorage.getItem("netops-cli-dynamic-hints-v1");
@@ -56010,9 +56082,9 @@ var Kd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 			} catch {}
 			return t;
 		});
-	}, []), [rt, it] = (0, C.useState)(() => Vd(A.scenario, xe.netState, /* @__PURE__ */ new Set())), [at, ot] = (0, C.useState)(null), [st, ct] = (0, C.useState)(null), [lt, ut] = (0, C.useState)(xe.hostShells), dt = (0, C.useRef)(lt);
+	}, []), [rt, it] = (0, C.useState)(() => Wd(A.scenario, xe.netState, /* @__PURE__ */ new Set())), [at, ot] = (0, C.useState)(null), [st, ct] = (0, C.useState)(null), [lt, ut] = (0, C.useState)(xe.hostShells), dt = (0, C.useRef)(lt);
 	dt.current = lt;
-	let [gt, _t] = (0, C.useState)(""), [vt, yt] = (0, C.useState)({}), [bt, xt] = (0, C.useState)(-1), [St, Ct] = (0, C.useState)({ [xe.selectedNodeId]: xe.initialLines }), z = vt[De] ?? Pd, wt = St[De] ?? Fd, Tt = (0, C.useRef)(null), Et = (0, C.useRef)(null), Dt = (0, C.useRef)(null), Ot = (0, C.useCallback)((e = !1) => {
+	let [gt, _t] = (0, C.useState)(""), [vt, yt] = (0, C.useState)({}), [bt, xt] = (0, C.useState)(-1), [St, Ct] = (0, C.useState)({ [xe.selectedNodeId]: xe.initialLines }), z = vt[De] ?? Ld, wt = St[De] ?? Rd, Tt = (0, C.useRef)(null), Et = (0, C.useRef)(null), Dt = (0, C.useRef)(null), Ot = (0, C.useCallback)((e = !1) => {
 		let t = Tt.current;
 		t && (t.scrollTop = t.scrollHeight);
 	}, []), At = (0, C.useCallback)((e, t = De) => {
@@ -56022,15 +56094,15 @@ var Kd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 		}));
 		Ct((e) => ({
 			...e,
-			[t]: [...(e[t] ?? Fd).slice(-160), ...n].slice(-160)
+			[t]: [...(e[t] ?? Rd).slice(-160), ...n].slice(-160)
 		}));
 	}, [De]);
 	(0, C.useLayoutEffect)(() => {
 		if (Ge.current === A.scenario.id) return;
 		let e = O.current === A.scenario.id;
 		O.current = null;
-		let t = Gd(A, () => ++M.current, e);
-		N.current = t.engine, Ge.current = t.scenarioId, Ke.current = t.restored, R.current = 0, Ye(t.defaultLive), Se(t.netState), Oe(t.selectedNodeId), it(Vd(A.scenario, t.netState, /* @__PURE__ */ new Set())), ot(null), Ae(ht("cli")), je(0), Be(null), He(null), x(null), ct(null), ut(t.hostShells), _t(""), yt({}), xt(-1), Ct({ [t.selectedNodeId]: t.initialLines });
+		let t = Jd(A, () => ++M.current, e);
+		N.current = t.engine, Ge.current = t.scenarioId, Ke.current = t.restored, R.current = 0, Ye(t.defaultLive), Se(t.netState), Oe(t.selectedNodeId), it(Wd(A.scenario, t.netState, /* @__PURE__ */ new Set())), ot(null), Ae(ht("cli")), je(0), Be(null), He(null), x(null), ct(null), ut(t.hostShells), _t(""), yt({}), xt(-1), Ct({ [t.selectedNodeId]: t.initialLines });
 	}, [A]), (0, C.useEffect)(() => {
 		Ot(m);
 	}, [
@@ -56058,8 +56130,8 @@ var Kd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 		}));
 	}, [De]), Mt = (0, C.useCallback)((e = "Стенд сброшен к исходному состоянию (все консоли и истории команд очищены).", t = !0) => {
 		tt(A.scenario.id), L(A.scenario.id, {}), Ke.current = !1;
-		let n = Ud(A.scenario), r = n.getState();
-		I && (r = Ld(A.scenario, r), n.setState(r)), N.current = n, R.current = 0, Se(r), Oe(r.activeDeviceId), it(Vd(A.scenario, r, /* @__PURE__ */ new Set())), ot(null), je((e) => e + 1), He(null), x(null), ct(null), ut({}), _t(""), yt({}), xt(-1), t ? Ct({ [r.activeDeviceId]: [{
+		let n = Kd(A.scenario), r = n.getState();
+		I && (r = Bd(A.scenario, r), n.setState(r)), N.current = n, R.current = 0, Se(r), Oe(r.activeDeviceId), it(Wd(A.scenario, r, /* @__PURE__ */ new Set())), ot(null), je((e) => e + 1), He(null), x(null), ct(null), ut({}), _t(""), yt({}), xt(-1), t ? Ct({ [r.activeDeviceId]: [{
 			id: ++M.current,
 			kind: "info",
 			text: e
@@ -56099,7 +56171,7 @@ var Kd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 		ke,
 		F,
 		t
-	]), B = ad({
+	]), B = od({
 		scenarioKey: A.scenario.id,
 		difficulty: A.scenario.difficulty,
 		hasGoals: It,
@@ -56108,7 +56180,7 @@ var Kd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 		onModeSwitch: Nt,
 		getGoalsSnapshot: Lt,
 		onExamPassed: () => Rt(N.current.getState())
-	}), zt = B.mode === "drill", Bt = pd(zt, A.scenario.id, F, Pt.passed), Vt = (0, C.useCallback)((e, t, n) => {
+	}), zt = B.mode === "drill", Bt = md(zt, A.scenario.id, F, Pt.passed), Vt = (0, C.useCallback)((e, t, n) => {
 		B.mode !== "exam" && Ge.current === A.scenario.id && (Ke.current = !0, et(A.scenario.id, e, t, n));
 	}, [A.scenario.id, B.mode]);
 	(0, C.useEffect)(() => {
@@ -56126,7 +56198,7 @@ var Kd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 		passed: !1
 	})), [A.scenario]), Ut = (0, C.useMemo)(() => B.mode === "exam" ? B.showLiveGoalStatus && B.verdict ? B.verdict.goals : Ht : Ft.map((e, t) => ({
 		id: `goal-${t}`,
-		label: k ? Ht[t]?.label ?? e.detail : zt ? vd("goal-" + t, e.detail) : e.detail,
+		label: k ? Ht[t]?.label ?? e.detail : zt ? yd("goal-" + t, e.detail) : e.detail,
 		passed: e.passed
 	})), [
 		B.mode,
@@ -56144,7 +56216,7 @@ var Kd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 			if (n.length === 0) return;
 			let r = xa(e, t, n);
 			N.current.setState(r), Se(r), r.devices[t]?.syslogRuntime?.terminalMonitor && At(n.map((e) => ({
-				kind: Id(e),
+				kind: zd(e),
 				text: e.formatted
 			})), t);
 		}, 6e3);
@@ -56160,7 +56232,7 @@ var Kd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 		A.scenario.vendor !== "cisco-ios" || Bt.finished || Ye((e) => {
 			let t = !e;
 			if (t) {
-				let e = N.current.getState(), t = Ld(A.scenario, e);
+				let e = N.current.getState(), t = Bd(A.scenario, e);
 				N.current.setState(t), Se(t), At([{
 					kind: "syslog-info",
 					text: zt ? "● Живые логи: ВКЛ · буфер Cisco Syslog активен." : "● Живые логи: ВКЛ · буфер Cisco Syslog активен. Введите \"terminal monitor\" для вывода в консоль или \"show logging\" для просмотра буфера."
@@ -56179,8 +56251,8 @@ var Kd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 		zt
 	]), qt = (0, C.useMemo)(() => {
 		if (!Wt || !V) return null;
-		let e = lt[V.id] ?? zd(P, V.id, Gt);
-		return Bd(P, V.id, e);
+		let e = lt[V.id] ?? Hd(P, V.id, Gt);
+		return Ud(P, V.id, e);
 	}, [
 		lt,
 		Wt,
@@ -56203,7 +56275,7 @@ var Kd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 		if (Oe(e), _t(""), xt(-1), ot(null), n.vendor === A.scenario.vendor) {
 			N.current.selectDevice(e);
 			let t = N.current.getState();
-			Se(t), it((e) => Vd(A.scenario, t, e));
+			Se(t), it((e) => Wd(A.scenario, t, e));
 		}
 		let r = {
 			id: ++M.current,
@@ -56242,13 +56314,13 @@ var Kd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 				if (!t || t.vendor !== "cisco-ios") continue;
 				let a = Ca(e, i, n, !!(t.interfaces[i]?.bfd || t.ospf?.bfdAllInterfaces));
 				r = xa(r, e, a), e === r.activeDeviceId && r.devices[e]?.syslogRuntime?.terminalMonitor && At(a.map((e) => ({
-					kind: Id(e),
+					kind: zd(e),
 					text: e.formatted
 				})), e);
 			}
 			N.current.setState(r);
 		}
-		Se(r), Vt(r, De, dt.current), it((e) => Vd(A.scenario, r, e)), At([{
+		Se(r), Vt(r, De, dt.current), it((e) => Wd(A.scenario, r, e)), At([{
 			kind: "info",
 			text: `L1-инъекция: линк ${t.a} (${t.aIf}) ↔ ${t.b} (${t.bIf}) переведён в ${n ? "UP" : "DOWN"}. CST Spanning Tree пересчитан.`
 		}]);
@@ -56367,7 +56439,7 @@ var Kd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 		let n = De;
 		if (yt((e) => ({
 			...e,
-			[n]: [t, ...(e[n] ?? Pd).filter((e) => e !== t)].slice(0, 40)
+			[n]: [t, ...(e[n] ?? Ld).filter((e) => e !== t)].slice(0, 40)
 		})), xt(-1), /^clear$/i.test(t)) {
 			jt(n), _t("");
 			return;
@@ -56440,11 +56512,11 @@ var Kd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 		if (!o.error && I) {
 			let e = Sa(r, s, s.activeDeviceId, t, o.commandId);
 			if (e.length > 0 && (s = xa(s, s.activeDeviceId, e), N.current.setState(s), s.devices[s.activeDeviceId]?.syslogRuntime?.terminalMonitor)) for (let t of e) c.push({
-				kind: Id(t),
+				kind: zd(t),
 				text: t.formatted
 			});
 		}
-		Se(s), Vt(s, De, dt.current), it((e) => Vd(A.scenario, s, e)), o.error ? ot({
+		Se(s), Vt(s, De, dt.current), it((e) => Wd(A.scenario, s, e)), o.error ? ot({
 			command: t,
 			output: o.output || "% Invalid input detected.",
 			prompt: i,
@@ -56519,7 +56591,7 @@ var Kd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 	function ln(e, t) {
 		let n = t.trim();
 		if (!n) return;
-		let r = n.toLowerCase().startsWith("ping") ? n : `ping -c 3 ${n}`, i = lt[e] ?? zd(P, e, Gt), { nextState: a, result: o } = tu(Bd(P, e, i), r, { externalPing: (t) => an(e, t) });
+		let r = n.toLowerCase().startsWith("ping") ? n : `ping -c 3 ${n}`, i = lt[e] ?? Hd(P, e, Gt), { nextState: a, result: o } = tu(Ud(P, e, i), r, { externalPing: (t) => an(e, t) });
 		ut((t) => ({
 			...t,
 			[e]: a
@@ -56535,7 +56607,7 @@ var Kd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 			text: s
 		}], e);
 	}
-	let un = Ft.filter((e) => e.passed).length, dn = B.mode === "exam" ? B.verdict?.passedCount ?? 0 : un, fn = ze === null ? null : P.links[ze], H = (0, C.useMemo)(() => k ? Wd(A.scenario, rt, N.current.getPrompt(), at) : dl(A.scenario, P, De, rt, at), [
+	let un = Ft.filter((e) => e.passed).length, dn = B.mode === "exam" ? B.verdict?.passedCount ?? 0 : un, fn = ze === null ? null : P.links[ze], H = (0, C.useMemo)(() => k ? qd(A.scenario, rt, N.current.getPrompt(), at) : dl(A.scenario, P, De, rt, at), [
 		A.scenario,
 		P,
 		De,
@@ -56648,14 +56720,14 @@ var Kd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 				}, e.scenario.id))
 			}, e.id))
 		});
-	}, wn = A.scenario.brief ?? A.scenario.description, Tn = zt ? gd(wn) : wn, En = zt ? Tn : A.scenario.description, Dn = (e = !1) => /* @__PURE__ */ (0, $.jsxs)("div", {
+	}, wn = A.scenario.brief ?? A.scenario.description, Tn = zt ? _d(wn) : wn, En = zt ? Tn : A.scenario.description, Dn = (e = !1) => /* @__PURE__ */ (0, $.jsxs)("div", {
 		className: "space-y-3 text-xs",
 		children: [
 			!e && /* @__PURE__ */ (0, $.jsx)(uu, {
 				brief: Tn,
 				description: En
 			}, A.scenario.id),
-			B.mode === "exam" && B.verdict && /* @__PURE__ */ (0, $.jsx)(cd, {
+			B.mode === "exam" && B.verdict && /* @__PURE__ */ (0, $.jsx)(ld, {
 				verdict: B.verdict,
 				onRetry: B.restartExam,
 				onReviewInLearn: () => B.switchMode("learn")
@@ -56859,7 +56931,7 @@ var Kd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 			}),
 			/* @__PURE__ */ (0, $.jsx)("div", {
 				className: `${e ? "h-[290px]" : A.isSandbox ? "h-[350px] md:h-[430px]" : "h-[300px] sm:h-[330px]"} ${e ? "" : On}`,
-				children: /* @__PURE__ */ (0, $.jsx)(nd, {
+				children: /* @__PURE__ */ (0, $.jsx)(rd, {
 					positionKey: A.isSandbox ? A.scenario.id : void 0,
 					desktopSize: !e && !se ? h : void 0,
 					onChangeOverlay: Re,
@@ -57467,7 +57539,7 @@ var Kd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 					]
 				}, e.id)), /* @__PURE__ */ (0, $.jsx)("div", { ref: Et })]
 			}),
-			zt && It && /* @__PURE__ */ (0, $.jsx)(bd, {
+			zt && It && /* @__PURE__ */ (0, $.jsx)(xd, {
 				scenarioId: A.scenario.id,
 				vendorHints: k && w.scenario.id === "cisco-trunk-basic" ? Lc : void 0,
 				finished: Bt.finished,
@@ -57475,8 +57547,8 @@ var Kd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 				onRestart: nn,
 				reference: (A.scenario.steps ?? []).map((e) => e.hint ?? "")
 			}, A.scenario.id + ":" + F),
-			!t && B.mode === "exam" && /* @__PURE__ */ (0, $.jsx)(ld, { phase: B.examPhase }),
-			t && /* @__PURE__ */ (0, $.jsx)(Nd, {
+			!t && B.mode === "exam" && /* @__PURE__ */ (0, $.jsx)(ud, { phase: B.examPhase }),
+			t && /* @__PURE__ */ (0, $.jsx)(Id, {
 				disabled: !1,
 				showHelpKey: !Wt,
 				onTab: () => {
@@ -57616,23 +57688,13 @@ var Kd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 		]
 	});
 	if (A.scenario.id) {
-		let e = [...Qt, ...$t], t = k ? Ic(A.scenario, P) : P, n = !!(I || !k && ((A.scenario.concepts ?? []).some((e) => /log|syslog|debug|triage|incident/i.test(e)) || /lives*syslog|лог/i.test(A.scenario.title) || bn > 0)), r = u === "all" ? void 0 : uc.find((e) => e.id === u), i = r ? r.shortLabel : `Треки (${a.length})`, c = T ? /* @__PURE__ */ (0, $.jsx)("div", {
-			role: "group",
-			"aria-label": "Вендор оборудования",
-			className: "inline-flex items-center p-0.5 rounded-md bg-[#ede7da] dark:bg-[#1b1916] border border-[#dfd8c8] dark:border-[#35312b] shrink-0",
-			children: ["cisco-ios", "eltex-mes"].map((e) => {
-				let t = e === (k ? "eltex-mes" : "cisco-ios");
-				return /* @__PURE__ */ (0, $.jsx)("button", {
-					type: "button",
-					"aria-pressed": t,
-					onClick: () => {
-						t || (O.current = e === "eltex-mes" ? T.id : w.scenario.id, D(e));
-					},
-					className: `px-2 py-1 text-[11.5px] font-medium rounded whitespace-nowrap transition-colors ${t ? "bg-[#fcfaf4] dark:bg-[#2a2620] text-stone-950 dark:text-[#f5f0e6] shadow-xs" : "text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200"}`,
-					children: e === "cisco-ios" ? "Cisco IOS" : "Eltex MES"
-				}, e);
-			})
-		}) : void 0, l = /* @__PURE__ */ (0, $.jsxs)("div", {
+		let e = [...Qt, ...$t], t = k ? Ic(A.scenario, P) : P, n = !!(I || !k && ((A.scenario.concepts ?? []).some((e) => /log|syslog|debug|triage|incident/i.test(e)) || /lives*syslog|лог/i.test(A.scenario.title) || bn > 0)), r = u === "all" ? void 0 : uc.find((e) => e.id === u), i = r ? r.shortLabel : `Треки (${a.length})`, c = T ? [{
+			id: "cisco-ios",
+			label: "Cisco IOS"
+		}, {
+			id: "eltex-mes",
+			label: "Eltex MES"
+		}] : void 0, l = /* @__PURE__ */ (0, $.jsxs)("div", {
 			className: "space-y-2",
 			children: [/* @__PURE__ */ (0, $.jsxs)("div", {
 				className: "flex flex-wrap items-center justify-between gap-2 text-xs text-stone-500 dark:text-stone-400",
@@ -57772,13 +57834,18 @@ var Kd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 				}
 			}
 		};
-		return /* @__PURE__ */ (0, $.jsx)(Od, {
+		return /* @__PURE__ */ (0, $.jsx)(jd, {
 			scenario: A.scenario,
 			isSandbox: !!A.isSandbox,
 			scenarioSelector: Cn(m),
 			trackCatalogPanel: l,
 			trackCatalogLabel: i,
-			vendorSwitch: c,
+			vendorOptions: c,
+			selectedVendor: k ? "eltex-mes" : "cisco-ios",
+			onVendorChange: T ? (e) => {
+				let t = e === "eltex-mes" ? "eltex-mes" : "cisco-ios";
+				t !== (k ? "eltex-mes" : "cisco-ios") && (O.current = t === "eltex-mes" ? T.id : w.scenario.id, D(t));
+			} : void 0,
 			brief: Tn ?? En,
 			description: En,
 			mode: B.mode,
@@ -57868,7 +57935,7 @@ var Kd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 					}, e))
 				}), An(me)]
 			})
-		] }), { nextCommand: t, targetDeviceId: n, targetDeviceHostname: r, needsDeviceSwitch: i } = H, a = /* @__PURE__ */ (0, $.jsx)(dd, {
+		] }), { nextCommand: t, targetDeviceId: n, targetDeviceHostname: r, needsDeviceSwitch: i } = H, a = /* @__PURE__ */ (0, $.jsx)(fd, {
 			brief: Tn,
 			description: En,
 			mode: B.mode,
@@ -57890,7 +57957,7 @@ var Kd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 				d("all"), s(ie.scenario.id);
 			} : void 0
 		}, `${A.scenario.id}:${B.mode}`);
-		return /* @__PURE__ */ (0, $.jsx)(ud, {
+		return /* @__PURE__ */ (0, $.jsx)(dd, {
 			labName: "Network CLI",
 			scenarioSelector: Cn(!0),
 			mode: B.mode,
@@ -57904,7 +57971,7 @@ var Kd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 			onExit: () => ce(!1),
 			dockOpen: ue,
 			onToggleDock: () => de((e) => !e),
-			dockTabs: Rd,
+			dockTabs: Vd,
 			activeDockTab: fe,
 			onSelectDockTab: (e) => pe(e),
 			missionStrip: a,
@@ -57978,7 +58045,7 @@ var Kd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 							className: "font-semibold text-stone-700 dark:text-slate-300",
 							children: "Режим работы"
 						}),
-						/* @__PURE__ */ (0, $.jsx)(od, {
+						/* @__PURE__ */ (0, $.jsx)(sd, {
 							mode: B.mode,
 							hasGoals: It,
 							onChange: B.switchMode,
@@ -57986,7 +58053,7 @@ var Kd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 						}),
 						B.mode === "exam" && /* @__PURE__ */ (0, $.jsx)("div", {
 							className: "pt-1",
-							children: /* @__PURE__ */ (0, $.jsx)(sd, {
+							children: /* @__PURE__ */ (0, $.jsx)(cd, {
 								phase: B.examPhase,
 								remainingSeconds: B.remainingSeconds,
 								onSubmit: B.finalizeExam,
@@ -58002,7 +58069,7 @@ var Kd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 				})
 			]
 		});
-		return /* @__PURE__ */ (0, $.jsxs)(Md, {
+		return /* @__PURE__ */ (0, $.jsxs)(Fd, {
 			scenarioTitle: A.scenario.title,
 			deviceTabs: e,
 			activeDeviceId: De,
@@ -58052,7 +58119,7 @@ var Kd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 					className: "flex-1 min-h-0 overflow-y-auto p-3.5 space-y-3",
 					children: [B.mode === "exam" && /* @__PURE__ */ (0, $.jsx)("div", {
 						className: "pb-2 border-b border-[#dfd8c8] dark:border-slate-800",
-						children: /* @__PURE__ */ (0, $.jsx)(sd, {
+						children: /* @__PURE__ */ (0, $.jsx)(cd, {
 							phase: B.examPhase,
 							remainingSeconds: B.remainingSeconds,
 							onSubmit: B.finalizeExam,
@@ -58144,12 +58211,12 @@ var Kd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 				}), /* @__PURE__ */ (0, $.jsxs)("div", {
 					className: "flex flex-wrap items-center gap-2 shrink-0",
 					children: [
-						/* @__PURE__ */ (0, $.jsx)(od, {
+						/* @__PURE__ */ (0, $.jsx)(sd, {
 							mode: B.mode,
 							hasGoals: It,
 							onChange: B.switchMode
 						}),
-						B.mode === "exam" && /* @__PURE__ */ (0, $.jsx)(sd, {
+						B.mode === "exam" && /* @__PURE__ */ (0, $.jsx)(cd, {
 							phase: B.examPhase,
 							remainingSeconds: B.remainingSeconds,
 							onSubmit: B.finalizeExam,
@@ -58260,7 +58327,7 @@ var Kd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 			})
 		]
 	});
-}, qd = {
+}, Xd = {
 	"intro-whoami": "whoami",
 	"intro-hostname": "hostname",
 	"intro-pwd": "pwd",
@@ -58378,8 +58445,8 @@ var Kd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 	"web64-verify-proxy-outcomes": "curl -x http://127.0.0.1:3128 http://example.org",
 	"bridge-verify-l2-l3-ssh": "ping -c 2 10.20.20.20"
 };
-function Jd(e, t) {
-	if (!t) return qd[e];
+function Zd(e, t) {
+	if (!t) return Xd[e];
 	let n = t.flags.ranCommands ?? [];
 	if (e === "vlsm-inspect-net") return n.includes("ip-addr") ? "ip r" : "ip a";
 	if (e === "vlsm-mask-25-clean") {
@@ -58480,7 +58547,7 @@ function Jd(e, t) {
 	if (e === "web62-diagnose-chain") return t.webProxy?.curlReproducedStart ? t.flags.readFiles.includes("/var/log/nginx/error.log") ? n.includes("ss") ? "journalctl -u app-backend" : "ss -tulpn" : "cat /var/log/nginx/error.log" : "curl -i http://127.0.0.1/api/orders";
 	if (e === "web62-fix-nginx-upstream-timeout") {
 		let e = t.webProxy, n = e ? t.vfs[e.nginxConfPath]?.content ?? "" : "";
-		return !n.includes("127.0.0.1:9000") || !/proxy_read_timeout\s+(?:1[5-9]|[2-9]\d|\d{3,})s/.test(n) ? qd["web62-fix-nginx-upstream-timeout"] : e && e.testedNginxConf !== n ? "sudo nginx -t" : "sudo systemctl reload nginx";
+		return !n.includes("127.0.0.1:9000") || !/proxy_read_timeout\s+(?:1[5-9]|[2-9]\d|\d{3,})s/.test(n) ? Xd["web62-fix-nginx-upstream-timeout"] : e && e.testedNginxConf !== n ? "sudo nginx -t" : "sudo systemctl reload nginx";
 	}
 	if (e === "web62-verify-both-endpoints") return t.webProxy?.curlVerifiedOrdersOk ? "curl -i http://127.0.0.1/api/reports" : "curl -i http://127.0.0.1/api/orders";
 	if (e === "web63-diagnose-tls") return t.webProxy?.inspectedExpiredCert ? "curl -I http://portal.corp.local" : "openssl x509 -in /etc/ssl/certs/portal-expired.crt -noout -dates -subject";
@@ -58493,15 +58560,15 @@ function Jd(e, t) {
 		let e = t.squid, n = e ? t.vfs[e.confPath]?.content ?? "" : "";
 		return e && e.testedConf !== n ? "sudo squid -k parse" : "sudo systemctl reload squid";
 	}
-	return e === "web64-verify-proxy-outcomes" ? t.squid?.curlVerifiedAllowedOk ? "curl -x http://127.0.0.1:3128 http://169.254.169.254/latest/meta-data" : "curl -x http://127.0.0.1:3128 http://example.org" : e === "bridge-verify-l2-l3-ssh" ? t.flags.successfulPings.includes("10.20.20.20") ? n.includes("ip-neigh-reachable") ? t.flags.successfulPings.includes("10.99.20.5") ? "ssh netops@10.20.20.20" : "ping -c 2 10.99.20.5" : "ip neigh" : "ping -c 2 10.20.20.20" : qd[e];
+	return e === "web64-verify-proxy-outcomes" ? t.squid?.curlVerifiedAllowedOk ? "curl -x http://127.0.0.1:3128 http://169.254.169.254/latest/meta-data" : "curl -x http://127.0.0.1:3128 http://example.org" : e === "bridge-verify-l2-l3-ssh" ? t.flags.successfulPings.includes("10.20.20.20") ? n.includes("ip-neigh-reachable") ? t.flags.successfulPings.includes("10.99.20.5") ? "ssh netops@10.20.20.20" : "ping -c 2 10.99.20.5" : "ip neigh" : "ping -c 2 10.20.20.20" : Xd[e];
 }
-function Yd(e, t, n) {
+function Qd(e, t, n) {
 	return e.flatMap((e) => {
 		let r = {
 			id: e.id,
 			instruction: e.label,
 			completed: e.passed,
-			command: Jd(e.id, n),
+			command: Zd(e.id, n),
 			console: "linux"
 		};
 		if (e.id === "bridge-diagnose-both-sides" && t && n) {
@@ -58532,7 +58599,7 @@ function Yd(e, t, n) {
 	});
 }
 // src/labs-workbench/components/LinuxLabWorkbench.tsx
-var Xd = [
+var $d = [
 	{
 		id: "tasks",
 		label: "Задание"
@@ -58545,7 +58612,7 @@ var Xd = [
 		id: "system",
 		label: "Файлы и система"
 	}
-], Zd = {
+], ef = {
 	"linux-intro-whoami-pwd": "Определите текущего пользователя, имя хоста и рабочий каталог. Просмотрите список файлов.",
 	"linux-intro-cd-hidden": "Перейдите в workspace, просмотрите в нём скрытые файлы, прочитайте .env.hint и вернитесь в родительский каталог.",
 	"linux-intro-find-grep": "Найдите журнал инцидента в /var/log, прочитайте его и выделите строки с ERROR.",
@@ -58573,7 +58640,7 @@ var Xd = [
 	"linux-web-https-tls-redirect": "На tls-gw01 у portal.corp.local просрочен TLS-сертификат, а порт 80 не редиректит на HTTPS. Подключите новую пару portal-new.crt/key в блоке 443, настройте 301-редирект на :80 (без петли в 443), проверьте nginx -t + reload и подтвердите HTTP 301, HTTPS 200 и даты нового сертификата.",
 	"linux-web-squid-forward-proxy": "На proxy-gw01 Squid (:3128) блокирует корпоративную подсеть 10.50.0.0/24 (403). Настройте ACL так, чтобы запрет облачных метаданных 169.254.169.254/32 стоял ВЫШЕ разрешения 10.50.0.0/24 и финального deny all (без allow all), проверьте squid -k parse, перезагрузите и протестируйте оба URL через curl -x."
 };
-function Qd(e, t) {
+function tf(e, t) {
 	return new bn(U, eo, e ? structuredClone(e) : t === "linux-cisco-trunk-ssh-bridge" ? {
 		activeDeviceId: "sw1",
 		devices: { sw1: {
@@ -58663,10 +58730,10 @@ function Qd(e, t) {
 		links: []
 	});
 }
-function $d(e) {
+function nf(e) {
 	return e === "linux-cross-topology-vlan" ? "10.10.10.20" : e === "linux-storage-lvm-extend" ? "10.30.1.1" : e === "linux-net-ro-passport" ? "10.10.4.1" : e === "linux-net-up-ip-mask" ? "10.10.20.1" : e === "linux-net-stack-recovery" ? "10.99.30.10" : e === "linux-web-nginx-reverse-proxy" ? "10.60.1.1" : e === "linux-web-502-504-postgres" ? "10.60.2.1" : e === "linux-web-https-tls-redirect" ? "10.60.3.1" : e === "linux-web-squid-forward-proxy" ? "10.50.0.1" : e === "linux-cisco-trunk-ssh-bridge" ? "10.20.20.20" : e === "linux-perm-sudoers-delegation" ? "10.20.1.1" : e === "linux-svc-cron-systemd-timers" ? "172.18.0.1" : e === "linux-net-vlsm-mask-expand" ? "10.20.4.70" : e === "linux-net-vlan-8021q" ? "192.168.10.1" : e === "linux-net-dns-tcpdump" ? "10.20.4.2" : e === "linux-sec-ssh-hardening" || e === "linux-sec-ufw-perimeter" ? "10.10.50.1" : e === "linux-sec-nat-gateway" ? "8.8.8.8" : e === "linux-net-interface-routing" ? "10.99.0.5" : e === "linux-net-readonly-inspect" || e === "linux-net-link-ip-gw" ? "10.20.0.1" : e === "linux-systemd-service-incident" || e === "linux-svc-ps-ss-start" || e === "linux-svc-log-diagnose" ? "172.18.0.1" : "127.0.0.1";
 }
-function ef(e, t, n) {
+function rf(e, t, n) {
 	return {
 		linux: [{
 			id: t(),
@@ -58683,10 +58750,10 @@ function ef(e, t, n) {
 		}]
 	};
 }
-function tf(e, t) {
+function af(e, t) {
 	let n = it(e.id);
 	if (n) {
-		let r = Qd(n.switchState, e.id);
+		let r = tf(n.switchState, e.id);
 		return {
 			scenarioId: e.id,
 			hostState: n.hostState,
@@ -58694,10 +58761,10 @@ function tf(e, t) {
 			switchState: r.getState(),
 			activeConsole: e.linkedSwitchScenario ? n.activeConsole : "linux",
 			restored: !0,
-			initialOutputByDevice: ef(e, t, !0)
+			initialOutputByDevice: rf(e, t, !0)
 		};
 	}
-	let r = Qd(void 0, e.id);
+	let r = tf(void 0, e.id);
 	return {
 		scenarioId: e.id,
 		hostState: e.initialState(),
@@ -58705,10 +58772,10 @@ function tf(e, t) {
 		switchState: r.getState(),
 		activeConsole: "linux",
 		restored: !1,
-		initialOutputByDevice: ef(e, t, !1)
+		initialOutputByDevice: rf(e, t, !1)
 	};
 }
-var nf = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: n, mobileStudioProps: r }) => {
+var of = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: n, mobileStudioProps: r }) => {
 	let [i, a] = (0, C.useState)(() => {
 		try {
 			let e = new URLSearchParams(window.location.search).get("lab")?.trim();
@@ -58733,11 +58800,11 @@ var nf = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 			window.removeEventListener("popstate", e), window.removeEventListener("hashchange", e);
 		};
 	}, []);
-	let o = (0, C.useMemo)(() => iu.find((e) => e.id === i) ?? iu[0], [i]), s = Ad(), c = vu(), [l, u] = (0, C.useState)("terminal"), [d, f] = (0, C.useState)(!1), p = t ?? d, m = (0, C.useCallback)((e) => {
+	let o = (0, C.useMemo)(() => iu.find((e) => e.id === i) ?? iu[0], [i]), s = Nd(), c = vu(), [l, u] = (0, C.useState)("terminal"), [d, f] = (0, C.useState)(!1), p = t ?? d, m = (0, C.useCallback)((e) => {
 		n ? n(e) : f(e);
 	}, [n]), [h, g] = (0, C.useState)(!1), [_, v] = (0, C.useState)("tasks"), y = (0, C.useRef)(1), b = (0, C.useRef)(null);
-	b.current ||= tf(o, () => ++y.current);
-	let x = b.current, [S, w] = (0, C.useState)(x.hostState), [T, ee] = (0, C.useState)(x.scenarioId), [E, D] = (0, C.useState)(!0), [O, k] = (0, C.useState)(() => o.linkedSwitchScenario ? "vlan" : "l3"), [A, ie] = (0, C.useState)(null), [ae, oe] = (0, C.useState)(() => $d(o.id)), [se, ce] = (0, C.useState)(() => ht("linux")), [ue, de] = (0, C.useState)(0), [fe, pe] = (0, C.useState)(null), [me, he] = (0, C.useState)(!1), [_e, ve] = (0, C.useState)("all"), ye = (0, C.useRef)(null), [M, be] = (0, C.useState)(!1), [xe, N] = (0, C.useState)(() => new Set(mt().filter((e) => e.outcome === "passed").map((e) => e.scenario.id))), [P, Se] = (0, C.useState)("vfs"), [we, Ee] = (0, C.useState)("vfs"), De = (0, C.useCallback)(() => {
+	b.current ||= af(o, () => ++y.current);
+	let x = b.current, [S, w] = (0, C.useState)(x.hostState), [T, ee] = (0, C.useState)(x.scenarioId), [E, D] = (0, C.useState)(!0), [O, k] = (0, C.useState)(() => o.linkedSwitchScenario ? "vlan" : "l3"), [A, ie] = (0, C.useState)(null), [ae, oe] = (0, C.useState)(() => nf(o.id)), [se, ce] = (0, C.useState)(() => ht("linux")), [ue, de] = (0, C.useState)(0), [fe, pe] = (0, C.useState)(null), [me, he] = (0, C.useState)(!1), [_e, ve] = (0, C.useState)("all"), ye = (0, C.useRef)(null), [M, be] = (0, C.useState)(!1), [xe, N] = (0, C.useState)(() => new Set(mt().filter((e) => e.outcome === "passed").map((e) => e.scenario.id))), [P, Se] = (0, C.useState)("vfs"), [we, Ee] = (0, C.useState)("vfs"), De = (0, C.useCallback)(() => {
 		let e = ye.current;
 		be(e ? e.scrollHeight - e.scrollTop - e.clientHeight > 6 : !1);
 	}, []);
@@ -58820,8 +58887,8 @@ var nf = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 			t && t !== "linux-lab" || e.searchParams.get("lab") === o.code || (e.searchParams.set("lab", o.code), window.history.replaceState(null, "", `${e.pathname}${e.search}${e.hash}`));
 		} catch {}
 		if (Ne.current === o.id) return;
-		let e = tf(o, () => ++y.current);
-		Ne.current = e.scenarioId, Pe.current = e.restored, ee(e.scenarioId), w(e.hostState), Oe.current = e.switchEngine, Ae(e.switchState), je(e.activeConsole), We(e.initialOutputByDevice), D(!0), ie(null), k(o.linkedSwitchScenario ? "vlan" : "l3"), oe($d(o.id)), ce(ht("linux")), de(0), pe(null), Re(""), Be({
+		let e = af(o, () => ++y.current);
+		Ne.current = e.scenarioId, Pe.current = e.restored, ee(e.scenarioId), w(e.hostState), Oe.current = e.switchEngine, Ae(e.switchState), je(e.activeConsole), We(e.initialOutputByDevice), D(!0), ie(null), k(o.linkedSwitchScenario ? "vlan" : "l3"), oe(nf(o.id)), ce(ht("linux")), de(0), pe(null), Re(""), Be({
 			linux: [],
 			switch: []
 		}), He({
@@ -58861,7 +58928,7 @@ var nf = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 	}, [F]), st = (0, C.useCallback)((e = "Хост сброшен в начальное состояние (консоли и история команд очищены).", t = !0) => {
 		ot(o.id), Pe.current = !1;
 		let n = o.initialState();
-		ee(o.id), w(n), Oe.current = Qd(void 0, o.id), Ae(Oe.current.getState()), je("linux"), D(!0), ie(null), de((e) => e + 1), pe(null), Re(""), Be({
+		ee(o.id), w(n), Oe.current = tf(void 0, o.id), Ae(Oe.current.getState()), je("linux"), D(!0), ie(null), de((e) => e + 1), pe(null), Re(""), Be({
 			linux: [],
 			switch: []
 		}), He({
@@ -58991,7 +59058,7 @@ var nf = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 		se,
 		ue,
 		e
-	]), z = ad({
+	]), z = od({
 		scenarioKey: o.id,
 		difficulty: bt,
 		hasGoals: xt,
@@ -59000,7 +59067,7 @@ var nf = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 		onModeSwitch: ct,
 		getGoalsSnapshot: St,
 		onExamPassed: () => Ct(Qe.current)
-	}), wt = z.mode === "drill", Tt = pd(wt, o.id, ue, gt.passed), Et = z.isExamLocked || wt && Tt.finished, Dt = (e) => wt ? gd(e) : e, Ot = wt ? gd(Zd[o.id] ?? o.brief ?? "Выполните цели сценария.") : "", kt = (0, C.useCallback)((e, t, n) => {
+	}), wt = z.mode === "drill", Tt = md(wt, o.id, ue, gt.passed), Et = z.isExamLocked || wt && Tt.finished, Dt = (e) => wt ? _d(e) : e, Ot = wt ? _d(ef[o.id] ?? o.brief ?? "Выполните цели сценария.") : "", kt = (0, C.useCallback)((e, t, n) => {
 		z.mode === "learn" && Ne.current === o.id && (Pe.current = !0, at(o.id, e, t, n));
 	}, [o.id, z.mode]);
 	(0, C.useEffect)(() => {
@@ -59095,7 +59162,7 @@ var nf = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 	}
 	function Ft() {
 		if (wt) return;
-		let e = ae.trim() || $d(o.id);
+		let e = ae.trim() || nf(o.id);
 		ae.trim() || oe(e), tt("linux"), Nt(`ping -c 3 ${e}`, "linux"), s && u("terminal");
 	}
 	function It(e) {
@@ -59140,7 +59207,7 @@ var nf = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 		passed: !1
 	})) : wt ? _t.map((e) => ({
 		...e,
-		label: vd(e.id, e.label)
+		label: yd(e.id, e.label)
 	})) : _t, B = z.mode === "exam" ? z.verdict?.passedCount ?? 0 : Lt, zt = (0, C.useMemo)(() => iu.filter((e) => xe.has(e.id)).length, [xe]), Bt = (0, C.useMemo)(() => _e === "all" ? jl : jl.filter((e) => e.id === _e), [_e]), Vt = (e = !1) => /* @__PURE__ */ (0, $.jsx)("select", {
 		value: i,
 		onChange: (e) => {
@@ -59188,7 +59255,7 @@ var nf = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 				}),
 				/* @__PURE__ */ (0, $.jsx)("div", {
 					className: `contents ${!e && !p ? "lg:block" : ""} ${!e && !p && c.size === "compact" ? "lg:h-[225px]" : ""}`,
-					children: /* @__PURE__ */ (0, $.jsx)(nd, {
+					children: /* @__PURE__ */ (0, $.jsx)(rd, {
 						desktopSize: !e && !p ? c : void 0,
 						onChangeOverlay: k,
 						onGoToConsole: () => {
@@ -59305,7 +59372,7 @@ var nf = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 				className: "text-[11px] text-stone-500 dark:text-slate-400",
 				children: o.compatNote
 			}),
-			z.mode === "exam" && z.verdict && /* @__PURE__ */ (0, $.jsx)(cd, {
+			z.mode === "exam" && z.verdict && /* @__PURE__ */ (0, $.jsx)(ld, {
 				verdict: z.verdict,
 				onRetry: z.restartExam,
 				onReviewInLearn: () => z.switchMode("learn"),
@@ -59754,18 +59821,18 @@ var nf = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 					]
 				}, e.id)), /* @__PURE__ */ (0, $.jsx)("div", { ref: qe })]
 			}),
-			wt && /* @__PURE__ */ (0, $.jsx)(bd, {
+			wt && /* @__PURE__ */ (0, $.jsx)(xd, {
 				scenarioId: o.id,
 				finished: Tt.finished,
 				onFinish: Tt.finish,
 				onRestart: jt,
 				reference: o.referenceSolution ?? [o.hint]
 			}, `${o.id}:${ue}`),
-			!t && z.mode === "exam" && /* @__PURE__ */ (0, $.jsx)(ld, {
+			!t && z.mode === "exam" && /* @__PURE__ */ (0, $.jsx)(ud, {
 				phase: z.examPhase,
 				hideLockIcon: !0
 			}),
-			t && /* @__PURE__ */ (0, $.jsx)(Nd, {
+			t && /* @__PURE__ */ (0, $.jsx)(Id, {
 				disabled: Et,
 				showHelpKey: F === "switch",
 				onTab: () => {
@@ -59880,7 +59947,7 @@ var nf = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 					}, e))
 				}), V(we)]
 			})
-		] }), t = iu.findIndex((e) => e.id === o.id) + 1, n = t > 0 && t < iu.length ? iu[t] : null, r = z.mode === "learn" ? Yd(_t, o.linkedSwitchScenario ? ke.devices.sw1 : void 0, R) : [], i = r.find((e) => !e.completed), s = i?.command, c = /* @__PURE__ */ (0, $.jsx)(dd, {
+		] }), t = iu.findIndex((e) => e.id === o.id) + 1, n = t > 0 && t < iu.length ? iu[t] : null, r = z.mode === "learn" ? Qd(_t, o.linkedSwitchScenario ? ke.devices.sw1 : void 0, R) : [], i = r.find((e) => !e.completed), s = i?.command, c = /* @__PURE__ */ (0, $.jsx)(fd, {
 			description: wt ? Ot : o.description,
 			brief: wt ? Ot : void 0,
 			mode: z.mode,
@@ -59894,7 +59961,7 @@ var nf = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 			goals: z.mode === "exam" ? [] : Rt,
 			onNextScenario: n ? () => a(n.id) : void 0
 		}, `${o.id}:${z.mode}`);
-		return /* @__PURE__ */ (0, $.jsx)(ud, {
+		return /* @__PURE__ */ (0, $.jsx)(dd, {
 			labName: "Linux Lab",
 			scenarioSelector: Vt(!0),
 			mode: z.mode,
@@ -59908,7 +59975,7 @@ var nf = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 			onExit: () => m(!1),
 			dockOpen: h,
 			onToggleDock: () => g((e) => !e),
-			dockTabs: Xd,
+			dockTabs: $d,
 			activeDockTab: _,
 			onSelectDockTab: (e) => v(e),
 			missionStrip: c,
@@ -59987,7 +60054,7 @@ var nf = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 							className: "font-semibold text-stone-700 dark:text-slate-300",
 							children: "Режим работы"
 						}),
-						/* @__PURE__ */ (0, $.jsx)(od, {
+						/* @__PURE__ */ (0, $.jsx)(sd, {
 							mode: z.mode,
 							hasGoals: xt,
 							onChange: z.switchMode,
@@ -59995,7 +60062,7 @@ var nf = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 						}),
 						z.mode === "exam" && /* @__PURE__ */ (0, $.jsx)("div", {
 							className: "pt-1",
-							children: /* @__PURE__ */ (0, $.jsx)(sd, {
+							children: /* @__PURE__ */ (0, $.jsx)(cd, {
 								phase: z.examPhase,
 								remainingSeconds: z.remainingSeconds,
 								onSubmit: z.finalizeExam,
@@ -60008,7 +60075,7 @@ var nf = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 				})
 			]
 		});
-		return /* @__PURE__ */ (0, $.jsxs)(Md, {
+		return /* @__PURE__ */ (0, $.jsxs)(Fd, {
 			scenarioTitle: Dt(o.title),
 			deviceTabs: e,
 			activeDeviceId: F,
@@ -60032,7 +60099,7 @@ var nf = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 					className: "flex-1 min-h-0 overflow-y-auto p-3.5 space-y-3",
 					children: [z.mode === "exam" && /* @__PURE__ */ (0, $.jsx)("div", {
 						className: "pb-2 border-b border-[#dfd8c8] dark:border-slate-800",
-						children: /* @__PURE__ */ (0, $.jsx)(sd, {
+						children: /* @__PURE__ */ (0, $.jsx)(cd, {
 							phase: z.examPhase,
 							remainingSeconds: z.remainingSeconds,
 							onSubmit: z.finalizeExam,
@@ -60065,7 +60132,7 @@ var nf = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 			]
 		});
 	}
-	let Gt = z.mode === "learn" ? Yd(Rt, o.linkedSwitchScenario ? ke.devices.sw1 : void 0, R) : [], Kt = Gt.find((e) => !e.completed), qt = Kt?.command;
+	let Gt = z.mode === "learn" ? Qd(Rt, o.linkedSwitchScenario ? ke.devices.sw1 : void 0, R) : [], Kt = Gt.find((e) => !e.completed), qt = Kt?.command;
 	return /* @__PURE__ */ (0, $.jsxs)("div", {
 		className: "space-y-4",
 		children: [
@@ -60117,12 +60184,12 @@ var nf = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 				}), /* @__PURE__ */ (0, $.jsxs)("div", {
 					className: "flex flex-wrap items-center gap-2 shrink-0",
 					children: [
-						/* @__PURE__ */ (0, $.jsx)(od, {
+						/* @__PURE__ */ (0, $.jsx)(sd, {
 							mode: z.mode,
 							hasGoals: xt,
 							onChange: z.switchMode
 						}),
-						z.mode === "exam" && /* @__PURE__ */ (0, $.jsx)(sd, {
+						z.mode === "exam" && /* @__PURE__ */ (0, $.jsx)(cd, {
 							phase: z.examPhase,
 							remainingSeconds: z.remainingSeconds,
 							onSubmit: z.finalizeExam,
@@ -60304,7 +60371,7 @@ var nf = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 			})
 		]
 	});
-}, rf = class extends C.Component {
+}, sf = class extends C.Component {
 	constructor(...e) {
 		super(...e), this.state = { error: null }, this.handleRetry = () => {
 			this.setState({ error: null });
@@ -60376,7 +60443,7 @@ var nf = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 			]
 		}) : this.props.children;
 	}
-}, af = () => {
+}, cf = () => {
 	let [e, t] = (0, C.useState)(Pu[0].id), n = (0, C.useMemo)(() => Pu.find((t) => t.id === e) ?? Pu[0], [e]), [r, i] = (0, C.useState)(""), [a, o] = (0, C.useState)(n.frames[0].id), [s, c] = (0, C.useState)(null), l = (0, C.useMemo)(() => Fu(n.frames, r), [n.frames, r]), u = l.find((e) => e.id === a) ?? l[0] ?? n.frames[0];
 	function d(e) {
 		t(e);
@@ -60647,7 +60714,7 @@ var nf = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 			})
 		]
 	});
-}, of = ({ onOpenInCli: e }) => {
+}, lf = ({ onOpenInCli: e }) => {
 	let [t, n] = (0, C.useState)(() => Xe() ?? {
 		state: Lu(Iu()),
 		revision: 1
@@ -60721,7 +60788,7 @@ var nf = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 					})]
 				}), /* @__PURE__ */ (0, $.jsx)("div", {
 					className: "h-[400px]",
-					children: /* @__PURE__ */ (0, $.jsx)(nd, {
+					children: /* @__PURE__ */ (0, $.jsx)(rd, {
 						state: d,
 						activeDeviceId: r,
 						overlay: s,
@@ -60896,7 +60963,7 @@ var nf = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 			})]
 		})]
 	});
-}, sf = () => {
+}, uf = () => {
 	let [e, t] = (0, C.useState)(Vu), [n, r] = (0, C.useState)(!0), [i, a] = (0, C.useState)(!0), o = (0, C.useMemo)(() => Hu(e, n, i), [
 		e,
 		n,
@@ -61055,7 +61122,7 @@ var nf = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 			})]
 		})]
 	});
-}, cf = [
+}, df = [
 	{
 		id: "edge",
 		title: "Ingress Edge",
@@ -61074,7 +61141,7 @@ var nf = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 		cidr: "10.40.20.0/24",
 		role: "БД и диагностика (без прямого входа с Edge)"
 	}
-], lf = () => {
+], ff = () => {
 	let [e, t] = (0, C.useState)(() => Uu()), n = (0, C.useMemo)(() => Wu(e), [e]);
 	function r(e, n) {
 		t((t) => ({
@@ -61117,7 +61184,7 @@ var nf = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 			}),
 			/* @__PURE__ */ (0, $.jsx)("div", {
 				className: "grid grid-cols-1 md:grid-cols-3 gap-4",
-				children: cf.map((t) => {
+				children: df.map((t) => {
 					let n = e.workloads.filter((e) => e.segment === t.id);
 					return /* @__PURE__ */ (0, $.jsxs)("div", {
 						className: "p-4 rounded-lg bg-[#fcfaf4] dark:bg-slate-900 border border-[#dfd8c8] dark:border-slate-800 space-y-3",
@@ -61237,7 +61304,7 @@ var nf = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 			})
 		]
 	});
-}, uf = [
+}, pf = [
 	{
 		source: "my-gemini-mirror-site/src/cli-lab/engine/*",
 		loc: "1 317 LOC",
@@ -61274,7 +61341,7 @@ var nf = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 		verdict: "Заменить на адаптер legacy Cisco + POSIX VFS/Net Linux Engine",
 		reason: "Ограничены 2-свичовым trunk и 3 жёстко зашитыми файлами; сценарий linux-lab-report-console сохраняется по точному ID поверх нового VFS-движка."
 	}
-], df = () => /* @__PURE__ */ (0, $.jsxs)("div", {
+], mf = () => /* @__PURE__ */ (0, $.jsxs)("div", {
 	className: "space-y-8 max-w-5xl",
 	children: [
 		/* @__PURE__ */ (0, $.jsxs)("div", {
@@ -61421,7 +61488,7 @@ var nf = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 								children: "Инженерное обоснование"
 							})
 						]
-					}) }), /* @__PURE__ */ (0, $.jsx)("tbody", { children: uf.map((e) => /* @__PURE__ */ (0, $.jsxs)("tr", {
+					}) }), /* @__PURE__ */ (0, $.jsx)("tbody", { children: pf.map((e) => /* @__PURE__ */ (0, $.jsxs)("tr", {
 						className: "border-b border-[#ece5d7] dark:border-slate-800/70 align-top",
 						children: [
 							/* @__PURE__ */ (0, $.jsx)("td", {
@@ -61522,7 +61589,7 @@ var nf = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 	]
 });
 // src/labs-workbench/engines/vlsmEngine.ts
-function ff(e) {
+function hf(e) {
 	let t = e.trim().split(".");
 	if (t.length !== 4) return null;
 	let n = 0;
@@ -61534,28 +61601,28 @@ function ff(e) {
 	}
 	return n;
 }
-function pf(e) {
+function gf(e) {
 	let t = Math.floor(e) >>> 0;
 	return `${t >>> 24 & 255}.${t >>> 16 & 255}.${t >>> 8 & 255}.${t & 255}`;
 }
-function mf(e) {
+function _f(e) {
 	return 2 ** (32 - e);
 }
-function hf(e) {
-	return e === 32 ? 1 : e === 31 ? 2 : Math.max(0, mf(e) - 2);
+function vf(e) {
+	return e === 32 ? 1 : e === 31 ? 2 : Math.max(0, _f(e) - 2);
 }
-function gf(e) {
-	for (let t = 30; t >= 16; t--) if (hf(t) >= e) return t;
+function yf(e) {
+	for (let t = 30; t >= 16; t--) if (vf(t) >= e) return t;
 	return 16;
 }
-function _f(e) {
+function bf(e) {
 	let t = e.trim(), n = /^(\d{1,3}(?:\.\d{1,3}){3})\s*\/\s*(\d{1,2})$/.exec(t);
 	if (!n) return null;
 	let r = n[1], i = Number(n[2]);
 	if (!Number.isInteger(i) || i < 0 || i > 32) return null;
-	let a = ff(r);
+	let a = hf(r);
 	if (a === null) return null;
-	let o = mf(i), s = a % o === 0, c = Math.floor(a / o) * o, l = c + o - 1, u = pf(c);
+	let o = _f(i), s = a % o === 0, c = Math.floor(a / o) * o, l = c + o - 1, u = gf(c);
 	return {
 		raw: t,
 		ip: r,
@@ -61565,24 +61632,24 @@ function _f(e) {
 		networkInt: c,
 		networkIp: u,
 		broadcastInt: l,
-		broadcastIp: pf(l),
-		usableHosts: hf(i),
+		broadcastIp: gf(l),
+		usableHosts: vf(i),
 		aligned: s,
 		hostBits: 32 - i,
 		canonical: `${u}/${i}`
 	};
 }
-function vf(e) {
+function xf(e) {
 	let t = e.trim(), n = /^\/?(\d{1,2})$/.exec(t);
 	if (!n) return null;
 	let r = Number(n[1]);
 	return !Number.isInteger(r) || r < 16 || r > 32 ? null : r;
 }
-function yf(e) {
+function Sf(e) {
 	return (e & 255).toString(2).padStart(8, "0");
 }
-function bf(e, t, n) {
-	let r = _f(n);
+function Cf(e, t, n) {
+	let r = bf(n);
 	if (!r) throw Error(`Invalid reserved CIDR: ${n}`);
 	return {
 		id: e,
@@ -61593,16 +61660,16 @@ function bf(e, t, n) {
 		prefix: r.prefix
 	};
 }
-function xf(e, t, n, r = !1) {
+function wf(e, t, n, r = !1) {
 	return {
 		id: e,
 		name: t,
 		hosts: n,
-		requiredPrefix: gf(n),
+		requiredPrefix: yf(n),
 		allowRfc3021: r
 	};
 }
-var Sf = [
+var Tf = [
 	{
 		id: "l1-office-45",
 		segmentName: "Офисный VLAN (этаж 2)",
@@ -61676,8 +61743,8 @@ var Sf = [
 		contextNote: "Соединение точка-точка между двумя роутерами. Подойдёт /30 или RFC 3021 (/31)."
 	}
 ];
-function Cf(e) {
-	let t = Sf[(e % Sf.length + Sf.length) % Sf.length], n = t.reservePercent > 0 ? Math.ceil(t.baseHosts * (1 + t.reservePercent / 100)) : t.baseHosts, r = gf(n), i = t.isP2P ? [30, 31] : [r], a = t.isP2P ? "Для стыка точка-точка нужно ровно 2 адреса. Проверьте формулу 2ⁿ − 2 для минимального блока, а также исключение RFC 3021 для P2P-линков." : t.reservePercent > 0 ? `Сначала посчитайте итоговую потребность с запасом: ${t.baseHosts} × ${(1 + t.reservePercent / 100).toFixed(2)} = ${n} хостов. Затем найдите наименьшую степень двойки, где 2ⁿ − 2 ≥ ${n}.` : `Подберите наименьшее число хостовых битов n, при котором 2ⁿ − 2 ≥ ${n}, затем вычтите n из 32.`;
+function Ef(e) {
+	let t = Tf[(e % Tf.length + Tf.length) % Tf.length], n = t.reservePercent > 0 ? Math.ceil(t.baseHosts * (1 + t.reservePercent / 100)) : t.baseHosts, r = yf(n), i = t.isP2P ? [30, 31] : [r], a = t.isP2P ? "Для стыка точка-точка нужно ровно 2 адреса. Проверьте формулу 2ⁿ − 2 для минимального блока, а также исключение RFC 3021 для P2P-линков." : t.reservePercent > 0 ? `Сначала посчитайте итоговую потребность с запасом: ${t.baseHosts} × ${(1 + t.reservePercent / 100).toFixed(2)} = ${n} хостов. Затем найдите наименьшую степень двойки, где 2ⁿ − 2 ≥ ${n}.` : `Подберите наименьшее число хостовых битов n, при котором 2ⁿ − 2 ≥ ${n}, затем вычтите n из 32.`;
 	return {
 		kind: "mask-pick",
 		id: t.id,
@@ -61692,8 +61759,8 @@ function Cf(e) {
 		hint: a
 	};
 }
-function wf(e, t) {
-	let n = 32 - t, r = mf(t), i = hf(t), a = i - e.effectiveHosts, o = t === 31 ? "RFC 3021 (/31): 2¹ = 2 адреса точка-точка (без network и broadcast)" : `2^${n} − 2 = ${r} − 2 = ${i} хостов`;
+function Df(e, t) {
+	let n = 32 - t, r = _f(t), i = vf(t), a = i - e.effectiveHosts, o = t === 31 ? "RFC 3021 (/31): 2¹ = 2 адреса точка-точка (без network и broadcast)" : `2^${n} − 2 = ${r} − 2 = ${i} хостов`;
 	if (e.acceptedPrefixes.includes(t)) {
 		let s = t === 31 ? "RFC 3021 экономит 50% адресного пространства на транзитных линках." : `В блоке остаётся ${a} свободных хост-адресов сверху от целевых ${e.effectiveHosts}.`;
 		return {
@@ -61730,9 +61797,9 @@ function wf(e, t) {
 		detail: `${o}. Блок даёт ${i} хостов (избыток +${a}), хотя для ${e.effectiveHosts} хостов можно подобрать более компактный префикс.`
 	};
 }
-var Tf = [
+var Of = [
 	(() => {
-		let e = _f("192.168.10.0/24");
+		let e = bf("192.168.10.0/24");
 		return {
 			kind: "allocation",
 			level: 2,
@@ -61746,10 +61813,10 @@ var Tf = [
 			poolPrefix: e.prefix,
 			reserved: [],
 			segments: [
-				xf("cam", "Камеры", 20),
-				xf("office", "Офис", 80),
-				xf("p2p", "P2P-линк", 2, !0),
-				xf("srv", "Серверная", 40)
+				wf("cam", "Камеры", 20),
+				wf("office", "Офис", 80),
+				wf("p2p", "P2P-линк", 2, !0),
+				wf("srv", "Серверная", 40)
 			],
 			hint: "Правило VLSM: начните с крупнейшего сегмента (80 хостов → шаг 128), затем 40 (шаг 64), 20 (шаг 32) и P2P (шаг 4). Каждый адрес сети должен делиться на свой шаг без остатка.",
 			referencePlan: [
@@ -61773,7 +61840,7 @@ var Tf = [
 		};
 	})(),
 	(() => {
-		let e = _f("10.10.40.0/24");
+		let e = bf("10.10.40.0/24");
 		return {
 			kind: "allocation",
 			level: 2,
@@ -61787,10 +61854,10 @@ var Tf = [
 			poolPrefix: e.prefix,
 			reserved: [],
 			segments: [
-				xf("p2p", "Стык с ядром (P2P)", 2, !0),
-				xf("scanners", "ТСД и сканеры", 50),
-				xf("mgmt", "Управление свитчами", 10),
-				xf("wifi", "Wi-Fi склада", 100)
+				wf("p2p", "Стык с ядром (P2P)", 2, !0),
+				wf("scanners", "ТСД и сканеры", 50),
+				wf("mgmt", "Управление свитчами", 10),
+				wf("wifi", "Wi-Fi склада", 100)
 			],
 			hint: "Отсортируйте по убыванию: 100 → блок 128, 50 → блок 64, 10 → блок 16, P2P → блок 4. Проверьте кратность последнего октета шагу каждой маски.",
 			referencePlan: [
@@ -61814,7 +61881,7 @@ var Tf = [
 		};
 	})(),
 	(() => {
-		let e = _f("172.16.20.0/24");
+		let e = bf("172.16.20.0/24");
 		return {
 			kind: "allocation",
 			level: 2,
@@ -61828,10 +61895,10 @@ var Tf = [
 			poolPrefix: e.prefix,
 			reserved: [],
 			segments: [
-				xf("voip", "IP-телефония", 26),
-				xf("printers", "Принтеры и МФУ", 12),
-				xf("users", "Сотрудники", 58),
-				xf("guests", "Гостевой Wi-Fi", 44)
+				wf("voip", "IP-телефония", 26),
+				wf("printers", "Принтеры и МФУ", 12),
+				wf("users", "Сотрудники", 58),
+				wf("guests", "Гостевой Wi-Fi", 44)
 			],
 			hint: "Сразу два сегмента требуют блок по 64 адреса (58 и 44 хоста), затем 26 → блок 32, и 12 → блок 16. Границы /26 кратны 64 (.0, .64, .128, .192).",
 			referencePlan: [
@@ -61854,9 +61921,9 @@ var Tf = [
 			]
 		};
 	})()
-], Ef = [
+], kf = [
 	(() => {
-		let e = _f("10.20.8.0/24");
+		let e = bf("10.20.8.0/24");
 		return {
 			kind: "allocation",
 			level: 3,
@@ -61868,11 +61935,11 @@ var Tf = [
 			poolEndInt: e.broadcastInt,
 			poolSize: e.blockSize,
 			poolPrefix: e.prefix,
-			reserved: [bf("res-prod", "Продакшн (занято)", "10.20.8.64/26"), bf("res-mgmt", "Управление (занято)", "10.20.8.192/27")],
+			reserved: [Cf("res-prod", "Продакшн (занято)", "10.20.8.64/26"), Cf("res-mgmt", "Управление (занято)", "10.20.8.192/27")],
 			segments: [
-				xf("s-cam", "Видеонаблюдение", 12),
-				xf("s-office", "Новый офис", 50),
-				xf("s-wh", "Склад", 25)
+				wf("s-cam", "Видеонаблюдение", 12),
+				wf("s-office", "Новый офис", 50),
+				wf("s-wh", "Склад", 25)
 			],
 			hint: "Свободные «окна»: .0–.63 (64 адреса), .128–.191 (64 адреса) и .224–.255 (32 адреса). Сегмент на 50 хостов (шаг 64) поместится только в .0/26 или .128/26.",
 			referencePlan: [
@@ -61892,7 +61959,7 @@ var Tf = [
 		};
 	})(),
 	(() => {
-		let e = _f("192.168.88.0/24");
+		let e = bf("192.168.88.0/24");
 		return {
 			kind: "allocation",
 			level: 3,
@@ -61904,11 +61971,11 @@ var Tf = [
 			poolEndInt: e.broadcastInt,
 			poolSize: e.blockSize,
 			poolPrefix: e.prefix,
-			reserved: [bf("res-dmz", "DMZ (занято)", "192.168.88.0/27"), bf("res-legacy", "Старый офис (занято)", "192.168.88.128/25")],
+			reserved: [Cf("res-dmz", "DMZ (занято)", "192.168.88.0/27"), Cf("res-legacy", "Старый офис (занято)", "192.168.88.128/25")],
 			segments: [
-				xf("s-p2p", "P2P-шлюз", 2, !0),
-				xf("s-dept", "Разработка", 48),
-				xf("s-term", "Терминалы", 12)
+				wf("s-p2p", "P2P-шлюз", 2, !0),
+				wf("s-dept", "Разработка", 48),
+				wf("s-term", "Терминалы", 12)
 			],
 			hint: "Свободен участок .32–.127 (96 адресов). Для /26 (шаг 64) адрес .32 не кратен 64 — его нужно поставить на .64/26, а меньшие блоки положить в окно .32–.63.",
 			referencePlan: [
@@ -61928,7 +61995,7 @@ var Tf = [
 		};
 	})(),
 	(() => {
-		let e = _f("172.16.44.0/24");
+		let e = bf("172.16.44.0/24");
 		return {
 			kind: "allocation",
 			level: 3,
@@ -61940,11 +62007,11 @@ var Tf = [
 			poolEndInt: e.broadcastInt,
 			poolSize: e.blockSize,
 			poolPrefix: e.prefix,
-			reserved: [bf("res-core", "Ядро (занято)", "172.16.44.0/26"), bf("res-db", "Базы данных (занято)", "172.16.44.128/26")],
+			reserved: [Cf("res-core", "Ядро (занято)", "172.16.44.0/26"), Cf("res-db", "Базы данных (занято)", "172.16.44.128/26")],
 			segments: [
-				xf("s-wifi", "Гостевой Wi-Fi", 24),
-				xf("s-branch", "Отдел поддержки", 45),
-				xf("s-iot", "Датчики СКУД", 10)
+				wf("s-wifi", "Гостевой Wi-Fi", 24),
+				wf("s-branch", "Отдел поддержки", 45),
+				wf("s-iot", "Датчики СКУД", 10)
 			],
 			hint: "В кармане .64–.127 (шаг 64) идеально встанет блок на 45 хостов (/26), а в .192–.255 легко поместятся /27 (24 хоста) и /28 (10 хостов).",
 			referencePlan: [
@@ -61963,9 +62030,9 @@ var Tf = [
 			]
 		};
 	})()
-], Df = [
+], Af = [
 	(() => {
-		let e = _f("10.40.0.0/21");
+		let e = bf("10.40.0.0/21");
 		return {
 			kind: "allocation",
 			level: 4,
@@ -61979,10 +62046,10 @@ var Tf = [
 			poolPrefix: e.prefix,
 			reserved: [],
 			segments: [
-				xf("m-dc", "Серверный ЦОД", 200),
-				xf("m-south", "Филиал Юг", 900),
-				xf("m-mgmt", "Управление", 50),
-				xf("m-north", "Филиал Север", 400)
+				wf("m-dc", "Серверный ЦОД", 200),
+				wf("m-south", "Филиал Юг", 900),
+				wf("m-mgmt", "Управление", 50),
+				wf("m-north", "Филиал Север", 400)
 			],
 			hint: "Шаг в 3-м октете: для 900 хостов (/22) шаг = 4 (.0.0 или .4.0), для 400 хостов (/23) шаг = 2 (.0.0, .2.0, .4.0, .6.0), для 200 хостов (/24) шаг = 1. Начинайте с /22!",
 			referencePlan: [
@@ -62006,7 +62073,7 @@ var Tf = [
 		};
 	})(),
 	(() => {
-		let e = _f("172.20.16.0/20");
+		let e = bf("172.20.16.0/20");
 		return {
 			kind: "allocation",
 			level: 4,
@@ -62020,10 +62087,10 @@ var Tf = [
 			poolPrefix: e.prefix,
 			reserved: [],
 			segments: [
-				xf("m-wh", "Склад и логистика", 350),
-				xf("m-campus-a", "Кампус А", 1800),
-				xf("m-p2p", "Магистраль P2P", 2, !0),
-				xf("m-campus-b", "Кампус Б", 800)
+				wf("m-wh", "Склад и логистика", 350),
+				wf("m-campus-a", "Кампус А", 1800),
+				wf("m-p2p", "Магистраль P2P", 2, !0),
+				wf("m-campus-b", "Кампус Б", 800)
 			],
 			hint: "1800 хостов требуют /21 (шаг 8 в 3-м октете: .16.0 или .24.0), 800 хостов — /22 (шаг 4: кратно 4), 350 хостов — /23 (шаг 2: чётный 3-й октет), P2P — /30 или /31.",
 			referencePlan: [
@@ -62047,7 +62114,7 @@ var Tf = [
 		};
 	})(),
 	(() => {
-		let e = _f("10.120.8.0/22");
+		let e = bf("10.120.8.0/22");
 		return {
 			kind: "allocation",
 			level: 4,
@@ -62061,10 +62128,10 @@ var Tf = [
 			poolPrefix: e.prefix,
 			reserved: [],
 			segments: [
-				xf("m-cam", "Камеры", 50),
-				xf("m-hq", "Главный офис", 420),
-				xf("m-wifi", "Корпоративный Wi-Fi", 100),
-				xf("m-srv", "Серверная", 180)
+				wf("m-cam", "Камеры", 50),
+				wf("m-hq", "Главный офис", 420),
+				wf("m-wifi", "Корпоративный Wi-Fi", 100),
+				wf("m-srv", "Серверная", 180)
 			],
 			hint: "420 хостов → /23 (шаг 2 в 3-м октете: .8.0 или .10.0), 180 хостов → /24 (шаг 1), 100 хостов → /25, 50 хостов → /26.",
 			referencePlan: [
@@ -62088,14 +62155,14 @@ var Tf = [
 		};
 	})()
 ];
-function Of(e, t) {
+function jf(e, t) {
 	return t.map((t) => ({
 		cidr: `${e}.${t}.0/24`,
 		octet3: t,
-		binary: yf(t)
+		binary: Sf(t)
 	}));
 }
-var kf = [
+var Mf = [
 	{
 		kind: "summarization",
 		level: 4,
@@ -62113,7 +62180,7 @@ var kf = [
 		trapExampleCidr: "10.20.6.0/22",
 		hint: "Проверьте делимость начального 3-го октета (6) на шаг /22 (4) и посмотрите на двоичную границу между .7 (00000111) и .8 (00001000). Меняется 4-й бит — значит, одним /22 их объединить нельзя!",
 		explanation: "6 не кратно 4: маршрут 10.20.6.0/22 некорректен (роутер сбросит биты в 10.20.4.0/22 и захватит чужие .4 и .5, потеряв .8 и .9). Точная суммаризация без лишних сетей — два /23: 10.20.6.0/23 (.6–.7) и 10.20.8.0/23 (.8–.9).",
-		binaryRows: Of("10.20", [
+		binaryRows: jf("10.20", [
 			6,
 			7,
 			8,
@@ -62136,7 +62203,7 @@ var kf = [
 		isUnalignedTrap: !1,
 		hint: "Сравните двоичную запись 3-го октета для 4, 5, 6 и 7. Сколько старших битов совпадает у всех четырёх чисел? Проверьте, делится ли 4 на 4.",
 		explanation: "Третий октет 4..7 (00000100..00000111) имеет 6 общих старших битов (8 + 8 + 6 = /22), а начало 4 кратно шагу 4. Все 4 сети идеально сворачиваются в один маршрут 10.30.4.0/22.",
-		binaryRows: Of("10.30", [
+		binaryRows: jf("10.30", [
 			4,
 			5,
 			6,
@@ -62160,7 +62227,7 @@ var kf = [
 		trapExampleCidr: "172.16.10.0/22",
 		hint: "Для /22 первый октет блока (3-й октет адреса) обязан делиться на 4. Проверьте 10 mod 4 и найдите, на каких чётных границах можно собрать пары /23.",
 		explanation: "10 не делится на 4, поэтому /22 невозможен без захвата чужих .8–.9 и .14–.15. Минимальное точное покрытие — два /23: 172.16.10.0/23 (.10–.11) и 172.16.12.0/23 (.12–.13).",
-		binaryRows: Of("172.16", [
+		binaryRows: jf("172.16", [
 			10,
 			11,
 			12,
@@ -62183,7 +62250,7 @@ var kf = [
 		isUnalignedTrap: !1,
 		hint: "Проверьте кратность 12 шагу 4 и посчитайте общие старшие биты у 12, 13, 14, 15.",
 		explanation: "12 кратно 4 (00001100₂), все 4 сети занимают диапазон .12–.15 с 22 общими битами. Один точный суммарный маршрут: 192.168.12.0/22.",
-		binaryRows: Of("192.168", [
+		binaryRows: jf("192.168", [
 			12,
 			13,
 			14,
@@ -62191,10 +62258,10 @@ var kf = [
 		])
 	}
 ];
-function Af(e, t, n = "multi-octet") {
-	return e === 1 ? Cf(t) : e === 2 ? Tf[(t % Tf.length + Tf.length) % Tf.length] : e === 3 ? Ef[(t % Ef.length + Ef.length) % Ef.length] : n === "summarization" ? kf[(t % kf.length + kf.length) % kf.length] : Df[(t % Df.length + Df.length) % Df.length];
+function Nf(e, t, n = "multi-octet") {
+	return e === 1 ? Ef(t) : e === 2 ? Of[(t % Of.length + Of.length) % Of.length] : e === 3 ? kf[(t % kf.length + kf.length) % kf.length] : n === "summarization" ? Mf[(t % Mf.length + Mf.length) % Mf.length] : Af[(t % Af.length + Af.length) % Af.length];
 }
-function jf(e, t) {
+function Pf(e, t) {
 	let n = e.blockSize;
 	if (e.prefix >= 24) {
 		let t = e.ipInt & 255, r = [];
@@ -62206,7 +62273,7 @@ function jf(e, t) {
 	let o = Math.floor(e.networkInt >>> 8 & 255);
 	return `Адрес ${e.ip} не кратен шагу /${e.prefix} (${r} в 3-м октете): 3-й октет .${i} должен делиться на ${r} (например, .${o}.0)`;
 }
-function Mf(e, t) {
+function Ff(e, t) {
 	let n = [], r = [];
 	for (let t of e.reserved) n.push({
 		id: t.id,
@@ -62225,7 +62292,7 @@ function Mf(e, t) {
 	e.segments.forEach((i, a) => {
 		let o = (t[i.id] ?? "").trim();
 		if (!o) return;
-		let s = _f(o);
+		let s = bf(o);
 		if (!s) return;
 		let c = s.aligned ? s.networkInt : s.ipInt, l = c + s.blockSize - 1;
 		if (l < e.poolStartInt || c > e.poolEndInt) return;
@@ -62263,7 +62330,7 @@ function Mf(e, t) {
 		hasOverlap: i.length > 0
 	};
 }
-function Nf(e, t) {
+function If(e, t) {
 	let n = [], r = [];
 	for (let i of e.segments) {
 		let a = (t[i.id] ?? "").trim();
@@ -62277,7 +62344,7 @@ function Nf(e, t) {
 			});
 			continue;
 		}
-		let o = _f(a);
+		let o = bf(a);
 		if (!o) {
 			n.push({
 				segmentId: i.id,
@@ -62295,7 +62362,7 @@ function Nf(e, t) {
 				segmentName: i.name,
 				status: "error",
 				parsed: o,
-				message: jf(o, e.poolPrefix)
+				message: Pf(o, e.poolPrefix)
 			});
 			continue;
 		}
@@ -62305,7 +62372,7 @@ function Nf(e, t) {
 				segmentName: i.name,
 				status: "error",
 				parsed: o,
-				message: `Подсеть ${o.canonical} выходит за границы выделенного пула ${e.poolCidr} (${pf(e.poolStartInt)}–${pf(e.poolEndInt)}).`
+				message: `Подсеть ${o.canonical} выходит за границы выделенного пула ${e.poolCidr} (${gf(e.poolStartInt)}–${gf(e.poolEndInt)}).`
 			});
 			continue;
 		}
@@ -62334,7 +62401,7 @@ function Nf(e, t) {
 			segmentName: i.name,
 			status: "error",
 			parsed: o,
-			message: `Избыточная маска /${o.prefix} (${o.usableHosts} хостов): для ${i.hosts} хостов оптимален префикс /${i.requiredPrefix} (${hf(i.requiredPrefix)} хостов).`
+			message: `Избыточная маска /${o.prefix} (${o.usableHosts} хостов): для ${i.hosts} хостов оптимален префикс /${i.requiredPrefix} (${vf(i.requiredPrefix)} хостов).`
 		});
 	}
 	let i = [], a = /* @__PURE__ */ new Set();
@@ -62356,7 +62423,7 @@ function Nf(e, t) {
 		summaryDetail: s ? `Все ${e.segments.length} сегментов размещены в пуле ${e.poolCidr} с оптимальными масками и чистыми границами.` : i.length > 0 ? i[0] : "Исправьте выделенные сегменты и нажмите «Проверить план» ещё раз."
 	};
 }
-function Pf(e, t) {
+function Lf(e, t) {
 	let n = t.split(/[\s,;]+/).map((e) => e.trim()).filter(Boolean);
 	if (n.length === 0) return {
 		ok: !1,
@@ -62366,7 +62433,7 @@ function Pf(e, t) {
 	};
 	let r = [];
 	for (let e of n) {
-		let t = _f(e);
+		let t = bf(e);
 		if (!t) return {
 			ok: !1,
 			isTrapHit: !1,
@@ -62382,23 +62449,23 @@ function Pf(e, t) {
 			ok: !1,
 			isTrapHit: t,
 			headline: t ? `Ловушка границы! ${i.raw} нельзя свернуть в один /22` : `Невыровненная граница маршрута: ${i.raw}`,
-			detail: t ? `Адрес ${i.ip} не кратен шагу /22 (${n} в 3-м октете): роутер сбросит биты в ${i.canonical}, захватит лишние сети и потеряет часть целевых. Разбейте диапазон на два точных /23.` : `${jf(i, i.prefix)}. Выровненный адрес для этой маски — ${i.canonical}.`
+			detail: t ? `Адрес ${i.ip} не кратен шагу /22 (${n} в 3-м октете): роутер сбросит биты в ${i.canonical}, захватит лишние сети и потеряет часть целевых. Разбейте диапазон на два точных /23.` : `${Pf(i, i.prefix)}. Выровненный адрес для этой маски — ${i.canonical}.`
 		};
 	}
-	let a = new Set(e.expectedRoutes.map((e) => _f(e).canonical)), o = new Set(r.map((e) => e.canonical));
+	let a = new Set(e.expectedRoutes.map((e) => bf(e).canonical)), o = new Set(r.map((e) => e.canonical));
 	if (r.length === a.size && o.size === a.size && [...a].every((e) => o.has(e))) return {
 		ok: !0,
 		isTrapHit: !1,
 		headline: e.isUnalignedTrap ? "Точно! Вы обошли ловушку границы и дали минимальное точное покрытие." : "Верно! Все 4 подсети точно свёрнуты в один маршрут.",
 		detail: e.explanation
 	};
-	let s = e.inputNetworks.map((e) => _f(e)), c = Math.min(...s.map((e) => e.networkInt)), l = Math.max(...s.map((e) => e.broadcastInt));
+	let s = e.inputNetworks.map((e) => bf(e)), c = Math.min(...s.map((e) => e.networkInt)), l = Math.max(...s.map((e) => e.broadcastInt));
 	if (s.every((e) => r.some((t) => t.networkInt <= e.networkInt && t.broadcastInt >= e.broadcastInt))) {
 		if (r.reduce((e, t) => e + t.blockSize, 0) > s.reduce((e, t) => e + t.blockSize, 0)) return {
 			ok: !1,
 			isTrapHit: e.isUnalignedTrap,
 			headline: "Слишком широкий маршрут — захвачены чужие подсети!",
-			detail: `Ваш вариант (${[...o].join(", ")}) покрывает больше адресов, чем исходные 4 сети (${pf(c)}–${pf(l)}). ${e.isUnalignedTrap ? "В этой задаче один общий префикс неизбежно захватывает чужие сети — используйте два точных /23." : "Подберите точную маску без захвата соседних блоков."}`
+			detail: `Ваш вариант (${[...o].join(", ")}) покрывает больше адресов, чем исходные 4 сети (${gf(c)}–${gf(l)}). ${e.isUnalignedTrap ? "В этой задаче один общий префикс неизбежно захватывает чужие сети — используйте два точных /23." : "Подберите точную маску без захвата соседних блоков."}`
 		};
 		if (r.length > a.size) return {
 			ok: !1,
@@ -62415,7 +62482,7 @@ function Pf(e, t) {
 	};
 }
 // src/labs-workbench/components/VlsmTrainerPanel.tsx
-var Ff = [
+var Rf = [
 	{
 		id: 1,
 		short: "1 · База",
@@ -62436,7 +62503,7 @@ var Ff = [
 		short: "4 · Инженерный",
 		caption: "Мультиоктет и суммаризация"
 	}
-], If = [
+], zf = [
 	24,
 	25,
 	26,
@@ -62445,13 +62512,13 @@ var Ff = [
 	29,
 	30,
 	31
-], Lf = [
+], Bf = [
 	"bg-[#1e3a8a]/85 dark:bg-[#3b82f6]/80 text-white border-[#1e3a8a] dark:border-[#60a5fa]",
 	"bg-[#1f5135]/85 dark:bg-[#10b981]/75 text-white border-[#1f5135] dark:border-[#34d399]",
 	"bg-[#92400e]/85 dark:bg-[#d97706]/80 text-white border-[#92400e] dark:border-[#f59e0b]",
 	"bg-[#475569]/85 dark:bg-[#64748b]/85 text-white border-[#334155] dark:border-[#94a3b8]"
 ];
-function Rf(e) {
+function Vf(e) {
 	if (e.poolPrefix === 24) return [
 		{
 			pos: 0,
@@ -62498,7 +62565,7 @@ function Rf(e) {
 		}
 	];
 }
-var zf = ({ onSolved: e }) => {
+var Hf = ({ onSolved: e }) => {
 	let [t, n] = (0, C.useState)(1), [r, i] = (0, C.useState)("multi-octet"), [a, o] = (0, C.useState)(0), [s, c] = (0, C.useState)(!1), [l, u] = (0, C.useState)(() => {
 		try {
 			let e = localStorage.getItem("netops_iplab_vlsm_v2");
@@ -62518,7 +62585,7 @@ var zf = ({ onSolved: e }) => {
 			3: 0,
 			4: 0
 		};
-	}), d = l[1] + l[2] + l[3] + l[4], [f, p] = (0, C.useState)(null), [m, h] = (0, C.useState)(!1), [g, _] = (0, C.useState)(""), [v, y] = (0, C.useState)(null), [b, x] = (0, C.useState)({}), [S, w] = (0, C.useState)(null), [T, E] = (0, C.useState)(""), [te, D] = (0, C.useState)(null), O = (0, C.useMemo)(() => Af(t, a, r), [
+	}), d = l[1] + l[2] + l[3] + l[4], [f, p] = (0, C.useState)(null), [m, h] = (0, C.useState)(!1), [g, _] = (0, C.useState)(""), [v, y] = (0, C.useState)(null), [b, x] = (0, C.useState)({}), [S, w] = (0, C.useState)(null), [T, E] = (0, C.useState)(""), [te, D] = (0, C.useState)(null), O = (0, C.useMemo)(() => Nf(t, a, r), [
 		t,
 		a,
 		r
@@ -62552,7 +62619,7 @@ var zf = ({ onSolved: e }) => {
 	}
 	function ce() {
 		if (O.kind === "mask-pick") {
-			let e = vf(g);
+			let e = xf(g);
 			if (e === null) {
 				y({
 					ok: !1,
@@ -62567,19 +62634,19 @@ var zf = ({ onSolved: e }) => {
 				});
 				return;
 			}
-			let t = wf(O, e);
+			let t = Df(O, e);
 			y(t), t.ok && se(1, O.id);
 			return;
 		}
 		if (O.kind === "allocation") {
-			let e = Nf(O, b);
+			let e = If(O, b);
 			w(e), e.ok && se(O.level, O.id);
 			return;
 		}
-		let e = Pf(O, T);
+		let e = Lf(O, T);
 		D(e), e.ok && se(4, O.id);
 	}
-	let le = (0, C.useMemo)(() => O.kind === "allocation" ? Mf(O, b) : null, [O, b]);
+	let le = (0, C.useMemo)(() => O.kind === "allocation" ? Ff(O, b) : null, [O, b]);
 	return /* @__PURE__ */ (0, $.jsxs)("div", {
 		className: "space-y-5",
 		"data-vlsm-trainer": "true",
@@ -62628,7 +62695,7 @@ var zf = ({ onSolved: e }) => {
 					role: "tablist",
 					"aria-label": "Уровни сложности VLSM",
 					className: "grid grid-cols-2 lg:grid-cols-4 gap-2",
-					children: Ff.map((e) => {
+					children: Rf.map((e) => {
 						let n = t === e.id;
 						return /* @__PURE__ */ (0, $.jsxs)("button", {
 							type: "button",
@@ -62683,7 +62750,7 @@ var zf = ({ onSolved: e }) => {
 		}), /* @__PURE__ */ (0, $.jsxs)("div", {
 			className: "rounded-[10px] border border-[#dfd8ca] dark:border-[#253349] bg-[#fffdf9] dark:bg-[#141d2c] p-4 sm:p-6 space-y-5",
 			children: [
-				O.kind === "mask-pick" && /* @__PURE__ */ (0, $.jsx)(Bf, {
+				O.kind === "mask-pick" && /* @__PURE__ */ (0, $.jsx)(Uf, {
 					task: O,
 					input: g,
 					onChangeInput: (e) => {
@@ -62692,7 +62759,7 @@ var zf = ({ onSolved: e }) => {
 					result: v,
 					onSubmit: ce
 				}),
-				O.kind === "allocation" && le && /* @__PURE__ */ (0, $.jsx)(Vf, {
+				O.kind === "allocation" && le && /* @__PURE__ */ (0, $.jsx)(Wf, {
 					task: O,
 					inputs: b,
 					onChangeInput: (e, t) => {
@@ -62704,7 +62771,7 @@ var zf = ({ onSolved: e }) => {
 					poolBar: le,
 					result: S
 				}),
-				O.kind === "summarization" && /* @__PURE__ */ (0, $.jsx)(Hf, {
+				O.kind === "summarization" && /* @__PURE__ */ (0, $.jsx)(Gf, {
 					task: O,
 					input: T,
 					onChangeInput: (e) => {
@@ -62767,8 +62834,8 @@ var zf = ({ onSolved: e }) => {
 			]
 		})]
 	});
-}, Bf = ({ task: e, input: t, onChangeInput: n, result: r, onSubmit: i }) => {
-	let a = vf(t);
+}, Uf = ({ task: e, input: t, onChangeInput: n, result: r, onSubmit: i }) => {
+	let a = xf(t);
 	return /* @__PURE__ */ (0, $.jsxs)("div", {
 		className: "space-y-4",
 		children: [
@@ -62853,7 +62920,7 @@ var zf = ({ onSolved: e }) => {
 					}),
 					/* @__PURE__ */ (0, $.jsx)("div", {
 						className: "grid grid-cols-4 sm:grid-cols-8 gap-1.5",
-						children: If.map((e) => {
+						children: zf.map((e) => {
 							let t = a === e;
 							return /* @__PURE__ */ (0, $.jsxs)("button", {
 								type: "button",
@@ -62912,8 +62979,8 @@ var zf = ({ onSolved: e }) => {
 			})
 		]
 	});
-}, Vf = ({ task: e, inputs: t, onChangeInput: n, poolBar: r, result: i }) => {
-	let a = (0, C.useMemo)(() => Rf(e), [e]), o = (0, C.useMemo)(() => {
+}, Wf = ({ task: e, inputs: t, onChangeInput: n, poolBar: r, result: i }) => {
+	let a = (0, C.useMemo)(() => Vf(e), [e]), o = (0, C.useMemo)(() => {
 		let e = /* @__PURE__ */ new Map();
 		if (i) for (let t of i.rows) e.set(t.segmentId, t);
 		return e;
@@ -62959,9 +63026,9 @@ var zf = ({ onSolved: e }) => {
 					}), /* @__PURE__ */ (0, $.jsxs)("div", {
 						className: "text-[#1c1917] dark:text-[#ede9e0] font-semibold mt-0.5",
 						children: [
-							pf(e.poolStartInt),
+							gf(e.poolStartInt),
 							" — ",
-							pf(e.poolEndInt)
+							gf(e.poolEndInt)
 						]
 					})]
 				})]
@@ -63023,7 +63090,7 @@ var zf = ({ onSolved: e }) => {
 							/* @__PURE__ */ (0, $.jsx)("div", { className: "absolute inset-y-0 left-1/2 w-px bg-[#dfd8ca] dark:bg-[#1f2c40] pointer-events-none" }),
 							/* @__PURE__ */ (0, $.jsx)("div", { className: "absolute inset-y-0 left-3/4 w-px bg-[#dfd8ca] dark:bg-[#1f2c40] pointer-events-none" }),
 							r.blocks.map((t) => {
-								let n = t.startOffset / e.poolSize * 100, r = Math.max(1.2, t.length / e.poolSize * 100), i = t.kind === "reserved" ? "bg-[#78716c]/30 dark:bg-[#475569]/55 text-[#292524] dark:text-[#e2e8f0] border-[#78716c]/70 dark:border-[#64748b]" : t.kind === "misaligned" ? "bg-[#d97706]/30 dark:bg-[#d97706]/35 text-[#92400e] dark:text-[#fde68a] border-dashed border-[#dc2626] dark:border-[#f87171]" : Lf[(t.colorIndex ?? 0) % Lf.length];
+								let n = t.startOffset / e.poolSize * 100, r = Math.max(1.2, t.length / e.poolSize * 100), i = t.kind === "reserved" ? "bg-[#78716c]/30 dark:bg-[#475569]/55 text-[#292524] dark:text-[#e2e8f0] border-[#78716c]/70 dark:border-[#64748b]" : t.kind === "misaligned" ? "bg-[#d97706]/30 dark:bg-[#d97706]/35 text-[#92400e] dark:text-[#fde68a] border-dashed border-[#dc2626] dark:border-[#f87171]" : Bf[(t.colorIndex ?? 0) % Bf.length];
 								return /* @__PURE__ */ (0, $.jsx)("div", {
 									title: `${t.label}: ${t.cidr}`,
 									style: {
@@ -63150,7 +63217,7 @@ var zf = ({ onSolved: e }) => {
 			})
 		]
 	});
-}, Hf = ({ task: e, input: t, onChangeInput: n, result: r, onSubmit: i }) => /* @__PURE__ */ (0, $.jsxs)("div", {
+}, Gf = ({ task: e, input: t, onChangeInput: n, result: r, onSubmit: i }) => /* @__PURE__ */ (0, $.jsxs)("div", {
 	className: "space-y-4",
 	children: [
 		/* @__PURE__ */ (0, $.jsxs)("div", {
@@ -63231,7 +63298,7 @@ var zf = ({ onSolved: e }) => {
 	]
 });
 // src/labs-workbench/engines/ipLabEngine.ts
-function Uf(e) {
+function Kf(e) {
 	let t = [...e];
 	for (let e = t.length - 1; e > 0; e--) {
 		let n = Math.floor(Math.random() * (e + 1));
@@ -63239,7 +63306,7 @@ function Uf(e) {
 	}
 	return t;
 }
-function Wf(e) {
+function qf(e) {
 	let t = e.trim().split(".");
 	if (t.length !== 4) return null;
 	let n = [];
@@ -63256,18 +63323,18 @@ function Wf(e) {
 		n[3]
 	];
 }
-function Gf(e) {
+function Jf(e) {
 	let t = e.trim();
 	if (!t) return null;
 	let n = t.indexOf("/");
 	if (n === -1) {
-		let e = Wf(t);
+		let e = qf(t);
 		return e ? {
 			ip: e.join("."),
 			prefix: null
 		} : null;
 	}
-	let r = t.slice(0, n).trim(), i = t.slice(n + 1).trim(), a = Wf(r);
+	let r = t.slice(0, n).trim(), i = t.slice(n + 1).trim(), a = qf(r);
 	if (!a || !/^\d{1,2}$/.test(i)) return null;
 	let o = Number(i);
 	return o < 0 || o > 32 ? null : {
@@ -63275,10 +63342,10 @@ function Gf(e) {
 		prefix: o
 	};
 }
-function Kf(e) {
+function Yf(e) {
 	return e <= 0 ? 0 : e >= 32 ? 4294967295 : 4294967295 << 32 - e >>> 0;
 }
-function qf(e) {
+function Xf(e) {
 	let t = e >>> 0;
 	return [
 		t >>> 24 & 255,
@@ -63287,17 +63354,17 @@ function qf(e) {
 		t & 255
 	].join(".");
 }
-function Jf(e) {
-	let t = Wf(e);
+function Zf(e) {
+	let t = qf(e);
 	return t ? (t[0] << 24 >>> 0 | t[1] << 16 | t[2] << 8 | t[3]) >>> 0 : 0;
 }
-function Yf(e) {
-	return qf(Kf(e));
+function Qf(e) {
+	return Xf(Yf(e));
 }
-function Xf(e) {
-	return qf(~Kf(e) >>> 0);
+function $f(e) {
+	return Xf(~Yf(e) >>> 0);
 }
-function Zf(e) {
+function ep(e) {
 	if (e === 32) return {
 		octet: 4,
 		mask: 255,
@@ -63325,7 +63392,7 @@ function Zf(e) {
 		isFullBoundary: !1
 	};
 }
-var Qf = [
+var tp = [
 	[
 		"0.0.0.0/32",
 		"Неопределённый адрес хоста",
@@ -63465,7 +63532,7 @@ var Qf = [
 	let [s, c] = e.split("/");
 	return {
 		prefix: e,
-		baseInt: Jf(s),
+		baseInt: Zf(s),
 		size: 2 ** (32 - Number(c)),
 		category: t,
 		shortLabel: n,
@@ -63475,8 +63542,8 @@ var Qf = [
 		tone: o
 	};
 });
-function $f(e) {
-	let t = Wf(e);
+function np(e) {
+	let t = qf(e);
 	if (!t) return {
 		category: "Некорректный IPv4",
 		shortLabel: "Ошибка",
@@ -63486,8 +63553,8 @@ function $f(e) {
 		note: "Проверьте четыре октета 0..255.",
 		tone: "err"
 	};
-	let n = Jf(t.join("."));
-	for (let e of Qf) if (n >= e.baseInt && n < e.baseInt + e.size) return {
+	let n = Zf(t.join("."));
+	for (let e of tp) if (n >= e.baseInt && n < e.baseInt + e.size) return {
 		category: e.category,
 		shortLabel: e.shortLabel,
 		prefix: e.prefix,
@@ -63506,19 +63573,19 @@ function $f(e) {
 		tone: "ok"
 	};
 }
-function ep(e, t) {
-	let n = Wf(e);
+function rp(e, t) {
+	let n = qf(e);
 	if (!n) return null;
-	let r = Math.max(8, Math.min(32, Math.round(t))), i = Jf(e), a = Kf(r), o = (i & a) >>> 0, s = (o | ~a >>> 0) >>> 0, c = 2 ** (32 - r), l = r === 31, u = r === 32, d = u ? 1 : l ? 2 : Math.max(0, c - 2), f = r >= 31 ? o : o + 1 >>> 0, p = r >= 31 ? s : s - 1 >>> 0, m = qf(~a >>> 0), h = Zf(r), g = n.map((e) => e.toString(2).padStart(8, "0")).join(""), _ = "1".repeat(r) + "0".repeat(32 - r), v = "0".repeat(r) + "1".repeat(32 - r);
+	let r = Math.max(8, Math.min(32, Math.round(t))), i = Zf(e), a = Yf(r), o = (i & a) >>> 0, s = (o | ~a >>> 0) >>> 0, c = 2 ** (32 - r), l = r === 31, u = r === 32, d = u ? 1 : l ? 2 : Math.max(0, c - 2), f = r >= 31 ? o : o + 1 >>> 0, p = r >= 31 ? s : s - 1 >>> 0, m = Xf(~a >>> 0), h = ep(r), g = n.map((e) => e.toString(2).padStart(8, "0")).join(""), _ = "1".repeat(r) + "0".repeat(32 - r), v = "0".repeat(r) + "1".repeat(32 - r);
 	return {
 		ip: n.join("."),
 		prefix: r,
-		mask: Yf(r),
+		mask: Qf(r),
 		wildcard: m,
-		network: qf(o),
-		broadcast: qf(s),
-		first: qf(f),
-		last: qf(p),
+		network: Xf(o),
+		broadcast: Xf(s),
+		first: Xf(f),
+		last: Xf(p),
 		total: c,
 		usable: d,
 		isRfc3021: l,
@@ -63529,18 +63596,18 @@ function ep(e, t) {
 		ipBits: g,
 		maskBits: _,
 		wildcardBits: v,
-		special: $f(n.join("."))
+		special: np(n.join("."))
 	};
 }
-function tp(e, t, n = 4) {
+function ip(e, t, n = 4) {
 	let r = /* @__PURE__ */ new Set([e]);
 	for (let i of t) {
 		if (r.size >= n) break;
 		i && i !== e && r.add(i);
 	}
-	return Uf(Array.from(r));
+	return Kf(Array.from(r));
 }
-var np = [
+var ap = [
 	{
 		id: "cidr-to-mask",
 		label: "CIDR → Маска",
@@ -63596,7 +63663,7 @@ var np = [
 		label: "Спецдиапазон IPv4 (§ 5.4)",
 		group: "ops"
 	}
-], rp = [
+], op = [
 	{
 		ip: "172.15.42.10",
 		correct: "Публичный",
@@ -63675,7 +63742,7 @@ var np = [
 		explanation: "Весь блок 10.0.0.0/8 относится к частному пространству RFC 1918.",
 		formula: "10.0.0.0/8 · 16 777 216 адресов"
 	}
-], ip = [
+], sp = [
 	"Частный (RFC 1918)",
 	"CGNAT (100.64/10)",
 	"Link-Local",
@@ -63684,15 +63751,15 @@ var np = [
 	"Multicast (224/4)",
 	"Публичный"
 ];
-function ap(e) {
+function cp(e) {
 	if (e === "special-range") {
-		let t = rp[Math.floor(Math.random() * rp.length)], n = Uf(ip.filter((e) => e !== t.correct));
+		let t = op[Math.floor(Math.random() * op.length)], n = Kf(sp.filter((e) => e !== t.correct));
 		return {
 			mode: e,
 			question: `К какой категории IANA / RFC относится адрес ${t.ip}?`,
 			hint: "Проверьте первый октет, а для 172.x, 100.x и 192.x — точную границу второго октета.",
 			correctAnswer: t.correct,
-			options: tp(t.correct, n, 4),
+			options: ip(t.correct, n, 4),
 			explanation: t.explanation,
 			stepFormula: t.formula,
 			isMonoOptions: !1,
@@ -63716,20 +63783,20 @@ function ap(e) {
 			28,
 			29,
 			30
-		], n = t[Math.floor(Math.random() * t.length)], r = Xf(n), i = [
-			Xf(Math.max(8, n - 1)),
-			Xf(Math.min(30, n + 1)),
-			Xf(Math.min(30, n + 2)),
-			Yf(n)
+		], n = t[Math.floor(Math.random() * t.length)], r = $f(n), i = [
+			$f(Math.max(8, n - 1)),
+			$f(Math.min(30, n + 1)),
+			$f(Math.min(30, n + 2)),
+			Qf(n)
 		];
 		return {
 			mode: e,
-			question: `Какая обратная маска (Wildcard) соответствует префиксу /${n} (${Yf(n)})?`,
-			hint: `Вычтите каждый октет маски ${Yf(n)} из 255 (255.255.255.255 − маска).`,
+			question: `Какая обратная маска (Wildcard) соответствует префиксу /${n} (${Qf(n)})?`,
+			hint: `Вычтите каждый октет маски ${Qf(n)} из 255 (255.255.255.255 − маска).`,
 			correctAnswer: r,
-			options: tp(r, i, 4),
-			explanation: `Wildcard инвертирует биты маски: 255.255.255.255 − ${Yf(n)} = ${r}. В ACL и OSPF нули означают «проверять бит», единицы — «любой бит».`,
-			stepFormula: `255.255.255.255 − ${Yf(n)} = ${r}`,
+			options: ip(r, i, 4),
+			explanation: `Wildcard инвертирует биты маски: 255.255.255.255 − ${Qf(n)} = ${r}. В ACL и OSPF нули означают «проверять бит», единицы — «любой бит».`,
+			stepFormula: `255.255.255.255 − ${Qf(n)} = ${r}`,
 			isMonoOptions: !0,
 			supportsManualInput: !0,
 			manualPlaceholder: "Например, 0.0.0.63"
@@ -63769,21 +63836,21 @@ function ap(e) {
 		10,
 		172,
 		192
-	][Math.floor(Math.random() * 3)], i = `${r}.${r === 10 ? 1 + Math.floor(Math.random() * 240) : r === 172 ? 16 + Math.floor(Math.random() * 14) : 168}.${1 + Math.floor(Math.random() * 230)}.${2 + Math.floor(Math.random() * 240)}`, a = ep(i, n), o = a.total, s = Jf(a.network), c = Jf(a.broadcast);
+	][Math.floor(Math.random() * 3)], i = `${r}.${r === 10 ? 1 + Math.floor(Math.random() * 240) : r === 172 ? 16 + Math.floor(Math.random() * 14) : 168}.${1 + Math.floor(Math.random() * 230)}.${2 + Math.floor(Math.random() * 240)}`, a = rp(i, n), o = a.total, s = Zf(a.network), c = Zf(a.broadcast);
 	switch (e) {
 		case "cidr-to-mask": {
-			let t = Yf(n), r = [
-				Yf(Math.max(8, n - 1)),
-				Yf(Math.min(30, n + 1)),
-				Yf(Math.min(30, n + 2)),
-				Yf(Math.max(8, n - 2))
+			let t = Qf(n), r = [
+				Qf(Math.max(8, n - 1)),
+				Qf(Math.min(30, n + 1)),
+				Qf(Math.min(30, n + 2)),
+				Qf(Math.max(8, n - 2))
 			];
 			return {
 				mode: e,
 				question: `Какая маска подсети соответствует префиксу /${n}?`,
 				hint: `Слева подряд стоят ${n} единичных битов, остальные ${32 - n} — нули.`,
 				correctAnswer: t,
-				options: tp(t, r, 4),
+				options: ip(t, r, 4),
 				explanation: `Префикс /${n} задаёт ${n} единиц слева. В десятичной записи это ${t}.`,
 				stepFormula: n % 8 == 0 ? `Граница ровного октета (${n} = ${n / 8} × 8 бит)` : `Рабочий октет №${a.stepOctet}: 256 − ${a.stepMaskOctet} = ${a.stepSize}`,
 				isMonoOptions: !0,
@@ -63792,7 +63859,7 @@ function ap(e) {
 			};
 		}
 		case "mask-to-cidr": {
-			let t = Yf(n), r = `/${n}`, i = [
+			let t = Qf(n), r = `/${n}`, i = [
 				`/${Math.max(8, n - 1)}`,
 				`/${Math.min(30, n + 1)}`,
 				`/${Math.min(30, n + 2)}`,
@@ -63803,7 +63870,7 @@ function ap(e) {
 				question: `Какой префикс CIDR соответствует маске ${t}?`,
 				hint: `Каждое 255 даёт 8 единичных бит, остаток — из рабочего октета (${a.stepMaskOctet}).`,
 				correctAnswer: r,
-				options: tp(r, i, 4),
+				options: ip(r, i, 4),
 				explanation: `Маска ${t} содержит ровно ${n} единичных битов подряд слева, поэтому префикс — /${n}.`,
 				isMonoOptions: !0,
 				supportsManualInput: !0,
@@ -63811,7 +63878,7 @@ function ap(e) {
 			};
 		}
 		case "step": {
-			let t = String(a.stepSize), r = Uf([
+			let t = String(a.stepSize), r = Kf([
 				2,
 				4,
 				8,
@@ -63822,10 +63889,10 @@ function ap(e) {
 			].filter((e) => String(e) !== t)).map(String);
 			return {
 				mode: e,
-				question: `Чему равен шаг сети в ${a.stepOctet}-м октете для префикса /${n} (${Yf(n)})?`,
+				question: `Чему равен шаг сети в ${a.stepOctet}-м октете для префикса /${n} (${Qf(n)})?`,
 				hint: `Рабочий октет №${a.stepOctet}, значение маски в нём — ${a.stepMaskOctet}. Формула: 256 − маска.`,
 				correctAnswer: t,
-				options: tp(t, r, 4),
+				options: ip(t, r, 4),
 				explanation: `Формула шага: 256 − значение маски в рабочем октете. Для /${n} (${a.stepOctet}-й октет = ${a.stepMaskOctet}) шаг равен 256 − ${a.stepMaskOctet} = ${a.stepSize}.`,
 				stepFormula: `Шаг = 256 − ${a.stepMaskOctet} = ${a.stepSize}`,
 				isMonoOptions: !0,
@@ -63835,8 +63902,8 @@ function ap(e) {
 		}
 		case "network": {
 			let t = a.network, r = [
-				qf(s + o >>> 0),
-				qf(s - o >>> 0),
+				Xf(s + o >>> 0),
+				Xf(s - o >>> 0),
 				a.broadcast,
 				a.first
 			], c = n % 8 == 0 ? `Маска /${n} проходит ровно по границе октета: обнулите октеты правее ${n / 8}-го.` : `Рабочий октет №${a.stepOctet}, шаг сети = ${a.stepSize}. Ищите ближайшее кратное снизу.`;
@@ -63845,7 +63912,7 @@ function ap(e) {
 				question: `Определите адрес сети для хоста ${i}/${n}:`,
 				hint: c,
 				correctAnswer: t,
-				options: tp(t, r, 4),
+				options: ip(t, r, 4),
 				explanation: n % 8 == 0 ? `Маска /${n} фиксирует первые ${n / 8} октета и обнуляет остальные → адрес сети ${a.network}.` : `В ${a.stepOctet}-м октете шаг равен ${a.stepSize}. Ближайшая граница снизу, кратная ${a.stepSize}, даёт адрес сети ${a.network}.`,
 				stepFormula: n % 8 == 0 ? `Сеть: ${a.network}/${n} (ровная граница октета)` : `Сеть: ${a.network}/${n} · Шаг: ${a.stepSize} в ${a.stepOctet}-м октете`,
 				isMonoOptions: !0,
@@ -63854,18 +63921,18 @@ function ap(e) {
 			};
 		}
 		case "broadcast": {
-			let t = a.broadcast, r = qf(s + o >>> 0), l = [
+			let t = a.broadcast, r = Xf(s + o >>> 0), l = [
 				a.network,
 				a.last,
 				r,
-				qf(c + o >>> 0)
+				Xf(c + o >>> 0)
 			];
 			return {
 				mode: e,
 				question: `Какой broadcast-адрес у подсети, в которую входит ${i}/${n}?`,
 				hint: "Broadcast равен адресу следующей подсети минус 1 (все биты хоста равны 1).",
 				correctAnswer: t,
-				options: tp(t, l, 4),
+				options: ip(t, l, 4),
 				explanation: `Сеть начинается с ${a.network}, следующая — с ${r}. Последний (широковещательный) адрес этой подсети — ${a.broadcast}.`,
 				stepFormula: `Следующая сеть ${r} − 1 = ${a.broadcast}`,
 				isMonoOptions: !0,
@@ -63878,14 +63945,14 @@ function ap(e) {
 				a.network,
 				a.last,
 				a.broadcast,
-				qf(Jf(a.first) + 1 >>> 0)
+				Xf(Zf(a.first) + 1 >>> 0)
 			];
 			return {
 				mode: e,
 				question: `Укажите первый рабочий IP-адрес хоста в подсети ${i}/${n}:`,
 				hint: "Первый рабочий адрес = адрес сети + 1.",
 				correctAnswer: t,
-				options: tp(t, r, 4),
+				options: ip(t, r, 4),
 				explanation: `Адрес сети ${a.network} служебный. Первый адрес, который можно назначить узлу или шлюзу, — ${a.first}.`,
 				stepFormula: `${a.network} + 1 = ${a.first}`,
 				isMonoOptions: !0,
@@ -63898,14 +63965,14 @@ function ap(e) {
 				a.broadcast,
 				a.first,
 				a.network,
-				qf(Jf(a.last) - 1 >>> 0)
+				Xf(Zf(a.last) - 1 >>> 0)
 			];
 			return {
 				mode: e,
 				question: `Укажите последний рабочий IP-адрес хоста в подсети ${i}/${n}:`,
 				hint: "Последний рабочий адрес = broadcast − 1.",
 				correctAnswer: t,
-				options: tp(t, r, 4),
+				options: ip(t, r, 4),
 				explanation: `Адрес ${a.broadcast} зарезервирован под broadcast. Последний рабочий адрес для хоста — ${a.last}.`,
 				stepFormula: `${a.broadcast} − 1 = ${a.last}`,
 				isMonoOptions: !0,
@@ -63914,21 +63981,21 @@ function ap(e) {
 			};
 		}
 		case "same-subnet": {
-			let t = Math.random() > .5, r = Jf(i), o = Jf(a.first), s = Jf(a.last), l = qf(t ? r === o ? s : o : c + 2 >>> 0), u = t ? "Да, в одной подсети" : "Нет, в разных подсетях";
+			let t = Math.random() > .5, r = Zf(i), o = Zf(a.first), s = Zf(a.last), l = Xf(t ? r === o ? s : o : c + 2 >>> 0), u = t ? "Да, в одной подсети" : "Нет, в разных подсетях";
 			return {
 				mode: e,
 				question: `Находятся ли адреса ${i} и ${l} в одной подсети с маской /${n}?`,
 				hint: n % 8 == 0 ? `Сверьте первые ${n / 8} октета у обоих адресов.` : `Сравните границы подсети (октет №${a.stepOctet}, шаг ${a.stepSize}) для обоих адресов.`,
 				correctAnswer: u,
 				options: ["Да, в одной подсети", "Нет, в разных подсетях"],
-				explanation: t ? `Оба адреса попадают в блок ${a.network}/${n} (рабочие адреса ${a.first} – ${a.last}).` : `Адрес ${i} принадлежит ${a.network}/${n}, а ${l} лежит уже в другой подсети (${ep(l, n).network}/${n}).`,
+				explanation: t ? `Оба адреса попадают в блок ${a.network}/${n} (рабочие адреса ${a.first} – ${a.last}).` : `Адрес ${i} принадлежит ${a.network}/${n}, а ${l} лежит уже в другой подсети (${rp(l, n).network}/${n}).`,
 				stepFormula: `Блок отправителя: ${a.network} – ${a.broadcast}`,
 				isMonoOptions: !1,
 				supportsManualInput: !1
 			};
 		}
 		case "gateway-or-direct": {
-			let t = Math.random() > .5, r = Jf(i), o = Jf(a.first), s = Jf(a.last), l = qf(t ? r === o ? s : o : c + 3 >>> 0), u = t ? "Напрямую через коммутатор (L2, без шлюза)" : "Через шлюз по умолчанию (L3)";
+			let t = Math.random() > .5, r = Zf(i), o = Zf(a.first), s = Zf(a.last), l = Xf(t ? r === o ? s : o : c + 3 >>> 0), u = t ? "Напрямую через коммутатор (L2, без шлюза)" : "Через шлюз по умолчанию (L3)";
 			return {
 				mode: e,
 				question: `Хост ${i}/${n} отправляет пакет на ${l}. Как пойдёт доставка?`,
@@ -63943,19 +64010,19 @@ function ap(e) {
 		}
 	}
 }
-function op(e, t) {
+function lp(e, t) {
 	for (let n = 0; n < 12; n++) {
-		let n = ap(e);
+		let n = cp(e);
 		if (!t || n.question !== t) return n;
 	}
-	return ap(e);
+	return cp(e);
 }
-function sp(e, t) {
+function up(e, t) {
 	let n = t.trim().replace(/\s+/g, "");
 	return n ? e.mode === "mask-to-cidr" ? (n.startsWith("/") ? n : `/${n}`) === e.correctAnswer : e.mode === "step" ? n === e.correctAnswer : n.split("/")[0] === e.correctAnswer : !1;
 }
-function cp(e, t, n) {
-	let r = Wf(e), i = Wf(t), a = Wf(n);
+function dp(e, t, n) {
+	let r = qf(e), i = qf(t), a = qf(n);
 	if (!r || !i || !a) return {
 		valid: !1,
 		error: "Укажите три корректных IPv4-адреса: базовый адрес правила, Wildcard-маску и адрес пакета.",
@@ -63967,8 +64034,8 @@ function cp(e, t, n) {
 		ospfLine: "",
 		summary: ""
 	};
-	let o = Jf(r.join(".")), s = Jf(i.join(".")), c = Jf(a.join(".")), l = ~s >>> 0, u = null;
-	for (let e = 0; e <= 32; e++) if (Kf(e) === l) {
+	let o = Zf(r.join(".")), s = Zf(i.join(".")), c = Zf(a.join(".")), l = ~s >>> 0, u = null;
+	for (let e = 0; e <= 32; e++) if (Yf(e) === l) {
 		u = e;
 		break;
 	}
@@ -64003,7 +64070,7 @@ function cp(e, t, n) {
 		summary: v
 	};
 }
-var lp = [
+var fp = [
 	{
 		prefix: 8,
 		label: "RFC 1918 /8 (10.0.0.0/8)"
@@ -64060,7 +64127,7 @@ var lp = [
 		prefix: 30,
 		label: "P2P-линк /30"
 	}
-], up = [
+], pp = [
 	{
 		net: "172.16.0.0",
 		wc: "0.15.255.255",
@@ -64117,7 +64184,7 @@ var lp = [
 		context: "ACL серверного сегмента 10.20.4.64/26",
 		explanation: "129 = 10000001, а 64 = 01000000 — два старших контролируемых бита 4-го октета не совпали → NO MATCH."
 	}
-], dp = [
+], mp = [
 	{
 		net: "10.20.0.1",
 		wc: "0.0.255.0",
@@ -64168,11 +64235,11 @@ var lp = [
 		explanation: "252 = 11111100 требует 00 в двух младших битах 3-го октета. 10 = 00001010 не кратно 4 → NO MATCH."
 	}
 ];
-function fp(e, t) {
+function hp(e, t) {
 	for (let n = 0; n < 12; n++) {
 		let n;
 		if (e === 1) {
-			let e = lp[Math.floor(Math.random() * lp.length)], t = Yf(e.prefix), r = Xf(e.prefix);
+			let e = fp[Math.floor(Math.random() * fp.length)], t = Qf(e.prefix), r = $f(e.prefix);
 			n = {
 				level: 1,
 				kind: "to-wildcard",
@@ -64183,7 +64250,7 @@ function fp(e, t) {
 				formula: `/${e.prefix} → маска ${t} → wildcard ${r}`
 			};
 		} else {
-			let t = e === 2 ? up : dp, r = t[Math.floor(Math.random() * t.length)], i = cp(r.net, r.wc, r.pkt);
+			let t = e === 2 ? pp : mp, r = t[Math.floor(Math.random() * t.length)], i = dp(r.net, r.wc, r.pkt);
 			n = {
 				level: e,
 				kind: "match-check",
@@ -64199,9 +64266,9 @@ function fp(e, t) {
 		}
 		if (!t || n.question !== t) return n;
 	}
-	return fp(e);
+	return hp(e);
 }
-var pp = [
+var gp = [
 	{
 		id: "lpm-docker-vpn",
 		title: "Коллизия Docker и корпоративного VPN (§ 5.4)",
@@ -64493,20 +64560,20 @@ var pp = [
 		explanation: "Даже несмотря на AD 0 у Connected /16, при разных длинах префикса маршрутизатор ВСЕГДА выбирает более длинную маску — 172.20.14.0/24 через eth1."
 	}
 ];
-function mp(e) {
-	let t = Jf(e.targetIp), n = e.routes.map((t, n) => {
+function _p(e) {
+	let t = Zf(e.targetIp), n = e.routes.map((t, n) => {
 		let [r, i] = t.cidr.split("/"), a = Number(i);
 		return {
 			id: `${e.id}-r${n}`,
 			cidr: t.cidr,
-			networkInt: (Jf(r) & Kf(a)) >>> 0,
+			networkInt: (Zf(r) & Yf(a)) >>> 0,
 			prefix: a,
 			nextHop: t.nextHop,
 			iface: t.iface,
 			proto: t.proto,
 			note: t.note
 		};
-	}), r = n.filter((e) => (t & Kf(e.prefix)) >>> 0 === e.networkInt);
+	}), r = n.filter((e) => (t & Yf(e.prefix)) >>> 0 === e.networkInt);
 	r.sort((e, t) => t.prefix - e.prefix);
 	let i = r[0];
 	return {
@@ -64521,10 +64588,10 @@ function mp(e) {
 		hint: e.hint
 	};
 }
-function hp() {
-	return Uf(pp).map(mp);
+function vp() {
+	return Kf(gp).map(_p);
 }
-function gp(e) {
+function yp(e) {
 	let t = e.trim().toLowerCase().split("/")[0];
 	if (!t || !/^[0-9a-f:]+$/.test(t) || t.split("::").length > 2) return null;
 	let n = t.split("::"), r = n[0] ? n[0].split(":") : [], i = n.length === 2 && n[1] ? n[1].split(":") : [];
@@ -64536,8 +64603,8 @@ function gp(e) {
 		...i
 	].map((e) => e.padStart(4, "0")).join(":");
 }
-function _p(e) {
-	let t = gp(e);
+function bp(e) {
+	let t = yp(e);
 	if (!t) return null;
 	let n = t.split(":").map((e) => e.replace(/^0+(?=[0-9a-f])/, "")), r = -1, i = 0, a = -1;
 	for (let e = 0; e <= n.length; e++) if (e < n.length && n[e] === "0") a < 0 && (a = e);
@@ -64547,37 +64614,37 @@ function _p(e) {
 	}
 	return r >= 0 ? `${n.slice(0, r).join(":")}::${n.slice(r + i).join(":")}` : n.join(":");
 }
-function vp(e) {
-	let t = gp(e);
+function xp(e) {
+	let t = yp(e);
 	return t ? BigInt("0x" + t.replace(/:/g, "")) : null;
 }
-function yp(e) {
+function Sp(e) {
 	let t = e.toString(16).padStart(32, "0"), n = [];
 	for (let e = 0; e < 32; e += 4) n.push(t.slice(e, e + 4));
 	return n.join(":");
 }
-function bp(e, t) {
-	let n = vp(e);
+function Cp(e, t) {
+	let n = xp(e);
 	if (n === null) return null;
-	let r = Math.max(0, Math.min(128, Math.round(t))), i = BigInt(128 - r), a = _p(yp(r === 0 ? 0n : n >> i << i));
+	let r = Math.max(0, Math.min(128, Math.round(t))), i = BigInt(128 - r), a = bp(Sp(r === 0 ? 0n : n >> i << i));
 	return a ? `${a}/${r}` : null;
 }
-function xp(e) {
-	return bp(e, 64);
+function wp(e) {
+	return Cp(e, 64);
 }
-function Sp(e, t) {
+function Tp(e, t) {
 	let n = e.trim().split("/"), r = t.trim().split("/");
 	if (n.length !== 2 || r.length !== 2 || n[1] !== r[1]) return !1;
-	let i = gp(n[0]), a = gp(r[0]);
+	let i = yp(n[0]), a = yp(r[0]);
 	return i !== null && a !== null && i === a;
 }
-function Cp(e, t) {
+function Ep(e, t) {
 	let n = e.trim(), r = n.split("/"), i = t ?? 64;
 	if (r.length === 2 && /^\d{1,3}$/.test(r[1].trim())) {
 		let e = Number(r[1].trim());
 		e >= 0 && e <= 128 && (i = e);
 	}
-	let a = gp(n);
+	let a = yp(n);
 	if (!a) return {
 		valid: !1,
 		error: "Введите корректный IPv6-адрес (до 8 hex-групп по 16 бит, допускается один :: и опциональный /префикс).",
@@ -64593,7 +64660,7 @@ function Cp(e, t) {
 		typeNote: "",
 		prefixNote: ""
 	};
-	let o = a.split(":"), s = _p(a), c = xp(a), l = bp(a, i), u = parseInt(o[0], 16), d = "Специальный / зарезервированный", f = "—", p = "Диапазон вне основных рабочих пространств IPv6.";
+	let o = a.split(":"), s = bp(a), c = wp(a), l = Cp(a, i), u = parseInt(o[0], 16), d = "Специальный / зарезервированный", f = "—", p = "Диапазон вне основных рабочих пространств IPv6.";
 	a === "0000:0000:0000:0000:0000:0000:0000:0001" ? (d = "Loopback", f = "::1/128", p = "Адрес петли обратной связи внутри хоста, прямой аналог 127.0.0.1 в IPv4.") : a === "0000:0000:0000:0000:0000:0000:0000:0000" ? (d = "Unspecified", f = "::/128", p = "Неопределённый адрес (аналог 0.0.0.0), используется как источник при DAD до назначения адреса.") : o[0] === "2001" && o[1] === "0db8" ? (d = "Documentation (Global Unicast)", f = "2001:db8::/32", p = "Официальный документационный блок RFC 3849 внутри 2000::/3 — для примеров и стендов, в Интернете не маршрутизируется.") : (u & 57344) == 8192 ? (d = "Global Unicast (GUA)", f = "2000::/3", p = "Публичный маршрутизируемый в Интернете IPv6-адрес.") : (u & 65472) == 65152 ? (d = "Link-Local", f = "fe80::/10", p = "Обязательный адрес на каждом IPv6-интерфейсе. Действует только в пределах одного L2-канала.") : (u & 65024) == 64512 ? (d = "Unique Local (ULA)", f = "fc00::/7 (обычно fd00::/8)", p = "Внутренний локальный адрес организации, аналог частных сетей RFC 1918 в IPv4.") : (u & 65280) == 65280 && (d = "Multicast", f = "ff00::/8", p = "Групповой адрес (ff02::1 — все узлы канала, ff02::2 — все маршрутизаторы). Broadcast в IPv6 отсутствует.");
 	let m = i === 48 ? "Стандартный корпоративный сайт (/48): 65 536 подсетей /64 или 256 площадок /56." : i === 56 ? "Филиал или домашнее подключение (/56): ровно 256 стандартных подсетей /64." : i === 64 ? "Стандартная локальная подсеть (VLAN / SLAAC): 64 бита сети + 64 бита Interface ID." : i === 127 ? "Межмаршрутизаторный P2P-линк по RFC 6164 (/127): 2 адреса, защита от Neighbor Cache exhaustion." : i === 128 ? "Одиночный host-маршрут / loopback (/128), аналог /32 в IPv4." : `Произвольная граница префикса /${i}: обнуляются младшие ${128 - i} бит.`;
 	return {
@@ -64611,7 +64678,7 @@ function Cp(e, t) {
 		prefixNote: m
 	};
 }
-function wp(e, t) {
+function Dp(e, t) {
 	let n = e.trim().toLowerCase().replace(/[^0-9a-f]/g, "");
 	if (n.length !== 12) return {
 		valid: !1,
@@ -64653,10 +64720,10 @@ function wp(e, t) {
 		f,
 		p,
 		m
-	].map((e) => e.replace(/^0+(?=[0-9a-f])/, "")).join(":"), g = _p(`fe80:0000:0000:0000:${d}:${f}:${p}:${m}`), _ = null;
+	].map((e) => e.replace(/^0+(?=[0-9a-f])/, "")).join(":"), g = bp(`fe80:0000:0000:0000:${d}:${f}:${p}:${m}`), _ = null;
 	if (t && t.trim()) {
-		let e = gp(t.trim());
-		e && (_ = _p(`${e.split(":").slice(0, 4).join(":")}:${d}:${f}:${p}:${m}`));
+		let e = yp(t.trim());
+		e && (_ = bp(`${e.split(":").slice(0, 4).join(":")}:${d}:${f}:${p}:${m}`));
 	}
 	return {
 		valid: !0,
@@ -64673,8 +64740,8 @@ function wp(e, t) {
 		globalAddress: _
 	};
 }
-function Tp(e, t, n) {
-	let r = vp(e);
+function Op(e, t, n) {
+	let r = xp(e);
 	if (r === null || n <= t || n > 128 || t < 16) return {
 		valid: !1,
 		error: "Введите корректный базовый префикс IPv6 и выберите целевую длину больше базовой.",
@@ -64689,12 +64756,12 @@ function Tp(e, t, n) {
 	let i = BigInt(128 - t), a = r >> i << i, o = n - t, s = 1n << BigInt(o), c = 1n << BigInt(128 - n), l = s < 8n ? Number(s) : 8, u = [];
 	for (let e = 0; e < l; e++) {
 		let t = a + c * BigInt(e);
-		u.push(`${_p(yp(t))}/${n}`);
+		u.push(`${bp(Sp(t))}/${n}`);
 	}
-	let d = `${_p(yp(a + c * (s - 1n)))}/${n}`;
+	let d = `${bp(Sp(a + c * (s - 1n)))}/${n}`;
 	return {
 		valid: !0,
-		baseNetwork: `${_p(yp(a))}/${t}`,
+		baseNetwork: `${bp(Sp(a))}/${t}`,
 		basePrefix: t,
 		targetPrefix: n,
 		borrowedBits: o,
@@ -64703,7 +64770,7 @@ function Tp(e, t, n) {
 		lastSubnet: d
 	};
 }
-var Ep = [
+var kp = [
 	{
 		id: "compress",
 		label: "Сжатие (::)"
@@ -64732,7 +64799,7 @@ var Ep = [
 		id: "concept",
 		label: "NDP · RA · SLAAC"
 	}
-], Dp = [
+], Ap = [
 	["2001:0db8:0000:0000:0000:0000:0000:0042", "2001:db8::42"],
 	["2001:0db8:1234:0000:0000:0000:0000:0001", "2001:db8:1234::1"],
 	["fe80:0000:0000:0000:021c:7eff:fe12:3456", "fe80::21c:7eff:fe12:3456"],
@@ -64745,7 +64812,7 @@ var Ep = [
 	["fd00:0010:0000:0000:0000:0000:0000:0001", "fd00:10::1"],
 	["2001:0db8:0000:0000:0000:00ff:0000:0001", "2001:db8::ff:0:1"],
 	["fe80:0000:0000:0000:0000:0000:0000:0001", "fe80::1"]
-], Op = [
+], jp = [
 	["2001:db8:1234::10", "Global Unicast"],
 	["2606:4700:4700::1111", "Global Unicast"],
 	["2a02:6b8::feed:0ff", "Global Unicast"],
@@ -64758,7 +64825,7 @@ var Ep = [
 	["ff02::2", "Multicast"],
 	["ff05::1:3", "Multicast"],
 	["::1", "Loopback"]
-], kp = [
+], Mp = [
 	"2001:db8:1234:5678:abcd:ef01:2345:6789",
 	"fd12:3456:789a:10::25",
 	"2001:db8:aa:bb:1:2:3:4",
@@ -64769,7 +64836,7 @@ var Ep = [
 	"fe80::21c:7eff:fe12:3456",
 	"2001:db8:abcd:0012:1111:2222:3333:4444",
 	"fd42:10:20:30::77"
-], Ap = [
+], Np = [
 	"00:1a:2b:3c:4d:5e",
 	"02:1c:7e:12:34:56",
 	"52:54:00:ab:cd:ef",
@@ -64780,7 +64847,7 @@ var Ep = [
 	"00:50:56:9a:bc:de",
 	"12:34:56:78:9a:bc",
 	"de:ad:be:ef:00:01"
-], jp = [
+], Pp = [
 	{
 		q: "Сколько стандартных подсетей /64 помещается в корпоративном префиксе /48?",
 		a: "65 536",
@@ -64891,7 +64958,7 @@ var Ep = [
 		],
 		e: "Разница 52 − 48 = 4 бита (один hex-символ 0..f) → ровно 16 регионов /52."
 	}
-], Mp = [
+], Fp = [
 	{
 		q: "Что в IPv6 решает задачи поиска канального (MAC) адреса соседа, аналогичные ARP?",
 		a: "NDP (ICMPv6)",
@@ -65003,27 +65070,27 @@ var Ep = [
 		e: "ICMPv6 — критическая часть работы IPv6 (NDP заменяет ARP, Packet Too Big отвечает за PMTUD). Полная блокировка ICMPv6 ломает связность."
 	}
 ];
-function Np(e, t = 10) {
-	return e === "compress" ? Uf(Dp).slice(0, t).map(([t, n]) => ({
+function Ip(e, t = 10) {
+	return e === "compress" ? Kf(Ap).slice(0, t).map(([t, n]) => ({
 		mode: e,
 		question: `Запишите адрес в канонической сокращённой форме (RFC 5952): ${t}`,
 		answer: n,
 		input: !0,
 		placeholder: "Например, 2001:db8::42",
 		explanation: "Уберите ведущие нули в каждой группе, а самую длинную цепочку из 2+ нулевых групп замените на :: (при равной длине — первую слева; одиночный 0 не сжимается)."
-	})) : e === "expand" ? Uf(Dp).slice(0, t).map(([t, n]) => ({
+	})) : e === "expand" ? Kf(Ap).slice(0, t).map(([t, n]) => ({
 		mode: e,
 		question: `Разверните адрес до полных 8 групп по 4 hex-цифры: ${n}`,
 		answer: t,
 		input: !0,
 		placeholder: "8 групп по 4 hex-цифры через :",
 		explanation: "Восстановите недостающие группы 0000 на месте :: так, чтобы всего получилось 8 групп, и дополните каждую ведущими нулями до 4 символов."
-	})) : e === "type" ? Uf(Op).slice(0, t).map(([t, n]) => ({
+	})) : e === "type" ? Kf(jp).slice(0, t).map(([t, n]) => ({
 		mode: e,
 		question: `К какому типу относится IPv6-адрес ${t}?`,
 		answer: n,
 		input: !1,
-		options: Uf([
+		options: Kf([
 			"Global Unicast",
 			"Link-Local",
 			"Unique Local",
@@ -65031,15 +65098,15 @@ function Np(e, t = 10) {
 			"Loopback"
 		]),
 		explanation: "2000::/3 — Global Unicast (включая 2001:db8::/32), fe80::/10 — Link-Local, fc00::/7 — Unique Local, ff00::/8 — Multicast, ::1 — Loopback."
-	})) : e === "prefix" ? Uf(kp).slice(0, t).map((t) => ({
+	})) : e === "prefix" ? Kf(Mp).slice(0, t).map((t) => ({
 		mode: e,
 		question: `Укажите сетевой префикс /64 для адреса ${t}/64:`,
-		answer: xp(t),
+		answer: wp(t),
 		input: !0,
 		placeholder: "Например, 2001:db8:1234:5678::/64",
 		explanation: "При /64 сетевую часть образуют первые 4 хекстета (64 бита), а оставшиеся 4 хекстета обнуляются и сворачиваются в ::/64."
-	})) : e === "eui64" ? Uf(Ap).slice(0, t).map((t) => {
-		let n = wp(t);
+	})) : e === "eui64" ? Kf(Np).slice(0, t).map((t) => {
+		let n = Dp(t);
 		return {
 			mode: e,
 			question: `Вычислите Link-Local адрес IPv6 (EUI-64) для интерфейса с MAC ${t}:`,
@@ -65048,24 +65115,24 @@ function Np(e, t = 10) {
 			placeholder: "Например, fe80::21a:2bff:fe3c:4d5e",
 			explanation: `1) Делим MAC: ${n.oui} | ${n.nic}. 2) Вставляем ff:fe → ${n.inserted}. 3) Инвертируем 7-й бит первого байта (${n.firstByteHexBefore} → ${n.firstByteHexAfter}) → ${n.linkLocal}.`
 		};
-	}) : e === "subnet6" ? Uf(jp).slice(0, t).map((t) => ({
+	}) : e === "subnet6" ? Kf(Pp).slice(0, t).map((t) => ({
 		mode: e,
 		question: t.q,
 		answer: t.a,
 		input: !1,
-		options: Uf(t.opts),
+		options: Kf(t.opts),
 		explanation: t.e
-	})) : Uf(Mp).slice(0, t).map((t) => ({
+	})) : Kf(Fp).slice(0, t).map((t) => ({
 		mode: e,
 		question: t.q,
 		answer: t.a,
 		input: !1,
-		options: Uf(t.opts),
+		options: Kf(t.opts),
 		explanation: t.e
 	}));
 }
 // src/labs-workbench/components/WildcardAclPanel.tsx
-var Pp = "netops_iplab_wildcard_v2", Fp = [
+var Lp = "netops_iplab_wildcard_v2", Rp = [
 	{
 		id: 1,
 		label: "Ур. 1 · Маска → Wildcard",
@@ -65081,7 +65148,7 @@ var Pp = "netops_iplab_wildcard_v2", Fp = [
 		label: "Ур. 3 · Несмежные Wildcard",
 		desc: "Шлюзы .1 и чётные/нечётные /24"
 	}
-], Ip = [
+], zp = [
 	{
 		label: "RFC 1918 /12",
 		net: "172.16.0.0",
@@ -65107,9 +65174,9 @@ var Pp = "netops_iplab_wildcard_v2", Fp = [
 		pkt: "192.168.14.8"
 	}
 ];
-function Lp() {
+function Bp() {
 	try {
-		let e = localStorage.getItem(Pp);
+		let e = localStorage.getItem(Lp);
 		if (e) {
 			let t = JSON.parse(e);
 			return {
@@ -65125,7 +65192,7 @@ function Lp() {
 		3: 0
 	};
 }
-var Rp = ({ ev: e }) => e.valid ? /* @__PURE__ */ (0, $.jsxs)("div", {
+var Vp = ({ ev: e }) => e.valid ? /* @__PURE__ */ (0, $.jsxs)("div", {
 	className: "space-y-2.5",
 	children: [/* @__PURE__ */ (0, $.jsxs)("div", {
 		className: "flex flex-wrap items-center justify-between gap-2 text-xs text-[#726b64] dark:text-[#78869c]",
@@ -65192,14 +65259,14 @@ var Rp = ({ ev: e }) => e.valid ? /* @__PURE__ */ (0, $.jsxs)("div", {
 			]
 		}, e.octetIndex))
 	})]
-}) : null, zp = ({ onSolved: e }) => {
-	let [t, n] = (0, C.useState)("trainer"), [r, i] = (0, C.useState)(1), [a, o] = (0, C.useState)(() => fp(1)), [s, c] = (0, C.useState)(""), [l, u] = (0, C.useState)(""), [d, f] = (0, C.useState)(!1), [p, m] = (0, C.useState)(!1), [h, g] = (0, C.useState)(!1), [_, v] = (0, C.useState)(Lp), [y, b] = (0, C.useState)("172.16.0.0"), [x, S] = (0, C.useState)("0.15.255.255"), [w, T] = (0, C.useState)("172.31.12.5"), [te, D] = (0, C.useState)(""), O = (0, C.useMemo)(() => cp(y, x, w), [
+}) : null, Hp = ({ onSolved: e }) => {
+	let [t, n] = (0, C.useState)("trainer"), [r, i] = (0, C.useState)(1), [a, o] = (0, C.useState)(() => hp(1)), [s, c] = (0, C.useState)(""), [l, u] = (0, C.useState)(""), [d, f] = (0, C.useState)(!1), [p, m] = (0, C.useState)(!1), [h, g] = (0, C.useState)(!1), [_, v] = (0, C.useState)(Bp), [y, b] = (0, C.useState)("172.16.0.0"), [x, S] = (0, C.useState)("0.15.255.255"), [w, T] = (0, C.useState)("172.31.12.5"), [te, D] = (0, C.useState)(""), O = (0, C.useMemo)(() => dp(y, x, w), [
 		y,
 		x,
 		w
-	]), k = (0, C.useMemo)(() => a.kind !== "match-check" || !a.networkIp || !a.wildcardIp || !a.packetIp ? null : cp(a.networkIp, a.wildcardIp, a.packetIp), [a]);
+	]), k = (0, C.useMemo)(() => a.kind !== "match-check" || !a.networkIp || !a.wildcardIp || !a.packetIp ? null : dp(a.networkIp, a.wildcardIp, a.packetIp), [a]);
 	function re(e) {
-		i(e), o(fp(e)), c(""), u(""), f(!1), m(!1), g(!1);
+		i(e), o(hp(e)), c(""), u(""), f(!1), m(!1), g(!1);
 	}
 	function ie() {
 		if (d) return;
@@ -65212,13 +65279,13 @@ var Rp = ({ ev: e }) => e.valid ? /* @__PURE__ */ (0, $.jsxs)("div", {
 				[r]: (e[r] || 0) + 1
 			};
 			try {
-				localStorage.setItem(Pp, JSON.stringify(t));
+				localStorage.setItem(Lp, JSON.stringify(t));
 			} catch {}
 			return t;
 		}), e?.(r));
 	}
 	function ae() {
-		o(fp(r, a.question)), c(""), u(""), f(!1), m(!1), g(!1);
+		o(hp(r, a.question)), c(""), u(""), f(!1), m(!1), g(!1);
 	}
 	(0, C.useEffect)(() => {
 		if (t !== "trainer" || a.kind !== "match-check") return;
@@ -65283,7 +65350,7 @@ var Rp = ({ ev: e }) => e.valid ? /* @__PURE__ */ (0, $.jsxs)("div", {
 					})]
 				}), t === "trainer" && /* @__PURE__ */ (0, $.jsx)("div", {
 					className: "grid grid-cols-1 sm:grid-cols-3 gap-2",
-					children: Fp.map((e) => {
+					children: Rp.map((e) => {
 						let t = r === e.id;
 						return /* @__PURE__ */ (0, $.jsxs)("button", {
 							type: "button",
@@ -65412,7 +65479,7 @@ var Rp = ({ ev: e }) => e.valid ? /* @__PURE__ */ (0, $.jsxs)("div", {
 									children: a.formula
 								})
 							]
-						}), k && /* @__PURE__ */ (0, $.jsx)(Rp, { ev: k })]
+						}), k && /* @__PURE__ */ (0, $.jsx)(Vp, { ev: k })]
 					}),
 					/* @__PURE__ */ (0, $.jsx)("div", {
 						className: "pt-1 flex justify-end",
@@ -65441,7 +65508,7 @@ var Rp = ({ ev: e }) => e.valid ? /* @__PURE__ */ (0, $.jsxs)("div", {
 							children: "Поддерживаются любые смежные и несмежные (non-contiguous) Wildcard-маски."
 						}), /* @__PURE__ */ (0, $.jsx)("div", {
 							className: "flex flex-wrap gap-1.5",
-							children: Ip.map((e) => /* @__PURE__ */ (0, $.jsx)("button", {
+							children: zp.map((e) => /* @__PURE__ */ (0, $.jsx)("button", {
 								type: "button",
 								onClick: () => {
 									b(e.net), S(e.wc), T(e.pkt);
@@ -65495,7 +65562,7 @@ var Rp = ({ ev: e }) => e.valid ? /* @__PURE__ */ (0, $.jsxs)("div", {
 							className: `p-4 rounded-lg border text-sm font-medium ${O.matched ? "bg-[#eef5f0] dark:bg-[#13251d] border-[#c6dacb] dark:border-[#264837] text-[#1f5135] dark:text-[#8fd1a8]" : "bg-[#f8efef] dark:bg-[#2a181a] border-[#e3c8c8] dark:border-[#512c30] text-[#8a2c2c] dark:text-[#e59898]"}`,
 							children: O.summary
 						}),
-						/* @__PURE__ */ (0, $.jsx)(Rp, { ev: O }),
+						/* @__PURE__ */ (0, $.jsx)(Vp, { ev: O }),
 						/* @__PURE__ */ (0, $.jsx)("div", {
 							className: "grid grid-cols-1 md:grid-cols-2 gap-3 pt-1",
 							children: [{
@@ -65535,23 +65602,23 @@ var Rp = ({ ev: e }) => e.valid ? /* @__PURE__ */ (0, $.jsxs)("div", {
 			})
 		]
 	});
-}, Bp = "netops_iplab_lpm_v2";
-function Vp() {
+}, Up = "netops_iplab_lpm_v2";
+function Wp() {
 	try {
-		return Number(localStorage.getItem(Bp)) || 0;
+		return Number(localStorage.getItem(Up)) || 0;
 	} catch {
 		return 0;
 	}
 }
-var Hp = ({ onSolved: e }) => {
-	let [t, n] = (0, C.useState)(() => hp()), [r, i] = (0, C.useState)(0), [a, o] = (0, C.useState)(""), [s, c] = (0, C.useState)(!1), [l, u] = (0, C.useState)(!1), [d, f] = (0, C.useState)(!1), [p, m] = (0, C.useState)(0), [h, g] = (0, C.useState)(!1), [_, v] = (0, C.useState)(Vp), y = t[r];
+var Gp = ({ onSolved: e }) => {
+	let [t, n] = (0, C.useState)(() => vp()), [r, i] = (0, C.useState)(0), [a, o] = (0, C.useState)(""), [s, c] = (0, C.useState)(!1), [l, u] = (0, C.useState)(!1), [d, f] = (0, C.useState)(!1), [p, m] = (0, C.useState)(0), [h, g] = (0, C.useState)(!1), [_, v] = (0, C.useState)(Wp), y = t[r];
 	function b() {
 		if (!a || s || !y) return;
 		let t = a === y.winnerId;
 		u(t), c(!0), t && (m((e) => e + 1), v((e) => {
 			let t = e + 1;
 			try {
-				localStorage.setItem(Bp, String(t));
+				localStorage.setItem(Up, String(t));
 			} catch {}
 			return t;
 		}), e?.(y.id));
@@ -65560,7 +65627,7 @@ var Hp = ({ onSolved: e }) => {
 		r + 1 >= t.length ? g(!0) : (i((e) => e + 1), o(""), c(!1), u(!1), f(!1));
 	}
 	function S() {
-		n(hp()), i(0), o(""), c(!1), u(!1), f(!1), m(0), g(!1);
+		n(vp()), i(0), o(""), c(!1), u(!1), f(!1), m(0), g(!1);
 	}
 	return (0, C.useEffect)(() => {
 		if (h || !y) return;
@@ -65757,7 +65824,7 @@ var Hp = ({ onSolved: e }) => {
 			})
 		]
 	});
-}, Up = [
+}, Kp = [
 	{
 		label: "Стандартный OUI",
 		mac: "00:1a:2b:3c:4d:5e"
@@ -65774,7 +65841,7 @@ var Hp = ({ onSolved: e }) => {
 		label: "Cisco формат",
 		mac: "000c.294f.1122"
 	}
-], Wp = [
+], qp = [
 	{
 		label: "Сайт /48 → филиалы /56",
 		base: "2001:db8:abcd::",
@@ -65799,8 +65866,8 @@ var Hp = ({ onSolved: e }) => {
 		baseP: 60,
 		targetP: 64
 	}
-], Gp = () => {
-	let [e, t] = (0, C.useState)("eui64"), [n, r] = (0, C.useState)("00:1a:2b:3c:4d:5e"), [i, a] = (0, C.useState)("2001:db8:1234:56::/64"), [o, s] = (0, C.useState)(""), [c, l] = (0, C.useState)("2001:db8:abcd::"), [u, d] = (0, C.useState)(48), [f, p] = (0, C.useState)(56), m = (0, C.useMemo)(() => wp(n, i), [n, i]), h = (0, C.useMemo)(() => Tp(c, u, f), [
+], Jp = () => {
+	let [e, t] = (0, C.useState)("eui64"), [n, r] = (0, C.useState)("00:1a:2b:3c:4d:5e"), [i, a] = (0, C.useState)("2001:db8:1234:56::/64"), [o, s] = (0, C.useState)(""), [c, l] = (0, C.useState)("2001:db8:abcd::"), [u, d] = (0, C.useState)(48), [f, p] = (0, C.useState)(56), m = (0, C.useMemo)(() => Dp(n, i), [n, i]), h = (0, C.useMemo)(() => Op(c, u, f), [
 		c,
 		u,
 		f
@@ -65844,7 +65911,7 @@ var Hp = ({ onSolved: e }) => {
 				children: [
 					/* @__PURE__ */ (0, $.jsx)("div", {
 						className: "flex flex-wrap gap-1.5",
-						children: Up.map((e) => /* @__PURE__ */ (0, $.jsx)("button", {
+						children: Kp.map((e) => /* @__PURE__ */ (0, $.jsx)("button", {
 							type: "button",
 							onClick: () => r(e.mac),
 							className: "px-2.5 py-1.5 rounded-md border border-[#dfd8ca] dark:border-[#253349] bg-[#faf8f4] dark:bg-[#0d131d] text-xs text-[#57534e] dark:text-[#a5b1c4] hover:border-[#cdc4b2] dark:hover:border-[#344662] transition-colors",
@@ -66015,7 +66082,7 @@ var Hp = ({ onSolved: e }) => {
 				children: [
 					/* @__PURE__ */ (0, $.jsx)("div", {
 						className: "flex flex-wrap gap-1.5",
-						children: Wp.map((e) => /* @__PURE__ */ (0, $.jsx)("button", {
+						children: qp.map((e) => /* @__PURE__ */ (0, $.jsx)("button", {
 							type: "button",
 							onClick: () => {
 								l(e.base), d(e.baseP), p(e.targetP);
@@ -66155,13 +66222,13 @@ var Hp = ({ onSolved: e }) => {
 			})
 		]
 	});
-}, Kp = "netops_practice_progress_v1";
-function qp(e, t = 5) {
+}, Yp = "netops_practice_progress_v1";
+function Xp(e, t = 5) {
 	if (!e) return t;
 	let n = Number.parseInt(e.trim(), 10);
 	return !Number.isFinite(n) || n < 1 ? t : Math.min(20, n);
 }
-function Jp(e) {
+function Zp(e) {
 	if (!e || typeof e != "object") return null;
 	let t = e, n = typeof t.target == "number" && Number.isFinite(t.target) && t.target >= 1 ? Math.min(20, Math.floor(t.target)) : 5, r = typeof t.solved == "number" && Number.isFinite(t.solved) && t.solved >= 0 ? Math.floor(t.solved) : 0;
 	return {
@@ -66171,16 +66238,16 @@ function Jp(e) {
 		updatedAt: typeof t.updatedAt == "string" && t.updatedAt ? t.updatedAt : (/* @__PURE__ */ new Date()).toISOString()
 	};
 }
-function Yp() {
+function Qp() {
 	if (typeof window > "u") return {};
 	try {
-		let e = window.localStorage.getItem(Kp);
+		let e = window.localStorage.getItem(Yp);
 		if (!e) return {};
 		let t = JSON.parse(e);
 		if (!t || typeof t != "object" || Array.isArray(t)) return {};
 		let n = {};
 		for (let [e, r] of Object.entries(t)) {
-			let t = Jp(r);
+			let t = Zp(r);
 			t && (n[e] = t);
 		}
 		return n;
@@ -66188,10 +66255,10 @@ function Yp() {
 		return {};
 	}
 }
-function Xp(e) {
-	return e ? Yp()[e] ?? null : null;
+function $p(e) {
+	return e ? Qp()[e] ?? null : null;
 }
-function Zp(e, t, n = 5) {
+function em(e, t, n = 5) {
 	let r = Math.max(1, Math.min(20, Math.floor(n))), i = Math.min(r, Math.max(0, Math.floor(t))), a = {
 		solved: i,
 		target: r,
@@ -66199,12 +66266,12 @@ function Zp(e, t, n = 5) {
 		updatedAt: (/* @__PURE__ */ new Date()).toISOString()
 	};
 	if (typeof window < "u" && e) try {
-		let t = Yp();
-		t[e] = a, window.localStorage.setItem(Kp, JSON.stringify(t));
+		let t = Qp();
+		t[e] = a, window.localStorage.setItem(Yp, JSON.stringify(t));
 	} catch {}
 	return a;
 }
-function Qp(e, t, n) {
+function tm(e, t, n) {
 	try {
 		let r = new URL(e);
 		return (n?.theme === "dark" || n?.theme === "light") && r.searchParams.set("theme", n.theme), t && t.completed && (r.searchParams.set("practice", "done"), r.searchParams.set("solved", String(t.target)), (n?.paragraph === "5.2" || r.searchParams.get("section") === "5.2") && (r.hash = "practice-52")), r.href;
@@ -66213,11 +66280,11 @@ function Qp(e, t, n) {
 	}
 }
 // src/labs-workbench/components/IpLabWorkbench.tsx
-function $p(e) {
+function nm(e) {
 	let t = e % 100, n = e % 10;
 	return t >= 11 && t <= 14 ? `${e} задач` : n === 1 ? `${e} задачу` : n >= 2 && n <= 4 ? `${e} задачи` : `${e} задач`;
 }
-var em = [
+var rm = [
 	128,
 	64,
 	32,
@@ -66226,7 +66293,7 @@ var em = [
 	4,
 	2,
 	1
-], tm = 10, nm = "netops_iplab_v4_mastery_v2", rm = "netops_iplab_v6_mastery_v2", im = [
+], im = 10, am = "netops_iplab_v4_mastery_v2", om = "netops_iplab_v6_mastery_v2", sm = [
 	{
 		count: 0,
 		val: 0
@@ -66263,7 +66330,7 @@ var em = [
 		count: 8,
 		val: 255
 	}
-], am = [
+], cm = [
 	{
 		label: "CGNAT /10",
 		ip: "100.77.12.4",
@@ -66294,7 +66361,7 @@ var em = [
 		ip: "10.255.0.1",
 		prefix: 31
 	}
-], om = [
+], lm = [
 	{
 		label: "Документация /64",
 		value: "2001:0db8:0000:0000:0000:0000:0000:0042/64",
@@ -66325,14 +66392,14 @@ var em = [
 		value: "::1/128",
 		prefix: 128
 	}
-], sm = [
+], um = [
 	32,
 	48,
 	56,
 	64,
 	127,
 	128
-], cm = [
+], dm = [
 	16,
 	17,
 	18,
@@ -66350,7 +66417,7 @@ var em = [
 	30,
 	31,
 	32
-], lm = [
+], fm = [
 	8,
 	9,
 	10,
@@ -66377,22 +66444,22 @@ var em = [
 	31,
 	32
 ];
-function um(e) {
+function pm(e) {
 	try {
 		let t = localStorage.getItem(e);
 		if (t) return JSON.parse(t) || {};
 	} catch {}
 	return {};
 }
-function dm(e, t) {
+function mm(e, t) {
 	try {
 		localStorage.setItem(e, JSON.stringify(t));
 	} catch {}
 }
-var fm = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onReceiptSaved: r }) => {
+var hm = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onReceiptSaved: r }) => {
 	let i = e?.fromId ?? null, a = e?.paragraph ? `§ ${e.paragraph}` : "уроку", o = e?.goal ?? 5, [s, c] = (0, C.useState)(() => {
 		if (!i) return null;
-		let e = Xp(i);
+		let e = $p(i);
 		return e ? {
 			...e,
 			target: o,
@@ -66423,9 +66490,9 @@ var fm = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 		return "practice";
 	}), [p, m] = (0, C.useState)(() => e?.paragraph === "5.4" || typeof window < "u" && new URLSearchParams(window.location.search).get("from")?.trim().toLowerCase() === "net05-5.4" ? "special-range" : "network");
 	(0, C.useEffect)(() => {
-		e?.paragraph === "5.3" ? (u("ipv4"), f("vlsm")) : e?.paragraph === "5.4" && (u("ipv4"), f("practice"), m("special-range"), v(op("special-range")));
+		e?.paragraph === "5.3" ? (u("ipv4"), f("vlsm")) : e?.paragraph === "5.4" && (u("ipv4"), f("practice"), m("special-range"), v(lp("special-range")));
 	}, [e?.paragraph]);
-	let [h, g] = (0, C.useState)(!1), [_, v] = (0, C.useState)(() => op(p)), [y, b] = (0, C.useState)(""), [x, S] = (0, C.useState)(""), [w, T] = (0, C.useState)(!1), [te, D] = (0, C.useState)(!1), [O, k] = (0, C.useState)(!1), [re, ie] = (0, C.useState)(1), [ae, oe] = (0, C.useState)(() => um(nm)), ce = (0, C.useMemo)(() => Object.values(ae).reduce((e, t) => e + (Number(t) || 0), 0), [ae]), [le, ue] = (0, C.useState)("10.20.4.77"), [de, fe] = (0, C.useState)(26), [pe, me] = (0, C.useState)(""), [he, ge] = (0, C.useState)([
+	let [h, g] = (0, C.useState)(!1), [_, v] = (0, C.useState)(() => lp(p)), [y, b] = (0, C.useState)(""), [x, S] = (0, C.useState)(""), [w, T] = (0, C.useState)(!1), [te, D] = (0, C.useState)(!1), [O, k] = (0, C.useState)(!1), [re, ie] = (0, C.useState)(1), [ae, oe] = (0, C.useState)(() => pm(am)), ce = (0, C.useMemo)(() => Object.values(ae).reduce((e, t) => e + (Number(t) || 0), 0), [ae]), [le, ue] = (0, C.useState)("10.20.4.77"), [de, fe] = (0, C.useState)(26), [pe, me] = (0, C.useState)(""), [he, ge] = (0, C.useState)([
 		1,
 		1,
 		1,
@@ -66440,10 +66507,10 @@ var fm = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 			if (e === "eui64" || e === "ipv6-subnet") return "tools";
 		}
 		return "practice";
-	}), [xe, N] = (0, C.useState)("compress"), [P, Se] = (0, C.useState)(() => Np("compress", tm)), [Ce, we] = (0, C.useState)(0), [Ee, De] = (0, C.useState)(0), [Oe, ke] = (0, C.useState)(""), [Ae, F] = (0, C.useState)(""), [je, Me] = (0, C.useState)(!1), [Ne, Pe] = (0, C.useState)(!1), [Fe, Ie] = (0, C.useState)(!1), [Le, Re] = (0, C.useState)(null), [ze, Be] = (0, C.useState)(() => um(rm)), [Ve, He] = (0, C.useState)("2001:0db8:0000:0000:0000:0000:0000:0042"), [Ue, We] = (0, C.useState)(64), [Ge, Ke] = (0, C.useState)(""), I = P[Ce] ?? P[0], L = (0, C.useMemo)(() => {
-		let e = Gf(le);
-		return e ? ep(e.ip, e.prefix ?? de) : null;
-	}, [le, de]), qe = (0, C.useMemo)(() => Cp(Ve, Ue), [Ve, Ue]), Je = (0, C.useMemo)(() => he.reduce((e, t, n) => e + (t ? em[n] : 0), 0), [he]), Ye = (0, C.useMemo)(() => he.filter((e) => e === 1).length, [he]), Xe = 256 - Je, Ze = 255 - Je, R = (_e - 1) * 8 + Ye;
+	}), [xe, N] = (0, C.useState)("compress"), [P, Se] = (0, C.useState)(() => Ip("compress", im)), [Ce, we] = (0, C.useState)(0), [Ee, De] = (0, C.useState)(0), [Oe, ke] = (0, C.useState)(""), [Ae, F] = (0, C.useState)(""), [je, Me] = (0, C.useState)(!1), [Ne, Pe] = (0, C.useState)(!1), [Fe, Ie] = (0, C.useState)(!1), [Le, Re] = (0, C.useState)(null), [ze, Be] = (0, C.useState)(() => pm(om)), [Ve, He] = (0, C.useState)("2001:0db8:0000:0000:0000:0000:0000:0042"), [Ue, We] = (0, C.useState)(64), [Ge, Ke] = (0, C.useState)(""), I = P[Ce] ?? P[0], L = (0, C.useMemo)(() => {
+		let e = Jf(le);
+		return e ? rp(e.ip, e.prefix ?? de) : null;
+	}, [le, de]), qe = (0, C.useMemo)(() => Ep(Ve, Ue), [Ve, Ue]), Je = (0, C.useMemo)(() => he.reduce((e, t, n) => e + (t ? rm[n] : 0), 0), [he]), Ye = (0, C.useMemo)(() => he.filter((e) => e === 1).length, [he]), Xe = 256 - Je, Ze = 255 - Je, R = (_e - 1) * 8 + Ye;
 	function Qe(e, t) {
 		let n = pt({
 			kind: "lab-observation",
@@ -66474,12 +66541,12 @@ var fm = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 	}
 	function $e() {
 		if (!i) return;
-		let e = (s?.solved ?? 0) + 1, t = Zp(i, e, o);
+		let e = (s?.solved ?? 0) + 1, t = em(i, e, o);
 		c(t), n?.();
 	}
 	function et(e) {
 		ue(e);
-		let t = Gf(e);
+		let t = Jf(e);
 		t && t.prefix !== null && t.prefix >= 8 && t.prefix <= 32 && fe(t.prefix);
 	}
 	function tt(e, t) {
@@ -66489,7 +66556,7 @@ var fm = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 		navigator.clipboard?.writeText(t).catch(() => {}), Ke(e), setTimeout(() => Ke((t) => t === e ? "" : t), 1300);
 	}
 	function rt(e) {
-		m(e), v(op(e)), b(""), S(""), T(!1), k(!1);
+		m(e), v(lp(e)), b(""), S(""), T(!1), k(!1);
 	}
 	let it = h && _.supportsManualInput;
 	function at() {
@@ -66497,7 +66564,7 @@ var fm = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 		let e = !1;
 		if (it) {
 			if (!x.trim()) return;
-			e = sp(_, x);
+			e = up(_, x);
 		} else {
 			if (!y) return;
 			e = y === _.correctAnswer;
@@ -66508,14 +66575,14 @@ var fm = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 					...e,
 					[p]: (e[p] || 0) + 1
 				};
-				return dm(nm, t), t;
+				return mm(am, t), t;
 			});
 			let e = ce + 1;
 			$e(), e > 0 && e % 5 == 0 && Qe(`ipv4-${p}`, `ipv4-streak-${e}`);
 		}
 	}
 	function ot() {
-		ie((e) => e + 1), v(op(p, _.question)), b(""), S(""), T(!1), k(!1);
+		ie((e) => e + 1), v(lp(p, _.question)), b(""), S(""), T(!1), k(!1);
 	}
 	(0, C.useEffect)(() => {
 		if (l !== "ipv4" || d !== "practice") return;
@@ -66541,19 +66608,19 @@ var fm = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 		ge(Array.from({ length: 8 }, (t, n) => +(n < e)));
 	}
 	function lt(e) {
-		N(e), Se(Np(e, tm)), we(0), De(0), Ie(!1), Re(null), Me(!1), ke(""), F("");
+		N(e), Se(Ip(e, im)), we(0), De(0), Ie(!1), Re(null), Me(!1), ke(""), F("");
 	}
 	function ut() {
 		if (je || !I) return;
 		let e = I.input ? Oe : Ae;
 		if (!e.trim()) return;
-		let t = xe === "prefix" ? Sp(e, I.answer) : e.trim().toLowerCase() === I.answer.toLowerCase();
+		let t = xe === "prefix" ? Tp(e, I.answer) : e.trim().toLowerCase() === I.answer.toLowerCase();
 		Pe(t), Me(!0), t && (De((e) => e + 1), Be((e) => {
 			let t = {
 				...e,
 				[xe]: (e[xe] || 0) + 1
 			};
-			return dm(rm, t), t;
+			return mm(om, t), t;
 		}), $e());
 	}
 	function dt() {
@@ -66575,10 +66642,10 @@ var fm = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 		};
 		return window.addEventListener("keydown", e), () => window.removeEventListener("keydown", e);
 	});
-	let ft = np.find((e) => e.id === p)?.label ?? "Адрес сети", mt = e && s ? Qp(e.href, s, {
+	let ft = ap.find((e) => e.id === p)?.label ?? "Адрес сети", mt = e && s ? tm(e.href, s, {
 		paragraph: e.paragraph,
 		theme: t
-	}) : e?.href ?? "", gt = s ? Math.min(100, Math.round(s.solved / Math.max(1, s.target) * 100)) : 0, _t = s ? Math.max(0, s.target - s.solved) : 0, vt = ye === "all" ? lm : cm;
+	}) : e?.href ?? "", gt = s ? Math.min(100, Math.round(s.solved / Math.max(1, s.target) * 100)) : 0, _t = s ? Math.max(0, s.target - s.solved) : 0, vt = ye === "all" ? fm : dm;
 	return /* @__PURE__ */ (0, $.jsxs)("div", {
 		className: "space-y-5 min-w-0",
 		children: [
@@ -66630,7 +66697,7 @@ var fm = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 						}),
 						/* @__PURE__ */ (0, $.jsx)("p", {
 							className: "hidden sm:block text-xs text-[#57534e] dark:text-[#a5b1c4] leading-relaxed",
-							children: s.completed ? `Цель практики для ${a} закрыта — результат сохранён и передаётся при возврате в учебник.` : `Решите ещё ${$p(_t)} в тренажёре IP Lab, чтобы засчитать практику к ${a}.`
+							children: s.completed ? `Цель практики для ${a} закрыта — результат сохранён и передаётся при возврате в учебник.` : `Решите ещё ${nm(_t)} в тренажёре IP Lab, чтобы засчитать практику к ${a}.`
 						})
 					]
 				}), /* @__PURE__ */ (0, $.jsx)("div", {
@@ -66676,7 +66743,7 @@ var fm = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 						children: e.paragraph === "5.4" ? "Отработайте границы RFC 1918 / CGNAT / Link-Local, правила Wildcard ACL и выбор маршрута LPM, затем вернитесь к § 5.4." : "Отработайте подбор масок, обход занятых блоков, мультиоктетный VLSM и суммаризацию, затем вернитесь к § 5.3."
 					})]
 				}), /* @__PURE__ */ (0, $.jsx)("a", {
-					href: Qp(e.href, null, {
+					href: tm(e.href, null, {
 						paragraph: e.paragraph,
 						theme: t
 					}),
@@ -66782,7 +66849,7 @@ var fm = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 								children: t
 							}), /* @__PURE__ */ (0, $.jsx)("div", {
 								className: "space-y-1",
-								children: np.filter((t) => t.group === e).map((e) => {
+								children: ap.filter((t) => t.group === e).map((e) => {
 									let t = p === e.id, n = ae[e.id] || 0;
 									return /* @__PURE__ */ (0, $.jsxs)("button", {
 										type: "button",
@@ -66965,13 +67032,13 @@ var fm = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 							]
 						})]
 					}),
-					d === "vlsm" && /* @__PURE__ */ (0, $.jsx)(zf, { onSolved: (e, t) => {
+					d === "vlsm" && /* @__PURE__ */ (0, $.jsx)(Hf, { onSolved: (e, t) => {
 						Qe(`vlsm-l${e}`, t), $e();
 					} }),
-					d === "wildcard" && /* @__PURE__ */ (0, $.jsx)(zp, { onSolved: (e) => {
+					d === "wildcard" && /* @__PURE__ */ (0, $.jsx)(Hp, { onSolved: (e) => {
 						Qe(`wildcard-l${e}`, `wildcard-l${e}`), $e();
 					} }),
-					d === "lpm" && /* @__PURE__ */ (0, $.jsx)(Hp, { onSolved: (e) => {
+					d === "lpm" && /* @__PURE__ */ (0, $.jsx)(Gp, { onSolved: (e) => {
 						Qe("ipv4-lpm", e), $e();
 					} }),
 					d === "calculator" && /* @__PURE__ */ (0, $.jsxs)("div", {
@@ -67006,7 +67073,7 @@ var fm = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 									]
 								})] }), /* @__PURE__ */ (0, $.jsx)("div", {
 									className: "flex flex-wrap gap-1.5",
-									children: am.map((e) => /* @__PURE__ */ (0, $.jsx)("button", {
+									children: cm.map((e) => /* @__PURE__ */ (0, $.jsx)("button", {
 										type: "button",
 										onClick: () => {
 											ue(`${e.ip}/${e.prefix}`), fe(e.prefix);
@@ -67042,7 +67109,7 @@ var fm = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 												"/",
 												L?.prefix ?? de,
 												" · ",
-												Yf(L?.prefix ?? de)
+												Qf(L?.prefix ?? de)
 											]
 										})]
 									}),
@@ -67055,7 +67122,7 @@ var fm = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 										onChange: (e) => {
 											let t = Number(e.target.value);
 											fe(t);
-											let n = Gf(le);
+											let n = Jf(le);
 											n && n.prefix !== null && ue(`${n.ip}/${t}`);
 										},
 										className: "w-full h-2 rounded-lg appearance-none cursor-pointer bg-[#dfd8ca] dark:bg-[#253349] accent-[#1e3a8a] dark:accent-[#8cb4f0] mt-2"
@@ -67323,7 +67390,7 @@ var fm = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 									children: [
 										/* @__PURE__ */ (0, $.jsx)("span", {
 											className: "font-mono tabular-nums text-xs text-[#726b64] dark:text-[#78869c]",
-											children: em[t]
+											children: rm[t]
 										}),
 										/* @__PURE__ */ (0, $.jsx)("button", {
 											type: "button",
@@ -67376,7 +67443,7 @@ var fm = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 											}),
 											/* @__PURE__ */ (0, $.jsx)("div", {
 												className: "font-mono text-xs text-[#57534e] dark:text-[#a5b1c4] mt-0.5",
-												children: Yf(R)
+												children: Qf(R)
 											})
 										]
 									}),
@@ -67414,7 +67481,7 @@ var fm = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 													"255 − ",
 													Je,
 													" · ",
-													Xf(R)
+													$f(R)
 												]
 											})
 										]
@@ -67426,7 +67493,7 @@ var fm = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 								children: [/* @__PURE__ */ (0, $.jsx)("span", {
 									className: "text-xs text-[#726b64] dark:text-[#78869c] mr-1",
 									children: "Допустимые значения октета маски:"
-								}), im.map((e) => /* @__PURE__ */ (0, $.jsx)("button", {
+								}), sm.map((e) => /* @__PURE__ */ (0, $.jsx)("button", {
 									type: "button",
 									onClick: () => ct(e.count),
 									className: `px-2.5 py-1 rounded-md border font-mono tabular-nums text-xs transition-colors ${Je === e.val ? "bg-[#ecf0fa] dark:bg-[#19263c] border-[#c7d4ec] dark:border-[#2f466b] text-[#1e3a8a] dark:text-[#8cb4f0] font-semibold" : "bg-[#faf8f4] dark:bg-[#0d131d] border-[#dfd8ca] dark:border-[#253349] text-[#57534e] dark:text-[#a5b1c4] hover:border-[#cdc4b2]"}`,
@@ -67499,9 +67566,9 @@ var fm = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 								}) }), /* @__PURE__ */ (0, $.jsx)("tbody", {
 									className: "divide-y divide-[#dfd8ca] dark:divide-[#253349]",
 									children: vt.map((e) => {
-										let t = Zf(e), n = 2 ** (32 - e), r = e === 32 ? 1 : e === 31 ? 2 : n - 2, i = () => {
+										let t = ep(e), n = 2 ** (32 - e), r = e === 32 ? 1 : e === 31 ? 2 : n - 2, i = () => {
 											fe(e);
-											let t = Gf(le);
+											let t = Jf(le);
 											t && ue(`${t.ip}/${e}`), f("calculator");
 										};
 										return /* @__PURE__ */ (0, $.jsxs)("tr", {
@@ -67518,11 +67585,11 @@ var fm = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 												}),
 												/* @__PURE__ */ (0, $.jsx)("td", {
 													className: "py-2.5 px-3 font-mono tabular-nums whitespace-nowrap",
-													children: Yf(e)
+													children: Qf(e)
 												}),
 												/* @__PURE__ */ (0, $.jsx)("td", {
 													className: "py-2.5 px-3 font-mono tabular-nums text-[#57534e] dark:text-[#a5b1c4] whitespace-nowrap",
-													children: Xf(e)
+													children: $f(e)
 												}),
 												/* @__PURE__ */ (0, $.jsx)("td", {
 													className: "py-2.5 px-3 whitespace-nowrap text-xs",
@@ -67590,7 +67657,7 @@ var fm = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 								}),
 								/* @__PURE__ */ (0, $.jsx)("div", {
 									className: "space-y-1",
-									children: Ep.map((e) => {
+									children: kp.map((e) => {
 										let t = xe === e.id, n = ze[e.id] || 0;
 										return /* @__PURE__ */ (0, $.jsxs)("button", {
 											type: "button",
@@ -67660,7 +67727,7 @@ var fm = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 										className: "inline-flex items-center gap-1.5 px-4 py-2.5 rounded-md text-xs sm:text-sm border border-[#bfb29b] dark:border-[#6f624f] bg-[#e8dfd0] dark:bg-[#363027] text-[#1c1917] dark:text-[#f5efe4] font-semibold hover:bg-[#ddd1bc] dark:hover:bg-[#443c31] hover:border-[#a8997f] dark:hover:border-[#8a7a63] disabled:bg-[#f4f0e7] dark:disabled:bg-[#1a2230] disabled:border-[#dfd8ca] dark:disabled:border-[#263245] disabled:text-[#9a9287] dark:disabled:text-[#667388] disabled:opacity-80 shadow-xs disabled:shadow-none transition-colors cursor-pointer disabled:cursor-default",
 										children: [/* @__PURE__ */ (0, $.jsx)(Te, { className: "w-4 h-4" }), /* @__PURE__ */ (0, $.jsxs)("span", { children: [
 											"Ещё ",
-											tm,
+											im,
 											" заданий"
 										] })]
 									})
@@ -67675,7 +67742,7 @@ var fm = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 										P.length,
 										" ·",
 										" ",
-										Ep.find((e) => e.id === xe)?.label
+										kp.find((e) => e.id === xe)?.label
 									]
 								}),
 								/* @__PURE__ */ (0, $.jsx)("h2", {
@@ -67792,7 +67859,7 @@ var fm = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 									]
 								})] }), /* @__PURE__ */ (0, $.jsx)("div", {
 									className: "flex flex-wrap gap-1.5",
-									children: om.map((e) => /* @__PURE__ */ (0, $.jsx)("button", {
+									children: lm.map((e) => /* @__PURE__ */ (0, $.jsx)("button", {
 										type: "button",
 										onClick: () => {
 											He(e.value), We(e.prefix);
@@ -67833,7 +67900,7 @@ var fm = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 										children: "Быстрая маска префикса"
 									}), /* @__PURE__ */ (0, $.jsx)("div", {
 										className: "flex flex-wrap gap-1",
-										children: sm.map((e) => /* @__PURE__ */ (0, $.jsxs)("button", {
+										children: um.map((e) => /* @__PURE__ */ (0, $.jsxs)("button", {
 											type: "button",
 											onClick: () => {
 												We(e), He((t) => `${t.trim().split("/")[0]}/${e}`);
@@ -67938,7 +68005,7 @@ var fm = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 							})
 						]
 					}),
-					M === "tools" && /* @__PURE__ */ (0, $.jsx)(Gp, {}),
+					M === "tools" && /* @__PURE__ */ (0, $.jsx)(Jp, {}),
 					M === "guide" && /* @__PURE__ */ (0, $.jsxs)("div", {
 						className: "grid grid-cols-1 md:grid-cols-2 gap-4",
 						children: [
@@ -68123,7 +68190,7 @@ var fm = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 			})
 		]
 	});
-}, pm = [
+}, gm = [
 	{
 		id: "network-cli",
 		title: "Network CLI",
@@ -68184,7 +68251,7 @@ var fm = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 		accent: "cobalt"
 	}
 ];
-function mm({ id: e }) {
+function _m({ id: e }) {
 	let t = `iso-grid-${e}`;
 	return /* @__PURE__ */ (0, $.jsxs)("svg", {
 		viewBox: "0 0 320 148",
@@ -68706,8 +68773,8 @@ function mm({ id: e }) {
 		]
 	});
 }
-var hm = ({ receiptCount: e, onSelectLab: t }) => {
-	let n = pm.filter((e) => e.featured), r = pm.filter((e) => !e.featured);
+var vm = ({ receiptCount: e, onSelectLab: t }) => {
+	let n = gm.filter((e) => e.featured), r = gm.filter((e) => !e.featured);
 	return /* @__PURE__ */ (0, $.jsxs)("div", {
 		className: "space-y-6",
 		"data-practice-hub": "v1",
@@ -68757,7 +68824,7 @@ var hm = ({ receiptCount: e, onSelectLab: t }) => {
 					className: "group text-left flex flex-col rounded-[10px] border border-[#dcd4c6] dark:border-[#35312b] bg-[#fffdf9] dark:bg-[#1b1916] hover:border-[#1e3a8a] dark:hover:border-[#93c5fd] hover:-translate-y-0.5 transition-all duration-150 overflow-hidden focus-visible:outline-2 focus-visible:outline-[#1e3a8a] dark:focus-visible:outline-[#93c5fd] focus-visible:outline-offset-2 cursor-pointer",
 					children: [/* @__PURE__ */ (0, $.jsx)("div", {
 						className: "w-full h-36 sm:h-40 bg-[#f3efe7]/85 dark:bg-[#22201c] border-b border-[#e9e2d6] dark:border-[#282520] text-[#57534e] dark:text-[#9e9688] px-3 py-2",
-						children: /* @__PURE__ */ (0, $.jsx)(mm, { id: e.id })
+						children: /* @__PURE__ */ (0, $.jsx)(_m, { id: e.id })
 					}), /* @__PURE__ */ (0, $.jsx)("div", {
 						className: "flex-1 p-4 sm:p-5",
 						children: /* @__PURE__ */ (0, $.jsxs)("div", {
@@ -68793,7 +68860,7 @@ var hm = ({ receiptCount: e, onSelectLab: t }) => {
 					className: "group text-left flex flex-col rounded-[10px] border border-[#dcd4c6] dark:border-[#35312b] bg-[#fffdf9] dark:bg-[#1b1916] hover:border-[#1e3a8a] dark:hover:border-[#93c5fd] hover:-translate-y-0.5 transition-all duration-150 overflow-hidden focus-visible:outline-2 focus-visible:outline-[#1e3a8a] dark:focus-visible:outline-[#93c5fd] focus-visible:outline-offset-2 cursor-pointer",
 					children: [/* @__PURE__ */ (0, $.jsx)("div", {
 						className: "w-full h-32 bg-[#f3efe7]/85 dark:bg-[#22201c] border-b border-[#e9e2d6] dark:border-[#282520] text-[#57534e] dark:text-[#9e9688] px-2 py-1.5",
-						children: /* @__PURE__ */ (0, $.jsx)(mm, { id: e.id })
+						children: /* @__PURE__ */ (0, $.jsx)(_m, { id: e.id })
 					}), /* @__PURE__ */ (0, $.jsx)("div", {
 						className: "flex-1 p-4",
 						children: /* @__PURE__ */ (0, $.jsxs)("div", {
@@ -68823,8 +68890,8 @@ var hm = ({ receiptCount: e, onSelectLab: t }) => {
 			})
 		]
 	});
-}, gm = "https://apotet.github.io/netops-academy-mirror/net05-5-1-preview-v2/", _m = /^net05-(5\.[1-5])$/i, vm = /^sys01-(1\.[1-9])$/i, ym = /^[a-z0-9._-]{1,64}$/i, bm = /\/(net05-5-1-preview(?:-v2)?|net05-[a-z0-9._-]+)(?:\/|$)/i;
-function xm(e) {
+}, ym = "https://apotet.github.io/netops-academy-mirror/net05-5-1-preview-v2/", bm = /^net05-(5\.[1-5])$/i, xm = /^sys01-(1\.[1-9])$/i, Sm = /^[a-z0-9._-]{1,64}$/i, Cm = /\/(net05-5-1-preview(?:-v2)?|net05-[a-z0-9._-]+)(?:\/|$)/i;
+function wm(e) {
 	if (!e) return null;
 	try {
 		let t = new URL(e);
@@ -68833,11 +68900,11 @@ function xm(e) {
 		return null;
 	}
 }
-function Sm(e) {
-	return !/\/gennady-labs-preview(?:\/|$)/i.test(e.pathname) && bm.test(e.pathname);
+function Tm(e) {
+	return !/\/gennady-labs-preview(?:\/|$)/i.test(e.pathname) && Cm.test(e.pathname);
 }
-function Cm(e) {
-	let t = xm(e);
+function Em(e) {
+	let t = wm(e);
 	if (!t) return null;
 	if (/\/gennady-labs-preview(?:\/|$)/i.test(t.pathname)) {
 		let e = t.pathname.replace(/\/gennady-labs-preview(?:\/.*)?$/i, "/");
@@ -68849,16 +68916,16 @@ function Cm(e) {
 	}
 	return null;
 }
-function wm(e, t) {
-	let n = Cm(e);
-	if (t && Sm(t)) {
+function Dm(e, t) {
+	let n = Em(e);
+	if (t && Tm(t)) {
 		let e = new URL(t.href);
 		return e.search = "", e.hash = "", e.pathname.endsWith("/") || (e.pathname = e.pathname.replace(/\/[^/]+\.html$/i, "/"), e.pathname.endsWith("/") || (e.pathname += "/")), e.href;
 	}
-	return n ? `${n}net05-5-1-preview-v2/` : gm;
+	return n ? `${n}net05-5-1-preview-v2/` : ym;
 }
-function Tm(e, t, n, r) {
-	let i = xm(n), a = wm(n, r), o = i?.searchParams.get("mode") ?? r?.searchParams.get("mode") ?? null, s = o === "practice" || o === "deep" || o === "base" ? o : null, c = i?.searchParams.get("theme") ?? r?.searchParams.get("theme") ?? null, l = c === "dark" || c === "light" ? c : null, u = (e) => {
+function Om(e, t, n, r) {
+	let i = wm(n), a = Dm(n, r), o = i?.searchParams.get("mode") ?? r?.searchParams.get("mode") ?? null, s = o === "practice" || o === "deep" || o === "base" ? o : null, c = i?.searchParams.get("theme") ?? r?.searchParams.get("theme") ?? null, l = c === "dark" || c === "light" ? c : null, u = (e) => {
 		s && e.searchParams.set("mode", s), l && e.searchParams.set("theme", l);
 	};
 	if (e === "5.3") {
@@ -68908,9 +68975,9 @@ function Tm(e, t, n, r) {
 		goal: t
 	};
 }
-function Em(e, t, n) {
+function km(e, t, n) {
 	return {
-		href: `${Cm(n) ?? "https://apotet.github.io/netops-academy-mirror/"}#textbook`,
+		href: `${Em(n) ?? "https://apotet.github.io/netops-academy-mirror/"}#textbook`,
 		label: `← К § ${e}`,
 		title: `Вернуться к главе SYS-01 (§ ${e}) в учебнике`,
 		source: "from-param",
@@ -68919,15 +68986,15 @@ function Em(e, t, n) {
 		goal: t
 	};
 }
-function Dm() {
+function Am() {
 	if (typeof window > "u") return null;
-	let e = window.location.href, t = xm(document.referrer), n = t?.origin === window.location.origin && Sm(t) ? t : null, r = new URLSearchParams(window.location.search), i = r.get("from")?.trim() ?? "", a = qp(r.get("goal"), 5);
+	let e = window.location.href, t = wm(document.referrer), n = t?.origin === window.location.origin && Tm(t) ? t : null, r = new URLSearchParams(window.location.search), i = r.get("from")?.trim() ?? "", a = Xp(r.get("goal"), 5);
 	if (i) {
-		let t = _m.exec(i);
-		if (t) return Tm(t[1], a, e, n);
-		let r = vm.exec(i);
-		if (r) return Em(r[1], a, e);
-		if (n && ym.test(i)) return {
+		let t = bm.exec(i);
+		if (t) return Om(t[1], a, e, n);
+		let r = xm.exec(i);
+		if (r) return km(r[1], a, e);
+		if (n && Sm.test(i)) return {
 			href: n.href,
 			label: "← К уроку",
 			title: "Вернуться к уроку",
@@ -68937,7 +69004,7 @@ function Dm() {
 		};
 	}
 	if (n) {
-		let e = new URLSearchParams(n.search).get("section"), t = e && _m.test(`net05-${e}`) ? e : "5.1";
+		let e = new URLSearchParams(n.search).get("section"), t = e && bm.test(`net05-${e}`) ? e : "5.1";
 		return {
 			href: n.href,
 			label: `← К § ${t}`,
@@ -68950,11 +69017,11 @@ function Dm() {
 	return null;
 }
 // src/labs-workbench/LabsStudioApp.tsx
-var Om = [
+var jm = [
 	{
 		id: "network-cli",
 		label: "Network CLI",
-		shortMeta: "56 сценариев (Full-Stack + Capstone CCIE Boss-Fight) + полигон · 442 команды Cisco"
+		shortMeta: "56 сценариев + полигон · Cisco IOS / Eltex MES"
 	},
 	{
 		id: "linux-lab",
@@ -68992,11 +69059,11 @@ var Om = [
 		label: "Архитектура",
 		shortMeta: "Карта переиспользования · Lab Core v1→v2 · миграция"
 	}
-], km = [{
+], Mm = [{
 	id: "hub",
 	label: "Все стенды",
 	shortMeta: "Обзор всех 7 интерактивных тренажёров NetOps Studio"
-}, ...Om.filter((e) => e.id !== "architecture")], Am = {
+}, ...jm.filter((e) => e.id !== "architecture")], Nm = {
 	hub: "hub",
 	all: "hub",
 	"network-cli": "network-cli",
@@ -69015,24 +69082,24 @@ var Om = [
 	cloud: "cloud-lab",
 	architecture: "architecture"
 };
-function jm(e, t) {
+function Pm(e, t) {
 	if (!e) return null;
-	let n = Am[e.trim().toLowerCase()];
+	let n = Nm[e.trim().toLowerCase()];
 	return !n || !t && n === "hub" ? null : t && n === "architecture" ? "hub" : n;
 }
-function Mm() {
+function Fm() {
 	return typeof document > "u" ? !1 : document.documentElement.dataset.theme === "dark" || document.documentElement.classList.contains("dark");
 }
-var Nm = ({ embedded: e = !1, onRequestThemeToggle: t }) => {
+var Im = ({ embedded: e = !1, onRequestThemeToggle: t }) => {
 	let [n, r] = (0, C.useState)(() => {
 		try {
-			return jm(new URLSearchParams(window.location.search).get("tab"), e) || (e ? "hub" : jm(window.location.hash.replace(/^#/, ""), !1) || (jm(window.localStorage.getItem("netops_labs_active_tab"), !1) ?? "network-cli"));
+			return Pm(new URLSearchParams(window.location.search).get("tab"), e) || (e ? "hub" : Pm(window.location.hash.replace(/^#/, ""), !1) || (Pm(window.localStorage.getItem("netops_labs_active_tab"), !1) ?? "network-cli"));
 		} catch {
 			return e ? "hub" : "network-cli";
 		}
-	}), [i, a] = (0, C.useState)(Mm), [o, s] = (0, C.useState)(!1), [c, l] = (0, C.useState)(R), [u, d] = (0, C.useState)(() => mt().length), [f, p] = (0, C.useState)(Dm), [m, h] = (0, C.useState)(0), g = i ? "dark" : "light", _ = f?.source === "from-param" && (f.fromId?.startsWith("sys01-") ? n === "linux-lab" : f.fromId?.startsWith("net05-") || /^5\.[1-5]$/.test(f.paragraph ?? "") ? n === "ip-lab" || n === "linux-lab" || n === "network-cli" : n === "ip-lab") ? f : null, v = (() => {
+	}), [i, a] = (0, C.useState)(Fm), [o, s] = (0, C.useState)(!1), [c, l] = (0, C.useState)(R), [u, d] = (0, C.useState)(() => mt().length), [f, p] = (0, C.useState)(Am), [m, h] = (0, C.useState)(0), g = i ? "dark" : "light", _ = f?.source === "from-param" && (f.fromId?.startsWith("sys01-") ? n === "linux-lab" : f.fromId?.startsWith("net05-") || /^5\.[1-5]$/.test(f.paragraph ?? "") ? n === "ip-lab" || n === "linux-lab" || n === "network-cli" : n === "ip-lab") ? f : null, v = (() => {
 		if (!_) return null;
-		let e = _.fromId ? Xp(_.fromId) : null, t = Qp(_.href, e, {
+		let e = _.fromId ? $p(_.fromId) : null, t = tm(_.href, e, {
 			paragraph: _.paragraph,
 			theme: g
 		});
@@ -69044,7 +69111,7 @@ var Nm = ({ embedded: e = !1, onRequestThemeToggle: t }) => {
 	(0, C.useEffect)(() => {
 		if (e) {
 			let e = () => {
-				let e = Mm();
+				let e = Fm();
 				a(e);
 			};
 			e();
@@ -69065,14 +69132,14 @@ var Nm = ({ embedded: e = !1, onRequestThemeToggle: t }) => {
 		} catch {}
 	}, [n]), (0, C.useEffect)(() => {
 		function t() {
-			let t = jm(new URLSearchParams(window.location.search).get("tab"), e);
+			let t = Pm(new URLSearchParams(window.location.search).get("tab"), e);
 			if (t) r(t), s(!1);
 			else if (e && window.location.hash === "#practice") r("hub"), s(!1);
 			else if (!e) {
-				let e = jm(window.location.hash.replace(/^#/, ""), !1);
+				let e = Pm(window.location.hash.replace(/^#/, ""), !1);
 				e && (r(e), s(!1));
 			}
-			p(Dm());
+			p(Am());
 		}
 		return window.addEventListener("hashchange", t), window.addEventListener("popstate", t), () => {
 			window.removeEventListener("hashchange", t), window.removeEventListener("popstate", t);
@@ -69092,7 +69159,7 @@ var Nm = ({ embedded: e = !1, onRequestThemeToggle: t }) => {
 	function S() {
 		e && t ? t() : a((e) => !e);
 	}
-	let w = e ? km : Om, T = w.find((e) => e.id === n) ?? w[0], ee = {
+	let w = e ? Mm : jm, T = w.find((e) => e.id === n) ?? w[0], ee = {
 		activeLabTab: n,
 		labItems: w,
 		onSwitchLabTab: (e) => b(e),
@@ -69115,8 +69182,8 @@ var Nm = ({ embedded: e = !1, onRequestThemeToggle: t }) => {
 						"data-lesson-return": "true",
 						className: "inline-flex items-center px-2.5 py-1.5 rounded-md border border-[#c7d4ec] dark:border-[#2c4469] bg-[#ecf0fa] dark:bg-[#142238] text-xs font-medium text-[#1e3a8a] dark:text-[#93c5fd] hover:bg-[#dfe7f7] dark:hover:bg-[#1b2e4b] whitespace-nowrap shrink-0 transition-colors",
 						children: v.label
-					}), /* @__PURE__ */ (0, $.jsx)(kd, {
-						labs: km,
+					}), /* @__PURE__ */ (0, $.jsx)(Md, {
+						labs: Mm,
 						activeLab: n,
 						onSelect: b,
 						singleLineScroll: !0
@@ -69125,7 +69192,7 @@ var Nm = ({ embedded: e = !1, onRequestThemeToggle: t }) => {
 			})
 		}), /* @__PURE__ */ (0, $.jsx)("div", {
 			className: `w-full max-w-[1440px] mx-auto ${y ? "p-0 md:px-8 md:py-2.5 space-y-0 md:space-y-2.5" : "px-4 sm:px-8 py-5 sm:py-6 space-y-5"}`,
-			children: n === "hub" ? /* @__PURE__ */ (0, $.jsx)(hm, {
+			children: n === "hub" ? /* @__PURE__ */ (0, $.jsx)(vm, {
 				receiptCount: u,
 				onSelectLab: (e) => b(e)
 			}) : /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [/* @__PURE__ */ (0, $.jsx)("div", {
@@ -69177,33 +69244,33 @@ var Nm = ({ embedded: e = !1, onRequestThemeToggle: t }) => {
 				})
 			}), /* @__PURE__ */ (0, $.jsx)("section", {
 				"aria-label": T.label,
-				children: /* @__PURE__ */ (0, $.jsxs)(rf, {
+				children: /* @__PURE__ */ (0, $.jsxs)(sf, {
 					resetKey: n,
 					labLabel: T.label,
 					children: [
-						n === "network-cli" && /* @__PURE__ */ (0, $.jsx)(Kd, {
+						n === "network-cli" && /* @__PURE__ */ (0, $.jsx)(Yd, {
 							customScenario: c,
 							onReceiptSaved: () => d(mt().length),
 							consoleFullscreen: o,
 							onToggleConsoleFullscreen: s,
 							mobileStudioProps: ee
 						}),
-						n === "linux-lab" && /* @__PURE__ */ (0, $.jsx)(nf, {
+						n === "linux-lab" && /* @__PURE__ */ (0, $.jsx)(of, {
 							onReceiptSaved: () => d(mt().length),
 							consoleFullscreen: o,
 							onToggleConsoleFullscreen: s,
 							mobileStudioProps: ee
 						}),
-						n === "ip-lab" && /* @__PURE__ */ (0, $.jsx)(fm, {
+						n === "ip-lab" && /* @__PURE__ */ (0, $.jsx)(hm, {
 							lessonReturn: _,
 							currentTheme: g,
 							onPracticeProgressChange: () => h((e) => e + 1),
 							onReceiptSaved: () => d(mt().length)
 						}),
-						n === "packet-lab" && /* @__PURE__ */ (0, $.jsx)(af, {}),
-						n === "network-builder" && /* @__PURE__ */ (0, $.jsx)(of, { onOpenInCli: x }),
-						n === "code-lab" && /* @__PURE__ */ (0, $.jsx)(sf, {}),
-						n === "cloud-lab" && /* @__PURE__ */ (0, $.jsx)(lf, {})
+						n === "packet-lab" && /* @__PURE__ */ (0, $.jsx)(cf, {}),
+						n === "network-builder" && /* @__PURE__ */ (0, $.jsx)(lf, { onOpenInCli: x }),
+						n === "code-lab" && /* @__PURE__ */ (0, $.jsx)(uf, {}),
+						n === "cloud-lab" && /* @__PURE__ */ (0, $.jsx)(ff, {})
 					]
 				})
 			})] })
@@ -69232,8 +69299,8 @@ var Nm = ({ embedded: e = !1, onRequestThemeToggle: t }) => {
 							className: "inline-flex items-center px-2.5 py-1 rounded-md border border-[#c7d4ec] dark:border-[#2c4469] bg-[#ecf0fa] dark:bg-[#142238] text-xs font-medium text-[#1e3a8a] dark:text-[#8cb4f0] hover:bg-[#dfe7f7] dark:hover:bg-[#1b2e4b] whitespace-nowrap shrink-0 transition-colors",
 							children: v.label
 						})]
-					}), /* @__PURE__ */ (0, $.jsx)(kd, {
-						labs: Om,
+					}), /* @__PURE__ */ (0, $.jsx)(Md, {
+						labs: jm,
 						activeLab: n === "hub" ? "network-cli" : n,
 						onSelect: b
 					})]
@@ -69294,34 +69361,34 @@ var Nm = ({ embedded: e = !1, onRequestThemeToggle: t }) => {
 					})]
 				}), /* @__PURE__ */ (0, $.jsx)("section", {
 					"aria-label": T.label,
-					children: /* @__PURE__ */ (0, $.jsxs)(rf, {
+					children: /* @__PURE__ */ (0, $.jsxs)(sf, {
 						resetKey: n,
 						labLabel: T.label,
 						children: [
-							n === "network-cli" && /* @__PURE__ */ (0, $.jsx)(Kd, {
+							n === "network-cli" && /* @__PURE__ */ (0, $.jsx)(Yd, {
 								customScenario: c,
 								onReceiptSaved: () => d(mt().length),
 								consoleFullscreen: o,
 								onToggleConsoleFullscreen: s,
 								mobileStudioProps: ee
 							}),
-							n === "linux-lab" && /* @__PURE__ */ (0, $.jsx)(nf, {
+							n === "linux-lab" && /* @__PURE__ */ (0, $.jsx)(of, {
 								onReceiptSaved: () => d(mt().length),
 								consoleFullscreen: o,
 								onToggleConsoleFullscreen: s,
 								mobileStudioProps: ee
 							}),
-							n === "ip-lab" && /* @__PURE__ */ (0, $.jsx)(fm, {
+							n === "ip-lab" && /* @__PURE__ */ (0, $.jsx)(hm, {
 								lessonReturn: _,
 								currentTheme: g,
 								onPracticeProgressChange: () => h((e) => e + 1),
 								onReceiptSaved: () => d(mt().length)
 							}),
-							n === "packet-lab" && /* @__PURE__ */ (0, $.jsx)(af, {}),
-							n === "network-builder" && /* @__PURE__ */ (0, $.jsx)(of, { onOpenInCli: x }),
-							n === "code-lab" && /* @__PURE__ */ (0, $.jsx)(sf, {}),
-							n === "cloud-lab" && /* @__PURE__ */ (0, $.jsx)(lf, {}),
-							n === "architecture" && /* @__PURE__ */ (0, $.jsx)(df, {})
+							n === "packet-lab" && /* @__PURE__ */ (0, $.jsx)(cf, {}),
+							n === "network-builder" && /* @__PURE__ */ (0, $.jsx)(lf, { onOpenInCli: x }),
+							n === "code-lab" && /* @__PURE__ */ (0, $.jsx)(uf, {}),
+							n === "cloud-lab" && /* @__PURE__ */ (0, $.jsx)(ff, {}),
+							n === "architecture" && /* @__PURE__ */ (0, $.jsx)(mf, {})
 						]
 					})
 				})]
@@ -69337,14 +69404,14 @@ var Nm = ({ embedded: e = !1, onRequestThemeToggle: t }) => {
 	});
 };
 // src/labs-workbench/practiceEmbedEntry.tsx
-function Pm(e, t) {
+function Lm(e, t) {
 	e.classList.add("netops-studio-embed");
 	let n = (0, Re.createRoot)(e);
-	return n.render(/* @__PURE__ */ (0, $.jsx)(C.StrictMode, { children: /* @__PURE__ */ (0, $.jsx)(Nm, {
+	return n.render(/* @__PURE__ */ (0, $.jsx)(C.StrictMode, { children: /* @__PURE__ */ (0, $.jsx)(Im, {
 		embedded: !0,
 		onRequestThemeToggle: t?.onRequestThemeToggle
 	}) })), { unmount: () => {
 		n.unmount(), e.classList.remove("netops-studio-embed");
 	} };
 }
-export { Pm as mountPracticeStudio };
+export { Lm as mountPracticeStudio };
