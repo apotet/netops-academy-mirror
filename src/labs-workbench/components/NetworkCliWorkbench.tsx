@@ -20,7 +20,7 @@ import {
   Unplug,
   Wifi,
 } from 'lucide-react';
-import type { NetworkState, Scenario, SyslogEntry } from '../../cli-lab/engine/types';
+import type { DeviceState, NetworkState, Scenario, SyslogEntry } from '../../cli-lab/engine/types';
 import { createEltexLabEngine, formatEltexRunningConfig, isEltexSavePending } from '../../cli-lab/vendors/eltex-mes';
 import { getEltexPilotScenario, projectEltexPilotGoalState, ELTEX_TRUNK_DRILL_HINTS } from '../engines/eltexPilotScenarios';
 import { findDirectIpv4Link } from '../../cli-lab/engine/DirectIpv4Reachability';
@@ -704,7 +704,8 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
 
   const isDrill = training.mode === 'drill';
   const drill = useDrillGuidance(isDrill, activeBundle.scenario.id, resetIndex, observation.passed);
-  const terminalLocked = training.isExamLocked || drill.finished;
+  const isMinimalPilot = activeBundle.scenario.id === 'l3-router-on-a-stick';
+  const terminalLocked = isMinimalPilot ? false : (training.isExamLocked || drill.finished);
 
   const persistCliNow = useCallback(
     (
@@ -965,7 +966,90 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
       (device) => device.vendor === 'linux-host' &&
         Object.values(device.interfaces).some((iface) => iface.ipv4?.address === targetIp)
     );
-    if (!target) return { ok: false, detail: `Нет прямого IPv4-пути к ${targetIp}.` };
+    if (!target) {
+      // Check if targetIp belongs to a Cisco router/SVI interface (e.g. default gateway 10.10.10.1)
+      let gwDev: DeviceState | undefined;
+      let gwIf: DeviceState["interfaces"][string] | undefined;
+      for (const dev of Object.values(netState.devices)) {
+        if (dev.vendor === "linux-host") continue;
+        for (const ifc of Object.values(dev.interfaces)) {
+          if (ifc.ipv4?.address === targetIp) {
+            gwDev = dev;
+            gwIf = ifc;
+            break;
+          }
+        }
+        if (gwDev) break;
+      }
+      if (gwDev && gwIf) {
+        const hostLinkIdx = netState.links.findIndex((l) => l.a === hostId || l.b === hostId);
+        const hostLink = hostLinkIdx >= 0 ? netState.links[hostLinkIdx] : undefined;
+        const swId = hostLink ? (hostLink.a === hostId ? hostLink.b : hostLink.a) : undefined;
+        const swHostIfName = hostLink ? (hostLink.a === hostId ? hostLink.bIf : hostLink.aIf) : undefined;
+        const swDev = swId ? netState.devices[swId] : undefined;
+        const hostVlan = swDev && swHostIfName ? swDev.interfaces[swHostIfName]?.switchport?.accessVlan ?? 1 : 1;
+        const parentIfName = gwIf.name.includes(".") ? gwIf.name.split(".")[0] : gwIf.name;
+        const parentIf = gwDev.interfaces[parentIfName];
+        const swToGwIdx = swId
+          ? netState.links.findIndex((l) => (l.a === swId && l.b === gwDev!.id) || (l.b === swId && l.a === gwDev!.id))
+          : -1;
+        const swToGw = swToGwIdx >= 0 ? netState.links[swToGwIdx] : undefined;
+        const swTrunkIfName = swToGw && swId ? (swToGw.a === swId ? swToGw.aIf : swToGw.bIf) : undefined;
+        const swTrunkIf = swDev && swTrunkIfName ? swDev.interfaces[swTrunkIfName] : undefined;
+        const targetVlan = gwIf.dot1qVlan ?? hostVlan;
+
+        const failTrace = (reason: string, hopIdx: number, from: string, to: string) => {
+          setActiveTrace({
+            fromId: hostId,
+            toId: gwDev!.id,
+            reachable: false,
+            summary: reason,
+            hops: [
+              ...(hostLinkIdx >= 0 && hopIdx !== hostLinkIdx && swId
+                ? [{ fromId: hostId, toId: swId, linkIndex: hostLinkIdx, status: "forwarded" as const, note: `VLAN ${hostVlan}` }]
+                : []),
+              { fromId: from, toId: to, linkIndex: hopIdx, status: "blocked" as const, note: reason },
+            ],
+          });
+          return { ok: false, detail: reason };
+        };
+
+        if (!swId || !swDev || !swToGw || swToGwIdx < 0 || !swTrunkIf) {
+          return { ok: false, detail: `Нет маршрута до шлюза ${targetIp}.` };
+        }
+        if (!parentIf?.adminUp || !gwIf.adminUp) {
+          return failTrace(`Порт ${gwDev.hostname} ${parentIfName} выключен (administratively down).`, swToGwIdx, swId, gwDev.id);
+        }
+        if (!swTrunkIf.adminUp) {
+          return failTrace(`Порт ${swDev.hostname} ${swTrunkIfName} выключен.`, swToGwIdx, swId, gwDev.id);
+        }
+        if (gwIf.dot1qVlan !== undefined) {
+          if (swTrunkIf.switchport?.mode !== "trunk") {
+            return failTrace(`${swDev.hostname} ${swTrunkIfName} не в режиме trunk — тегированный трафик VLAN ${targetVlan} не проходит.`, swToGwIdx, swId, gwDev.id);
+          }
+          const allowed = swTrunkIf.switchport.trunkAllowed;
+          if (allowed && allowed.length > 0 && !allowed.includes(hostVlan)) {
+            return failTrace(`VLAN ${hostVlan} не разрешена на trunk ${swDev.hostname} ${swTrunkIfName}.`, swToGwIdx, swId, gwDev.id);
+          }
+          if (hostVlan !== targetVlan) {
+            return failTrace(`Несовпадение VLAN: хост в VLAN ${hostVlan}, а интерфейс ${gwDev.hostname} ${gwIf.name} ожидает VLAN ${targetVlan}.`, swToGwIdx, swId, gwDev.id);
+          }
+        }
+        const okMsg = `Шлюз ${gwDev.hostname} (${targetIp}) отвечает по VLAN ${hostVlan}.`;
+        setActiveTrace({
+          fromId: hostId,
+          toId: gwDev.id,
+          reachable: true,
+          summary: okMsg,
+          hops: [
+            { fromId: hostId, toId: swId, linkIndex: hostLinkIdx, status: "forwarded", note: `VLAN ${hostVlan}` },
+            { fromId: swId, toId: gwDev.id, linkIndex: swToGwIdx, status: "forwarded", note: okMsg },
+          ],
+        });
+        return { ok: true, detail: okMsg };
+      }
+      return { ok: false, detail: `Нет прямого IPv4-пути к ${targetIp}.` };
+    }
     const trace = traceNetworkPath(netState, hostId, target.id);
     setActiveTrace(trace);
     return { ok: trace.reachable, detail: trace.summary };
@@ -2570,20 +2654,124 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
       ]);
       inputRef.current?.focus();
     };
-    const handlePilotMobileTab = () => {
+    const completePilotInput = (currentLine: string) => {
       if (isLinuxNode && currentLinuxState) {
-        const comp = completeLinuxInput(currentLinuxState, input);
-        if (comp.line !== input) setInput(comp.line);
-        else if (comp.options.length > 1) {
-          appendLines([{ kind: 'info', text: `Варианты: ${comp.options.join('  ')}` }]);
+        const comp = completeLinuxInput(currentLinuxState, currentLine);
+        if (comp.line !== currentLine) {
+          setInput(comp.line);
+          return;
         }
-      } else {
-        const comp = engineRef.current.complete(input);
-        if (comp.completed && comp.completed !== input) setInput(comp.completed);
-        else if (comp.candidates.length > 1) {
-          appendLines([{ kind: 'info', text: `Варианты: ${comp.candidates.join('  ')}` }]);
+        // Smart subcommand completion for common Linux network commands (ip addr / ip route / ip link)
+        const mIp = currentLine.match(/^ip\s+([a-z]+)$/i);
+        if (mIp) {
+          const sub = mIp[1].toLowerCase();
+          const subs = ["addr", "link", "route", "neigh"].filter((s) => s.startsWith(sub));
+          if (subs.length === 1) {
+            setInput(`ip ${subs[0]} `);
+            return;
+          }
+          if (subs.length > 1) {
+            appendLines([{ kind: "info", text: `Варианты: ${subs.join("  ")}` }]);
+            return;
+          }
+        }
+        if (comp.options.length > 1) {
+          // Complete longest common prefix if possible
+          let common = comp.options[0];
+          for (const w of comp.options.slice(1)) {
+            let k = 0;
+            while (k < common.length && k < w.length && common[k] === w[k]) k++;
+            common = common.slice(0, k);
+          }
+          const lastTok = currentLine.endsWith(" ") ? "" : currentLine.trim().split(/\s+/).pop() ?? "";
+          if (common.length > lastTok.length && !currentLine.endsWith(" ")) {
+            setInput(currentLine.slice(0, currentLine.length - lastTok.length) + common);
+          }
+          appendLines([{ kind: "info", text: `Варианты: ${comp.options.join("  ")}` }]);
+        }
+        return;
+      }
+
+      // Cisco IOS Tab completion: engine keywords first, then real device interface names!
+      const comp = engineRef.current.complete(currentLine);
+      if (comp.completed && comp.completed !== currentLine) {
+        setInput(comp.completed);
+        return;
+      }
+      if (comp.candidates.length > 1) {
+        appendLines([{ kind: "info", text: `Варианты: ${comp.candidates.join("  ")}` }]);
+        return;
+      }
+
+      // Interface-name Tab completion (e.g. "int gi" -> "int GigabitEthernet0/0 ", "int fa" -> "int FastEthernet0/")
+      if (selectedDevice && !currentLine.endsWith(" ")) {
+        const tokens = currentLine.trimStart().split(/\s+/);
+        if (tokens.length >= 2) {
+          const prevTok = tokens[tokens.length - 2].toLowerCase();
+          const partial = tokens[tokens.length - 1];
+          const partialLow = partial.toLowerCase();
+          const expectsIf =
+            "interface".startsWith(prevTok) ||
+            "interfaces".startsWith(prevTok) ||
+            (tokens.length >= 3 && "show".startsWith(tokens[0].toLowerCase()) && "interfaces".startsWith(prevTok));
+          if (expectsIf && partialLow.length > 0) {
+            const expandedPrefix = partialLow
+              .replace(/^gi(g(a(b(i(t(e(t(h(e(r(n(e(t)?)?)?)?)?)?)?)?)?)?)?)?)?/, "gigabitethernet")
+              .replace(/^fa(s(t(e(t(h(e(r(n(e(t)?)?)?)?)?)?)?)?)?)?/, "fastethernet")
+              .replace(/^lo(o(p(b(a(c(k)?)?)?)?)?)?/, "loopback");
+            const ifNames = Object.keys(selectedDevice.interfaces).sort();
+            const matches = ifNames.filter((name) => {
+              const low = name.toLowerCase();
+              return low.startsWith(partialLow) || low.startsWith(expandedPrefix);
+            });
+            const head = currentLine.slice(0, currentLine.length - partial.length);
+            if (matches.length === 1) {
+              setInput(head + matches[0] + " ");
+              return;
+            }
+            if (matches.length > 1) {
+              let common = matches[0];
+              for (const name of matches.slice(1)) {
+                let k = 0;
+                while (k < common.length && k < name.length && common[k].toLowerCase() === name[k].toLowerCase()) k++;
+                common = common.slice(0, k);
+              }
+              if (common.length > partial.length) {
+                setInput(head + common);
+              }
+              appendLines([{ kind: "info", text: `Варианты: ${matches.join("  ")}` }]);
+              return;
+            }
+          }
         }
       }
+    };
+
+    const handlePilotKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+      if (e.key === "Tab") {
+        e.preventDefault();
+        completePilotInput(input);
+        return;
+      }
+      if (e.ctrlKey && e.key.toLowerCase() === "c") {
+        e.preventDefault();
+        appendLines([{ kind: "cmd", prompt: currentPrompt, command: `${input}^C`, text: "" }]);
+        setInput("");
+        setHistoryIdx(-1);
+        return;
+      }
+      if (e.ctrlKey && e.key.toLowerCase() === "z" && !isLinuxNode) {
+        e.preventDefault();
+        if (selectedDevice && selectedDevice.modeCtx.mode !== "exec" && selectedDevice.modeCtx.mode !== "privileged") {
+          runCommandLine("end");
+        }
+        return;
+      }
+      handleKeyDown(e);
+    };
+
+    const handlePilotMobileTab = () => {
+      completePilotInput(input);
       inputRef.current?.focus();
     };
     const handlePilotMobileUp = () => {
@@ -2629,7 +2817,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
         input={input}
         onInputChange={setInput}
         onRunCommand={runCommandLine}
-        onInputKeyDown={handleKeyDown}
+        onInputKeyDown={handlePilotKeyDown}
         onClearConsole={() => clearConsoleView()}
         onCiscoHelp={handlePilotCiscoHelp}
         onMobileTab={handlePilotMobileTab}

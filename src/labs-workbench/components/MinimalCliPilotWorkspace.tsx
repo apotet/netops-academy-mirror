@@ -21,7 +21,6 @@ import { getDeviceRunningConfig, type PacketPathTrace } from '../engines/ciscoBr
 import type { DynamicCommandHint } from '../engines/ciscoDynamicHints';
 import { TopologyCanvas } from './TopologyCanvas';
 import type { TrainingMode } from './TrainingModeSystem';
-import { MobileTerminalQuickKeys } from './MobileLabShell';
 
 export interface PilotTerminalLine {
   readonly id: number;
@@ -328,6 +327,19 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
     prevFsRef.current = isFullscreen;
   }, [isFullscreen]);
 
+  // Auto-focus terminal input on mount, reset, mode switch, or returning from overlay
+  useEffect(() => {
+    if (topologyOpen) return;
+    const id = window.requestAnimationFrame(() => inputRef.current?.focus());
+    return () => window.cancelAnimationFrame(id);
+  }, [scenarioId, resetIndex, effectiveMode, isFullscreen, topologyOpen, inputRef]);
+
+  // Keep scrollback pinned to bottom when new lines arrive, device changes, or toggling fullscreen
+  useEffect(() => {
+    const el = scrollContainerRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [lines.length, selectedNodeId, isFullscreen, scrollContainerRef]);
+
   // Reset UI disclosures on scenario reset
   useEffect(() => {
     setHintLevelsByStage({});
@@ -400,9 +412,18 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
     };
   }, [isFullscreen, topologyOpen]);
 
+  const closeTopPanel = useCallback(() => {
+    setOpenTab(null);
+    window.requestAnimationFrame(() => inputRef.current?.focus());
+  }, [inputRef]);
+
   const toggleTopTab = useCallback((tab: Exclude<TopPanelTab, null>) => {
-    setOpenTab((prev) => (prev === tab ? null : tab));
-  }, []);
+    setOpenTab((prev) => {
+      const next = prev === tab ? null : tab;
+      if (next === null) window.requestAnimationFrame(() => inputRef.current?.focus());
+      return next;
+    });
+  }, [inputRef]);
 
   // Layered keyboard shortcuts
   useEffect(() => {
@@ -595,13 +616,49 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
                   </button>
                 ))}
               </div>
-              <div className={`flex items-center gap-3 text-[12px] ${muted}`}>
+              <div className={`flex flex-wrap items-center gap-2.5 text-[12px] ${muted}`}>
+                {darkOnly && (
+                  <>
+                    <div
+                      role="group"
+                      aria-label="Режим в полном экране"
+                      className={`inline-flex items-center p-0.5 rounded-md border ${segBg}`}
+                    >
+                      {(
+                        [
+                          ["learn", "Обучение"],
+                          ["drill", "Отработка"],
+                        ] as const
+                      ).map(([id, label]) => (
+                        <button
+                          key={id}
+                          type="button"
+                          aria-pressed={effectiveMode === id}
+                          onClick={() => onModeChange(id)}
+                          className={`px-2 py-0.5 text-[11px] font-medium rounded whitespace-nowrap transition-colors ${
+                            effectiveMode === id ? segActive : segIdle
+                          }`}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={onReset}
+                      className="inline-flex items-center gap-1 text-[11.5px] hover:text-white whitespace-nowrap"
+                    >
+                      <RotateCcw className="w-3 h-3" />
+                      Сброс
+                    </button>
+                  </>
+                )}
                 <span className="font-mono tabular-nums">
                   Цели: {passedGoalsCount}/{goals.length}
                 </span>
                 <button
                   type="button"
-                  onClick={() => setOpenTab(null)}
+                  onClick={closeTopPanel}
                   className="inline-flex items-center gap-1 hover:underline underline-offset-4 whitespace-nowrap"
                 >
                   Скрыть
@@ -657,7 +714,7 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
               </span>
               <button
                 type="button"
-                onClick={() => setOpenTab(null)}
+                onClick={closeTopPanel}
                 className={`inline-flex items-center gap-1 text-[12px] ${muted} hover:underline underline-offset-4 whitespace-nowrap`}
               >
                 Скрыть
@@ -773,7 +830,7 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
 
               <button
                 type="button"
-                onClick={() => setOpenTab(null)}
+                onClick={closeTopPanel}
                 className={`inline-flex items-center gap-1 text-[12px] ${muted} hover:underline underline-offset-4 whitespace-nowrap`}
               >
                 Скрыть
@@ -892,7 +949,7 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
               </span>
               <button
                 type="button"
-                onClick={() => setOpenTab(null)}
+                onClick={closeTopPanel}
                 className={`inline-flex items-center gap-1 text-[12px] ${muted} hover:underline underline-offset-4`}
               >
                 Скрыть
@@ -1017,7 +1074,7 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
             {openTab !== null && (
               <button
                 type="button"
-                onClick={() => setOpenTab(null)}
+                onClick={closeTopPanel}
                 aria-label="Свернуть верхнюю панель"
                 className="p-1 rounded hover:bg-[#e8e0cf] dark:hover:bg-[#1a1a1a] text-stone-600 dark:text-stone-400"
               >
@@ -1281,7 +1338,9 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
                 <div className={isFresh ? 'text-[#f87171]' : 'text-[#8f4a4a]'}>{entry.text}</div>
               )}
               {entry.kind === 'info' && (
-                <div className="text-[#666666] text-[12px]">{entry.text}</div>
+                <div className={isFresh || idx === lines.length - 1 ? "text-[#d4d4d4] text-[12px]" : "text-[#666666] text-[12px]"}>
+                  {entry.text}
+                </div>
               )}
               {(entry.kind === 'syslog-err' ||
                 entry.kind === 'syslog-warn' ||
@@ -1297,17 +1356,57 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
         <div ref={outputEndRef} />
       </div>
 
-      {/* Mobile Quick Keys */}
+      {/* Pure Black Mobile Quick Keys */}
       {isMobile && (
-        <div className="bg-[#050505] border-t border-[#1a1a1a]">
-          <MobileTerminalQuickKeys
-            disabled={false}
-            showHelpKey={!isLinuxNode}
-            onTab={onMobileTab}
-            onHelp={onCiscoHelp}
-            onUp={onMobileUp}
-            onDown={onMobileDown}
-          />
+        <div className="shrink-0 flex items-center gap-1.5 px-3 py-1.5 bg-[#050505] border-t border-[#1a1a1a] overflow-x-auto">
+          <button
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={onMobileTab}
+            className="px-2.5 py-1 min-h-[28px] text-xs font-mono rounded border border-[#262626] bg-[#111111] text-[#e5e5e5] active:bg-[#222222] whitespace-nowrap"
+          >
+            Tab
+          </button>
+          {!isLinuxNode && (
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={onCiscoHelp}
+              className="px-2.5 py-1 min-h-[28px] text-xs font-mono rounded border border-[#262626] bg-[#111111] text-[#e5e5e5] active:bg-[#222222] whitespace-nowrap"
+            >
+              ?
+            </button>
+          )}
+          <button
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={onMobileUp}
+            aria-label="Предыдущая команда"
+            className="px-2.5 py-1 min-h-[28px] text-xs font-mono rounded border border-[#262626] bg-[#111111] text-[#e5e5e5] active:bg-[#222222] whitespace-nowrap"
+          >
+            ↑
+          </button>
+          <button
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={onMobileDown}
+            aria-label="Следующая команда"
+            className="px-2.5 py-1 min-h-[28px] text-xs font-mono rounded border border-[#262626] bg-[#111111] text-[#e5e5e5] active:bg-[#222222] whitespace-nowrap"
+          >
+            ↓
+          </button>
+          <button
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => {
+              onInputChange("");
+              inputRef.current?.focus();
+            }}
+            aria-label="Сбросить строку ввода"
+            className="px-2.5 py-1 min-h-[28px] text-xs font-mono rounded border border-[#262626] bg-[#111111] text-[#a3a3a3] active:bg-[#222222] whitespace-nowrap"
+          >
+            ^C
+          </button>
         </div>
       )}
 
