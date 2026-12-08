@@ -481,12 +481,12 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
     prevFsRef.current = isFullscreen;
   }, [isFullscreen]);
 
-  // Auto-focus terminal input on load, scenario/mode switch, reset, or closing overlays
+  // Auto-focus terminal input without scrolling the outer document (skip on mobile to avoid unwanted keyboard/scroll)
   useEffect(() => {
-    if (topologyOpen || tracksOpen) return;
-    const id = window.requestAnimationFrame(() => inputRef.current?.focus());
+    if (isMobile || topologyOpen || tracksOpen) return;
+    const id = window.requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }));
     return () => window.cancelAnimationFrame(id);
-  }, [scenarioId, resetIndex, effectiveMode, isFullscreen, topologyOpen, tracksOpen, inputRef]);
+  }, [isMobile, scenarioId, resetIndex, effectiveMode, isFullscreen, topologyOpen, tracksOpen, inputRef]);
 
   // Pin scrollback to bottom on new output, device switch, or fullscreen toggle
   useEffect(() => {
@@ -532,7 +532,7 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
 
   // Quiet live goal pulse toast when a stage or goal passes
   const prevPassedIdsRef = useRef<Set<string>>(new Set());
-  const pulseKeyRef = useRef<string>(`${scenarioId}:${resetIndex}`);
+  const pulseKeyRef = useRef<string>('');
   useEffect(() => {
     const key = `${scenarioId}:${resetIndex}`;
     const items = stages.length > 0 ? stages : goals;
@@ -567,14 +567,14 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
 
   const closeTopPanel = useCallback(() => {
     setOpenTab(null);
-    window.requestAnimationFrame(() => inputRef.current?.focus());
+    window.requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }));
   }, [inputRef]);
 
   const toggleTopTab = useCallback(
     (tab: Exclude<TopPanelTab, null>) => {
       setOpenTab((prev) => {
         const next = prev === tab ? null : tab;
-        if (next === null) window.requestAnimationFrame(() => inputRef.current?.focus());
+        if (next === null) window.requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }));
         return next;
       });
     },
@@ -588,13 +588,13 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
         if (topologyOpen) {
           e.preventDefault();
           setTopologyOpen(false);
-          window.requestAnimationFrame(() => inputRef.current?.focus());
+          window.requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }));
           return;
         }
         if (tracksOpen) {
           e.preventDefault();
           setTracksOpen(false);
-          window.requestAnimationFrame(() => inputRef.current?.focus());
+          window.requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }));
           return;
         }
         if (isFullscreen && openTab !== null) {
@@ -616,7 +616,7 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
           if (target) {
             onSelectNode(target.id);
             if (!topologyOpen) {
-              window.requestAnimationFrame(() => inputRef.current?.focus());
+              window.requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }));
             }
           }
           return;
@@ -770,11 +770,11 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
       <div
         role="region"
         aria-label="Выплывающая панель контекста"
-        className={`shrink-0 px-4 py-3 text-[13px] leading-relaxed max-h-[42vh] overflow-y-auto ${surface}`}
+        className={`shrink-0 px-3.5 py-2.5 text-[13px] leading-snug max-h-[38vh] overflow-y-auto ${surface}`}
       >
         {/* TAB 1: ЗАДАНИЕ (Коротко / Подробно) */}
         {openTab === 'task' && (
-          <div className="space-y-3">
+          <div className="space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
                 {description !== brief && (
@@ -851,14 +851,16 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
                     Цели: {passedGoalsCount}/{goals.length}
                   </span>
                 )}
-                <button
-                  type="button"
-                  onClick={closeTopPanel}
-                  className="inline-flex items-center gap-1 hover:underline underline-offset-4 whitespace-nowrap"
-                >
-                  Скрыть
-                  <ChevronUp className="w-3.5 h-3.5" />
-                </button>
+                {darkOnly && (
+                  <button
+                    type="button"
+                    onClick={closeTopPanel}
+                    className="inline-flex items-center gap-1 hover:underline underline-offset-4 whitespace-nowrap"
+                  >
+                    Скрыть
+                    <ChevronUp className="w-3.5 h-3.5" />
+                  </button>
+                )}
               </div>
             </div>
 
@@ -913,14 +915,16 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
               <span className={`text-[12px] ${muted}`}>
                 Можно выполнять этапы в любом удобном порядке — каждый проверяется по живому состоянию стенда.
               </span>
-              <button
-                type="button"
-                onClick={closeTopPanel}
-                className={`inline-flex items-center gap-1 text-[12px] ${muted} hover:underline underline-offset-4 whitespace-nowrap`}
-              >
-                Скрыть
-                <ChevronUp className="w-3.5 h-3.5" />
-              </button>
+              {darkOnly && (
+                <button
+                  type="button"
+                  onClick={closeTopPanel}
+                  className={`inline-flex items-center gap-1 text-[12px] ${muted} hover:underline underline-offset-4 whitespace-nowrap`}
+                >
+                  Скрыть
+                  <ChevronUp className="w-3.5 h-3.5" />
+                </button>
+              )}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-2">
@@ -981,7 +985,7 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
                     type="button"
                     onClick={() => {
                       onSelectNode(activeStage.deviceId);
-                      window.requestAnimationFrame(() => inputRef.current?.focus());
+                      window.requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }));
                     }}
                     className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded border transition-colors ${cardBtn}`}
                   >
@@ -1038,14 +1042,16 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
                 })}
               </div>
 
-              <button
-                type="button"
-                onClick={closeTopPanel}
-                className={`inline-flex items-center gap-1 text-[12px] ${muted} hover:underline underline-offset-4 whitespace-nowrap`}
-              >
-                Скрыть
-                <ChevronUp className="w-3.5 h-3.5" />
-              </button>
+              {darkOnly && (
+                <button
+                  type="button"
+                  onClick={closeTopPanel}
+                  className={`inline-flex items-center gap-1 text-[12px] ${muted} hover:underline underline-offset-4 whitespace-nowrap`}
+                >
+                  Скрыть
+                  <ChevronUp className="w-3.5 h-3.5" />
+                </button>
+              )}
             </div>
 
             <div className={`pt-2 border-t ${subtleBorder} space-y-2.5`}>
@@ -1160,14 +1166,16 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
               <span className={`text-[12px] ${muted}`}>
                 Изменения running-config относительно стартового стенда
               </span>
-              <button
-                type="button"
-                onClick={closeTopPanel}
-                className={`inline-flex items-center gap-1 text-[12px] ${muted} hover:underline underline-offset-4`}
-              >
-                Скрыть
-                <ChevronUp className="w-3.5 h-3.5" />
-              </button>
+              {darkOnly && (
+                <button
+                  type="button"
+                  onClick={closeTopPanel}
+                  className={`inline-flex items-center gap-1 text-[12px] ${muted} hover:underline underline-offset-4`}
+                >
+                  Скрыть
+                  <ChevronUp className="w-3.5 h-3.5" />
+                </button>
+              )}
             </div>
             {configDiffs.length === 0 ? (
               <p className={`text-[12.5px] ${muted}`}>
@@ -1297,10 +1305,11 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
               <button
                 type="button"
                 onClick={closeTopPanel}
-                aria-label="Свернуть верхнюю панель"
-                className="p-1 rounded hover:bg-[#e8e0cf] dark:hover:bg-[#1a1a1a] text-stone-600 dark:text-stone-400"
+                aria-label="Скрыть панель задания"
+                className="inline-flex items-center gap-1 px-2 py-1 rounded text-[12px] font-sans hover:bg-[#e8e0cf] dark:hover:bg-[#24211c] text-stone-600 dark:text-[#bfb7a9] hover:text-stone-950 dark:hover:text-[#f5f0e6] whitespace-nowrap transition-colors"
               >
-                <X className="w-3.5 h-3.5" />
+                <span>Скрыть</span>
+                <ChevronUp className="w-3.5 h-3.5" />
               </button>
             )}
           </div>
@@ -1318,8 +1327,8 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
         fullscreenStage
           ? 'flex-1 min-h-0'
           : isMobile
-          ? 'flex-1 min-h-[460px] rounded-lg border border-[#1f1f1f]'
-          : 'flex-1 min-h-[600px] lg:min-h-[680px] rounded-lg border border-[#1f1f1f]'
+          ? 'flex-1 min-h-[380px] h-[calc(100dvh-260px)] max-h-[520px] rounded-lg border border-[#1f1f1f]'
+          : 'h-[clamp(360px,calc(100vh-375px),620px)] min-h-[360px] rounded-lg border border-[#1f1f1f]'
       }`}
     >
       {/* Ultra-slim single top bar (#000000) */}
@@ -1339,7 +1348,7 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
                 aria-pressed={active}
                 onClick={() => {
                   onSelectNode(dev.id);
-                  window.requestAnimationFrame(() => inputRef.current?.focus());
+                  window.requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }));
                 }}
                 title={index < 9 ? `${dev.hostname} (Alt+${index + 1})` : dev.hostname}
                 className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-[12px] font-mono whitespace-nowrap shrink-0 transition-colors focus-visible:outline focus-visible:outline-1 focus-visible:outline-white/70 ${
@@ -1501,7 +1510,7 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
             type="button"
             onClick={() => {
               onClearConsole();
-              inputRef.current?.focus();
+              inputRef.current?.focus({ preventScroll: true });
             }}
             title="Очистить консоль (Ctrl+L)"
             aria-label="Очистить консоль"
@@ -1511,7 +1520,7 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
             <span className="hidden lg:inline">Очистить</span>
           </button>
 
-          {fullscreenStage ? (
+          {fullscreenStage && (
             <button
               type="button"
               onClick={() => onToggleFullscreen(false)}
@@ -1521,17 +1530,6 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
               <Minimize2 className="w-3.5 h-3.5" />
               <span>Выйти</span>
               <span className="hidden sm:inline font-mono text-[10px] text-[#737373]">Esc</span>
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => onToggleFullscreen(true)}
-              title="Открыть на весь экран (Alt+F)"
-              aria-label="Открыть консоль на весь экран"
-              className="inline-flex items-center gap-1 px-2 py-1 rounded text-[11.5px] text-[#a3a3a3] hover:text-white hover:bg-[#111111] whitespace-nowrap transition-colors"
-            >
-              <Maximize2 className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Весь экран</span>
             </button>
           )}
         </div>
@@ -1566,7 +1564,7 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
       {/* Scrollback Terminal Buffer (#000000 + Fresh vs Dimmed Output Contrast) */}
       <div
         ref={scrollContainerRef}
-        onClick={() => inputRef.current?.focus()}
+        onClick={() => inputRef.current?.focus({ preventScroll: true })}
         role="log"
         aria-label="Вывод терминала NetOps"
         aria-live="polite"
@@ -1674,7 +1672,7 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => {
               onInputChange('');
-              inputRef.current?.focus();
+              inputRef.current?.focus({ preventScroll: true });
             }}
             aria-label="Сбросить строку ввода"
             className="px-2.5 py-1 min-h-[28px] text-xs font-mono rounded border border-[#262626] bg-[#111111] text-[#a3a3a3] active:bg-[#222222] whitespace-nowrap"
@@ -1704,7 +1702,11 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
           onChange={(e) => onInputChange(e.target.value)}
           onKeyDown={onInputKeyDown}
           placeholder={
-            isLinuxNode
+            isMobile
+              ? isLinuxNode
+                ? 'Команда или help'
+                : 'Команда, ? или Tab'
+              : isLinuxNode
               ? 'ip -br a, ping …, help'
               : 'show ip int brief, conf t, ? или Tab'
           }
@@ -1760,7 +1762,7 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
         aria-label="Схема сети"
         onClick={() => {
           setTopologyOpen(false);
-          window.requestAnimationFrame(() => inputRef.current?.focus());
+          window.requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }));
         }}
         className="fixed inset-0 z-[70] flex items-center justify-center p-3 sm:p-6 bg-black/75 backdrop-blur-[2px]"
       >
@@ -1768,15 +1770,27 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
           onClick={(e) => e.stopPropagation()}
           className="w-full max-w-[940px] max-h-[90vh] flex flex-col rounded-xl border border-[#262626] bg-[#080808] text-[#ededed] shadow-2xl overflow-hidden"
         >
-          <div className="shrink-0 px-4 py-2.5 border-b border-[#1c1c1c] flex flex-wrap items-center justify-between gap-2 bg-[#050505]">
-            <div className="flex flex-wrap items-center gap-3 min-w-0">
-              <span className="text-[13px] font-semibold text-white whitespace-nowrap">
-                Схема сети
-              </span>
+          <div className="shrink-0 px-3 sm:px-4 py-2 sm:py-2.5 border-b border-[#1c1c1c] flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 bg-[#050505]">
+            <span className="order-1 text-[13px] font-semibold text-white whitespace-nowrap">
+              Схема сети
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setTopologyOpen(false);
+                window.requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }));
+              }}
+              aria-label="Закрыть схему"
+              className="order-2 sm:order-3 inline-flex items-center gap-1.5 px-2 py-1 rounded text-xs text-[#8a8a8a] hover:text-white hover:bg-[#171717] transition-colors shrink-0"
+            >
+              <span className="hidden sm:inline font-mono text-[10.5px]">Esc</span>
+              <X className="w-4 h-4" />
+            </button>
+            <div className="order-3 sm:order-2 w-full sm:w-auto sm:flex-1 flex items-center gap-2.5 min-w-0 overflow-x-auto">
               <div
                 role="group"
                 aria-label="Вид схемы"
-                className="flex items-center p-0.5 rounded-md bg-[#121212] border border-[#222222]"
+                className="flex items-center p-0.5 rounded-md bg-[#121212] border border-[#222222] shrink-0"
               >
                 {layerOptions.map(([id, label]) => (
                   <button
@@ -1784,7 +1798,7 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
                     type="button"
                     aria-pressed={topologyLayer === id}
                     onClick={() => setTopologyLayer(id)}
-                    className={`px-2.5 py-1 text-[11.5px] font-medium rounded whitespace-nowrap transition-colors ${
+                    className={`px-2 sm:px-2.5 py-1 text-[11px] sm:text-[11.5px] font-medium rounded whitespace-nowrap transition-colors ${
                       topologyLayer === id
                         ? 'bg-[#262626] text-white'
                         : 'text-[#8a8a8a] hover:text-[#d4d4d4]'
@@ -1815,18 +1829,6 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
                 })}
               </div>
             </div>
-            <button
-              type="button"
-              onClick={() => {
-                setTopologyOpen(false);
-                window.requestAnimationFrame(() => inputRef.current?.focus());
-              }}
-              aria-label="Закрыть схему"
-              className="inline-flex items-center gap-1.5 px-2 py-1 rounded text-xs text-[#8a8a8a] hover:text-white hover:bg-[#171717] transition-colors"
-            >
-              <span className="hidden sm:inline font-mono text-[10.5px]">Esc</span>
-              <X className="w-4 h-4" />
-            </button>
           </div>
 
           {traceDiagnostic && (
@@ -1860,7 +1862,7 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
               onChangeOverlay={(next) => setTopologyLayer(next)}
               onGoToConsole={() => {
                 setTopologyOpen(false);
-                window.requestAnimationFrame(() => inputRef.current?.focus());
+                window.requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }));
               }}
               onGoToTasks={() => {
                 setTopologyOpen(false);
@@ -1880,7 +1882,7 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
               type="button"
               onClick={() => {
                 setTopologyOpen(false);
-                window.requestAnimationFrame(() => inputRef.current?.focus());
+                window.requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }));
               }}
               className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-[11.5px] font-medium bg-[#1a1a1a] hover:bg-[#262626] text-white border border-[#303030] whitespace-nowrap shrink-0 transition-colors"
             >
@@ -1913,8 +1915,8 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
   // NORMAL VIEW — Slim Header + Optional Track Filter Popover + Collapsible Top Panel + 100%-Width Pure Black Terminal
   return (
     <>
-      <div className="space-y-2.5">
-        <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#dfd8c8] dark:border-stone-800">
+      <div className="space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#dfd8c8] dark:border-[#35312b]">
           <div className="flex flex-wrap items-center gap-2 min-w-0">
             {trackCatalogPanel && (
               <button
@@ -1924,7 +1926,7 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
                 className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md border whitespace-nowrap transition-colors ${
                   tracksOpen
                     ? 'border-stone-900 bg-stone-900 text-stone-50 dark:border-stone-300 dark:bg-stone-100 dark:text-stone-950'
-                    : 'border-[#cfc6b4] dark:border-stone-700 bg-[#fcfaf4] dark:bg-stone-900 text-stone-800 dark:text-stone-200 hover:bg-[#ede7da] dark:hover:bg-stone-800'
+                    : 'border-[#cfc6b4] dark:border-[#35312b] bg-[#fcfaf4] dark:bg-[#1b1916] text-stone-800 dark:text-[#e7e1d6] hover:bg-[#ede7da] dark:hover:bg-[#24211c]'
                 }`}
               >
                 <FolderKanban className="w-3.5 h-3.5" />
@@ -1943,7 +1945,7 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
               <div
                 role="group"
                 aria-label="Режим тренажёра"
-                className="flex items-center p-0.5 rounded-md bg-[#ede7da] dark:bg-stone-900 border border-[#dfd8c8] dark:border-stone-800"
+                className="flex items-center p-0.5 rounded-md bg-[#ede7da] dark:bg-[#1b1916] border border-[#dfd8c8] dark:border-[#35312b]"
               >
                 {(
                   [
@@ -1958,7 +1960,7 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
                     onClick={() => onModeChange(id)}
                     className={`px-2.5 py-1 text-xs font-medium rounded whitespace-nowrap transition-colors ${
                       effectiveMode === id
-                        ? 'bg-[#fcfaf4] dark:bg-stone-800 text-stone-950 dark:text-white shadow-xs'
+                        ? 'bg-[#fcfaf4] dark:bg-[#2a2620] text-stone-950 dark:text-[#f5f0e6] shadow-xs'
                         : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
                     }`}
                   >
@@ -1972,7 +1974,7 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
               type="button"
               onClick={() => setTopologyOpen(true)}
               title="Открыть схему сети (Alt+M)"
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md border border-[#cfc6b4] dark:border-stone-700 bg-[#fcfaf4] dark:bg-stone-900 text-stone-800 dark:text-stone-200 hover:bg-[#ede7da] dark:hover:bg-stone-800 whitespace-nowrap transition-colors"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md border border-[#cfc6b4] dark:border-[#35312b] bg-[#fcfaf4] dark:bg-[#1b1916] text-stone-800 dark:text-[#e7e1d6] hover:bg-[#ede7da] dark:hover:bg-[#24211c] whitespace-nowrap transition-colors"
             >
               <Network className="w-3.5 h-3.5" />
               <span>Схема</span>
@@ -1982,7 +1984,7 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
               type="button"
               onClick={onReset}
               title="Сбросить стенд"
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md border border-[#cfc6b4] dark:border-stone-700 bg-[#fcfaf4] dark:bg-stone-900 text-stone-800 dark:text-stone-200 hover:bg-[#ede7da] dark:hover:bg-stone-800 whitespace-nowrap transition-colors"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md border border-[#cfc6b4] dark:border-[#35312b] bg-[#fcfaf4] dark:bg-[#1b1916] text-stone-800 dark:text-[#e7e1d6] hover:bg-[#ede7da] dark:hover:bg-[#24211c] whitespace-nowrap transition-colors"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Сброс</span>

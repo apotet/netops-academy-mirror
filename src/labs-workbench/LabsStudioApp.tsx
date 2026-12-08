@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Download, LayoutGrid, Moon, Sun } from 'lucide-react';
+import { Download, Moon, Sun } from 'lucide-react';
 import type { Scenario } from '../cli-lab/engine/types';
 import { loadBuilderScenario, saveActiveCliScenarioId, saveBuilderScenario } from './core/labPersistence';
 import { listPracticeReceipts } from './core/labCoreContract';
@@ -298,7 +298,7 @@ export const LabsStudioApp: React.FC<LabsStudioAppProps> = ({
               isConsoleLab ? 'hidden md:block' : ''
             }`}
           >
-            <div className="max-w-[1440px] mx-auto px-4 sm:px-8 py-2 flex items-center justify-between gap-2 overflow-x-auto">
+            <div className="max-w-[1440px] mx-auto px-4 sm:px-8 py-1.5 flex items-center justify-between gap-2 overflow-x-auto">
               <div className="flex items-center gap-2 min-w-0">
                 {effectiveLessonReturn && (
                   <a
@@ -325,7 +325,7 @@ export const LabsStudioApp: React.FC<LabsStudioAppProps> = ({
         <div
           className={`w-full max-w-[1440px] mx-auto ${
             isConsoleLab
-              ? 'p-0 md:px-8 md:py-5 space-y-0 md:space-y-4'
+              ? 'p-0 md:px-8 md:py-2.5 space-y-0 md:space-y-2.5'
               : 'px-4 sm:px-8 py-5 sm:py-6 space-y-5'
           }`}
         >
@@ -339,32 +339,44 @@ export const LabsStudioApp: React.FC<LabsStudioAppProps> = ({
               {/* Compact active workbench context header (hidden on mobile console labs to maximize terminal) */}
               <div
                 className={`${
-                  isConsoleLab ? 'hidden md:flex' : 'hidden sm:flex'
-                } items-end justify-between gap-4 pb-3 border-b border-[#dcd4c6] dark:border-[#35312b]`}
+                  isConsoleLab
+                    ? 'hidden md:flex items-baseline justify-between gap-4 pb-2'
+                    : 'hidden sm:flex items-end justify-between gap-4 pb-3'
+                } border-b border-[#dcd4c6] dark:border-[#35312b]`}
               >
-                <div className="space-y-0.5 min-w-0">
-                  <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-[#6e6860] dark:text-[#9e9688] tabular-nums">
-                    <span>NetOps Studio</span>
-                    <span aria-hidden="true">·</span>
-                    <span>Локальных квитанций: {receiptCount}</span>
+                {isConsoleLab ? (
+                  <>
+                    <div className="flex items-baseline gap-3 min-w-0">
+                      <h1
+                        className="text-xl font-bold tracking-tight text-[#1c1917] dark:text-[#f5f0e6] whitespace-nowrap shrink-0"
+                        style={{ fontFamily: "'Playfair Display', 'Fraunces', Georgia, serif" }}
+                      >
+                        {currentMeta.label}
+                      </h1>
+                      <p className="text-xs text-[#57534e] dark:text-[#bfb7a9] truncate">{currentMeta.shortMeta}</p>
+                    </div>
+                    <div className="flex items-center gap-2 text-xs font-mono text-[#6e6860] dark:text-[#9e9688] tabular-nums whitespace-nowrap shrink-0">
+                      <span>NetOps Studio</span>
+                      <span aria-hidden="true">·</span>
+                      <span>Квитанций: {receiptCount}</span>
+                    </div>
+                  </>
+                ) : (
+                  <div className="space-y-0.5 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-[#6e6860] dark:text-[#9e9688] tabular-nums">
+                      <span>NetOps Studio</span>
+                      <span aria-hidden="true">·</span>
+                      <span>Локальных квитанций: {receiptCount}</span>
+                    </div>
+                    <h1
+                      className="text-2xl font-bold tracking-tight text-[#1c1917] dark:text-[#f5f0e6]"
+                      style={{ fontFamily: "'Playfair Display', 'Fraunces', Georgia, serif" }}
+                    >
+                      {currentMeta.label}
+                    </h1>
+                    <p className="text-sm text-[#57534e] dark:text-[#bfb7a9]">{currentMeta.shortMeta}</p>
                   </div>
-                  <h1
-                    className="text-2xl font-bold tracking-tight text-[#1c1917] dark:text-[#f5f0e6]"
-                    style={{ fontFamily: "'Playfair Display', 'Fraunces', Georgia, serif" }}
-                  >
-                    {currentMeta.label}
-                  </h1>
-                  <p className="text-sm text-[#57534e] dark:text-[#bfb7a9]">{currentMeta.shortMeta}</p>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => handleSwitchTab('hub')}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md border border-[#dcd4c6] dark:border-[#35312b] bg-[#fffdf9] dark:bg-[#1b1916] text-[#57534e] dark:text-[#bfb7a9] hover:border-[#1e3a8a] dark:hover:border-[#93c5fd] hover:text-[#1c1917] dark:hover:text-[#f5f0e6] whitespace-nowrap shrink-0 transition-colors cursor-pointer"
-                >
-                  <LayoutGrid className="w-3.5 h-3.5" aria-hidden="true" />
-                  Все стенды
-                </button>
+                )}
               </div>
 
               {/* Active Workbench Stage */}

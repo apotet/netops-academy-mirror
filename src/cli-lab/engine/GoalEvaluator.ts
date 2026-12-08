@@ -167,9 +167,12 @@ export function evaluatePredicate(state: NetworkState, p: GoalPredicate): GoalCh
       return { predicate: p, passed: result.reachable, detail: result.detail };
     }
     case 'config.saved': {
-      const ok = !!dev && !hasUnsavedChanges(dev);
+      const explicitlySaved = (dev?.startupSavedCount ?? 0) > 0;
+      const ok = !!dev && explicitlySaved && !hasUnsavedChanges(dev);
       return { predicate: p, passed: ok, detail: ok
         ? `${dev.hostname}: running-config сохранена в startup-config`
+        : !explicitlySaved
+        ? `${dev?.hostname ?? p.device}: конфигурация ещё не сохранена. Выполните copy running-config startup-config`
         : `${dev?.hostname ?? p.device}: есть несохранённые изменения. Выполните copy running-config startup-config` };
     }
     case 'hostname': {

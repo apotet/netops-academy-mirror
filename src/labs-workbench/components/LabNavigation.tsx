@@ -26,17 +26,17 @@ export function LabNavigation<Id extends string>({
       role="tablist"
       className={inDrawer
         ? 'grid grid-cols-2 gap-1.5'
-        : `flex min-w-0 ${singleLineScroll ? 'flex-nowrap' : 'flex-wrap lg:flex-nowrap'} items-center gap-1 p-1 rounded-lg bg-[#ede7da] dark:bg-slate-900 border border-[#dfd8c8] dark:border-slate-700`}
+        : `flex min-w-0 ${singleLineScroll ? 'flex-nowrap' : 'flex-wrap lg:flex-nowrap'} items-center gap-1 p-1 rounded-lg bg-[#ede7da] dark:bg-[#131210] border border-[#dfd8c8] dark:border-[#35312b]`}
     >
       {labs.map(({ id, label, navSubtitle, accent }) => {
         const isActive = activeLab === id;
         const toneClass = isActive
           ? accent
-            ? 'bg-[#fcfaf4] dark:bg-slate-700 text-[#1e3a8a] dark:text-[#8cb4f0] border border-[#c7d4ec] dark:border-[#3b5984] shadow-xs font-semibold'
-            : 'bg-[#fcfaf4] dark:bg-slate-700 text-stone-950 dark:text-white border border-transparent shadow-xs'
+            ? 'bg-[#fcfaf4] dark:bg-[#26231e] text-[#1e3a8a] dark:text-[#93c5fd] border border-[#c7d4ec] dark:border-[#3b5984] shadow-xs font-semibold'
+            : 'bg-[#fcfaf4] dark:bg-[#26231e] text-stone-950 dark:text-[#f5f0e6] border border-transparent dark:border-[#3d3831] shadow-xs'
           : accent
-          ? 'bg-[#ecf0fa]/85 dark:bg-[#142238] text-[#1e3a8a] dark:text-[#8cb4f0] border border-[#c7d4ec]/90 dark:border-[#2a4266] hover:bg-[#e2e9f8] dark:hover:bg-[#1a2c48]'
-          : 'text-stone-600 dark:text-slate-300 border border-transparent hover:bg-[#fcfaf4]/60 hover:text-stone-950 dark:hover:bg-slate-800 dark:hover:text-white';
+          ? 'bg-[#ecf0fa]/85 dark:bg-[#1b1916] text-[#1e3a8a] dark:text-[#93c5fd] border border-[#c7d4ec]/90 dark:border-[#2e3b52] hover:bg-[#e2e9f8] dark:hover:bg-[#24211c]'
+          : 'text-stone-600 dark:text-[#bfb7a9] border border-transparent hover:bg-[#fcfaf4]/60 hover:text-stone-950 dark:hover:bg-[#1e1c18] dark:hover:text-[#f5f0e6]';
 
         return (
           <button

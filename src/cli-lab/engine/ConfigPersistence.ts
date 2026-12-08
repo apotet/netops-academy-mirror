@@ -117,6 +117,7 @@ export function hasUnsavedChanges(device: DeviceState): boolean {
 
 export function saveStartup(device: DeviceState): void {
   device.startupConfig = snapshotConfig(device);
+  device.startupSavedCount = (device.startupSavedCount ?? 0) + 1;
 }
 
 export function reloadFromStartup(device: DeviceState): void {

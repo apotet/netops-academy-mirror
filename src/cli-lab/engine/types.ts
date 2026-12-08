@@ -754,6 +754,8 @@ export interface DeviceState {
   vlans: Record<number, VlanState>;
   routes: RouteEntry[];
   startupConfig?: SavedDeviceConfig;
+  /** Incremented whenever user explicitly runs write memory / copy run start. */
+  startupSavedCount?: number;
   bannerMotd?: string;
   enableSecret?: string;
   servicePasswordEncryption?: boolean;

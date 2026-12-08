@@ -509,12 +509,10 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
   const outputEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const scrollTerminalToBottom = useCallback((instant = false) => {
+  const scrollTerminalToBottom = useCallback((_instant = false) => {
     const el = scrollContainerRef.current;
     if (el) {
       el.scrollTop = el.scrollHeight;
-    } else {
-      outputEndRef.current?.scrollIntoView({ behavior: instant ? 'auto' : 'smooth', block: 'end' });
     }
   }, []);
 
@@ -573,7 +571,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
   // Auto-focus terminal input immediately on entering fullscreen cockpit
   useEffect(() => {
     if (!isFullscreen) return;
-    const id = window.requestAnimationFrame(() => inputRef.current?.focus());
+    const id = window.requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }));
     return () => window.cancelAnimationFrame(id);
   }, [isFullscreen]);
 
@@ -646,7 +644,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
           }],
         });
       }
-      window.requestAnimationFrame(() => inputRef.current?.focus());
+      window.requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }));
     },
     [resetEngineCore, selectedNodeId]
   );
@@ -850,7 +848,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
     const dev = netState.devices[nodeId];
     if (!dev) return;
     if (nodeId === selectedNodeId) {
-      if (!keepTopologyFocus) inputRef.current?.focus();
+      if (!keepTopologyFocus) inputRef.current?.focus({ preventScroll: true });
       return;
     }
     setSelectedNodeId(nodeId);
@@ -873,7 +871,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
     };
     setOutputHistoryByDevice((prev) => prev[nodeId] ? prev : { ...prev, [nodeId]: [welcome] });
     if (activeBundle.isSandbox) persistCliNow(engineRef.current.getState(), nodeId, hostShellsRef.current);
-    if (!keepTopologyFocus) inputRef.current?.focus();
+    if (!keepTopologyFocus) inputRef.current?.focus({ preventScroll: true });
   }
 
   function handleTopologyEdit(next: NetworkState, select?: string) {
@@ -1511,14 +1509,16 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
           compactSelect
             ? 'w-full max-w-[320px] sm:max-w-[400px] px-2 py-1 text-xs'
             : 'max-w-[320px] sm:max-w-[460px] px-3 py-1.5 text-sm'
-        } truncate rounded-md border border-[#cfc6b4] dark:border-slate-700 bg-[#fcfaf4] dark:bg-slate-900 font-medium text-stone-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a] dark:focus:ring-sky-500`}
+        } truncate rounded-md border border-[#cfc6b4] dark:border-[#35312b] bg-[#fcfaf4] dark:bg-[#1b1916] font-medium text-stone-900 dark:text-[#f5f0e6] focus:outline-none focus:ring-2 focus:ring-[#1e3a8a] dark:focus:ring-[#93c5fd]`}
       >
         {grouped.map(({ tier, items }) => (
           <optgroup key={tier.id} label={`${tier.id} · ${tier.rank}`}>
             {items.map((item) => (
               <option key={item.scenario.id} value={item.scenario.id}>
                 {completedIds.has(item.scenario.id) ? '✓ ' : ''}
-                {item.scenario.title}
+                {eltexActive && eltexPilot && item.scenario.id === baseBundle.scenario.id
+                  ? eltexPilot.title
+                  : item.scenario.title}
               </option>
             ))}
           </optgroup>
@@ -1812,7 +1812,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
           onChangeOverlay={setOverlay}
           onGoToConsole={() => {
             if (isMobile) setMobileDockTab('terminal');
-            else inputRef.current?.focus();
+            else inputRef.current?.focus({ preventScroll: true });
           }}
           onGoToTasks={() => {
             if (isMobile) setMobileDockTab('tasks');
@@ -2386,7 +2386,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
             type="button"
             onClick={() => {
               clearConsoleView();
-              inputRef.current?.focus();
+              inputRef.current?.focus({ preventScroll: true });
             }}
             title="Очистить экран консоли (Ctrl+L)"
             className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium rounded border border-slate-700 bg-slate-800/90 text-slate-300 hover:bg-slate-700 hover:text-white whitespace-nowrap transition-colors"
@@ -2418,7 +2418,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
             type="button"
             onClick={() => {
               clearConsoleView();
-              inputRef.current?.focus();
+              inputRef.current?.focus({ preventScroll: true });
             }}
             aria-label="Очистить экран консоли"
             className="inline-flex items-center gap-1 shrink-0 px-2 py-1 text-[11px] font-medium rounded bg-slate-800 text-slate-300 hover:text-white"
@@ -2446,7 +2446,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
             ? 'p-3.5 text-[13px] leading-relaxed space-y-1.5'
             : 'p-3.5 text-[12.5px] leading-relaxed space-y-1.5'
         }`}
-        onClick={() => inputRef.current?.focus()}
+        onClick={() => inputRef.current?.focus({ preventScroll: true })}
         role="log"
         aria-label="Вывод терминала NetOps"
         aria-live="polite"
@@ -2511,7 +2511,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
                 appendLines([{ kind: 'info', text: `Варианты: ${comp.candidates.join('  ')}` }]);
               }
             }
-            inputRef.current?.focus();
+            inputRef.current?.focus({ preventScroll: true });
           }}
           onHelp={() => {
             if (isLinuxNode) return;
@@ -2520,14 +2520,14 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
               { kind: 'cmd', prompt: currentPrompt, command: `${input}?`, text: '' },
               { kind: 'output', text: helpText },
             ]);
-            inputRef.current?.focus();
+            inputRef.current?.focus({ preventScroll: true });
           }}
           onUp={() => {
             if (!history.length) return;
             const nextIdx = Math.min(historyIdx + 1, history.length - 1);
             setHistoryIdx(nextIdx);
             setInput(history[nextIdx]);
-            inputRef.current?.focus();
+            inputRef.current?.focus({ preventScroll: true });
           }}
           onDown={() => {
             if (historyIdx <= 0) {
@@ -2538,7 +2538,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
               setHistoryIdx(nextIdx);
               setInput(history[nextIdx]);
             }
-            inputRef.current?.focus();
+            inputRef.current?.focus({ preventScroll: true });
           }}
         />
       )}
@@ -2618,7 +2618,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
                 { kind: 'cmd', prompt: currentPrompt, command: `${input}?`, text: '' },
                 { kind: 'output', text: helpText },
               ]);
-              inputRef.current?.focus();
+              inputRef.current?.focus({ preventScroll: true });
             }}
             title="Контекстная справка Cisco ?"
             className="px-2 py-1 text-xs font-mono rounded bg-slate-800 text-slate-300 hover:text-white hover:bg-slate-700 shrink-0"
@@ -2645,7 +2645,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
   if (activeBundle.scenario.id) {
     const pilotDevices = [...allCiscoDevices, ...allLinuxHosts];
     const goalEvalState = eltexActive
-      ? projectEltexPilotGoalState(baseBundle.scenario, netState)
+      ? projectEltexPilotGoalState(activeBundle.scenario, netState)
       : netState;
     const isLiveLogScenario = Boolean(
       liveLogsEnabled ||
@@ -2666,7 +2666,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
       <div
         role="group"
         aria-label="Вендор оборудования"
-        className="inline-flex items-center p-0.5 rounded-md bg-[#ede7da] dark:bg-stone-900 border border-[#dfd8c8] dark:border-stone-800 shrink-0"
+        className="inline-flex items-center p-0.5 rounded-md bg-[#ede7da] dark:bg-[#1b1916] border border-[#dfd8c8] dark:border-[#35312b] shrink-0"
       >
         {(["cisco-ios", "eltex-mes"] as const).map((id) => {
           const active = id === (eltexActive ? "eltex-mes" : "cisco-ios");
@@ -2682,7 +2682,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
               }}
               className={`px-2 py-1 text-[11.5px] font-medium rounded whitespace-nowrap transition-colors ${
                 active
-                  ? "bg-[#fcfaf4] dark:bg-stone-800 text-stone-950 dark:text-white shadow-xs"
+                  ? "bg-[#fcfaf4] dark:bg-[#2a2620] text-stone-950 dark:text-[#f5f0e6] shadow-xs"
                   : "text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200"
               }`}
             >
@@ -2758,7 +2758,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
         { kind: "cmd", prompt: currentPrompt, command: `${input}?`, text: "" },
         { kind: "output", text: helpText },
       ]);
-      inputRef.current?.focus();
+      inputRef.current?.focus({ preventScroll: true });
     };
 
     const completePilotInput = (currentLine: string) => {
@@ -2878,14 +2878,14 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
 
     const handlePilotMobileTab = () => {
       completePilotInput(input);
-      inputRef.current?.focus();
+      inputRef.current?.focus({ preventScroll: true });
     };
     const handlePilotMobileUp = () => {
       if (!history.length) return;
       const nextIdx = Math.min(historyIdx + 1, history.length - 1);
       setHistoryIdx(nextIdx);
       setInput(history[nextIdx]);
-      inputRef.current?.focus();
+      inputRef.current?.focus({ preventScroll: true });
     };
     const handlePilotMobileDown = () => {
       if (historyIdx <= 0) {
@@ -2896,7 +2896,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
         setHistoryIdx(nextIdx);
         setInput(history[nextIdx]);
       }
-      inputRef.current?.focus();
+      inputRef.current?.focus({ preventScroll: true });
     };
 
     return (
