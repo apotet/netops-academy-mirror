@@ -27,6 +27,7 @@ interface TopologyCanvasProps {
   readonly onSelectDevice: (deviceId: string, fullscreen: boolean) => void;
   readonly onSelectLink: (linkIndex: number) => void;
   readonly compact?: boolean;
+  readonly hideFullscreenButton?: boolean;
   readonly desktopSize?: DesktopTopologySize;
   readonly onChangeOverlay: (overlay: TopologyOverlayMode) => void;
   readonly onGoToConsole: () => void;
@@ -201,6 +202,7 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
   onSelectDevice,
   onSelectLink,
   compact = false,
+  hideFullscreenButton = false,
   desktopSize,
   onChangeOverlay,
   onGoToConsole,
@@ -919,7 +921,7 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
       {!fullscreen && (
         <div className="shrink-0 flex flex-wrap items-center gap-1.5 px-3 py-2 bg-[#fcfaf4] dark:bg-[#0b1322] border-t border-[#dfd8c8] dark:border-slate-800">
           {controls}
-          {sizeControl ?? <button type="button" ref={fullscreenButton} className={topologyButton} onClick={openFullscreen}>На весь экран</button>}
+          {sizeControl ?? (!hideFullscreenButton && <button type="button" ref={fullscreenButton} className={topologyButton} onClick={openFullscreen}>На весь экран</button>)}
           {zoomControls}
         </div>
       )}

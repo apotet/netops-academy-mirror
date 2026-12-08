@@ -7,20 +7,19 @@ import {
   Circle,
   Eraser,
   FileDiff,
-  HelpCircle,
+  Lightbulb,
   Maximize2,
   Minimize2,
   Network,
-  PanelRightClose,
-  PanelRightOpen,
   RotateCcw,
+  Terminal as TerminalIcon,
   X,
 } from 'lucide-react';
-import type { DeviceState, NetworkState } from '../../cli-lab/engine/types';
+import type { DeviceState, GoalPredicate, NetworkState } from '../../cli-lab/engine/types';
+import { evaluatePredicate } from '../../cli-lab/engine/GoalEvaluator';
 import { getDeviceRunningConfig, type PacketPathTrace } from '../engines/ciscoBridge';
 import type { DynamicCommandHint } from '../engines/ciscoDynamicHints';
 import { TopologyCanvas } from './TopologyCanvas';
-import { DRILL_PILOT_HINTS } from './drillPilotHints';
 import type { TrainingMode } from './TrainingModeSystem';
 import { MobileTerminalQuickKeys } from './MobileLabShell';
 
@@ -59,6 +58,95 @@ interface DeviceConfigDiff {
   readonly removedCount: number;
 }
 
+interface NonLinearStageSpec {
+  readonly id: string;
+  readonly shortTitle: string;
+  readonly title: string;
+  readonly deviceId: string;
+  readonly deviceLabel: string;
+  readonly predicates: readonly GoalPredicate[];
+  readonly hints: readonly [string, string, string]; // [1: идея, 2: параметры/проверка, 3: команды (только Обучение)]
+}
+
+const ROAS_STAGES: readonly NonLinearStageSpec[] = [
+  {
+    id: 'stage-r1-phys',
+    shortTitle: 'R1 · Gi0/0',
+    title: 'Поднять родительский порт Gi0/0 на R1',
+    deviceId: 'r1',
+    deviceLabel: 'R1',
+    predicates: [{ type: 'if.admin', device: 'r1', ifName: 'GigabitEthernet0/0', up: true }],
+    hints: [
+      'Физический порт маршрутизатора R1 к коммутатору сейчас выключен. Без него сабинтерфейсы не поднимутся — причём включить его можно как в самом начале, так и после создания сабинтерфейсов.',
+      'На устройстве R1 нужен интерфейс GigabitEthernet0/0 в состоянии административно UP, без собственного IP-адреса (адреса будут на подынтерфейсах). Проверить: состояние интерфейсов.',
+      'conf t → int gi0/0 → no shutdown → exit',
+    ],
+  },
+  {
+    id: 'stage-r1-v10',
+    shortTitle: 'R1 · VLAN 10',
+    title: 'Шлюз VLAN 10 на R1 (Gi0/0.10)',
+    deviceId: 'r1',
+    deviceLabel: 'R1',
+    predicates: [
+      { type: 'if.dot1q', device: 'r1', ifName: 'GigabitEthernet0/0.10', vlanId: 10 },
+      { type: 'if.ipv4', device: 'r1', ifName: 'GigabitEthernet0/0.10', address: '10.10.10.1', prefix: 24 },
+    ],
+    hints: [
+      'PC1 находится в VLAN 10 и отправляет трафик к другим сетям на свой шлюз. Маршрутизатор должен принимать тегированные кадры VLAN 10 на отдельном подынтерфейсе.',
+      'На R1 создайте подынтерфейс GigabitEthernet0/0.10: сначала привяжите 802.1Q-тег 10, затем назначьте IP 10.10.10.1/24 (маска 255.255.255.0). Можно настраивать до или после VLAN 20.',
+      'conf t → int gi0/0.10 → encapsulation dot1Q 10 → ip address 10.10.10.1 255.255.255.0 → exit',
+    ],
+  },
+  {
+    id: 'stage-r1-v20',
+    shortTitle: 'R1 · VLAN 20',
+    title: 'Шлюз VLAN 20 на R1 (Gi0/0.20)',
+    deviceId: 'r1',
+    deviceLabel: 'R1',
+    predicates: [
+      { type: 'if.dot1q', device: 'r1', ifName: 'GigabitEthernet0/0.20', vlanId: 20 },
+      { type: 'if.ipv4', device: 'r1', ifName: 'GigabitEthernet0/0.20', address: '10.10.20.1', prefix: 24 },
+    ],
+    hints: [
+      'PC2 находится в VLAN 20 и ждёт шлюз в своей подсети. Понадобится второй 802.1Q-подынтерфейс на том же физическом линке R1.',
+      'На R1 создайте подынтерфейс GigabitEthernet0/0.20 с 802.1Q-тегом 20 и адресом 10.10.20.1/24 (маска 255.255.255.0).',
+      'conf t → int gi0/0.20 → encapsulation dot1Q 20 → ip address 10.10.20.1 255.255.255.0 → exit',
+    ],
+  },
+  {
+    id: 'stage-sw1-trunk',
+    shortTitle: 'SW1 · Trunk',
+    title: 'Транк Fa0/24 на SW1 для VLAN 10 и 20',
+    deviceId: 'sw1',
+    deviceLabel: 'SW1',
+    predicates: [
+      { type: 'if.trunkAllowed', device: 'sw1', ifName: 'FastEthernet0/24', vlans: [10, 20] },
+      { type: 'if.admin', device: 'sw1', ifName: 'FastEthernet0/24', up: true },
+    ],
+    hints: [
+      'Этот этап полностью независим — можно начать именно с SW1. Сейчас порт к R1 работает как access в VLAN 1 и не пропускает тегированный трафик двух VLAN.',
+      'На SW1 переведите FastEthernet0/24 в режим 802.1Q trunk, разрешите именно VLAN 10 и 20 и убедитесь, что порт включён. Добавить VLAN можно списком сразу или по одной.',
+      'conf t → int fa0/24 → switchport mode trunk → switchport trunk allowed vlan 10,20 → no shutdown (альтернатива: allowed vlan 10, затем allowed vlan add 20)',
+    ],
+  },
+  {
+    id: 'stage-verify-path',
+    shortTitle: 'PC1 ↔ PC2',
+    title: 'Сквозная связность PC1 ↔ PC2 через R1',
+    deviceId: 'pc1',
+    deviceLabel: 'PC1',
+    predicates: [{ type: 'ipv4.hostReachable', fromHost: 'pc1', toHost: 'pc2', viaRouter: 'r1' }],
+    hints: [
+      'Когда обе стороны (R1 и SW1) настроены в любом порядке, проверьте прохождение пакетов между клиентами разных VLAN. При сбое схема покажет точную точку обрыва.',
+      'Переключитесь на PC1 (Alt+3) и проверьте доступность адреса PC2 (10.10.20.12), либо наоборот с PC2 (Alt+4) до 10.10.10.11. Затем можно открыть «Схему» (Alt+M) и увидеть трассу.',
+      'На PC1: ping 10.10.20.12  (или на PC2: ping 10.10.10.11)',
+    ],
+  },
+];
+
+type TopPanelTab = 'task' | 'stages' | 'hints' | 'diff' | null;
+
 function computeSimpleLineDiff(beforeText: string, afterText: string): readonly ConfigDiffLine[] {
   const a = beforeText.split('\n');
   const b = afterText.split('\n');
@@ -86,12 +174,8 @@ function computeSimpleLineDiff(beforeText: string, afterText: string): readonly 
       j++;
     }
   }
-  while (i < n) {
-    raw.push({ type: 'del', text: a[i++] });
-  }
-  while (j < m) {
-    raw.push({ type: 'add', text: b[j++] });
-  }
+  while (i < n) raw.push({ type: 'del', text: a[i++] });
+  while (j < m) raw.push({ type: 'add', text: b[j++] });
 
   const changedIndices = new Set<number>();
   raw.forEach((line, idx) => {
@@ -103,6 +187,39 @@ function computeSimpleLineDiff(beforeText: string, afterText: string): readonly 
   });
   if (changedIndices.size === 0) return [];
   return raw.filter((_, idx) => changedIndices.has(idx));
+}
+
+function shortIfName(name: string): string {
+  return name.replace('GigabitEthernet', 'Gi').replace('FastEthernet', 'Fa');
+}
+
+function summarizeDeviceForTopology(dev: DeviceState): string {
+  const ifaces = Object.values(dev.interfaces);
+  if (dev.vendor === 'linux-host') {
+    const nic = ifaces[0];
+    const ip = nic?.ipv4 ? `${nic.ipv4.address}/${nic.ipv4.prefix}` : 'без IP';
+    const gw = dev.routes.find((r) => r.prefixLen === 0)?.nextHop;
+    return `${dev.hostname} · ${nic?.name ?? 'eth0'} ${ip}${gw ? ` · gw ${gw}` : ''}`;
+  }
+  const parts = ifaces.map((ifc) => {
+    const nm = shortIfName(ifc.name);
+    if (!ifc.adminUp) return `${nm} down`;
+    if (ifc.ipv4) {
+      const tag = ifc.dot1qVlan ? ` (v${ifc.dot1qVlan})` : '';
+      return `${nm}${tag} ${ifc.ipv4.address}/${ifc.ipv4.prefix}`;
+    }
+    if (ifc.switchport?.mode === 'trunk') {
+      const vl = ifc.switchport.trunkAllowed?.length
+        ? ifc.switchport.trunkAllowed.join(',')
+        : 'all';
+      return `${nm} trunk[${vl}]`;
+    }
+    if (ifc.switchport?.mode === 'access') {
+      return `${nm} acc v${ifc.switchport.accessVlan ?? 1}`;
+    }
+    return `${nm} up`;
+  });
+  return `${dev.hostname} · ${parts.join(' · ')}`;
 }
 
 export interface MinimalCliPilotWorkspaceProps {
@@ -179,65 +296,101 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
   scrollContainerRef,
   outputEndRef,
   goals,
-  dynamicHint,
   stepReference,
   activeTrace,
   onNextScenario,
 }) => {
-  // Enforce strictly 2 modes: learn & drill (no timed exam mode in minimalist pilot)
+  // Strictly 2 modes: Обучение & Отработка
   const effectiveMode: 'learn' | 'drill' = mode === 'learn' ? 'learn' : 'drill';
   useEffect(() => {
     if (mode === 'exam') onModeChange('drill');
   }, [mode, onModeChange]);
 
+  // Unified top dropdown panel (null = collapsed to 1 slim bar; console gets 100% width!)
+  const [openTab, setOpenTab] = useState<TopPanelTab>('task');
+  const [taskVerbosity, setTaskVerbosity] = useState<'short' | 'detailed'>('short');
+  const [selectedStageId, setSelectedStageId] = useState<string>(ROAS_STAGES[0].id);
+  const [hintLevelsByStage, setHintLevelsByStage] = useState<Record<string, number>>({});
+  const [showReference, setShowReference] = useState(false);
+
+  // Floating topology modal state
   const [topologyOpen, setTopologyOpen] = useState(false);
   const [topologyLayer, setTopologyLayer] = useState<'vlan' | 'l3'>('vlan');
-  const [drawerOpen, setDrawerOpen] = useState(false);
-  const [mobileTaskOpen, setMobileTaskOpen] = useState(false);
-  const [showFullDescription, setShowFullDescription] = useState(false);
-  const [showLearnCommand, setShowLearnCommand] = useState(false);
-  const [drillNudgeLevel, setDrillNudgeLevel] = useState<0 | 1 | 2>(0);
-  const [showReference, setShowReference] = useState(false);
-  const [diffOpen, setDiffOpen] = useState(false);
   const [selectedLinkIndex, setSelectedLinkIndex] = useState<number | null>(null);
   const [goalPulse, setGoalPulse] = useState<string | null>(null);
 
-  const passedCount = useMemo(() => goals.filter((g) => g.passed).length, [goals]);
-  const allGoalsPassed = goals.length > 0 && passedCount === goals.length;
-
-  // Reset pilot UI disclosures on scenario reset
+  // When entering fullscreen, collapse top overlay so pure black console opens unobstructed
+  const prevFsRef = useRef(isFullscreen);
   useEffect(() => {
-    setDrillNudgeLevel(0);
+    if (isFullscreen && !prevFsRef.current) {
+      setOpenTab(null);
+    }
+    prevFsRef.current = isFullscreen;
+  }, [isFullscreen]);
+
+  // Reset UI disclosures on scenario reset
+  useEffect(() => {
+    setHintLevelsByStage({});
     setShowReference(false);
-    setShowLearnCommand(false);
-    setDiffOpen(false);
     setGoalPulse(null);
   }, [resetIndex, scenarioId]);
 
-  // Quiet live goal pulse toast when a new goal passes
-  const prevPassedIdsRef = useRef<Set<string>>(new Set());
-  const pulseResetKeyRef = useRef<string>(`${scenarioId}:${resetIndex}`);
+  // Independent, non-linear evaluation of EVERY stage directly against live netState!
+  const stages = useMemo(
+    () =>
+      ROAS_STAGES.map((stage) => {
+        const passed = stage.predicates.every((p) => evaluatePredicate(netState, p).passed);
+        return { ...stage, passed };
+      }),
+    [netState]
+  );
+
+  const passedStagesCount = useMemo(() => stages.filter((s) => s.passed).length, [stages]);
+  const passedGoalsCount = useMemo(() => goals.filter((g) => g.passed).length, [goals]);
+  const allGoalsPassed = goals.length > 0 && passedGoalsCount === goals.length;
+
+  const activeStage = useMemo(
+    () => stages.find((s) => s.id === selectedStageId) ?? stages[0],
+    [selectedStageId, stages]
+  );
+
+  const maxHintLevel = effectiveMode === 'learn' ? 3 : 2;
+  const activeHintLevel = Math.min(hintLevelsByStage[activeStage.id] ?? 0, maxHintLevel);
+
+  // Auto-sync focused stage when user switches devices in console (only if current stage isn't on that device)
+  useEffect(() => {
+    const current = stages.find((s) => s.id === selectedStageId);
+    if (current && current.deviceId === selectedNodeId && !current.passed) return;
+    const matchOnDevice = stages.find((s) => s.deviceId === selectedNodeId && !s.passed);
+    if (matchOnDevice) {
+      setSelectedStageId(matchOnDevice.id);
+    }
+  }, [selectedNodeId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Quiet live goal pulse toast when any stage or goal newly passes
+  const prevPassedStageIdsRef = useRef<Set<string>>(new Set());
+  const pulseKeyRef = useRef<string>(`${scenarioId}:${resetIndex}`);
   useEffect(() => {
     const key = `${scenarioId}:${resetIndex}`;
-    const currentPassed = new Set(goals.filter((g) => g.passed).map((g) => g.id));
-    if (pulseResetKeyRef.current !== key) {
-      pulseResetKeyRef.current = key;
-      prevPassedIdsRef.current = currentPassed;
+    const currentPassed = new Set(stages.filter((s) => s.passed).map((s) => s.id));
+    if (pulseKeyRef.current !== key) {
+      pulseKeyRef.current = key;
+      prevPassedStageIdsRef.current = currentPassed;
       return;
     }
-    const newlyPassed = goals.find((g) => g.passed && !prevPassedIdsRef.current.has(g.id));
-    prevPassedIdsRef.current = currentPassed;
+    const newlyPassed = stages.find((s) => s.passed && !prevPassedStageIdsRef.current.has(s.id));
+    prevPassedStageIdsRef.current = currentPassed;
     if (!newlyPassed) return;
     setGoalPulse(
-      currentPassed.size === goals.length
-        ? `Все цели выполнены (${currentPassed.size}/${goals.length})`
-        : newlyPassed.label
+      currentPassed.size === stages.length
+        ? `Сценарий выполнен (${currentPassed.size}/${stages.length})`
+        : `Этап выполнен: ${newlyPassed.title}`
     );
-    const timer = window.setTimeout(() => setGoalPulse(null), 3600);
+    const timer = window.setTimeout(() => setGoalPulse(null), 3500);
     return () => window.clearTimeout(timer);
-  }, [goals, scenarioId, resetIndex]);
+  }, [stages, scenarioId, resetIndex]);
 
-  // Lock body scroll in fullscreen or floating topology overlay
+  // Body scroll lock only in fullscreen or topology overlay
   useEffect(() => {
     if (!isFullscreen && !topologyOpen) return;
     const prev = document.body.style.overflow;
@@ -247,7 +400,11 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
     };
   }, [isFullscreen, topologyOpen]);
 
-  // Keyboard shortcuts: Alt+1..9 devices, Alt+M topology, Alt+F fullscreen, Alt+T/Ctrl+B drawer, Esc layered close
+  const toggleTopTab = useCallback((tab: Exclude<TopPanelTab, null>) => {
+    setOpenTab((prev) => (prev === tab ? null : tab));
+  }, []);
+
+  // Layered keyboard shortcuts
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -257,9 +414,9 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
           window.requestAnimationFrame(() => inputRef.current?.focus());
           return;
         }
-        if (isFullscreen && drawerOpen) {
+        if (isFullscreen && openTab !== null) {
           e.preventDefault();
-          setDrawerOpen(false);
+          setOpenTab(null);
           window.requestAnimationFrame(() => inputRef.current?.focus());
           return;
         }
@@ -276,7 +433,9 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
           const target = devices[digit - 1];
           if (target) {
             onSelectNode(target.id);
-            window.requestAnimationFrame(() => inputRef.current?.focus());
+            if (!topologyOpen) {
+              window.requestAnimationFrame(() => inputRef.current?.focus());
+            }
           }
           return;
         }
@@ -291,28 +450,26 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
           onToggleFullscreen(!isFullscreen);
           return;
         }
-        if ((lower === 't' || lower === 'е') && isFullscreen) {
+        if (lower === 't' || lower === 'е') {
           e.preventDefault();
-          setDrawerOpen((v) => !v);
+          toggleTopTab('task');
           return;
         }
       }
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b' && isFullscreen) {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
         e.preventDefault();
-        setDrawerOpen((v) => !v);
+        toggleTopTab('stages');
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [devices, drawerOpen, inputRef, isFullscreen, onSelectNode, onToggleFullscreen, topologyOpen]);
+  }, [devices, inputRef, isFullscreen, onSelectNode, onToggleFullscreen, openTab, toggleTopTab, topologyOpen]);
 
-  // Config Diff vs initialState for Cisco devices
+  // Live Config Diff vs initialState for Cisco devices
   const initialConfigs = useMemo(() => {
     const map: Record<string, string> = {};
     for (const dev of Object.values(initialState.devices)) {
-      if (dev.vendor === 'cisco-ios') {
-        map[dev.id] = getDeviceRunningConfig(dev);
-      }
+      if (dev.vendor === 'cisco-ios') map[dev.id] = getDeviceRunningConfig(dev);
     }
     return map;
   }, [initialState]);
@@ -342,7 +499,7 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
     [configDiffs]
   );
 
-  // Fresh vs dimmed output contrast: everything before the latest command is subtly dimmed
+  // Fresh vs dimmed output contrast in terminal
   const lastCmdIndex = useMemo(() => {
     for (let i = lines.length - 1; i >= 0; i--) {
       if (lines[i].kind === 'cmd') return i;
@@ -350,7 +507,6 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
     return -1;
   }, [lines]);
 
-  // Trace diagnostic summary for floating topology & terminal top bar
   const traceDiagnostic = useMemo(() => {
     if (!activeTrace) return null;
     const blockedHop = activeTrace.hops.find((h) => h.status === 'blocked');
@@ -374,292 +530,390 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
       : '';
     return {
       reachable: false,
-      shortLabel: dropNode ? `Обрыв на ${dropNode}` : `Пакет не дошёл`,
+      shortLabel: dropNode ? `Обрыв на ${dropNode}` : 'Пакет не дошёл',
       detail: blockedHop?.note || activeTrace.summary,
     };
   }, [activeTrace, netState.devices]);
 
-  const drillHints = DRILL_PILOT_HINTS[scenarioId];
+  const selectedDevice = netState.devices[selectedNodeId] ?? devices[0];
 
-  const handleTopologySelectDevice = useCallback(
+  // Clicking a device inside the floating topology switches active device WITHOUT closing the schema!
+  const handleTopologyClickDevice = useCallback(
     (deviceId: string) => {
       onSelectNode(deviceId);
-      setTopologyOpen(false);
-      window.requestAnimationFrame(() => inputRef.current?.focus());
     },
-    [inputRef, onSelectNode]
+    [onSelectNode]
   );
 
-  // Compact rack addressing passport for topology footer
-  const rackPassport = useMemo(() => {
-    const items: string[] = [];
-    for (const dev of devices) {
-      if (dev.vendor === 'linux-host') {
-        const nic = Object.values(dev.interfaces)[0];
-        const ip = nic?.ipv4 ? `${nic.ipv4.address}/${nic.ipv4.prefix}` : 'без IP';
-        items.push(`${dev.hostname} ${ip}`);
-      }
-    }
-    for (const link of netState.links) {
-      const a = netState.devices[link.a];
-      const b = netState.devices[link.b];
-      if (a?.vendor === 'cisco-ios' && b?.vendor === 'cisco-ios') {
-        const shortIf = (name: string) =>
-          name.replace('GigabitEthernet', 'Gi').replace('FastEthernet', 'Fa');
-        items.push(`${a.hostname} ${shortIf(link.aIf)} ↔ ${b.hostname} ${shortIf(link.bIf)}`);
-      }
-    }
-    return items.join('  ·  ');
-  }, [devices, netState.devices, netState.links]);
+  // Unified Collapsible Top Panel Body (renders cleanly in both normal mode & pure-black fullscreen)
+  const renderTopPanelBody = (darkOnly: boolean) => {
+    if (openTab === null) return null;
 
-  // Shared Task Content (renders cleanly in light/dark normal column OR pure-dark fullscreen drawer)
-  const renderTaskContent = (darkOnly: boolean) => {
-    const textMain = darkOnly ? 'text-[#ededed]' : 'text-stone-900 dark:text-stone-100';
-    const textMuted = darkOnly ? 'text-[#8c8c8c]' : 'text-stone-600 dark:text-stone-400';
-    const hairline = darkOnly ? 'border-[#1f1f1f]' : 'border-[#e4ddd0] dark:border-stone-800';
-    const subtleBtn = darkOnly
-      ? 'border-[#262626] bg-[#111111] text-[#d4d4d4] hover:bg-[#1a1a1a] hover:text-white'
-      : 'border-[#d8d0c0] dark:border-stone-700 bg-transparent text-stone-700 dark:text-stone-300 hover:bg-[#efe9dc] dark:hover:bg-stone-800/80';
+    const surface = darkOnly
+      ? 'bg-[#080808] text-[#ededed] border-b border-[#1c1c1c]'
+      : 'bg-[#fcfaf4] dark:bg-[#0b0b0b] text-stone-900 dark:text-stone-100 border-b border-[#dfd8c8] dark:border-[#1f1f1f]';
+    const muted = darkOnly ? 'text-[#8c8c8c]' : 'text-stone-600 dark:text-stone-400';
+    const subtleBorder = darkOnly ? 'border-[#242424]' : 'border-[#dfd8c8] dark:border-[#242424]';
+    const segBg = darkOnly ? 'bg-[#121212] border-[#222222]' : 'bg-[#ede7da] dark:bg-[#141414] border-[#dfd8c8] dark:border-[#242424]';
+    const segActive = darkOnly ? 'bg-[#262626] text-white' : 'bg-[#fcfaf4] dark:bg-[#262626] text-stone-950 dark:text-white shadow-xs';
+    const segIdle = darkOnly ? 'text-[#808080] hover:text-[#d4d4d4]' : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200';
+    const cardBtn = darkOnly
+      ? 'border-[#242424] bg-[#101010] text-[#d4d4d4] hover:border-[#3a3a3a] hover:text-white'
+      : 'border-[#dfd8c8] dark:border-[#242424] bg-[#f6f1e6] dark:bg-[#121212] text-stone-800 dark:text-stone-200 hover:border-[#bfb5a0] dark:hover:border-[#3a3a3a]';
 
     return (
-      <div className="space-y-5 text-[13px] leading-relaxed">
-        {/* Condition */}
-        <section className="space-y-2">
-          <div className={`text-[12px] font-medium ${textMuted}`}>Условие</div>
-          <p className={textMain}>{brief}</p>
-          {description && description !== brief && (
-            <div>
-              <button
-                type="button"
-                onClick={() => setShowFullDescription((v) => !v)}
-                className={`inline-flex items-center gap-1 text-[12px] font-medium underline underline-offset-4 decoration-current/30 hover:decoration-current ${textMuted}`}
+      <div
+        role="region"
+        aria-label="Выплывающая панель контекста"
+        className={`shrink-0 px-4 py-3 text-[13px] leading-relaxed max-h-[42vh] overflow-y-auto ${surface}`}
+      >
+        {/* TAB 1: ЗАДАНИЕ (Коротко / Подробно) */}
+        {openTab === 'task' && (
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div
+                role="group"
+                aria-label="Детализация задания"
+                className={`inline-flex items-center p-0.5 rounded-md border ${segBg}`}
               >
-                {showFullDescription ? 'Скрыть подробности' : 'Подробнее о стенде'}
-                {showFullDescription ? (
-                  <ChevronUp className="w-3.5 h-3.5" />
-                ) : (
-                  <ChevronDown className="w-3.5 h-3.5" />
-                )}
-              </button>
-              {showFullDescription && (
-                <p className={`mt-2 text-[12.5px] leading-relaxed ${textMuted}`}>{description}</p>
-              )}
-            </div>
-          )}
-        </section>
-
-        {/* Live Goals */}
-        <section className={`pt-4 border-t ${hairline} space-y-2.5`}>
-          <div className="flex items-center justify-between gap-2">
-            <span className={`text-[12px] font-medium ${textMuted}`}>Цели</span>
-            <span className={`font-mono text-[12px] tabular-nums ${allGoalsPassed ? 'text-emerald-500 font-semibold' : textMuted}`}>
-              {passedCount}/{goals.length}
-            </span>
-          </div>
-          <ul className="space-y-1.5">
-            {goals.map((goal) => (
-              <li key={goal.id} className="flex items-start gap-2 text-[12.5px] leading-snug">
-                {goal.passed ? (
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5" />
-                ) : (
-                  <Circle
-                    className={`w-3.5 h-3.5 shrink-0 mt-0.5 ${
-                      darkOnly ? 'text-[#3a3a3a]' : 'text-stone-300 dark:text-stone-600'
+                {(
+                  [
+                    ['short', 'Коротко'],
+                    ['detailed', 'Подробно'],
+                  ] as const
+                ).map(([v, label]) => (
+                  <button
+                    key={v}
+                    type="button"
+                    aria-pressed={taskVerbosity === v}
+                    onClick={() => setTaskVerbosity(v)}
+                    className={`px-2.5 py-0.5 text-[11.5px] font-medium rounded whitespace-nowrap transition-colors ${
+                      taskVerbosity === v ? segActive : segIdle
                     }`}
-                  />
-                )}
-                <span
-                  className={
-                    goal.passed
-                      ? darkOnly
-                        ? 'text-[#666666] line-through'
-                        : 'text-stone-400 dark:text-stone-500 line-through'
-                      : textMain
-                  }
-                >
-                  {goal.label}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <div className={`flex items-center gap-3 text-[12px] ${muted}`}>
+                <span className="font-mono tabular-nums">
+                  Цели: {passedGoalsCount}/{goals.length}
                 </span>
-              </li>
-            ))}
-          </ul>
-          {allGoalsPassed && onNextScenario && (
-            <div className="pt-2">
+                <button
+                  type="button"
+                  onClick={() => setOpenTab(null)}
+                  className="inline-flex items-center gap-1 hover:underline underline-offset-4 whitespace-nowrap"
+                >
+                  Скрыть
+                  <ChevronUp className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+
+            <p className="max-w-4xl">
+              {taskVerbosity === 'short' ? brief : description}
+            </p>
+
+            {taskVerbosity === 'detailed' && (
+              <ul className={`pt-2 border-t ${subtleBorder} grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-1.5 text-[12px]`}>
+                {goals.map((goal) => (
+                  <li key={goal.id} className="flex items-start gap-2">
+                    {goal.passed ? (
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5" />
+                    ) : (
+                      <Circle className={`w-3.5 h-3.5 shrink-0 mt-0.5 ${darkOnly ? 'text-[#3a3a3a]' : 'text-stone-300 dark:text-stone-600'}`} />
+                    )}
+                    <span className={goal.passed ? `${muted} line-through` : ''}>{goal.label}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            {allGoalsPassed && onNextScenario && (
+              <div className="pt-1">
+                <button
+                  type="button"
+                  onClick={onNextScenario}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
+                    darkOnly
+                      ? 'bg-white text-black hover:bg-[#e5e5e5]'
+                      : 'bg-stone-900 text-stone-50 dark:bg-stone-100 dark:text-stone-950'
+                  }`}
+                >
+                  Следующий сценарий
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* TAB 2: ЭТАПЫ (Свободный нелинейный порядок!) */}
+        {openTab === 'stages' && (
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className={`text-[12px] ${muted}`}>
+                Любой порядок: можно начать с SW1, с R1 или сразу проверить ping на PC1 — каждый этап засчитывается независимо.
+              </span>
               <button
                 type="button"
-                onClick={onNextScenario}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
-                  darkOnly
-                    ? 'bg-[#ededed] text-[#050505] hover:bg-white'
-                    : 'bg-stone-900 text-stone-50 hover:bg-stone-800 dark:bg-stone-100 dark:text-stone-950 dark:hover:bg-white'
-                }`}
+                onClick={() => setOpenTab(null)}
+                className={`inline-flex items-center gap-1 text-[12px] ${muted} hover:underline underline-offset-4 whitespace-nowrap`}
               >
-                Следующий сценарий
-                <ArrowRight className="w-3.5 h-3.5" />
+                Скрыть
+                <ChevronUp className="w-3.5 h-3.5" />
               </button>
             </div>
-          )}
-        </section>
 
-        {/* Learn Mode: Single Focused Current Step */}
-        {effectiveMode === 'learn' && dynamicHint.totalSteps > 0 && (
-          <section className={`pt-4 border-t ${hairline} space-y-2.5`}>
-            <div className="flex items-center justify-between gap-2">
-              <span className={`text-[12px] font-medium ${textMuted}`}>
-                {dynamicHint.allDone
-                  ? 'Этапы завершены'
-                  : `Текущий шаг · ${dynamicHint.activeStepIndex + 1}/${dynamicHint.totalSteps}`}
-              </span>
-              {!dynamicHint.allDone && (dynamicHint.nextCommand || dynamicHint.needsDeviceSwitch) && (
-                <button
-                  type="button"
-                  onClick={() => setShowLearnCommand((v) => !v)}
-                  className={`text-[11.5px] font-medium underline underline-offset-4 decoration-current/30 hover:decoration-current ${textMuted}`}
-                >
-                  {showLearnCommand ? 'Скрыть команду' : 'Подсказать команду'}
-                </button>
-              )}
+            {/* Horizontal Non-Linear Stage Selector */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
+              {stages.map((stage, idx) => {
+                const selected = stage.id === activeStage.id;
+                return (
+                  <button
+                    key={stage.id}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => setSelectedStageId(stage.id)}
+                    className={`text-left px-3 py-2 rounded-md border transition-colors ${
+                      selected
+                        ? darkOnly
+                          ? 'border-[#525252] bg-[#161616] text-white'
+                          : 'border-stone-900 dark:border-[#525252] bg-[#efe9dc] dark:bg-[#191919] text-stone-950 dark:text-white'
+                        : cardBtn
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-1.5 text-[11.5px] font-mono">
+                      <span className="truncate font-semibold">
+                        {idx + 1}. {stage.shortTitle}
+                      </span>
+                      {stage.passed ? (
+                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                      ) : (
+                        <Circle className={`w-3.5 h-3.5 shrink-0 ${darkOnly ? 'text-[#3a3a3a]' : 'text-stone-400 dark:text-stone-600'}`} />
+                      )}
+                    </div>
+                    <div className={`mt-1 text-[11.5px] leading-snug line-clamp-2 ${stage.passed ? `${muted} line-through` : muted}`}>
+                      {stage.title}
+                    </div>
+                  </button>
+                );
+              })}
             </div>
 
-            {dynamicHint.allDone ? (
-              <p className="text-[12.5px] text-emerald-500">
-                Все этапы сценария закрыты. Можно сверить diff конфигурации ниже.
-              </p>
-            ) : (
-              <div className="space-y-2">
-                <p className={`text-[12.5px] font-medium ${textMain}`}>
-                  {dynamicHint.activeStepInstruction}
-                </p>
-                {dynamicHint.lastErrorAdvice && (
-                  <p className="text-[12px] text-amber-500 leading-snug">
-                    {dynamicHint.lastErrorAdvice}
-                  </p>
-                )}
-                {dynamicHint.activeStepReason && (
-                  <p className={`text-[12px] leading-relaxed ${textMuted}`}>
-                    {dynamicHint.activeStepReason}
-                  </p>
-                )}
-                {showLearnCommand && (
-                  <div className="pt-1">
-                    {dynamicHint.needsDeviceSwitch && dynamicHint.targetDeviceId ? (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          onSelectNode(dynamicHint.targetDeviceId!);
-                          window.requestAnimationFrame(() => inputRef.current?.focus());
-                        }}
-                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded border transition-colors ${subtleBtn}`}
-                      >
-                        Переключиться на {dynamicHint.targetDeviceHostname}
-                        <ArrowRight className="w-3 h-3" />
-                      </button>
-                    ) : (
-                      dynamicHint.nextCommand && (
-                        <code
-                          className={`block px-2.5 py-1.5 rounded font-mono text-[12px] break-all ${
-                            darkOnly
-                              ? 'bg-[#121212] text-[#e5e5e5] border border-[#242424]'
-                              : 'bg-[#ede7da] dark:bg-stone-900 text-stone-900 dark:text-stone-100'
-                          }`}
-                        >
-                          {dynamicHint.nextCommand}
-                        </code>
-                      )
-                    )}
-                  </div>
+            {/* Selected Stage Quick Actions */}
+            <div className={`pt-2 border-t ${subtleBorder} flex flex-wrap items-center justify-between gap-2 text-[12.5px]`}>
+              <div className="min-w-0">
+                <span className="font-medium">{activeStage.title}</span>
+                {activeStage.passed && (
+                  <span className="ml-2 text-emerald-500 text-[12px]">· Выполнено</span>
                 )}
               </div>
-            )}
-          </section>
-        )}
-
-        {/* Drill Mode: 2-Level Conceptual "Stuck?" Nudges (Zero Syntax) + Reference only after 100% */}
-        {effectiveMode === 'drill' && (
-          <section className={`pt-4 border-t ${hairline} space-y-2.5`}>
-            <div className="flex items-center justify-between gap-2">
-              <span className={`text-[12px] font-medium ${textMuted}`}>Отработка без спойлеров</span>
-              {drillHints && drillNudgeLevel < 2 && !allGoalsPassed && (
+              <div className="flex items-center gap-2 shrink-0">
+                {selectedNodeId !== activeStage.deviceId && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onSelectNode(activeStage.deviceId);
+                      window.requestAnimationFrame(() => inputRef.current?.focus());
+                    }}
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded border transition-colors ${cardBtn}`}
+                  >
+                    Перейти на {activeStage.deviceLabel}
+                    <ArrowRight className="w-3 h-3" />
+                  </button>
+                )}
                 <button
                   type="button"
-                  onClick={() => setDrillNudgeLevel((lvl) => (lvl === 0 ? 1 : 2))}
-                  className={`inline-flex items-center gap-1 text-[12px] font-medium underline underline-offset-4 decoration-current/30 hover:decoration-current ${textMuted}`}
+                  onClick={() => {
+                    setHintLevelsByStage((prev) => ({
+                      ...prev,
+                      [activeStage.id]: Math.max(prev[activeStage.id] ?? 0, 1),
+                    }));
+                    setOpenTab('hints');
+                  }}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded border transition-colors ${cardBtn}`}
                 >
-                  <HelpCircle className="w-3.5 h-3.5" />
-                  {drillNudgeLevel === 0 ? 'Застрял?' : 'Ещё подсказка'}
+                  <Lightbulb className="w-3.5 h-3.5" />
+                  Подсказка по этапу
                 </button>
-              )}
+              </div>
             </div>
-            {drillHints && drillNudgeLevel >= 1 && (
-              <div className="space-y-2">
-                <p className={`text-[12.5px] leading-relaxed ${textMain}`}>{drillHints[0]}</p>
-                {drillNudgeLevel >= 2 && (
-                  <p className={`text-[12.5px] leading-relaxed ${textMuted}`}>{drillHints[1]}</p>
-                )}
-              </div>
-            )}
-            {allGoalsPassed && stepReference.length > 0 && (
-              <div className="pt-1 space-y-2">
-                <button
-                  type="button"
-                  onClick={() => setShowReference((v) => !v)}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded border transition-colors ${subtleBtn}`}
-                >
-                  {showReference ? 'Скрыть разбор' : 'Разбор после попытки'}
-                </button>
-                {showReference && (
-                  <ol className={`space-y-1.5 font-mono text-[11.5px] ${textMuted}`}>
-                    {stepReference.map((line, i) => (
-                      <li key={i} className="break-words">
-                        <span className="tabular-nums opacity-60 mr-1.5">{i + 1}.</span>
-                        {line}
-                      </li>
-                    ))}
-                  </ol>
-                )}
-              </div>
-            )}
-          </section>
+          </div>
         )}
 
-        {/* Config Diff Section (replaces permanent Config/Ports/STP inspector!) */}
-        <section className={`pt-4 border-t ${hairline} space-y-2`}>
-          <button
-            type="button"
-            onClick={() => setDiffOpen((v) => !v)}
-            className={`w-full flex items-center justify-between gap-2 text-left text-[12px] font-medium ${textMuted} hover:${textMain}`}
-          >
-            <span className="inline-flex items-center gap-1.5">
-              <FileDiff className="w-3.5 h-3.5" />
-              Изменения конфига
-              {totalChangedLines > 0 && (
-                <span className="font-mono tabular-nums text-emerald-500">+{totalChangedLines}</span>
-              )}
-            </span>
-            {diffOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-          </button>
+        {/* TAB 3: ПОЭТАПНЫЕ ПОДСКАЗКИ (Прогрессивное раскрытие 1 -> 2 -> 3 по выбранному этапу) */}
+        {openTab === 'hints' && (
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              {/* Pick which stage to get a hint for */}
+              <div className="flex flex-wrap items-center gap-1.5">
+                {stages.map((stage, idx) => {
+                  const selected = stage.id === activeStage.id;
+                  return (
+                    <button
+                      key={stage.id}
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => setSelectedStageId(stage.id)}
+                      className={`inline-flex items-center gap-1 px-2 py-1 text-[11.5px] font-mono rounded border whitespace-nowrap transition-colors ${
+                        selected
+                          ? darkOnly
+                            ? 'border-[#525252] bg-[#1a1a1a] text-white'
+                            : 'border-stone-900 dark:border-[#525252] bg-[#efe9dc] dark:bg-[#1a1a1a] text-stone-950 dark:text-white'
+                          : cardBtn
+                      }`}
+                    >
+                      <span>{idx + 1}. {stage.shortTitle}</span>
+                      {stage.passed && <CheckCircle2 className="w-3 h-3 text-emerald-500" />}
+                    </button>
+                  );
+                })}
+              </div>
 
-          {diffOpen && (
-            <div className="space-y-3 pt-1">
-              {configDiffs.length === 0 ? (
-                <p className={`text-[12px] ${textMuted}`}>
-                  Конфигурация R1 и SW1 пока совпадает со стартовой.
+              <button
+                type="button"
+                onClick={() => setOpenTab(null)}
+                className={`inline-flex items-center gap-1 text-[12px] ${muted} hover:underline underline-offset-4 whitespace-nowrap`}
+              >
+                Скрыть
+                <ChevronUp className="w-3.5 h-3.5" />
+              </button>
+            </div>
+
+            {/* Progressive Reveal Steps for the Selected Stage */}
+            <div className={`pt-2 border-t ${subtleBorder} space-y-2.5`}>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="text-[12.5px] font-medium">
+                  {activeStage.title}
+                  <span className={`ml-2 font-mono text-[11.5px] font-normal tabular-nums ${muted}`}>
+                    уровень {activeHintLevel}/{maxHintLevel}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  {activeHintLevel < maxHintLevel && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setHintLevelsByStage((prev) => ({
+                          ...prev,
+                          [activeStage.id]: Math.min((prev[activeStage.id] ?? 0) + 1, maxHintLevel),
+                        }))
+                      }
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded border transition-colors ${cardBtn}`}
+                    >
+                      <Lightbulb className="w-3.5 h-3.5" />
+                      {activeHintLevel === 0
+                        ? 'Показать идею (1/' + maxHintLevel + ')'
+                        : activeHintLevel === 1
+                        ? 'Показать параметры (2/' + maxHintLevel + ')'
+                        : 'Показать команды (3/3)'}
+                    </button>
+                  )}
+                  {activeHintLevel > 0 && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setHintLevelsByStage((prev) => ({ ...prev, [activeStage.id]: 0 }))
+                      }
+                      className={`text-[11.5px] ${muted} hover:underline underline-offset-4`}
+                    >
+                      Свернуть
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {activeHintLevel === 0 ? (
+                <p className={`text-[12.5px] ${muted}`}>
+                  Подсказки для этапа «{activeStage.shortTitle}» скрыты. Нажми кнопку выше, чтобы открыть 1-й уровень (идея без команд){effectiveMode === 'learn' ? ', затем параметры и при желании команды.' : ' — в режиме «Отработка» синтаксис команд скрыт до выполнения.'}
                 </p>
               ) : (
-                configDiffs.map((diff) => (
+                <div className="space-y-2 max-w-4xl">
+                  <div className="text-[12.5px]">
+                    <span className={`font-mono text-[11px] mr-2 ${muted}`}>1 · Идея</span>
+                    <span>{activeStage.hints[0]}</span>
+                  </div>
+                  {activeHintLevel >= 2 && (
+                    <div className={`text-[12.5px] pt-1.5 border-t ${subtleBorder}`}>
+                      <span className={`font-mono text-[11px] mr-2 ${muted}`}>2 · Параметры</span>
+                      <span>{activeStage.hints[1]}</span>
+                    </div>
+                  )}
+                  {effectiveMode === 'learn' && activeHintLevel >= 3 && (
+                    <div className={`text-[12.5px] pt-1.5 border-t ${subtleBorder}`}>
+                      <div className={`font-mono text-[11px] mb-1 ${muted}`}>3 · Команды (пример)</div>
+                      <code
+                        className={`block px-2.5 py-1.5 rounded font-mono text-[12px] break-words ${
+                          darkOnly
+                            ? 'bg-[#000000] border border-[#242424] text-[#ededed]'
+                            : 'bg-[#0a0a0a] text-[#ededed]'
+                        }`}
+                      >
+                        {activeStage.hints[2]}
+                      </code>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* In Drill mode: full reference opens ONLY after 100% completion */}
+              {effectiveMode === 'drill' && allGoalsPassed && stepReference.length > 0 && (
+                <div className={`pt-2 border-t ${subtleBorder} space-y-2`}>
+                  <button
+                    type="button"
+                    onClick={() => setShowReference((v) => !v)}
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded border transition-colors ${cardBtn}`}
+                  >
+                    {showReference ? 'Скрыть разбор' : 'Разбор после попытки'}
+                  </button>
+                  {showReference && (
+                    <ol className={`space-y-1 font-mono text-[11.5px] ${muted}`}>
+                      {stepReference.map((line, i) => (
+                        <li key={i} className="break-words">
+                          <span className="tabular-nums opacity-60 mr-1.5">{i + 1}.</span>
+                          {line}
+                        </li>
+                      ))}
+                    </ol>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* TAB 4: DIFF КОНФИГА */}
+        {openTab === 'diff' && (
+          <div className="space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className={`text-[12px] ${muted}`}>
+                Изменения running-config относительно стартового стенда
+              </span>
+              <button
+                type="button"
+                onClick={() => setOpenTab(null)}
+                className={`inline-flex items-center gap-1 text-[12px] ${muted} hover:underline underline-offset-4`}
+              >
+                Скрыть
+                <ChevronUp className="w-3.5 h-3.5" />
+              </button>
+            </div>
+            {configDiffs.length === 0 ? (
+              <p className={`text-[12.5px] ${muted}`}>
+                На R1 и SW1 пока нет изменений относительно стартового конфига.
+              </p>
+            ) : (
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                {configDiffs.map((diff) => (
                   <div key={diff.deviceId} className="space-y-1">
-                    <div className={`font-mono text-[11.5px] font-semibold ${textMain}`}>
+                    <div className="font-mono text-[12px] font-semibold">
                       {diff.hostname}
-                      <span className={`ml-2 font-normal tabular-nums ${textMuted}`}>
+                      <span className={`ml-2 font-normal tabular-nums ${muted}`}>
                         +{diff.addedCount} / -{diff.removedCount}
                       </span>
                     </div>
-                    <pre
-                      className={`p-2.5 rounded-md font-mono text-[11px] leading-[1.45] overflow-x-auto ${
-                        darkOnly
-                          ? 'bg-[#000000] border border-[#1f1f1f]'
-                          : 'bg-[#0a0a0a] text-[#d4d4d4]'
-                      }`}
-                    >
+                    <pre className="p-2.5 rounded-md bg-[#000000] border border-[#222222] font-mono text-[11.5px] leading-[1.45] overflow-x-auto text-[#d4d4d4]">
                       {diff.lines.map((line, idx) => (
                         <div
                           key={idx}
@@ -677,39 +931,121 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
                       ))}
                     </pre>
                   </div>
-                ))
-              )}
-            </div>
-          )}
-        </section>
-
-        {/* Quiet Hotkey Reference on Desktop */}
-        {!isMobile && (
-          <section className={`pt-4 border-t ${hairline} text-[11px] ${textMuted} flex flex-wrap gap-x-3 gap-y-1 font-mono`}>
-            <span>Alt+1..{devices.length} узлы</span>
-            <span>Alt+M схема</span>
-            <span>Alt+F экран</span>
-            <span>Ctrl+L очистить</span>
-          </section>
+                ))}
+              </div>
+            )}
+          </div>
         )}
       </div>
     );
   };
 
-  // Pure Black #000000 Terminal Component (identical crisp minimalism in normal & fullscreen)
+  // Unified Slim Context Bar (sits right above the terminal in normal mode; integrated in fullscreen)
+  const renderNormalTopContextStrip = () => {
+    const tabBtn = (active: boolean) =>
+      `inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium whitespace-nowrap transition-colors ${
+        active
+          ? 'bg-stone-900 text-stone-50 dark:bg-[#242424] dark:text-white'
+          : 'text-stone-700 dark:text-stone-300 hover:bg-[#ebe4d5] dark:hover:bg-[#161616]'
+      }`;
+
+    return (
+      <div className="rounded-lg border border-[#dfd8c8] dark:border-[#1f1f1f] bg-[#f7f3ea] dark:bg-[#0b0b0b] overflow-hidden">
+        <div className="px-3 py-1.5 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-1">
+            <button
+              type="button"
+              aria-expanded={openTab === 'task'}
+              onClick={() => toggleTopTab('task')}
+              className={tabBtn(openTab === 'task')}
+            >
+              <span>Задание</span>
+              {openTab === 'task' ? (
+                <ChevronUp className="w-3.5 h-3.5 opacity-75" />
+              ) : (
+                <ChevronDown className="w-3.5 h-3.5 opacity-75" />
+              )}
+            </button>
+
+            <button
+              type="button"
+              aria-expanded={openTab === 'stages'}
+              onClick={() => toggleTopTab('stages')}
+              className={tabBtn(openTab === 'stages')}
+            >
+              <span>Этапы</span>
+              <span
+                className={`font-mono tabular-nums text-[11px] ${
+                  passedStagesCount === stages.length ? 'text-emerald-500' : 'opacity-70'
+                }`}
+              >
+                {passedStagesCount}/{stages.length}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              aria-expanded={openTab === 'hints'}
+              onClick={() => toggleTopTab('hints')}
+              className={tabBtn(openTab === 'hints')}
+            >
+              <Lightbulb className="w-3.5 h-3.5" />
+              <span>Подсказки</span>
+            </button>
+
+            {totalChangedLines > 0 && (
+              <button
+                type="button"
+                aria-expanded={openTab === 'diff'}
+                onClick={() => toggleTopTab('diff')}
+                className={tabBtn(openTab === 'diff')}
+              >
+                <FileDiff className="w-3.5 h-3.5" />
+                <span>Diff</span>
+                <span className="font-mono tabular-nums text-[11px] text-emerald-500">
+                  +{totalChangedLines}
+                </span>
+              </button>
+            )}
+          </div>
+
+          {/* Quiet inline stage dots / progress summary when collapsed */}
+          <div className="flex items-center gap-2 text-[11.5px] font-mono text-stone-500 dark:text-stone-400">
+            <span className="hidden md:inline">
+              {openTab === null ? `Активный этап: ${activeStage.shortTitle}` : 'Alt+1..4 узлы · Alt+M схема'}
+            </span>
+            {openTab !== null && (
+              <button
+                type="button"
+                onClick={() => setOpenTab(null)}
+                aria-label="Свернуть верхнюю панель"
+                className="p-1 rounded hover:bg-[#e8e0cf] dark:hover:bg-[#1a1a1a] text-stone-600 dark:text-stone-400"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+        </div>
+
+        {renderTopPanelBody(false)}
+      </div>
+    );
+  };
+
+  // Pure Black #000000 Full-Width Terminal
   const renderPureBlackTerminal = (fullscreenStage: boolean) => (
     <div
       className={`flex flex-col bg-[#000000] text-[#ededed] overflow-hidden ${
         fullscreenStage
           ? 'flex-1 min-h-0'
           : isMobile
-          ? 'flex-1 min-h-[420px] rounded-lg border border-[#1f1f1f]'
-          : 'flex-1 min-h-[580px] lg:min-h-[680px] rounded-lg border border-[#1f1f1f]'
+          ? 'flex-1 min-h-[460px] rounded-lg border border-[#1f1f1f]'
+          : 'flex-1 min-h-[600px] lg:min-h-[680px] rounded-lg border border-[#1f1f1f]'
       }`}
     >
       {/* Ultra-slim single top bar (#000000) */}
       <div className="shrink-0 min-h-10 px-3 py-1.5 flex items-center justify-between gap-2 bg-[#000000] border-b border-[#1a1a1a]">
-        {/* Left: Devices with Alt+1..N hints */}
+        {/* Left: Devices with Alt+1..4 hints */}
         <div
           role="group"
           aria-label="Устройства терминала"
@@ -742,14 +1078,14 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
           })}
         </div>
 
-        {/* Right: Contextual Trace + Minimal Controls */}
-        <div className="flex items-center gap-1.5 shrink-0">
+        {/* Right: Contextual Trace + Top-Panel Triggers (in fullscreen) + Clear + Fullscreen */}
+        <div className="flex items-center gap-1 shrink-0">
           {traceDiagnostic && (
             <button
               type="button"
               onClick={() => setTopologyOpen(true)}
               title="Показать трассу пакета на схеме (Alt+M)"
-              className={`hidden sm:inline-flex items-center gap-1.5 px-2 py-1 rounded text-[11px] font-mono whitespace-nowrap transition-colors border ${
+              className={`hidden md:inline-flex items-center gap-1.5 px-2 py-1 rounded text-[11px] font-mono whitespace-nowrap transition-colors border mr-1 ${
                 traceDiagnostic.reachable
                   ? 'border-[#1f3a2c] bg-[#07140d] text-emerald-400 hover:bg-[#0b1f14]'
                   : 'border-[#3f1d1d] bg-[#160808] text-rose-400 hover:bg-[#220c0c]'
@@ -763,34 +1099,75 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
             <>
               <button
                 type="button"
-                onClick={() => setDrawerOpen((v) => !v)}
-                title="Задание и цели (Alt+T или Ctrl+B)"
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-[11.5px] font-medium whitespace-nowrap transition-colors border focus-visible:outline focus-visible:outline-1 focus-visible:outline-white/70 ${
-                  drawerOpen
+                aria-expanded={openTab === 'task'}
+                onClick={() => toggleTopTab('task')}
+                title="Задание (Alt+T)"
+                className={`inline-flex items-center gap-1 px-2 py-1 rounded text-[11.5px] font-medium whitespace-nowrap transition-colors border ${
+                  openTab === 'task'
                     ? 'border-[#333333] bg-[#171717] text-white'
                     : 'border-transparent text-[#a3a3a3] hover:text-white hover:bg-[#111111]'
                 }`}
               >
-                {drawerOpen ? (
-                  <PanelRightClose className="w-3.5 h-3.5" />
-                ) : (
-                  <PanelRightOpen className="w-3.5 h-3.5" />
-                )}
-                <span className="hidden sm:inline">Задание</span>
+                <span>Задание</span>
+              </button>
+
+              <button
+                type="button"
+                aria-expanded={openTab === 'stages'}
+                onClick={() => toggleTopTab('stages')}
+                title="Этапы (Ctrl+B)"
+                className={`inline-flex items-center gap-1 px-2 py-1 rounded text-[11.5px] font-medium whitespace-nowrap transition-colors border ${
+                  openTab === 'stages'
+                    ? 'border-[#333333] bg-[#171717] text-white'
+                    : 'border-transparent text-[#a3a3a3] hover:text-white hover:bg-[#111111]'
+                }`}
+              >
+                <span className="hidden sm:inline">Этапы</span>
                 <span
                   className={`font-mono tabular-nums text-[11px] ${
-                    allGoalsPassed ? 'text-emerald-400' : 'text-[#737373]'
+                    passedStagesCount === stages.length ? 'text-emerald-400' : 'text-[#737373]'
                   }`}
                 >
-                  {passedCount}/{goals.length}
+                  {passedStagesCount}/{stages.length}
                 </span>
               </button>
 
               <button
                 type="button"
+                aria-expanded={openTab === 'hints'}
+                onClick={() => toggleTopTab('hints')}
+                title="Поэтапные подсказки"
+                className={`inline-flex items-center gap-1 px-2 py-1 rounded text-[11.5px] font-medium whitespace-nowrap transition-colors border ${
+                  openTab === 'hints'
+                    ? 'border-[#333333] bg-[#171717] text-white'
+                    : 'border-transparent text-[#a3a3a3] hover:text-white hover:bg-[#111111]'
+                }`}
+              >
+                <Lightbulb className="w-3.5 h-3.5" />
+                <span className="hidden md:inline">Подсказки</span>
+              </button>
+
+              {totalChangedLines > 0 && (
+                <button
+                  type="button"
+                  aria-expanded={openTab === 'diff'}
+                  onClick={() => toggleTopTab('diff')}
+                  title="Изменения конфига"
+                  className={`hidden sm:inline-flex items-center gap-1 px-2 py-1 rounded text-[11.5px] font-mono whitespace-nowrap transition-colors border ${
+                    openTab === 'diff'
+                      ? 'border-[#333333] bg-[#171717] text-white'
+                      : 'border-transparent text-emerald-400 hover:bg-[#111111]'
+                  }`}
+                >
+                  +{totalChangedLines}
+                </button>
+              )}
+
+              <button
+                type="button"
                 onClick={() => setTopologyOpen((v) => !v)}
                 title="Схема сети (Alt+M)"
-                className={`inline-flex items-center gap-1.5 px-2 py-1 rounded text-[11.5px] font-medium whitespace-nowrap transition-colors border focus-visible:outline focus-visible:outline-1 focus-visible:outline-white/70 ${
+                className={`inline-flex items-center gap-1 px-2 py-1 rounded text-[11.5px] font-medium whitespace-nowrap transition-colors border ${
                   topologyOpen
                     ? 'border-[#333333] bg-[#171717] text-white'
                     : 'border-transparent text-[#a3a3a3] hover:text-white hover:bg-[#111111]'
@@ -813,7 +1190,7 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
             className="inline-flex items-center gap-1 px-2 py-1 rounded text-[11.5px] text-[#808080] hover:text-white hover:bg-[#111111] whitespace-nowrap transition-colors"
           >
             <Eraser className="w-3.5 h-3.5" />
-            <span className="hidden md:inline">Очистить</span>
+            <span className="hidden lg:inline">Очистить</span>
           </button>
 
           {fullscreenStage ? (
@@ -821,7 +1198,7 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
               type="button"
               onClick={() => onToggleFullscreen(false)}
               title="Выйти из полноэкранного режима (Esc)"
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-[11.5px] font-medium text-[#d4d4d4] hover:text-white bg-[#141414] hover:bg-[#1f1f1f] border border-[#262626] whitespace-nowrap transition-colors"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-[11.5px] font-medium text-[#d4d4d4] hover:text-white bg-[#141414] hover:bg-[#1f1f1f] border border-[#262626] whitespace-nowrap transition-colors ml-0.5"
             >
               <Minimize2 className="w-3.5 h-3.5" />
               <span>Выйти</span>
@@ -842,7 +1219,10 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
         </div>
       </div>
 
-      {/* Quiet Live Goal Pulse Strip (appears smoothly for 3.6s when a goal passes) */}
+      {/* Fullscreen: sleek top dropdown panel slides down cleanly from the top bar */}
+      {fullscreenStage && renderTopPanelBody(true)}
+
+      {/* Quiet Live Goal Pulse Strip */}
       {goalPulse && (
         <div
           role="status"
@@ -877,7 +1257,7 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
             ? 'px-3 py-2.5 text-[12.5px] leading-[1.48] space-y-1.5'
             : fullscreenStage
             ? 'px-5 py-4 text-[13.5px] leading-[1.58] space-y-1.5'
-            : 'px-4 py-3.5 text-[13px] leading-[1.55] space-y-1.5'
+            : 'px-4 py-3.5 text-[13.5px] leading-[1.56] space-y-1.5'
         }`}
       >
         {lines.map((entry, idx) => {
@@ -886,11 +1266,7 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
             <div key={entry.id} className="whitespace-pre-wrap break-words">
               {entry.kind === 'cmd' && (
                 <div>
-                  <span
-                    className={`select-none ${
-                      isFresh ? 'text-[#9e9e9e]' : 'text-[#525252]'
-                    }`}
-                  >
+                  <span className={`select-none ${isFresh ? 'text-[#9e9e9e]' : 'text-[#525252]'}`}>
                     {entry.prompt}{' '}
                   </span>
                   <span className={isFresh ? 'text-white font-medium' : 'text-[#8a8a8a]'}>
@@ -935,7 +1311,7 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
         </div>
       )}
 
-      {/* Pure Black Input Line (16px on mobile to prevent iOS Safari zoom; no bright blue Enter button on desktop) */}
+      {/* Pure Black Input Line */}
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -990,7 +1366,8 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
     </div>
   );
 
-  // Floating Network Topology Overlay (Alt+M / Схема — works identically in normal & fullscreen)
+  // Bug-Free Floating Network Topology Overlay (Alt+M / Схема)
+  // Stays OPEN when switching devices, forces dark surface inside dark modal, explicit height, live device summary + explicit "К консоли" button!
   const renderTopologyOverlay = () => {
     if (!topologyOpen) return null;
     return (
@@ -1006,11 +1383,11 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
       >
         <div
           onClick={(e) => e.stopPropagation()}
-          className="w-full max-w-[880px] max-h-[88vh] flex flex-col rounded-xl border border-[#262626] bg-[#080808] text-[#ededed] shadow-2xl overflow-hidden"
+          className="w-full max-w-[920px] max-h-[90vh] flex flex-col rounded-xl border border-[#262626] bg-[#080808] text-[#ededed] shadow-2xl overflow-hidden"
         >
           {/* Floating Topology Header */}
           <div className="shrink-0 px-4 py-2.5 border-b border-[#1c1c1c] flex flex-wrap items-center justify-between gap-2 bg-[#050505]">
-            <div className="flex items-center gap-3 min-w-0">
+            <div className="flex flex-wrap items-center gap-3 min-w-0">
               <span className="text-[13px] font-semibold text-white whitespace-nowrap">
                 Схема сети
               </span>
@@ -1026,7 +1403,7 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
                   onClick={() => setTopologyLayer('vlan')}
                   className={`px-2.5 py-1 text-[11.5px] font-medium rounded whitespace-nowrap transition-colors ${
                     topologyLayer === 'vlan'
-                      ? 'bg-[#242424] text-white'
+                      ? 'bg-[#262626] text-white'
                       : 'text-[#8a8a8a] hover:text-[#d4d4d4]'
                   }`}
                 >
@@ -1038,12 +1415,33 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
                   onClick={() => setTopologyLayer('l3')}
                   className={`px-2.5 py-1 text-[11.5px] font-medium rounded whitespace-nowrap transition-colors ${
                     topologyLayer === 'l3'
-                      ? 'bg-[#242424] text-white'
+                      ? 'bg-[#262626] text-white'
                       : 'text-[#8a8a8a] hover:text-[#d4d4d4]'
                   }`}
                 >
                   L3 · IP и маршруты
                 </button>
+              </div>
+              {/* Quick device switcher inside schema too — stays open! */}
+              <div className="hidden sm:flex items-center gap-1">
+                {devices.map((dev) => {
+                  const active = dev.id === selectedNodeId;
+                  return (
+                    <button
+                      key={dev.id}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => handleTopologyClickDevice(dev.id)}
+                      className={`px-2 py-0.5 text-[11px] font-mono rounded border transition-colors ${
+                        active
+                          ? 'bg-[#1c1c1c] text-white border-[#3f3f3f]'
+                          : 'text-[#737373] border-transparent hover:text-[#d4d4d4] hover:bg-[#121212]'
+                      }`}
+                    >
+                      {dev.hostname}
+                    </button>
+                  );
+                })}
               </div>
             </div>
             <button
@@ -1060,7 +1458,7 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
             </button>
           </div>
 
-          {/* Live Ping Trace Diagnostic Banner (appears automatically after ping from PC1/PC2) */}
+          {/* Live Ping Trace Diagnostic Banner */}
           {traceDiagnostic && (
             <div
               className={`shrink-0 px-4 py-2 border-b text-[12px] flex items-start justify-between gap-3 ${
@@ -1078,8 +1476,8 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
             </div>
           )}
 
-          {/* Interactive Topology Canvas */}
-          <div className="flex-1 min-h-[340px] sm:min-h-[420px] p-3 bg-[#0a0a0a]">
+          {/* Forced-dark container with explicit non-collapsing height so SVG + controls render cleanly in Light & Dark site themes */}
+          <div className="dark shrink-0 h-[380px] sm:h-[460px] p-3 bg-[#080808] flex flex-col min-h-0">
             <TopologyCanvas
               key={`${scenarioId}:${resetIndex}`}
               state={netState}
@@ -1087,7 +1485,7 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
               overlay={topologyLayer}
               selectedLinkIndex={selectedLinkIndex}
               activeTrace={activeTrace}
-              onSelectDevice={(devId) => handleTopologySelectDevice(devId)}
+              onSelectDevice={(devId) => handleTopologyClickDevice(devId)}
               onSelectLink={(idx) => setSelectedLinkIndex(idx === selectedLinkIndex ? null : idx)}
               onChangeOverlay={(next) => setTopologyLayer(next === 'l3' ? 'l3' : 'vlan')}
               onGoToConsole={() => {
@@ -1096,23 +1494,36 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
               }}
               onGoToTasks={() => {
                 setTopologyOpen(false);
-                if (isFullscreen) setDrawerOpen(true);
+                setOpenTab('task');
               }}
               compact={isMobile}
+              hideFullscreenButton
             />
           </div>
 
-          {/* Quiet Rack Passport Footer */}
-          <div className="shrink-0 px-4 py-2 border-t border-[#1c1c1c] bg-[#050505] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#737373]">
-            <span className="font-mono truncate">{rackPassport}</span>
-            <span className="whitespace-nowrap">Клик по устройству откроет его консоль</span>
+          {/* Live Selected Device Inspector Footer + Explicit "Open Console" Button */}
+          <div className="shrink-0 px-4 py-2.5 border-t border-[#1c1c1c] bg-[#050505] flex flex-wrap items-center justify-between gap-2 text-[11.5px]">
+            <div className="font-mono text-[#a3a3a3] truncate min-w-0">
+              {selectedDevice ? summarizeDeviceForTopology(selectedDevice) : ''}
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setTopologyOpen(false);
+                window.requestAnimationFrame(() => inputRef.current?.focus());
+              }}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-[11.5px] font-medium bg-[#1a1a1a] hover:bg-[#262626] text-white border border-[#303030] whitespace-nowrap shrink-0 transition-colors"
+            >
+              <TerminalIcon className="w-3.5 h-3.5" />
+              <span>К консоли {selectedDevice?.hostname ?? ''}</span>
+            </button>
           </div>
         </div>
       </div>
     );
   };
 
-  // FULLSCREEN VIEW — 100% Pure Black #000000
+  // FULLSCREEN VIEW — 100% Pure Black #000000 with sleek top dropdown (no side panel!)
   if (isFullscreen) {
     return (
       <>
@@ -1120,96 +1531,29 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
           role="dialog"
           aria-modal="true"
           aria-label={`Полноэкранная консоль · ${scenarioTitle}`}
-          className="fixed inset-0 z-50 h-screen w-screen flex bg-[#000000] text-[#ededed] overflow-hidden"
+          className="fixed inset-0 z-50 h-screen w-screen flex flex-col bg-[#000000] text-[#ededed] overflow-hidden"
         >
-          {/* Main Pure-Black Terminal Stage (100% width when drawer closed) */}
-          <div className="flex-1 min-w-0 min-h-0 flex flex-col bg-[#000000]">
-            {renderPureBlackTerminal(true)}
-          </div>
-
-          {/* Slide-over Pure-Dark Task Drawer (Alt+T / Ctrl+B) */}
-          {drawerOpen && (
-            <aside
-              aria-label="Панель задания"
-              className={`${
-                isMobile
-                  ? 'fixed inset-y-0 right-0 z-20 w-full max-w-[380px] shadow-2xl'
-                  : 'w-[360px] xl:w-[400px] shrink-0'
-              } h-full flex flex-col bg-[#080808] border-l border-[#1c1c1c] overflow-hidden`}
-            >
-              <div className="shrink-0 px-4 py-2.5 border-b border-[#1c1c1c] flex items-center justify-between gap-2">
-                {/* 2-mode switch inside drawer */}
-                <div
-                  role="group"
-                  aria-label="Режим работы"
-                  className="flex items-center p-0.5 rounded-md bg-[#121212] border border-[#222222]"
-                >
-                  {(
-                    [
-                      ['learn', 'Обучение'],
-                      ['drill', 'Отработка'],
-                    ] as const
-                  ).map(([id, label]) => (
-                    <button
-                      key={id}
-                      type="button"
-                      aria-pressed={effectiveMode === id}
-                      onClick={() => onModeChange(id)}
-                      className={`px-2.5 py-1 text-[11.5px] font-medium rounded whitespace-nowrap transition-colors ${
-                        effectiveMode === id
-                          ? 'bg-[#262626] text-white'
-                          : 'text-[#808080] hover:text-[#d4d4d4]'
-                      }`}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-                <div className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={onReset}
-                    title="Сбросить стенд"
-                    aria-label="Сбросить стенд"
-                    className="p-1.5 rounded text-[#808080] hover:text-white hover:bg-[#161616] transition-colors"
-                  >
-                    <RotateCcw className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setDrawerOpen(false)}
-                    aria-label="Закрыть панель задания"
-                    className="p-1.5 rounded text-[#808080] hover:text-white hover:bg-[#161616] transition-colors"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-              <div className="flex-1 min-h-0 overflow-y-auto px-4 py-4">
-                {renderTaskContent(true)}
-              </div>
-            </aside>
-          )}
+          {renderPureBlackTerminal(true)}
         </div>
         {renderTopologyOverlay()}
       </>
     );
   }
 
-  // NORMAL VIEW — Minimalist 1-row bar + Calm Left Task + Pure Black Terminal Right
+  // NORMAL VIEW — Zero sidebars! Slim Header + Sleek Collapsible Top Panel + 100%-Width Pure Black Terminal
   return (
     <>
-      <div className="space-y-3">
-        {/* Single Minimalist Top Row */}
-        <div className="flex flex-wrap items-center justify-between gap-2.5 pb-2.5 border-b border-[#dfd8c8] dark:border-stone-800">
-          <div className="flex flex-wrap items-center gap-2.5 min-w-0">
+      <div className="space-y-2.5">
+        {/* Single Minimalist Top Header Row */}
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#dfd8c8] dark:border-stone-800">
+          <div className="flex flex-wrap items-center gap-2 min-w-0">
             <div className="min-w-0">{scenarioSelector}</div>
             <span className="hidden sm:inline text-xs text-stone-500 dark:text-stone-400 whitespace-nowrap">
               · Минималистичный режим
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-1.5 shrink-0">
             {/* Strictly 2 Modes: Обучение | Отработка */}
             <div
               role="group"
@@ -1270,47 +1614,11 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
           </div>
         </div>
 
-        {/* Mobile: Collapsible Task Summary above Pure-Black Terminal */}
-        {isMobile ? (
-          <div className="space-y-2.5">
-            <div className="rounded-lg border border-[#dfd8c8] dark:border-stone-800 bg-[#fcfaf4] dark:bg-stone-950 overflow-hidden">
-              <button
-                type="button"
-                onClick={() => setMobileTaskOpen((v) => !v)}
-                className="w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-left text-xs font-medium text-stone-800 dark:text-stone-200"
-              >
-                <span className="truncate">
-                  Задание ·{' '}
-                  <span className="font-mono tabular-nums text-stone-500 dark:text-stone-400">
-                    {passedCount}/{goals.length}
-                  </span>
-                </span>
-                {mobileTaskOpen ? (
-                  <ChevronUp className="w-4 h-4 shrink-0 text-stone-500" />
-                ) : (
-                  <ChevronDown className="w-4 h-4 shrink-0 text-stone-500" />
-                )}
-              </button>
-              {mobileTaskOpen && (
-                <div className="px-3.5 pb-3.5 pt-1 border-t border-[#e8e1d2] dark:border-stone-800">
-                  {renderTaskContent(false)}
-                </div>
-              )}
-            </div>
-            {renderPureBlackTerminal(false)}
-          </div>
-        ) : (
-          /* Desktop: Calm Left Task (~30%) + Pure-Black Console (~70%), ZERO right inspector/topology clutter */
-          <div className="grid grid-cols-1 lg:grid-cols-[minmax(280px,31%)_minmax(0,1fr)] gap-4 items-stretch">
-            <aside
-              aria-label="Задание и цели"
-              className="rounded-lg border border-[#dfd8c8] dark:border-stone-800 bg-[#fcfaf4] dark:bg-[#0d0d0d] p-4 overflow-y-auto max-h-[720px]"
-            >
-              {renderTaskContent(false)}
-            </aside>
-            <div className="flex flex-col min-w-0">{renderPureBlackTerminal(false)}</div>
-          </div>
-        )}
+        {/* Sleek Top Collapsible Panel (Задание Коротко/Подробно | Нелинейные Этапы | Поэтапные Подсказки | Diff) */}
+        {renderNormalTopContextStrip()}
+
+        {/* 100%-Width Pure Black Console */}
+        <div className="flex flex-col min-w-0">{renderPureBlackTerminal(false)}</div>
       </div>
 
       {renderTopologyOverlay()}
