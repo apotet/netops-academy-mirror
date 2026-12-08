@@ -218,6 +218,24 @@
           border-color: #334155;
         }
         [data-netops-vlan-pilot] [data-netops-pilot-duplicate-command] { display: none; }
+        /* Off means no authored command text, even when the stage label includes it. */
+        [data-netops-vlan-pilot]:has(button[role="switch"][aria-checked="false"][title^="Включить динамические подсказки"]) [aria-label="Контекст полноэкранного терминала"] p:has(> strong),
+        [data-netops-vlan-pilot]:has(button[role="switch"][aria-checked="false"][title^="Включить динамические подсказки"]) [aria-label="Контекст полноэкранного терминала"] p:has(> strong) * {
+          visibility: hidden;
+          font-size: 0;
+        }
+        [data-netops-vlan-pilot]:has(button[role="switch"][aria-checked="false"][title^="Включить динамические подсказки"]) [aria-label="Контекст полноэкранного терминала"] p:has(> strong) > strong {
+          visibility: visible;
+          font-size: .8125rem;
+        }
+        [data-netops-vlan-pilot]:has(button[role="switch"][aria-checked="false"][title^="Включить динамические подсказки"]) [aria-label="Контекст полноэкранного терминала"] p:has(> strong) > strong::after {
+          content: " · Подсказки выключены";
+          color: #cbd5e1;
+          font-weight: 400;
+        }
+        [data-netops-vlan-pilot]:has(button[role="switch"][aria-checked="false"][title^="Включить динамические подсказки"]) :is([data-netops-pilot-steps], [data-netops-pilot-walkthrough]) {
+          display: none;
+        }
         [data-netops-vlan-pilot]:has([data-netops-hud-task]) div:has(> [role="log"]):has(> form) {
           display: grid;
           grid-template-columns: minmax(0, 1fr) auto;
