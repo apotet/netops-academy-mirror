@@ -3,13 +3,13 @@
   "commit": "66e582faa5f37e39cf9d388f3dac3d940a968a46",
   "tree": "2090a9aab88860c1e1ccee9977dc0956a066de89",
   "base": "/netops-academy-mirror/",
-  "sourceDelta": "feat(linux-lab): Wave 2 Batch 5 — Track 6 Web Stacks & Proxies (6.1-6.4: Nginx Reverse Proxy, 502/504+PostgreSQL, HTTPS/TLS+301, Squid ACL, 32/32 labs across 8 tracks)",
+  "sourceDelta": "feat(network-cli): minimalist UI pilot on scenario 4.4 (l3-router-on-a-stick)",
   "surface": "public test mirror, no course credit",
   "interactiveReview": true,
   "manifestSha256": "8068360e1c0f2d2ac1ba2cb12bdf32b45cb9e695dd038ff7c8ddd9cc11aefaf5",
   "scenarioCount": 12,
   "reviewVersion": 3,
-  "updatedAt": "2026-12-08T01:29:16.119Z",
+  "updatedAt": "2026-12-08T10:23:47.007Z",
   "studioSourceBranch": "gennady-labs-src",
   "studioDrill": {
     "networkCli": 56,
@@ -29,8 +29,8 @@
     "firmwareReference": "MES 4.0.22",
     "credit": "none"
   },
-  "studioSourceCommit": "bb15465673a902312abe22e2bed727143594d624",
-  "version": "20261208-linux-b5",
-  "studioCommit": "bb15465673a902312abe22e2bed727143594d624",
+  "studioSourceCommit": "9603e25265a66ea5c611aeb089a186aa3d772ccc",
+  "version": "20261208-cli-min-pilot",
+  "studioCommit": "9603e25265a66ea5c611aeb089a186aa3d772ccc",
   "notes": "Linux Lab Wave 2 Batch 5: 32/32 scenarios across 8 tracks — added Track 6 (6.1 Nginx Reverse Proxy, 6.2 502/504+PostgreSQL incident, 6.3 HTTPS/TLS + 301 redirect, 6.4 Squid Forward Proxy ACL & IMDS block), synced SYS-03 textbook catalog links, preserved all 28 existing labs, NET-05 return links, Network CLI 56/56, and Eltex 3/3."
 }
