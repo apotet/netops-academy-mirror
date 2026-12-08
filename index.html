@@ -80,7 +80,6 @@
         height: var(--netops-focus-height, 100dvh);
         top: var(--netops-focus-top, 0px);
       }
-      [data-netops-console-focus] > div > div:first-child > div:has(> [aria-label="Контекст полноэкранного терминала"]),
       [data-netops-console-focus] > header div:has(> [data-netops-task-toggle]) > div:first-child,
       [data-netops-console-focus] [data-netops-task-toggle] > span {
         display: none;
@@ -103,6 +102,13 @@
         margin-top: auto;
       }
       [data-netops-console-focus][data-netops-short-view] aside[aria-label="Подсказка в консоли"] {
+        max-height: 2.75rem;
+      }
+      [data-netops-console-focus] [aria-label="Контекст полноэкранного терминала"] {
+        padding-block: .2rem;
+      }
+      [data-netops-console-focus] [aria-label="Контекст полноэкранного терминала"]:not(:has([role="group"])),
+      [data-netops-console-focus] [aria-label="Контекст полноэкранного терминала"]:has([data-netops-hud-task][aria-pressed="true"]) > div:not([role]) {
         display: none;
       }
       [data-netops-console-focus] [data-netops-task-line] {
@@ -163,11 +169,16 @@
         const renderTask = (dialog, dock) => {
           const log = dialog.querySelector('[role="log"]');
           const hud = dialog.querySelector('[aria-label="Контекст полноэкранного терминала"]');
-          const content = hud?.querySelector(':scope > div:not([role])');
-          const brief = content?.querySelector('p')?.textContent.trim();
-          if (!log || !brief) return;
-          const full = content.querySelector('details p')?.textContent.trim() || brief;
+          if (!log || !hud) return;
+          const taskTab = [...hud.querySelectorAll('[role="group"] > button')].find(button =>
+            button.textContent.trim() === 'Задание');
+          if (taskTab) taskTab.setAttribute('data-netops-hud-task', '');
+          const content = hud.querySelector(':scope > div:not([role])');
+          const isTaskActive = !taskTab || taskTab.getAttribute('aria-pressed') === 'true';
           let line = log.previousElementSibling;
+          const brief = isTaskActive ? content?.querySelector('p')?.textContent.trim() : line?.dataset.brief;
+          if (!brief) return;
+          const full = (isTaskActive ? content?.querySelector('details p')?.textContent.trim() : line?.dataset.full) || brief;
           if (!line?.hasAttribute('data-netops-task-line') || line.dataset.brief !== brief || line.dataset.full !== full) {
             const next = document.createElement('div');
             next.setAttribute('data-netops-task-line', '');
