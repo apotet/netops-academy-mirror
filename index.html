@@ -218,20 +218,14 @@
           border-color: #334155;
         }
         [data-netops-vlan-pilot] [data-netops-pilot-duplicate-command] { display: none; }
-        /* Off means no authored command text, even when the stage label includes it. */
-        [data-netops-vlan-pilot]:has(button[role="switch"][aria-checked="false"][title^="Включить динамические подсказки"]) [aria-label="Контекст полноэкранного терминала"] p:has(> strong),
-        [data-netops-vlan-pilot]:has(button[role="switch"][aria-checked="false"][title^="Включить динамические подсказки"]) [aria-label="Контекст полноэкранного терминала"] p:has(> strong) * {
-          visibility: hidden;
-          font-size: 0;
-        }
-        [data-netops-vlan-pilot]:has(button[role="switch"][aria-checked="false"][title^="Включить динамические подсказки"]) [aria-label="Контекст полноэкранного терминала"] p:has(> strong) > strong {
-          visibility: visible;
+        /* Keep the stage objective visible independently of the optional CLI command. */
+        [data-netops-vlan-pilot] [data-netops-pilot-authored-stage] { display: none; }
+        [data-netops-vlan-pilot] [data-netops-pilot-readable-stage] {
+          display: block;
+          flex: 1 1 auto;
+          margin: 0;
+          color: #e2e8f0;
           font-size: .8125rem;
-        }
-        [data-netops-vlan-pilot]:has(button[role="switch"][aria-checked="false"][title^="Включить динамические подсказки"]) [aria-label="Контекст полноэкранного терминала"] p:has(> strong) > strong::after {
-          content: " · Подсказки выключены";
-          color: #cbd5e1;
-          font-weight: 400;
         }
         [data-netops-vlan-pilot]:has(button[role="switch"][aria-checked="false"][title^="Включить динамические подсказки"]) :is([data-netops-pilot-steps], [data-netops-pilot-walkthrough]) {
           display: none;
@@ -253,7 +247,7 @@
         [data-netops-vlan-pilot] [data-netops-pilot-steps] summary { cursor: pointer; width: fit-content; }
         [data-netops-vlan-pilot] [data-netops-pilot-steps]:not([open]) + [data-netops-pilot-walkthrough] { display: none; }
       }
-      [data-netops-pilot-steps] { display: none; }
+      [data-netops-pilot-steps], [data-netops-pilot-readable-stage] { display: none; }
     </style>
     <script>
       (() => {
@@ -284,9 +278,33 @@
             for (const b of hud.querySelectorAll('[role="group"] > button')) {
               if (b.textContent.trim() === 'Цели проверки') b.setAttribute('data-netops-pilot-goals', '');
             }
-            const instruction = hud.querySelector(':scope > div:not([role]) p')?.textContent;
+            const stage = hud.querySelector(':scope > div:not([role]) p:not([data-netops-pilot-readable-stage]) > strong');
+            const position = stage?.textContent.match(/^Этап\s+(\d+)\/(4|5)$/u);
+            const common = [
+              'Войдите в привилегированный режим.',
+              'Перейдите в режим глобальной конфигурации.',
+              'Создайте VLAN 10 и задайте ей имя Users.'
+            ];
+            const actions = position?.[2] === '5' ? [
+              ...common,
+              'Назначьте порту gi1/0/1 режим access.',
+              'Назначьте порту VLAN 10, включите его и проверьте параметры.'
+            ] : [...common, 'Назначьте порту FastEthernet0/1 VLAN 10 без тега и включите порт.'];
+            const objective = actions[Number(position?.[1]) - 1];
+            if (objective && stage) {
+              const authored = stage.parentElement;
+              let readable = authored.nextElementSibling;
+              if (!readable?.hasAttribute('data-netops-pilot-readable-stage')) {
+                readable = document.createElement('p');
+                readable.setAttribute('data-netops-pilot-readable-stage', '');
+                authored.after(readable);
+              }
+              const text = `${stage.textContent} · ${objective}`;
+              if (readable.textContent !== text) readable.textContent = text;
+              authored.setAttribute('data-netops-pilot-authored-stage', '');
+            }
             const command = hud.querySelector(':scope > div:not([role]) code');
-            command?.toggleAttribute('data-netops-pilot-duplicate-command', !!instruction?.includes(command.textContent));
+            command?.removeAttribute('data-netops-pilot-duplicate-command');
           }
           const content = hud.querySelector(':scope > div:not([role])');
           const isTaskActive = !taskTab || taskTab.getAttribute('aria-pressed') === 'true';
