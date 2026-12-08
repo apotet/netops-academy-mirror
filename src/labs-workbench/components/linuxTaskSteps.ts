@@ -110,6 +110,22 @@ const commandsByGoal: Readonly<Record<string, string>> = {
   'net43-fix-mask-clean': 'ip addr add 10.10.30.12/24 dev eth0 && ip addr del 10.10.30.12/28 dev eth0',
   'net43-fix-default-gw': 'ip route replace default via 10.10.30.1 dev eth0',
   'net43-verify-gw-neigh-remote': 'ping -c 2 10.10.30.1 && ip neigh && ping -c 2 10.99.30.10',
+  'web61-diagnose': 'ss -tulpn && cat /etc/nginx/sites-available/api.conf && curl -i -H "Host: api.corp.local" http://127.0.0.1/',
+  'web61-config-proxy': "printf 'server {\n    listen 80;\n    server_name api.corp.local;\n    location / {\n        proxy_pass http://127.0.0.1:8080;\n        proxy_set_header Host $host;\n        proxy_set_header X-Real-IP $remote_addr;\n        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;\n    }\n}\n' | sudo tee /etc/nginx/sites-available/api.conf",
+  'web61-test-and-reload': 'sudo nginx -t && sudo systemctl reload nginx',
+  'web61-verify-curl': 'curl -i -H "Host: api.corp.local" http://127.0.0.1/',
+  'web62-diagnose-chain': 'curl -i http://127.0.0.1/api/orders && cat /var/log/nginx/error.log && ss -tulpn && journalctl -u app-backend',
+  'web62-fix-nginx-upstream-timeout': "printf 'server {\n    listen 80;\n    server_name _;\n    location / {\n        proxy_pass http://127.0.0.1:9000;\n        proxy_set_header Host $host;\n        proxy_set_header X-Real-IP $remote_addr;\n        proxy_read_timeout 30s;\n    }\n}\n' | sudo tee /etc/nginx/sites-available/prod.conf",
+  'web62-start-postgresql': 'sudo systemctl start postgresql',
+  'web62-verify-both-endpoints': 'curl -i http://127.0.0.1/api/orders && curl -i http://127.0.0.1/api/reports',
+  'web63-diagnose-tls': 'openssl x509 -in /etc/ssl/certs/portal-expired.crt -noout -dates -subject && curl -I http://portal.corp.local',
+  'web63-attach-new-pair': "printf 'server {\n    listen 80;\n    server_name portal.corp.local;\n    return 301 https://$host$request_uri;\n}\nserver {\n    listen 443 ssl;\n    server_name portal.corp.local;\n    ssl_certificate /etc/ssl/certs/portal-new.crt;\n    ssl_certificate_key /etc/ssl/private/portal-new.key;\n    location / {\n        return 200 Portal_OK;\n    }\n}\n' | sudo tee /etc/nginx/sites-available/portal.conf",
+  'web63-http-301-redirect': "printf 'server {\n    listen 80;\n    server_name portal.corp.local;\n    return 301 https://$host$request_uri;\n}\nserver {\n    listen 443 ssl;\n    server_name portal.corp.local;\n    ssl_certificate /etc/ssl/certs/portal-new.crt;\n    ssl_certificate_key /etc/ssl/private/portal-new.key;\n    location / {\n        return 200 Portal_OK;\n    }\n}\n' | sudo tee /etc/nginx/sites-available/portal.conf",
+  'web63-verify-reload-and-tls': 'sudo nginx -t && sudo systemctl reload nginx',
+  'web64-diagnose-squid': 'cat /etc/squid/squid.conf && ss -tulpn && cat /var/log/squid/access.log && curl -x http://127.0.0.1:3128 http://example.org',
+  'web64-configure-acl-order': "printf 'http_port 3128\nacl SSL_ports port 443\nacl Safe_ports port 80 443\nacl CONNECT method CONNECT\nacl corp_net src 10.50.0.0/24\nacl metadata dst 169.254.169.254/32\nhttp_access deny !Safe_ports\nhttp_access deny CONNECT !SSL_ports\nhttp_access deny metadata\nhttp_access allow corp_net\nhttp_access deny all\n' | sudo tee /etc/squid/squid.conf",
+  'web64-parse-and-reload': 'sudo squid -k parse && sudo systemctl reload squid',
+  'web64-verify-proxy-outcomes': 'curl -x http://127.0.0.1:3128 http://example.org',
   'bridge-verify-l2-l3-ssh': 'ping -c 2 10.20.20.20',
 };
 
@@ -331,6 +347,65 @@ function resolveDynamicCommand(goalId: string, hostState?: LinuxHostState): stri
     if (!hostState.flags.successfulPings.includes('10.10.30.1')) return 'ping -c 2 10.10.30.1';
     if (!ran.includes('ip-neigh-reachable:10.10.30.1')) return 'ip neigh';
     return 'ping -c 2 10.99.30.10';
+  }
+  if (goalId === 'web61-diagnose') {
+    if (!ran.includes('ss')) return 'ss -tulpn';
+    if (!hostState.flags.readFiles.includes('/etc/nginx/sites-available/api.conf')) return 'cat /etc/nginx/sites-available/api.conf';
+    return 'curl -i -H "Host: api.corp.local" http://127.0.0.1/';
+  }
+  if (goalId === 'web61-test-and-reload') {
+    const wp = hostState.webProxy;
+    const disk = wp ? (hostState.vfs[wp.nginxConfPath]?.content ?? '') : '';
+    if (wp && wp.testedNginxConf !== disk) return 'sudo nginx -t';
+    return 'sudo systemctl reload nginx';
+  }
+  if (goalId === 'web62-diagnose-chain') {
+    if (!hostState.webProxy?.curlReproducedStart) return 'curl -i http://127.0.0.1/api/orders';
+    if (!hostState.flags.readFiles.includes('/var/log/nginx/error.log')) return 'cat /var/log/nginx/error.log';
+    if (!ran.includes('ss')) return 'ss -tulpn';
+    return 'journalctl -u app-backend';
+  }
+  if (goalId === 'web62-fix-nginx-upstream-timeout') {
+    const wp = hostState.webProxy;
+    const disk = wp ? (hostState.vfs[wp.nginxConfPath]?.content ?? '') : '';
+    if (!disk.includes('127.0.0.1:9000') || !/proxy_read_timeout\s+(?:1[5-9]|[2-9]\d|\d{3,})s/.test(disk)) {
+      return commandsByGoal['web62-fix-nginx-upstream-timeout'];
+    }
+    if (wp && wp.testedNginxConf !== disk) return 'sudo nginx -t';
+    return 'sudo systemctl reload nginx';
+  }
+  if (goalId === 'web62-verify-both-endpoints') {
+    if (!hostState.webProxy?.curlVerifiedOrdersOk) return 'curl -i http://127.0.0.1/api/orders';
+    return 'curl -i http://127.0.0.1/api/reports';
+  }
+  if (goalId === 'web63-diagnose-tls') {
+    if (!hostState.webProxy?.inspectedExpiredCert) return 'openssl x509 -in /etc/ssl/certs/portal-expired.crt -noout -dates -subject';
+    return 'curl -I http://portal.corp.local';
+  }
+  if (goalId === 'web63-verify-reload-and-tls') {
+    const wp = hostState.webProxy;
+    const disk = wp ? (hostState.vfs[wp.nginxConfPath]?.content ?? '') : '';
+    if (wp && wp.testedNginxConf !== disk) return 'sudo nginx -t';
+    if (wp && (!wp.nginxReloadedFresh || wp.loadedNginxConf !== disk)) return 'sudo systemctl reload nginx';
+    if (!wp?.curlVerifiedHttp301) return 'curl -I http://portal.corp.local';
+    if (!wp?.curlVerifiedHttps200) return 'curl -k -I https://portal.corp.local';
+    return 'openssl x509 -in /etc/ssl/certs/portal-new.crt -noout -dates';
+  }
+  if (goalId === 'web64-diagnose-squid') {
+    if (!hostState.flags.readFiles.includes('/etc/squid/squid.conf')) return 'cat /etc/squid/squid.conf';
+    if (!ran.includes('ss')) return 'ss -tulpn';
+    if (!hostState.flags.readFiles.includes('/var/log/squid/access.log')) return 'cat /var/log/squid/access.log';
+    return 'curl -x http://127.0.0.1:3128 http://example.org';
+  }
+  if (goalId === 'web64-parse-and-reload') {
+    const sq = hostState.squid;
+    const disk = sq ? (hostState.vfs[sq.confPath]?.content ?? '') : '';
+    if (sq && sq.testedConf !== disk) return 'sudo squid -k parse';
+    return 'sudo systemctl reload squid';
+  }
+  if (goalId === 'web64-verify-proxy-outcomes') {
+    if (!hostState.squid?.curlVerifiedAllowedOk) return 'curl -x http://127.0.0.1:3128 http://example.org';
+    return 'curl -x http://127.0.0.1:3128 http://169.254.169.254/latest/meta-data';
   }
   if (goalId === 'bridge-verify-l2-l3-ssh') {
     if (!hostState.flags.successfulPings.includes('10.20.20.20')) return 'ping -c 2 10.20.20.20';

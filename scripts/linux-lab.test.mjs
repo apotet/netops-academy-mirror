@@ -1072,7 +1072,7 @@ console.log('PASS: Stage 2 PASS & FAIL checks for 2.1, 2.2, 3.1, 3.2');
 // 6. Track catalog integrity & preserved scenarioRef contracts
 assert.equal(LINUX_LAB_ADAPTER_REF.id, 'netops-posix-vfs-net-adapter');
 assert.equal(LINUX_LAB_ADAPTER_REF.revision, 2);
-assert.equal(LINUX_TRACKS.length, 7);
+assert.equal(LINUX_TRACKS.length, 8);
 // 5g. Wave 2 Batch 4 — 3.4 LVM extend: PASS + Traps 1, 2, 3
 {
   const s34 = LINUX_SCENARIO_CATALOG.find((s) => s.id === 'linux-storage-lvm-extend');
@@ -1291,11 +1291,269 @@ assert.equal(LINUX_TRACKS.length, 7);
   assert.equal(resolveLinuxScenarioByParam('sw1')?.id, 'linux-cross-topology-vlan');
   assert.equal(resolveLinuxScenarioByParam('linux-cross-topology-vlan')?.id, 'linux-cross-topology-vlan');
   assert.equal(resolveLinuxScenarioByParam('4.1')?.id, 'linux-net-ro-passport');
-  assert.equal(LINUX_TRACKS.length, 7, '7 tracks expected');
+  assert.equal(LINUX_TRACKS.length, 8, '8 tracks expected');
   console.log('PASS [Wave 2 · 4.1<->9.1]: SW1 moved to Track 9 as 9.1 with preserved scenarioRef + legacy aliases');
 }
 
-assert.equal(LINUX_SCENARIO_CATALOG.length, 28);
+// 5l. Wave 2 Batch 5 — 6.1 Nginx Reverse Proxy: PASS + Traps 1, 2, 3
+{
+  const s61 = LINUX_SCENARIO_CATALOG.find((s) => s.id === 'linux-web-nginx-reverse-proxy');
+  assert(s61 && s61.code === '6.1' && s61.trackId === 'track-6-web-proxy', '6.1 missing');
+  const opts = { peerTargets: s61.peerTargets };
+  const goalOf = (state, id) => {
+    const g = s61.goals.find((x) => x.id === id);
+    return { passed: g.check(state), failHint: g.failHint ? g.failHint(state) : undefined };
+  };
+  let st = s61.initialState();
+  for (const cmd of ['ss -tulpn', 'cat /etc/nginx/sites-available/api.conf', 'curl -i -H "Host: api.corp.local" http://127.0.0.1/']) {
+    const r = executeLinuxCommand(st, cmd, opts);
+    assert.equal(r.result.exitCode, 0, '6.1 diag failed: ' + cmd);
+    st = r.nextState;
+  }
+  assert.equal(goalOf(st, 'web61-diagnose').passed, true, '6.1 goal 1');
+
+  // Trap 2a: broken syntax (missing semicolon) fails nginx -t
+  const badSyntax = executeLinuxCommand(
+    st,
+    "printf 'server {\n    listen 80;\n    location / {\n        proxy_pass http://127.0.0.1:8080\n    }\n}\n' | sudo tee /etc/nginx/sites-available/api.conf",
+    opts
+  ).nextState;
+  const badTest = executeLinuxCommand(badSyntax, 'sudo nginx -t', opts);
+  assert.notEqual(badTest.result.exitCode, 0, '6.1 Trap 2 missing semicolon must fail nginx -t');
+
+  // Trap 1: proxy_pass without Host & X-Real-IP -> 400 Bad Request, goal 2 blocked
+  let stNoHdr = executeLinuxCommand(
+    st,
+    "printf 'server {\n    listen 80;\n    server_name api.corp.local;\n    location / {\n        proxy_pass http://127.0.0.1:8080;\n    }\n}\n' | sudo tee /etc/nginx/sites-available/api.conf",
+    opts
+  ).nextState;
+  stNoHdr = executeLinuxCommand(stNoHdr, 'sudo nginx -t', opts).nextState;
+  stNoHdr = executeLinuxCommand(stNoHdr, 'sudo systemctl reload nginx', opts).nextState;
+  const curl400 = executeLinuxCommand(stNoHdr, 'curl -i -H "Host: api.corp.local" http://127.0.0.1/', opts);
+  assert(curl400.result.stdout.join('\n').includes('400 Bad Request'), '6.1 Trap 1 missing headers must return 400');
+  assert.equal(goalOf(stNoHdr, 'web61-config-proxy').passed, false, '6.1 Trap 1 goal 2 blocked');
+  assert(goalOf(stNoHdr, 'web61-config-proxy').failHint?.includes('Ловушка 1'), '6.1 Trap 1 failHint');
+
+  // Valid config
+  st = executeLinuxCommand(
+    st,
+    "printf 'server {\n    listen 80;\n    server_name api.corp.local;\n    location / {\n        proxy_pass http://127.0.0.1:8080;\n        proxy_set_header Host $host;\n        proxy_set_header X-Real-IP $remote_addr;\n    }\n}\n' | sudo tee /etc/nginx/sites-available/api.conf",
+    opts
+  ).nextState;
+  assert.equal(goalOf(st, 'web61-config-proxy').passed, true, '6.1 goal 2');
+
+  // Trap 2b: reload WITHOUT fresh nginx -t -> goal 3 blocked
+  const stNoTest = executeLinuxCommand(st, 'sudo systemctl reload nginx', opts).nextState;
+  assert.equal(goalOf(stNoTest, 'web61-test-and-reload').passed, false, '6.1 Trap 2 reload without nginx -t blocked');
+  assert(goalOf(stNoTest, 'web61-test-and-reload').failHint?.includes('Ловушка 2'), '6.1 Trap 2 failHint');
+
+  // Proper nginx -t + reload
+  st = executeLinuxCommand(st, 'sudo nginx -t', opts).nextState;
+  st = executeLinuxCommand(st, 'sudo systemctl reload nginx', opts).nextState;
+  assert.equal(goalOf(st, 'web61-test-and-reload').passed, true, '6.1 goal 3');
+
+  // Trap 3: direct curl to :8080 bypasses proxy -> goal 4 blocked
+  st = executeLinuxCommand(st, 'curl -i http://127.0.0.1:8080/', opts).nextState;
+  assert.equal(goalOf(st, 'web61-verify-curl').passed, false, '6.1 Trap 3 direct :8080 must not pass');
+  assert(goalOf(st, 'web61-verify-curl').failHint?.includes('Ловушка 3'), '6.1 Trap 3 failHint');
+
+  // Verify via port 80
+  const okProxy = executeLinuxCommand(st, 'curl -i -H "Host: api.corp.local" http://127.0.0.1/', opts);
+  assert(okProxy.result.stdout.join('\n').includes('200 OK'), '6.1 proxy curl 200 OK');
+  st = okProxy.nextState;
+  assert.equal(buildLinuxObservation(s61, st, 'a', 0).observation.passed, true, '6.1 PASS');
+  console.log('PASS [Wave 2 · 6.1]: Nginx Reverse Proxy PASS + Trap 1 (no headers) + Trap 2 (syntax/no nginx -t) + Trap 3 (direct :8080)');
+}
+
+// 5m. Wave 2 Batch 5 — 6.2 502/504 + PostgreSQL Incident: PASS + Traps 1, 2, 3
+{
+  const s62 = LINUX_SCENARIO_CATALOG.find((s) => s.id === 'linux-web-502-504-postgres');
+  assert(s62 && s62.code === '6.2' && s62.trackId === 'track-6-web-proxy', '6.2 missing');
+  const opts = { peerTargets: s62.peerTargets };
+  const goalOf = (state, id) => {
+    const g = s62.goals.find((x) => x.id === id);
+    return { passed: g.check(state), failHint: g.failHint ? g.failHint(state) : undefined };
+  };
+
+  // Trap 1: blind restart nginx without checking logs/ports
+  const blind = executeLinuxCommand(s62.initialState(), 'sudo systemctl restart nginx', opts);
+  assert(blind.result.stdout.join(' ').includes('Ловушка 1'), '6.2 Trap 1 blind restart warning');
+  assert.equal(goalOf(blind.nextState, 'web62-diagnose-chain').passed, false, '6.2 Trap 1 diag not passed');
+
+  let st = s62.initialState();
+  const c502 = executeLinuxCommand(st, 'curl -i http://127.0.0.1/api/orders', opts);
+  assert(c502.result.stdout.join('\n').includes('502 Bad Gateway'), '6.2 starts with 502');
+  st = c502.nextState;
+  for (const cmd of ['cat /var/log/nginx/error.log', 'ss -tulpn', 'journalctl -u app-backend']) {
+    st = executeLinuxCommand(st, cmd, opts).nextState;
+  }
+  assert.equal(goalOf(st, 'web62-diagnose-chain').passed, true, '6.2 goal 1');
+
+  // Trap 2: fix only port :9000 (keep timeout 3s and postgresql down) -> 500 on orders, 504 on reports
+  let stHalf = executeLinuxCommand(st, 'sudo sed -i "s/127.0.0.1:9090/127.0.0.1:9000/" /etc/nginx/sites-available/prod.conf', opts).nextState;
+  // Trap 3: without nginx -t + reload
+  assert.equal(goalOf(stHalf, 'web62-fix-nginx-upstream-timeout').passed, false, '6.2 Trap 3 not tested/reloaded');
+  stHalf = executeLinuxCommand(stHalf, 'sudo nginx -t', opts).nextState;
+  stHalf = executeLinuxCommand(stHalf, 'sudo systemctl reload nginx', opts).nextState;
+  assert.equal(goalOf(stHalf, 'web62-fix-nginx-upstream-timeout').passed, false, '6.2 Trap 2 timeout 3s still fails');
+  assert(goalOf(stHalf, 'web62-fix-nginx-upstream-timeout').failHint?.includes('Ловушка 2'), '6.2 Trap 2 timeout hint');
+  const c500 = executeLinuxCommand(stHalf, 'curl -i http://127.0.0.1/api/orders', opts);
+  assert(c500.result.stdout.join('\n').includes('500 Internal Server Error'), '6.2 DB down gives 500');
+  const c504 = executeLinuxCommand(stHalf, 'curl -i http://127.0.0.1/api/reports', opts);
+  assert(c504.result.stdout.join('\n').includes('504 Gateway Timeout'), '6.2 3s timeout gives 504 on reports');
+
+  // Full fix: timeout 30s + nginx -t + reload + start postgresql + verify both endpoints
+  st = executeLinuxCommand(stHalf, 'sudo sed -i "s/proxy_read_timeout 3s;/proxy_read_timeout 30s;/" /etc/nginx/sites-available/prod.conf', opts).nextState;
+  st = executeLinuxCommand(st, 'sudo nginx -t', opts).nextState;
+  st = executeLinuxCommand(st, 'sudo systemctl reload nginx', opts).nextState;
+  assert.equal(goalOf(st, 'web62-fix-nginx-upstream-timeout').passed, true, '6.2 goal 2');
+  st = executeLinuxCommand(st, 'sudo systemctl start postgresql', opts).nextState;
+  assert.equal(goalOf(st, 'web62-start-postgresql').passed, true, '6.2 goal 3');
+
+  const okOrd = executeLinuxCommand(st, 'curl -i http://127.0.0.1/api/orders', opts);
+  assert(okOrd.result.stdout.join('\n').includes('200 OK'), '6.2 orders 200 OK');
+  st = okOrd.nextState;
+  assert.equal(goalOf(st, 'web62-verify-both-endpoints').passed, false, '6.2 Trap 2 must also verify /api/reports');
+  const okRep = executeLinuxCommand(st, 'curl -i http://127.0.0.1/api/reports', opts);
+  assert(okRep.result.stdout.join('\n').includes('200 OK'), '6.2 reports 200 OK');
+  st = okRep.nextState;
+  assert.equal(buildLinuxObservation(s62, st, 'a', 0).observation.passed, true, '6.2 PASS');
+  console.log('PASS [Wave 2 · 6.2]: 502/504+PostgreSQL PASS + Trap 1 (blind restart) + Trap 2 (500/504 partial fix) + Trap 3 (nginx -t)');
+}
+
+// 5n. Wave 2 Batch 5 — 6.3 HTTPS/TLS + 301 Redirect: PASS + Traps 1, 2, 3
+{
+  const s63 = LINUX_SCENARIO_CATALOG.find((s) => s.id === 'linux-web-https-tls-redirect');
+  assert(s63 && s63.code === '6.3' && s63.trackId === 'track-6-web-proxy', '6.3 missing');
+  const opts = { peerTargets: s63.peerTargets };
+  const goalOf = (state, id) => {
+    const g = s63.goals.find((x) => x.id === id);
+    return { passed: g.check(state), failHint: g.failHint ? g.failHint(state) : undefined };
+  };
+
+  let st = s63.initialState();
+  const expCheck = executeLinuxCommand(st, 'openssl x509 -in /etc/ssl/certs/portal-expired.crt -noout -dates -subject', opts);
+  assert(expCheck.result.stdout.join('\n').includes('Nov 24'), '6.3 expired cert date');
+  st = expCheck.nextState;
+  st = executeLinuxCommand(st, 'curl -I http://portal.corp.local', opts).nextState;
+  assert.equal(goalOf(st, 'web63-diagnose-tls').passed, true, '6.3 goal 1');
+
+  // Trap 1: cert/key mismatch -> nginx -t fails with key values mismatch
+  const stMismatch = executeLinuxCommand(st, 'sudo sed -i "s/portal-expired.crt/portal-new.crt/" /etc/nginx/sites-available/portal.conf', opts).nextState;
+  const mismatchTest = executeLinuxCommand(stMismatch, 'sudo nginx -t', opts);
+  assert.notEqual(mismatchTest.result.exitCode, 0, '6.3 Trap 1 cert/key mismatch must fail nginx -t');
+  assert(mismatchTest.result.stderr.join(' ').includes('key values mismatch'), '6.3 Trap 1 key values mismatch error');
+  assert.equal(goalOf(stMismatch, 'web63-attach-new-pair').passed, false, '6.3 Trap 1 goal 2 blocked');
+
+  // Trap 2: redirect loop inside 443 block
+  const stLoop = executeLinuxCommand(
+    st,
+    "printf 'server {\n    listen 80;\n    server_name portal.corp.local;\n    return 301 https://$host$request_uri;\n}\nserver {\n    listen 443 ssl;\n    server_name portal.corp.local;\n    ssl_certificate /etc/ssl/certs/portal-new.crt;\n    ssl_certificate_key /etc/ssl/private/portal-new.key;\n    return 301 https://$host$request_uri;\n}\n' | sudo tee /etc/nginx/sites-available/portal.conf",
+    opts
+  ).nextState;
+  assert.equal(goalOf(stLoop, 'web63-http-301-redirect').passed, false, '6.3 Trap 2 redirect loop blocked');
+  assert(goalOf(stLoop, 'web63-http-301-redirect').failHint?.includes('Ловушка 2'), '6.3 Trap 2 failHint');
+
+  // Proper config + reload
+  st = executeLinuxCommand(
+    st,
+    "printf 'server {\n    listen 80;\n    server_name portal.corp.local;\n    return 301 https://$host$request_uri;\n}\nserver {\n    listen 443 ssl;\n    server_name portal.corp.local;\n    ssl_certificate /etc/ssl/certs/portal-new.crt;\n    ssl_certificate_key /etc/ssl/private/portal-new.key;\n    location / {\n        return 200 Portal_OK;\n    }\n}\n' | sudo tee /etc/nginx/sites-available/portal.conf",
+    opts
+  ).nextState;
+  st = executeLinuxCommand(st, 'sudo nginx -t', opts).nextState;
+  st = executeLinuxCommand(st, 'sudo systemctl reload nginx', opts).nextState;
+  assert.equal(goalOf(st, 'web63-attach-new-pair').passed, true, '6.3 goal 2');
+  assert.equal(goalOf(st, 'web63-http-301-redirect').passed, true, '6.3 goal 3');
+
+  // Trap 3: curl -I http + curl -k https WITHOUT verifying new cert dates -> goal 4 still blocked
+  const h301 = executeLinuxCommand(st, 'curl -I http://portal.corp.local', opts);
+  assert(h301.result.stdout.join('\n').includes('301 Moved Permanently'), '6.3 HTTP 301');
+  st = h301.nextState;
+  const h200 = executeLinuxCommand(st, 'curl -k -I https://portal.corp.local', opts);
+  assert(h200.result.stdout.join('\n').includes('200 OK'), '6.3 HTTPS 200');
+  st = h200.nextState;
+  assert.equal(goalOf(st, 'web63-verify-reload-and-tls').passed, false, '6.3 Trap 3 curl -k without cert date check blocked');
+  assert(goalOf(st, 'web63-verify-reload-and-tls').failHint?.includes('Ловушка 3'), '6.3 Trap 3 failHint');
+
+  // Check new cert dates via openssl -> PASS
+  st = executeLinuxCommand(st, 'openssl x509 -in /etc/ssl/certs/portal-new.crt -noout -dates', opts).nextState;
+  assert.equal(buildLinuxObservation(s63, st, 'a', 0).observation.passed, true, '6.3 PASS');
+  console.log('PASS [Wave 2 · 6.3]: HTTPS/TLS + 301 PASS + Trap 1 (key mismatch) + Trap 2 (443 loop) + Trap 3 (curl -k without cert check)');
+}
+
+// 5o. Wave 2 Batch 5 — 6.4 Squid Forward Proxy ACL: PASS + Traps 1, 2, 3
+{
+  const s64 = LINUX_SCENARIO_CATALOG.find((s) => s.id === 'linux-web-squid-forward-proxy');
+  assert(s64 && s64.code === '6.4' && s64.trackId === 'track-6-web-proxy', '6.4 missing');
+  const opts = { peerTargets: s64.peerTargets };
+  const goalOf = (state, id) => {
+    const g = s64.goals.find((x) => x.id === id);
+    return { passed: g.check(state), failHint: g.failHint ? g.failHint(state) : undefined };
+  };
+
+  let st = s64.initialState();
+  for (const cmd of ['cat /etc/squid/squid.conf', 'ss -tulpn', 'cat /var/log/squid/access.log', 'curl -x http://127.0.0.1:3128 http://example.org']) {
+    const r = executeLinuxCommand(st, cmd, opts);
+    assert.equal(r.result.exitCode, 0, '6.4 diag failed: ' + cmd);
+    st = r.nextState;
+  }
+  assert.equal(goalOf(st, 'web64-diagnose-squid').passed, true, '6.4 goal 1');
+
+  // Trap 1: open proxy (http_access allow all)
+  const stOpen = executeLinuxCommand(
+    st,
+    "printf 'http_port 3128\nhttp_access allow all\n' | sudo tee /etc/squid/squid.conf",
+    opts
+  ).nextState;
+  assert.equal(goalOf(stOpen, 'web64-configure-acl-order').passed, false, '6.4 Trap 1 open proxy blocked');
+  assert(goalOf(stOpen, 'web64-configure-acl-order').failHint?.includes('Ловушка 1'), '6.4 Trap 1 failHint');
+
+  // Trap 2: wrong ACL order (allow corp_net ABOVE deny metadata) -> 169.254.169.254 leaks 200 OK
+  let stWrongOrder = executeLinuxCommand(
+    st,
+    "printf 'http_port 3128\nacl Safe_ports port 80 443\nacl corp_net src 10.50.0.0/24\nacl metadata dst 169.254.169.254/32\nhttp_access allow corp_net\nhttp_access deny metadata\nhttp_access deny all\n' | sudo tee /etc/squid/squid.conf",
+    opts
+  ).nextState;
+  stWrongOrder = executeLinuxCommand(stWrongOrder, 'sudo squid -k parse', opts).nextState;
+  stWrongOrder = executeLinuxCommand(stWrongOrder, 'sudo systemctl reload squid', opts).nextState;
+  const leakMeta = executeLinuxCommand(stWrongOrder, 'curl -x http://127.0.0.1:3128 http://169.254.169.254/latest/meta-data', opts);
+  assert(leakMeta.result.stdout.join('\n').includes('200 OK'), '6.4 Trap 2 wrong ACL order leaks metadata');
+  assert.equal(goalOf(stWrongOrder, 'web64-configure-acl-order').passed, false, '6.4 Trap 2 blocked');
+  assert(goalOf(stWrongOrder, 'web64-configure-acl-order').failHint?.includes('Ловушка 2'), '6.4 Trap 2 failHint');
+
+  // Proper ACL order: deny metadata ABOVE allow corp_net + deny all
+  st = executeLinuxCommand(
+    st,
+    "printf 'http_port 3128\nacl SSL_ports port 443\nacl Safe_ports port 80 443\nacl CONNECT method CONNECT\nacl corp_net src 10.50.0.0/24\nacl metadata dst 169.254.169.254/32\nhttp_access deny !Safe_ports\nhttp_access deny CONNECT !SSL_ports\nhttp_access deny metadata\nhttp_access allow corp_net\nhttp_access deny all\n' | sudo tee /etc/squid/squid.conf",
+    opts
+  ).nextState;
+  assert.equal(goalOf(st, 'web64-configure-acl-order').passed, true, '6.4 goal 2');
+
+  // Trap 3a: reload without squid -k parse
+  const stNoParse = executeLinuxCommand(st, 'sudo systemctl reload squid', opts).nextState;
+  assert.equal(goalOf(stNoParse, 'web64-parse-and-reload').passed, false, '6.4 Trap 3 no parse blocked');
+  assert(goalOf(stNoParse, 'web64-parse-and-reload').failHint?.includes('Ловушка 3'), '6.4 Trap 3 failHint');
+
+  st = executeLinuxCommand(st, 'sudo squid -k parse', opts).nextState;
+  st = executeLinuxCommand(st, 'sudo systemctl reload squid', opts).nextState;
+  assert.equal(goalOf(st, 'web64-parse-and-reload').passed, true, '6.4 goal 3');
+
+  // Trap 3b: direct curl without -x
+  st = executeLinuxCommand(st, 'curl http://example.org', opts).nextState;
+  assert.equal(goalOf(st, 'web64-verify-proxy-outcomes').passed, false, '6.4 Trap 3 direct curl blocked');
+
+  // Verify both proxy outcomes
+  const okExt = executeLinuxCommand(st, 'curl -x http://127.0.0.1:3128 http://example.org', opts);
+  assert(okExt.result.stdout.join('\n').includes('200 OK'), '6.4 proxy example.org 200 OK');
+  st = okExt.nextState;
+  const denyMeta = executeLinuxCommand(st, 'curl -x http://127.0.0.1:3128 http://169.254.169.254/latest/meta-data', opts);
+  assert(denyMeta.result.stdout.join('\n').includes('403 Forbidden'), '6.4 proxy metadata 403 Forbidden');
+  st = denyMeta.nextState;
+  assert.equal(buildLinuxObservation(s64, st, 'a', 0).observation.passed, true, '6.4 PASS');
+  console.log('PASS [Wave 2 · 6.4]: Squid Forward Proxy PASS + Trap 1 (allow all) + Trap 2 (ACL order/IMDS leak) + Trap 3 (no parse/direct curl)');
+}
+
+assert.equal(LINUX_SCENARIO_CATALOG.length, 32);
 for (const s of LINUX_SCENARIO_CATALOG) {
   const visibleBrief = s.brief ?? s.description;
   assert(
@@ -1323,6 +1581,10 @@ const preservedRefs = [
   'linux-net-ro-passport@1',
   'linux-net-up-ip-mask@1',
   'linux-net-stack-recovery@1',
+  'linux-web-nginx-reverse-proxy@1',
+  'linux-web-502-504-postgres@1',
+  'linux-web-https-tls-redirect@1',
+  'linux-web-squid-forward-proxy@1',
 ];
 const actualRefs = new Set(LINUX_SCENARIO_CATALOG.map((s) => `${s.id}@${s.revision}`));
 for (const ref of preservedRefs) {
@@ -1471,6 +1733,10 @@ for (const scenario of LINUX_SCENARIO_CATALOG) {
     'linux-net-dns-tcpdump',
     'linux-sec-ssh-hardening',
     'linux-sec-nat-gateway',
+    'linux-web-nginx-reverse-proxy',
+    'linux-web-502-504-postgres',
+    'linux-web-https-tls-redirect',
+    'linux-web-squid-forward-proxy',
     'linux-cross-topology-vlan',
     'linux-cisco-trunk-ssh-bridge',
   ];
@@ -1550,4 +1816,4 @@ for (const scenario of LINUX_SCENARIO_CATALOG) {
   }
 }
 
-console.log('PASS: 28/28 Linux Lab scenarios across 7 tracks + Wave-1/Wave-2 traps + 9/9 audit hardening negative tests + topology link guards + completed 1.4/2.4/3.4/4.1-4.3/4.6/5.1/5.3/9.1/9.2 reopen + snapshot budgets OK');
+console.log('PASS: 32/32 Linux Lab scenarios across 8 tracks + Wave-1/Wave-2 traps + 9/9 audit hardening negative tests + topology link guards + completed 1.4/2.4/3.4/4.1-4.3/4.6/5.1/5.3/6.1-6.4/9.1/9.2 reopen + snapshot budgets OK');

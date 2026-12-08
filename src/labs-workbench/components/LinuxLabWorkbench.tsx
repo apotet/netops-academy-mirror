@@ -106,6 +106,10 @@ const LINUX_DRILL_BRIEFS: Readonly<Record<string, string>> = {
   'linux-net-ro-passport': 'На edge-host01 проведите безопасный read-only осмотр сети без единого изменения конфигурации: проверьте интерфейсы и IP, маршруты, таблицу соседей ARP, слушающие порты и доступность шлюза 10.10.4.1.',
   'linux-net-up-ip-mask': 'На web-node01 интерфейс eth0 выключен и не имеет IPv4. Осмотрите интерфейс, назначьте 10.10.20.15/24 (без конфликта со шлюзом 10.10.20.1 и без /32), поднимите линк и проверьте конфиг и ping 10.10.20.1.',
   'linux-net-stack-recovery': 'На app-node01 у eth0 неверная узкая маска 10.10.30.12/28 и битый шлюз 10.10.30.254. Проведите диагностику, переведите eth0 на чистую 10.10.30.12/24 без старой /28, замените default route на 10.10.30.1 и подтвердите связность со шлюзом, статус REACHABLE в ip neigh и ping 10.99.30.10.',
+  'linux-web-nginx-reverse-proxy': 'На web-edge01 Nginx на :80 отдаёт 404 вместо проксирования к app-api (:8080). Настройте proxy_pass с передачей Host и X-Real-IP, проверьте синтаксис nginx -t, перезагрузите службу и подтвердите 200 OK через порт 80.',
+  'linux-web-502-504-postgres': 'На prod-web01 цепочка Nginx (:80) → app-backend (:9000) → PostgreSQL (:5432) отдаёт 502 и 504. Изучите error.log, порты и логи бэкенда, исправьте порт upstream и proxy_read_timeout, проверьте nginx -t + reload, поднимите postgresql и подтвердите 200 OK на /api/orders и /api/reports.',
+  'linux-web-https-tls-redirect': 'На tls-gw01 у portal.corp.local просрочен TLS-сертификат, а порт 80 не редиректит на HTTPS. Подключите новую пару portal-new.crt/key в блоке 443, настройте 301-редирект на :80 (без петли в 443), проверьте nginx -t + reload и подтвердите HTTP 301, HTTPS 200 и даты нового сертификата.',
+  'linux-web-squid-forward-proxy': 'На proxy-gw01 Squid (:3128) блокирует корпоративную подсеть 10.50.0.0/24 (403). Настройте ACL так, чтобы запрет облачных метаданных 169.254.169.254/32 стоял ВЫШЕ разрешения 10.50.0.0/24 и финального deny all (без allow all), проверьте squid -k parse, перезагрузите и протестируйте оба URL через curl -x.',
 };
 
 function createCrossTopologySwitchEngine(initialOverride?: NetworkState, scenarioId?: string): LabEngine {
@@ -183,6 +187,10 @@ function getDefaultPingTarget(scenarioId: string): string {
   if (scenarioId === 'linux-net-ro-passport') return '10.10.4.1';
   if (scenarioId === 'linux-net-up-ip-mask') return '10.10.20.1';
   if (scenarioId === 'linux-net-stack-recovery') return '10.99.30.10';
+  if (scenarioId === 'linux-web-nginx-reverse-proxy') return '10.60.1.1';
+  if (scenarioId === 'linux-web-502-504-postgres') return '10.60.2.1';
+  if (scenarioId === 'linux-web-https-tls-redirect') return '10.60.3.1';
+  if (scenarioId === 'linux-web-squid-forward-proxy') return '10.50.0.1';
   if (scenarioId === 'linux-cisco-trunk-ssh-bridge') return '10.20.20.20';
   if (scenarioId === 'linux-perm-sudoers-delegation') return '10.20.1.1';
   if (scenarioId === 'linux-svc-cron-systemd-timers') return '172.18.0.1';

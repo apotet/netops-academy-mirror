@@ -1588,7 +1588,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 		try {
 			return e(t);
 		} finally {
-			if (wn = !1, (xn !== null || Sn !== null) && (Id(), xn && (t = xn, e = Sn, Sn = xn = null, Cn(t), e))) for (t = 0; t < e.length; t++) Cn(e[t]);
+			if (wn = !1, (xn !== null || Sn !== null) && (Ld(), xn && (t = xn, e = Sn, Sn = xn = null, Cn(t), e))) for (t = 0; t < e.length; t++) Cn(e[t]);
 		}
 	}
 	function En(e, t) {
@@ -2064,13 +2064,13 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 	function mi(e, t) {
 		if (e.name != null && e.name !== "auto") return e.name;
 		if (t.autoName !== null) return t.autoName;
-		e = _d.identifierPrefix;
+		e = vd.identifierPrefix;
 		var n = pi++;
 		return e = "_" + e + "t_" + n.toString(32) + "_", t.autoName = e;
 	}
 	function hi(e) {
 		if (e == null || typeof e == "string") return e;
-		var t = null, n = Td;
+		var t = null, n = Ed;
 		if (n !== null) for (var r = 0; r < n.length; r++) {
 			var i = e[n[r]];
 			if (i != null) {
@@ -2131,7 +2131,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 		return e.tag === 3 ? (a = e.stateNode, i && t !== null && (i = 31 - nt(n), e = a.hiddenUpdates, r = e[i], r === null ? e[i] = [t] : r.push(t), t.lane = n | 536870912), a) : null;
 	}
 	function Ei(e) {
-		if (50 < Ed) throw Ed = 0, Dd = null, Error(i(185));
+		if (50 < Dd) throw Dd = 0, Od = null, Error(i(185));
 		for (var t = e.return; t !== null;) e = t, t = e.return;
 		return e.tag === 3 ? e.stateNode : null;
 	}
@@ -2333,7 +2333,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 	}
 	function la() {
 		var e = ta;
-		return e !== null && (ld === null ? ld = e : ld.push.apply(ld, e), ta = null), e;
+		return e !== null && (ud === null ? ud = e : ud.push.apply(ud, e), ta = null), e;
 	}
 	function ua(e) {
 		ta === null ? ta = [e] : ta.push(e);
@@ -2526,7 +2526,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 	}
 	var La = A.S;
 	A.S = function(e, t) {
-		if (fd = Ge(), typeof t == "object" && t && typeof t.then == "function" && Pa(e, t), Oa !== null) for (var n = vf; n !== null;) Da(n, Oa), n = n.next;
+		if (pd = Ge(), typeof t == "object" && t && typeof t.then == "function" && Pa(e, t), Oa !== null) for (var n = vf; n !== null;) Da(n, Oa), n = n.next;
 		if (n = e.types, n !== null) {
 			for (var r = vf; r !== null;) Da(r, n), r = r.next;
 			if (Ma !== 0) {
@@ -2542,7 +2542,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 	var J = we(null);
 	function Ra() {
 		var e = J.current;
-		return e === null ? qu.pooledCache : e;
+		return e === null ? Ju.pooledCache : e;
 	}
 	function za(e, t) {
 		t === null ? Ee(J, J.current) : Ee(J, t.pool);
@@ -2565,7 +2565,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 			default:
 				if (typeof t.status == "string") t.then(vn, vn);
 				else {
-					if (e = qu, e !== null && 100 < e.shellSuspendCounter) throw Error(i(482));
+					if (e = Ju, e !== null && 100 < e.shellSuspendCounter) throw Error(i(482));
 					e = t, e.status = "pending", e.then(function(e) {
 						if (t.status === "pending") {
 							var n = t;
@@ -2838,7 +2838,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 	function co(e, t, n) {
 		var r = e.updateQueue;
 		if (r === null) return null;
-		if (r = r.shared, Ku & 2) {
+		if (r = r.shared, qu & 2) {
 			var i = r.pending;
 			return i === null ? t.next = t : (t.next = i.next, i.next = t), r.pending = t, t = Ei(e), Ti(e, null, n), t;
 		}
@@ -2900,7 +2900,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 			o = 0, u = l = c = null, s = a;
 			do {
 				var f = s.lane & -536870913, p = f !== s.lane;
-				if (p ? (Yu & f) === f : (r & f) === f) {
+				if (p ? (Xu & f) === f : (r & f) === f) {
 					f !== 0 && f === Ma && (fo = !0), u !== null && (u = u.next = {
 						lane: 0,
 						tag: s.tag,
@@ -2941,7 +2941,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 					p = s, s = p.next, p.next = null, i.lastBaseUpdate = p, i.shared.pending = null;
 				}
 			} while (1);
-			u === null && (c = d), i.baseState = c, i.firstBaseUpdate = l, i.lastBaseUpdate = u, a === null && (i.shared.lanes = 0), rd |= o, e.lanes = o, e.memoizedState = d;
+			u === null && (c = d), i.baseState = c, i.firstBaseUpdate = l, i.lastBaseUpdate = u, a === null && (i.shared.lanes = 0), id |= o, e.lanes = o, e.memoizedState = d;
 		}
 	}
 	function ho(e, t) {
@@ -2954,13 +2954,13 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 	}
 	var _o = we(null), vo = we(0);
 	function yo(e, t) {
-		e = td, Ee(vo, e), Ee(_o, t), td = e | t.baseLanes;
+		e = nd, Ee(vo, e), Ee(_o, t), nd = e | t.baseLanes;
 	}
 	function bo() {
-		Ee(vo, td), Ee(_o, _o.current);
+		Ee(vo, nd), Ee(_o, _o.current);
 	}
 	function xo() {
-		td = vo.current, Te(_o), Te(vo);
+		nd = vo.current, Te(_o), Te(vo);
 	}
 	var So = we(null), Co = null;
 	function wo(e) {
@@ -3148,7 +3148,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 			var c = s = null, l = null, u = t, d = !1;
 			do {
 				var f = u.lane & -536870913;
-				if (f === u.lane ? (No & f) === f : (Yu & f) === f) {
+				if (f === u.lane ? (No & f) === f : (Xu & f) === f) {
 					var p = u.revertLane;
 					if (p === 0) l !== null && (l = l.next = {
 						lane: 0,
@@ -3170,7 +3170,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 						hasEagerState: u.hasEagerState,
 						eagerState: u.eagerState,
 						next: null
-					}, l === null ? (c = l = f, s = o) : l = l.next = f, Po.lanes |= p, rd |= p;
+					}, l === null ? (c = l = f, s = o) : l = l.next = f, Po.lanes |= p, id |= p;
 					f = u.action, zo && n(o, f), o = u.hasEagerState ? u.eagerState : n(o, f);
 				} else p = {
 					lane: f,
@@ -3180,7 +3180,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 					hasEagerState: u.hasEagerState,
 					eagerState: u.eagerState,
 					next: null
-				}, l === null ? (c = l = p, s = o) : l = l.next = p, Po.lanes |= f, rd |= f;
+				}, l === null ? (c = l = p, s = o) : l = l.next = p, Po.lanes |= f, id |= f;
 				u = u.next;
 			} while (u !== null && u !== t);
 			if (l === null ? s = o : l.next = c, !Rr(o, e.memoizedState) && (Dc = !0, d && (n = Na, n !== null))) throw n;
@@ -3211,7 +3211,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 		} else n = t();
 		var s = !Rr((Fo || a).memoizedState, n);
 		if (s && (a.memoizedState = n, Dc = !0), a = a.queue, Ps(fs.bind(null, r, a, e), [e]), e = a.getSnapshot !== t || s || Io !== null && !!(Io.memoizedState.tag & 1), ks(e ? 9 : 8, { destroy: void 0 }, ds.bind(null, r, a, n, t), null), e) {
-			if (r.flags |= 2048, qu === null) throw Error(i(349));
+			if (r.flags |= 2048, Ju === null) throw Error(i(349));
 			o || No & 127 || us(r, t, n);
 		}
 		return n;
@@ -3242,7 +3242,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 	}
 	function ms(e) {
 		var t = wi(e, 2);
-		t !== null && jd(t, e, 2);
+		t !== null && Md(t, e, 2);
 	}
 	function hs(e) {
 		var t = $o();
@@ -3335,7 +3335,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 	}
 	function ws(e, t) {
 		if (ea) {
-			var n = qu.formState;
+			var n = Ju.formState;
 			if (n !== null) {
 				a: {
 					var r = Po;
@@ -3452,7 +3452,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 			ref: t,
 			nextImpl: e
 		}), function() {
-			if (Ku & 2) throw Error(i(440));
+			if (qu & 2) throw Error(i(440));
 			return t.impl.apply(void 0, arguments);
 		};
 	}
@@ -3500,10 +3500,10 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 		return n.memoizedState = [r, t], r;
 	}
 	function Ws(e, t, n) {
-		return n === void 0 || No & 1073741824 && !(Yu & 261930) ? e.memoizedState = t : (e.memoizedState = n, e = kd(), Po.lanes |= e, rd |= e, n);
+		return n === void 0 || No & 1073741824 && !(Xu & 261930) ? e.memoizedState = t : (e.memoizedState = n, e = Ad(), Po.lanes |= e, id |= e, n);
 	}
 	function Gs(e, t, n, r) {
-		return Rr(n, t) ? n : _o.current === null ? !(No & 106) || No & 1073741824 && !(Yu & 261930) ? (Dc = !0, e.memoizedState = n) : (e = kd(), Po.lanes |= e, rd |= e, t) : (e = Ws(e, n, r), Rr(e, t) || (Dc = !0), e);
+		return Rr(n, t) ? n : _o.current === null ? !(No & 106) || No & 1073741824 && !(Xu & 261930) ? (Dc = !0, e.memoizedState = n) : (e = Ad(), Po.lanes |= e, id |= e, t) : (e = Ws(e, n, r), Rr(e, t) || (Dc = !0), e);
 	}
 	function Ks(e, t, n, r, i) {
 		var a = j.p;
@@ -3512,13 +3512,13 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 		s.types = o === null ? null : o.types, A.T = s, ic(e, !1, t, n);
 		try {
 			var c = i(), l = A.S;
-			l !== null && l(s, c), typeof c == "object" && c && typeof c.then == "function" ? rc(e, t, Ia(c, r), Od(e)) : rc(e, t, r, Od(e));
+			l !== null && l(s, c), typeof c == "object" && c && typeof c.then == "function" ? rc(e, t, Ia(c, r), kd(e)) : rc(e, t, r, kd(e));
 		} catch (n) {
 			rc(e, t, {
 				then: function() {},
 				status: "rejected",
 				reason: n
-			}, Od());
+			}, kd());
 		} finally {
 			j.p = a, o !== null && s.types !== null && (o.types = s.types), A.T = o;
 		}
@@ -3564,7 +3564,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 	}
 	function Xs(e) {
 		var t = Ys(e);
-		t.next === null && (t = e.alternate.memoizedState), rc(e, t.next.queue, {}, Od());
+		t.next === null && (t = e.alternate.memoizedState), rc(e, t.next.queue, {}, kd());
 	}
 	function Zs() {
 		return ya(sh);
@@ -3580,17 +3580,17 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 			switch (t.tag) {
 				case 24:
 				case 3:
-					var n = Od();
+					var n = kd();
 					e = so(n);
 					var r = co(t, e, n);
-					r !== null && (jd(r, t, n), lo(r, t, n)), t = { cache: Ta() }, e.payload = t;
+					r !== null && (Md(r, t, n), lo(r, t, n)), t = { cache: Ta() }, e.payload = t;
 					return;
 			}
 			t = t.return;
 		}
 	}
 	function tc(e, t, n) {
-		var r = Od();
+		var r = kd();
 		n = {
 			lane: r,
 			revertLane: 0,
@@ -3599,10 +3599,10 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 			hasEagerState: !1,
 			eagerState: null,
 			next: null
-		}, ac(e) ? oc(t, n) : (n = Ci(e, t, n, r), n !== null && (jd(n, e, r), sc(n, t, r)));
+		}, ac(e) ? oc(t, n) : (n = Ci(e, t, n, r), n !== null && (Md(n, e, r), sc(n, t, r)));
 	}
 	function nc(e, t, n) {
-		rc(e, t, n, Od());
+		rc(e, t, n, kd());
 	}
 	function rc(e, t, n, r) {
 		var i = {
@@ -3619,9 +3619,9 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 			var a = e.alternate;
 			if (e.lanes === 0 && (a === null || a.lanes === 0) && (a = t.lastRenderedReducer, a !== null)) try {
 				var o = t.lastRenderedState, s = a(o, n);
-				if (i.hasEagerState = !0, i.eagerState = s, Rr(s, o)) return Si(e, t, i, 0), qu === null && xi(), !1;
+				if (i.hasEagerState = !0, i.eagerState = s, Rr(s, o)) return Si(e, t, i, 0), Ju === null && xi(), !1;
 			} catch {}
-			if (n = Ci(e, t, i, r), n !== null) return jd(n, e, r), sc(n, t, r), !0;
+			if (n = Ci(e, t, i, r), n !== null) return Md(n, e, r), sc(n, t, r), !0;
 		}
 		return !1;
 	}
@@ -3636,7 +3636,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 			next: null
 		}, ac(e)) {
 			if (t) throw Error(i(479));
-		} else t = Ci(e, n, r, 2), t !== null && jd(t, e, 2);
+		} else t = Ci(e, n, r, 2), t !== null && Md(t, e, 2);
 	}
 	function ac(e) {
 		var t = e.alternate;
@@ -3753,8 +3753,8 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 				if (n === void 0) throw Error(i(407));
 				n = n();
 			} else {
-				if (n = t(), qu === null) throw Error(i(349));
-				Yu & 127 || us(r, t, n);
+				if (n = t(), Ju === null) throw Error(i(349));
+				Xu & 127 || us(r, t, n);
 			}
 			a.memoizedState = n;
 			var o = {
@@ -3764,7 +3764,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 			return a.queue = o, Ns(fs.bind(null, r, o, e), [e]), r.flags |= 2048, ks(9, { destroy: void 0 }, ds.bind(null, r, o, n, t), null), n;
 		},
 		useId: function() {
-			var e = $o(), t = qu.identifierPrefix;
+			var e = $o(), t = Ju.identifierPrefix;
 			if (ea) {
 				var n = Ki, r = Gi;
 				n = (r & ~(1 << 32 - nt(r) - 1)).toString(32) + n, t = "_" + t + "R_" + n, n = Bo++, 0 < n && (t += "H" + n.toString(32)), t += "_";
@@ -3793,7 +3793,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 		useEffectEvent: function(e) {
 			var t = $o(), n = { impl: e };
 			return t.memoizedState = n, function() {
-				if (Ku & 2) throw Error(i(440));
+				if (qu & 2) throw Error(i(440));
 				return n.impl.apply(void 0, arguments);
 			};
 		}
@@ -3874,18 +3874,18 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 	var pc = {
 		enqueueSetState: function(e, t, n) {
 			e = e._reactInternals;
-			var r = Od(), i = so(r);
-			i.payload = t, n != null && (i.callback = n), t = co(e, i, r), t !== null && (jd(t, e, r), lo(t, e, r));
+			var r = kd(), i = so(r);
+			i.payload = t, n != null && (i.callback = n), t = co(e, i, r), t !== null && (Md(t, e, r), lo(t, e, r));
 		},
 		enqueueReplaceState: function(e, t, n) {
 			e = e._reactInternals;
-			var r = Od(), i = so(r);
-			i.tag = 1, i.payload = t, n != null && (i.callback = n), t = co(e, i, r), t !== null && (jd(t, e, r), lo(t, e, r));
+			var r = kd(), i = so(r);
+			i.tag = 1, i.payload = t, n != null && (i.callback = n), t = co(e, i, r), t !== null && (Md(t, e, r), lo(t, e, r));
 		},
 		enqueueForceUpdate: function(e, t) {
 			e = e._reactInternals;
-			var n = Od(), r = so(n);
-			r.tag = 2, t != null && (r.callback = t), t = co(e, r, n), t !== null && (jd(t, e, n), lo(t, e, n));
+			var n = kd(), r = so(n);
+			r.tag = 2, t != null && (r.callback = t), t = co(e, r, n), t !== null && (Md(t, e, n), lo(t, e, n));
 		}
 	};
 	function mc(e, t, n, r, i, a, o) {
@@ -3952,7 +3952,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 		}
 		var o = n.stateNode;
 		o !== null && typeof o.componentDidCatch == "function" && (e.callback = function() {
-			xc(t, n, r), typeof i != "function" && (hd === null ? hd = /* @__PURE__ */ new Set([this]) : hd.add(this));
+			xc(t, n, r), typeof i != "function" && (gd === null ? gd = /* @__PURE__ */ new Set([this]) : gd.add(this));
 			var e = r.stack;
 			this.componentDidCatch(r.value, { componentStack: e === null ? "" : e });
 		});
@@ -3963,7 +3963,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 				switch (n.tag) {
 					case 31:
 					case 13:
-					case 19: return Co === null ? Ud() : n.alternate === null && nd === 0 && (nd = 3), n.flags &= -257, n.flags |= 65536, n.lanes = a, r === Y ? n.flags |= 16384 : (t = n.updateQueue, t === null ? n.updateQueue = /* @__PURE__ */ new Set([r]) : t.add(r), ff(e, r, a)), !1;
+					case 19: return Co === null ? Wd() : n.alternate === null && rd === 0 && (rd = 3), n.flags &= -257, n.flags |= 65536, n.lanes = a, r === Y ? n.flags |= 16384 : (t = n.updateQueue, t === null ? n.updateQueue = /* @__PURE__ */ new Set([r]) : t.add(r), ff(e, r, a)), !1;
 					case 22: return n.flags |= 65536, r === Y ? n.flags |= 16384 : (t = n.updateQueue, t === null ? (t = {
 						transitions: null,
 						markerInstances: null,
@@ -3972,17 +3972,17 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 				}
 				throw Error(i(435, n.tag));
 			}
-			return ff(e, r, a), Ud(), !1;
+			return ff(e, r, a), Wd(), !1;
 		}
-		if (ea) return t = So.current, t === null ? (r !== ra && (t = Error(i(423), { cause: r }), ua(Ri(t, n))), e = e.current.alternate, e.flags |= 65536, a &= -a, e.lanes |= a, r = Ri(r, n), a = Sc(e.stateNode, r, a), uo(e, a), nd !== 4 && (nd = 2)) : (!(t.flags & 65536) && (t.flags |= 256), t.flags |= 65536, t.lanes = a, r !== ra && (e = Error(i(422), { cause: r }), ua(Ri(e, n)))), !1;
+		if (ea) return t = So.current, t === null ? (r !== ra && (t = Error(i(423), { cause: r }), ua(Ri(t, n))), e = e.current.alternate, e.flags |= 65536, a &= -a, e.lanes |= a, r = Ri(r, n), a = Sc(e.stateNode, r, a), uo(e, a), rd !== 4 && (rd = 2)) : (!(t.flags & 65536) && (t.flags |= 256), t.flags |= 65536, t.lanes = a, r !== ra && (e = Error(i(422), { cause: r }), ua(Ri(e, n)))), !1;
 		var o = Error(i(520), { cause: r });
-		if (o = Ri(o, n), cd === null ? cd = [o] : cd.push(o), nd !== 4 && (nd = 2), t === null) return !0;
+		if (o = Ri(o, n), ld === null ? ld = [o] : ld.push(o), rd !== 4 && (rd = 2), t === null) return !0;
 		r = Ri(r, n), n = t;
 		do {
 			switch (n.tag) {
 				case 3: return n.flags |= 65536, e = a & -a, n.lanes |= e, e = Sc(n.stateNode, r, e), uo(n, e), !1;
 				case 1:
-					if (t = n.type, o = n.stateNode, !(n.flags & 128) && (typeof t.getDerivedStateFromError == "function" || o !== null && typeof o.componentDidCatch == "function" && (hd === null || !hd.has(o)))) return n.flags |= 65536, a &= -a, n.lanes |= a, a = Cc(a), wc(a, e, n, r), uo(n, a), !1;
+					if (t = n.type, o = n.stateNode, !(n.flags & 128) && (typeof t.getDerivedStateFromError == "function" || o !== null && typeof o.componentDidCatch == "function" && (gd === null || !gd.has(o)))) return n.flags |= 65536, a &= -a, n.lanes |= a, a = Cc(a), wc(a, e, n, r), uo(n, a), !1;
 					break;
 				case 22: if (n.memoizedState !== null) return n.flags |= 65536, !1;
 			}
@@ -4104,8 +4104,8 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 				else throw Error(i(558));
 			} else if (Dc || ga(e, t, n, !1), a = (n & e.childLanes) !== 0, Dc || a) {
 				if (_o.current === null) {
-					if (r = qu, r !== null && (s = bt(r, n), s !== 0 && s !== o.retryLane)) throw o.retryLane = s, wi(e, s), jd(r, e, s), Ec;
-					Ud();
+					if (r = Ju, r !== null && (s = bt(r, n), s !== 0 && s !== o.retryLane)) throw o.retryLane = s, wi(e, s), Md(r, e, s), Ec;
+					Wd();
 				}
 				t = Ic(e, t, n);
 			} else e = o.treeContext, $i = lm(s.nextSibling), Qi = t, ea = !0, ta = null, na = !1, e !== null && Zi(t, e), t = Fc(t, r), t.flags |= 134221824;
@@ -4167,7 +4167,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 		};
 	}
 	function Gc(e, t, n) {
-		return e = e === null ? 0 : e.childLanes & ~n, t && (e |= od), e;
+		return e = e === null ? 0 : e.childLanes & ~n, t && (e |= sd), e;
 	}
 	function Kc(e, t, n) {
 		var r = t.pendingProps, i = !1, a = !!(t.flags & 128), o;
@@ -4235,8 +4235,8 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 		}
 		if (Dc || ga(e, t, c, !1), r = (c & e.childLanes) !== 0, Dc || r) {
 			if (_o.current !== null) return Yc(e, t, c);
-			if (r = qu, r !== null && (a = bt(r, c), a !== 0 && a !== s.retryLane)) throw s.retryLane = a, wi(e, a), jd(r, e, a), Ec;
-			return om(o) || Ud(), Yc(e, t, c);
+			if (r = Ju, r !== null && (a = bt(r, c), a !== 0 && a !== s.retryLane)) throw s.retryLane = a, wi(e, a), Md(r, e, a), Ec;
+			return om(o) || Wd(), Yc(e, t, c);
 		}
 		return om(o) ? (t.flags |= 192, t.child = e.child, null) : (e = s.treeContext, $i = lm(o.nextSibling), Qi = t, ea = !0, ta = null, na = !1, e !== null && Zi(t, e), t = qc(t, a.children), t.flags |= 134221824, t);
 	}
@@ -4320,7 +4320,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 		return K(t, t.type, r.value), Oc(e, t, r.children, n), t.child;
 	}
 	function X(e, t, n) {
-		if (e !== null && (t.dependencies = e.dependencies), rd |= t.lanes, (n & t.childLanes) === 0) {
+		if (e !== null && (t.dependencies = e.dependencies), id |= t.lanes, (n & t.childLanes) === 0) {
 			if (e !== null) {
 				if (ga(e, t, n, !1), (n & t.childLanes) === 0) return null;
 			} else return null;
@@ -4465,7 +4465,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 			case 19: return tl(e, t, n);
 			case 31: return Lc(e, t, n);
 			case 22: return Mc(e, t, n, t.pendingProps);
-			case 24: return va(t), r = ya(wa), e === null ? (a = Ra(), a === null && (a = qu, o = Ta(), a.pooledCache = o, o.refCount++, o !== null && (a.pooledCacheLanes |= n), a = o), t.memoizedState = {
+			case 24: return va(t), r = ya(wa), e === null ? (a = Ra(), a === null && (a = Ju, o = Ta(), a.pooledCache = o, o.refCount++, o !== null && (a.pooledCacheLanes |= n), a = o), t.memoizedState = {
 				parent: r,
 				cache: a
 			}, ao(t), K(t, wa, a)) : ((e.lanes & n) !== 0 && (oo(e, t), mo(t, null, null, n), po()), a = e.memoizedState, o = t.memoizedState, a.parent === r ? (r = o.cache, K(t, wa, r), r !== a.cache && ha(t, [wa], n, !0)) : (a = {
@@ -4490,7 +4490,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 		if ((a = !!(e.mode & 32)) && (a = n === null ? Jm(t, r) : Jm(t, r) && (r.src !== n.src || r.srcSet !== n.srcSet)), a) {
 			if (e.flags |= 16777216, (i & 335544128) === i) {
 				if (e.stateNode.complete) e.flags |= 8192;
-				else if (Bd()) e.flags |= 8192;
+				else if (Vd()) e.flags |= 8192;
 				else throw qa = Y, Ha;
 			}
 		} else e.flags &= -16777217;
@@ -4498,12 +4498,12 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 	function cl(e, t) {
 		if (t.type !== "stylesheet" || t.state.loading & 4) e.flags &= -16777217;
 		else if (e.flags |= 16777216, !Ym(t)) {
-			if (Bd()) e.flags |= 8192;
+			if (Vd()) e.flags |= 8192;
 			else throw qa = Y, Ha;
 		}
 	}
 	function ll(e, t) {
-		t !== null && (e.flags |= 4), e.flags & 16384 && (t = e.tag === 22 ? 536870912 : mt(), e.lanes |= t, sd |= t);
+		t !== null && (e.flags |= 4), e.flags & 16384 && (t = e.tag === 22 ? 536870912 : mt(), e.lanes |= t, cd |= t);
 	}
 	function ul(e, t) {
 		if (!ea) switch (e.tailMode) {
@@ -4661,20 +4661,20 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 				if (a = !!(t.flags & 128), o = r.rendering, o === null) {
 					if (a) ul(r, !1);
 					else {
-						if (nd !== 0 || e !== null && e.flags & 128) for (e = t.child; e !== null;) {
+						if (rd !== 0 || e !== null && e.flags & 128) for (e = t.child; e !== null;) {
 							if (o = Mo(e), o !== null) {
 								for (t.flags |= 128, ul(r, !1), e = o.updateQueue, t.updateQueue = e, ll(t, e), t.subtreeFlags = 0, e = n, n = t.child; n !== null;) Mi(n, e), n = n.sibling;
 								return Ao(t, ko.current & 1 | 2), ea && qi(t, r.treeForkCount), t.child;
 							}
 							e = e.sibling;
 						}
-						r.tail !== null && Ge() > pd && (t.flags |= 128, a = !0, ul(r, !1), t.lanes = 4194304);
+						r.tail !== null && Ge() > md && (t.flags |= 128, a = !0, ul(r, !1), t.lanes = 4194304);
 					}
 				} else {
 					if (!a) {
 						if (e = Mo(o), e !== null) {
 							if (t.flags |= 128, a = !0, e = e.updateQueue, t.updateQueue = e, ll(t, e), ul(r, !0), r.tail === null && r.tailMode !== "collapsed" && r.tailMode !== "visible" && !o.alternate && !ea) return dl(t), null;
-						} else 2 * Ge() - r.renderingStartTime > pd && n !== 536870912 && (t.flags |= 128, a = !0, ul(r, !1), t.lanes = 4194304);
+						} else 2 * Ge() - r.renderingStartTime > md && n !== 536870912 && (t.flags |= 128, a = !0, ul(r, !1), t.lanes = 4194304);
 					}
 					r.isBackwards ? (o.sibling = t.child, t.child = o) : (e = r.last, e === null ? t.child = o : e.sibling = o, r.last = o);
 				}
@@ -4778,7 +4778,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 				} while (n !== i);
 			}
 		} catch (e) {
-			df(t, t.return, e);
+			$(t, t.return, e);
 		}
 	}
 	function gl(e, t, n) {
@@ -4796,7 +4796,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 							try {
 								l();
 							} catch (e) {
-								df(i, c, e);
+								$(i, c, e);
 							}
 						}
 					}
@@ -4804,7 +4804,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 				} while (r !== a);
 			}
 		} catch (e) {
-			df(t, t.return, e);
+			$(t, t.return, e);
 		}
 	}
 	function _l(e) {
@@ -4814,7 +4814,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 			try {
 				go(t, n);
 			} catch (t) {
-				df(e, e.return, t);
+				$(e, e.return, t);
 			}
 		}
 	}
@@ -4823,7 +4823,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 		try {
 			n.componentWillUnmount();
 		} catch (n) {
-			df(e, t, n);
+			$(e, t, n);
 		}
 	}
 	function yl(e, t) {
@@ -4852,7 +4852,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 				typeof n == "function" ? e.refCleanup = n(r) : n.current = r;
 			}
 		} catch (n) {
-			df(e, t, n);
+			$(e, t, n);
 		}
 	}
 	function bl(e, t) {
@@ -4861,14 +4861,14 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 			if (typeof r == "function") try {
 				r();
 			} catch (n) {
-				df(e, t, n);
+				$(e, t, n);
 			} finally {
 				e.refCleanup = null, e = e.alternate, e != null && (e.refCleanup = null);
 			}
 			else if (typeof n == "function") try {
 				n(null);
 			} catch (n) {
-				df(e, t, n);
+				$(e, t, n);
 			}
 			else n.current = null;
 		}
@@ -4901,7 +4901,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 				case "img": n.src ? r.src = n.src : n.srcSet && (r.srcset = n.srcSet);
 			}
 		} catch (t) {
-			df(e, e.return, t);
+			$(e, e.return, t);
 		}
 	}
 	function Dl(e, t, n) {
@@ -4909,7 +4909,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 			var r = e.stateNode;
 			ip(r, e.type, n, t), r[Dt] = t;
 		} catch (t) {
-			df(e, e.return, t);
+			$(e, e.return, t);
 		}
 	}
 	function Ol(e) {
@@ -4944,7 +4944,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 			for (var r = e.type, i = t.attributes; i.length;) t.removeAttributeNode(i[0]);
 			np(t, r, n), t[Et] = e, t[Dt] = n;
 		} catch (t) {
-			df(e, e.return, t);
+			$(e, e.return, t);
 		}
 	}
 	var Nl = !1, Pl = null;
@@ -4991,7 +4991,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 	function Ul(e, t) {
 		if (e.tag === 30) {
 			var n = e.stateNode, r = e.memoizedProps, i = mi(r, n), a = gi(r.default, n.paired ? r.share : r.enter);
-			a === "none" ? Hl(e) : zl(e, i, a, null, !1) ? (Hl(e), n.paired || t || Ad(e, r.onEnter)) : Vl(e.child, !1);
+			a === "none" ? Hl(e) : zl(e, i, a, null, !1) ? (Hl(e), n.paired || t || jd(e, r.onEnter)) : Vl(e.child, !1);
 		} else if (e.subtreeFlags & 33554432) for (e = e.child; e !== null;) Ul(e, t), e = e.sibling;
 		else Hl(e);
 	}
@@ -5006,7 +5006,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 							var i = t.get(r);
 							if (i !== void 0) {
 								var a = gi(n.default, n.share);
-								if (a !== "none" && (zl(e, r, a, null, !1) ? (a = e.stateNode, i.paired = a, a.paired = i, Ad(e, n.onShare)) : Vl(e.child, !1)), t.delete(r), t.size === 0) break;
+								if (a !== "none" && (zl(e, r, a, null, !1) ? (a = e.stateNode, i.paired = a, a.paired = i, jd(e, n.onShare)) : Vl(e.child, !1)), t.delete(r), t.size === 0) break;
 							}
 						}
 					}
@@ -5019,7 +5019,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 	function Gl(e) {
 		if (e.tag === 30) {
 			var t = e.memoizedProps, n = mi(t, e.stateNode), r = Pl === null ? void 0 : Pl.get(n), i = gi(t.default, r === void 0 ? t.exit : t.share);
-			i !== "none" && (zl(e, n, i, null, !1) ? r === void 0 ? Ad(e, t.onExit) : (i = e.stateNode, r.paired = i, i.paired = r, Pl.delete(n), Ad(e, t.onShare)) : Vl(e.child, !1)), Pl !== null && Wl(e);
+			i !== "none" && (zl(e, n, i, null, !1) ? r === void 0 ? jd(e, t.onExit) : (i = e.stateNode, r.paired = i, i.paired = r, Pl.delete(n), jd(e, t.onShare)) : Vl(e.child, !1)), Pl !== null && Wl(e);
 		} else if (e.subtreeFlags & 33554432) for (e = e.child; e !== null;) Gl(e), e = e.sibling;
 		else Pl !== null && Wl(e);
 	}
@@ -5044,15 +5044,15 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 			e = e.sibling;
 		}
 	}
-	function Z(e) {
+	function Jl(e) {
 		if (e.tag === 30) e.stateNode.paired = null, Vl(e.child, !1), ql(e);
-		else if (e.subtreeFlags & 33554432) for (e = e.child; e !== null;) Z(e), e = e.sibling;
+		else if (e.subtreeFlags & 33554432) for (e = e.child; e !== null;) Jl(e), e = e.sibling;
 		else ql(e);
 	}
-	function Jl(e) {
-		for (e = e.child; e !== null;) e.tag === 30 ? Vl(e.child, !1) : e.subtreeFlags & 33554432 && Jl(e), e = e.sibling;
+	function Yl(e) {
+		for (e = e.child; e !== null;) e.tag === 30 ? Vl(e.child, !1) : e.subtreeFlags & 33554432 && Yl(e), e = e.sibling;
 	}
-	function Yl(e, t, n, r, i, a, o) {
+	function Xl(e, t, n, r, i, a, o) {
 		for (var s = !1; t !== null;) {
 			if (t.tag === 5) {
 				var c = t.stateNode;
@@ -5071,12 +5071,12 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 					d && (e.flags |= 4), u.abs ? u = !l.abs : (l = l.rect, u = u.rect, u = l.height !== u.height || l.width !== u.width), u && (e.flags |= 32);
 				} else e.flags |= 32;
 				e.flags & 4 && Tp(c, Rl === 0 ? n : n + "_" + Rl, i), s && e.flags & 4 || (Il === null && (Il = []), Il.push(c, Rl === 0 ? r : r + "_" + Rl, t.memoizedProps)), Rl++;
-			} else (t.tag !== 22 || t.memoizedState === null) && (t.tag === 30 && o ? e.flags |= t.flags & 32 : Yl(e, t.child, n, r, i, a, o) && (s = !0));
+			} else (t.tag !== 22 || t.memoizedState === null) && (t.tag === 30 && o ? e.flags |= t.flags & 32 : Xl(e, t.child, n, r, i, a, o) && (s = !0));
 			t = t.sibling;
 		}
 		return s;
 	}
-	function Xl(e, t) {
+	function Zl(e, t) {
 		for (e = e.child; e !== null;) {
 			if (e.tag === 30) {
 				var n = e.memoizedProps, r = e.stateNode, i = mi(n, r), a = gi(n.default, n.update);
@@ -5086,13 +5086,13 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 				} else o = e.memoizedState, e.memoizedState = null;
 				r = e;
 				var s = e.child;
-				Rl = 0, i = Yl(r, s, i, i, a, o, !1), e.flags & 4 && i && (t || Ad(e, n.onUpdate));
-			} else e.subtreeFlags & 33554432 && Xl(e, t);
+				Rl = 0, i = Xl(r, s, i, i, a, o, !1), e.flags & 4 && i && (t || jd(e, n.onUpdate));
+			} else e.subtreeFlags & 33554432 && Zl(e, t);
 			e = e.sibling;
 		}
 	}
-	var Zl = !1, Q = !1, Ql = !1, $l = !1, eu = typeof WeakSet == "function" ? WeakSet : Set, tu = null, $ = !1, nu = !1, ru = !1, iu = !1;
-	function au(e, t, n) {
+	var Ql = !1, Z = !1, $l = !1, eu = !1, tu = typeof WeakSet == "function" ? WeakSet : Set, nu = null, ru = !1, iu = !1, au = !1, ou = !1;
+	function su(e, t, n) {
 		if (e = e.containerInfo, sp = gh, e = Wr(e), Gr(e)) {
 			if ("selectionStart" in e) var r = {
 				start: e.selectionStart,
@@ -5135,28 +5135,28 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 		for (cp = {
 			focusedElem: e,
 			selectionRange: r
-		}, gh = !1, n = (n & 335544064) === n, tu = t, t = n ? 9270 : 1024; tu !== null;) {
-			if (e = tu, n && (r = e.deletions, r !== null)) for (a = 0; a < r.length; a++) n && Gl(r[a]);
-			if (e.alternate === null && e.flags & 2) n && Fl(e), ou(n);
+		}, gh = !1, n = (n & 335544064) === n, nu = t, t = n ? 9270 : 1024; nu !== null;) {
+			if (e = nu, n && (r = e.deletions, r !== null)) for (a = 0; a < r.length; a++) n && Gl(r[a]);
+			if (e.alternate === null && e.flags & 2) n && Fl(e), Q(n);
 			else {
 				if (e.tag === 22) {
 					if (r = e.alternate, e.memoizedState !== null) {
-						r !== null && r.memoizedState === null && n && Gl(r), ou(n);
+						r !== null && r.memoizedState === null && n && Gl(r), Q(n);
 						continue;
 					}
 					if (r !== null && r.memoizedState !== null) {
-						n && Fl(e), ou(n);
+						n && Fl(e), Q(n);
 						continue;
 					}
 				}
-				r = e.child, (e.subtreeFlags & t) !== 0 && r !== null ? (r.return = e, tu = r) : (n && Kl(e), ou(n));
+				r = e.child, (e.subtreeFlags & t) !== 0 && r !== null ? (r.return = e, nu = r) : (n && Kl(e), Q(n));
 			}
 		}
 		Pl = null;
 	}
-	function ou(e) {
-		for (; tu !== null;) {
-			var t = tu, n = e, r = t.alternate, a = t.flags;
+	function Q(e) {
+		for (; nu !== null;) {
+			var t = nu, n = e, r = t.alternate, a = t.flags;
 			switch (t.tag) {
 				case 0:
 				case 11:
@@ -5169,7 +5169,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 							var s = gc(t.type, a);
 							n = o.getSnapshotBeforeUpdate(s, r), o.__reactInternalSnapshotBeforeUpdate = n;
 						} catch (e) {
-							df(t, t.return, e);
+							$(t, t.return, e);
 						}
 					}
 					break;
@@ -5198,26 +5198,26 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 				default: if (a & 1024) throw Error(i(163));
 			}
 			if (r = t.sibling, r !== null) {
-				r.return = t.return, tu = r;
+				r.return = t.return, nu = r;
 				break;
 			}
-			tu = t.return;
+			nu = t.return;
 		}
 	}
-	function su(e, t, n) {
+	function cu(e, t, n) {
 		var r = n.flags;
 		switch (n.tag) {
 			case 0:
 			case 11:
 			case 15:
-				Du(e, n), r & 4 && hl(5, n);
+				Ou(e, n), r & 4 && hl(5, n);
 				break;
 			case 1:
-				if (Du(e, n), r & 4) {
+				if (Ou(e, n), r & 4) {
 					if (e = n.stateNode, t === null) try {
 						e.componentDidMount();
 					} catch (e) {
-						df(n, n.return, e);
+						$(n, n.return, e);
 					}
 					else {
 						var i = gc(n.type, t.memoizedProps);
@@ -5225,14 +5225,14 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 						try {
 							e.componentDidUpdate(i, t, e.__reactInternalSnapshotBeforeUpdate);
 						} catch (e) {
-							df(n, n.return, e);
+							$(n, n.return, e);
 						}
 					}
 				}
 				r & 64 && _l(n), r & 512 && yl(n, n.return);
 				break;
 			case 3:
-				if (Du(e, n), r & 64 && (e = n.updateQueue, e !== null)) {
+				if (Ou(e, n), r & 64 && (e = n.updateQueue, e !== null)) {
 					if (t = null, n.child !== null) switch (n.child.tag) {
 						case 27:
 						case 5:
@@ -5243,41 +5243,41 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 					try {
 						go(e, t);
 					} catch (e) {
-						df(n, n.return, e);
+						$(n, n.return, e);
 					}
 				}
 				break;
 			case 27: t === null && r & 4 && Ml(n);
 			case 26:
 			case 5:
-				Du(e, n), t === null && r & 4 && El(n), r & 512 && yl(n, n.return);
+				Ou(e, n), t === null && r & 4 && El(n), r & 512 && yl(n, n.return);
 				break;
 			case 12:
-				Du(e, n);
+				Ou(e, n);
 				break;
 			case 31:
-				Du(e, n), r & 4 && gu(e, n);
+				Ou(e, n), r & 4 && _u(e, n);
 				break;
 			case 13:
-				Du(e, n), r & 4 && _u(e, n), r & 64 && (e = n.memoizedState, e !== null && (e = e.dehydrated, e !== null && (n = hf.bind(null, n), cm(e, n))));
+				Ou(e, n), r & 4 && vu(e, n), r & 64 && (e = n.memoizedState, e !== null && (e = e.dehydrated, e !== null && (n = hf.bind(null, n), cm(e, n))));
 				break;
 			case 22:
-				if (r = n.memoizedState !== null || Zl, !r) {
-					var a = t !== null && t.memoizedState !== null || Q;
-					t = Zl, i = Q, Zl = r, (Q = a) && !i ? (r = 2, n.subtreeFlags & 8772 && (r |= 1), ku(e, n, r)) : Du(e, n), Zl = t, Q = i;
+				if (r = n.memoizedState !== null || Ql, !r) {
+					var a = t !== null && t.memoizedState !== null || Z;
+					t = Ql, i = Z, Ql = r, (Z = a) && !i ? (r = 2, n.subtreeFlags & 8772 && (r |= 1), Au(e, n, r)) : Ou(e, n), Ql = t, Z = i;
 				}
 				break;
 			case 30:
-				Du(e, n), r & 512 && yl(n, n.return);
+				Ou(e, n), r & 512 && yl(n, n.return);
 				break;
 			case 7: r & 512 && yl(n, n.return);
-			default: Du(e, n);
+			default: Ou(e, n);
 		}
 	}
-	function cu(e, t) {
-		for (e = e.child; e !== null;) lu(e, t), e = e.sibling;
-	}
 	function lu(e, t) {
+		for (e = e.child; e !== null;) uu(e, t), e = e.sibling;
+	}
+	function uu(e, t) {
 		switch (e.tag) {
 			case 5:
 			case 26:
@@ -5291,15 +5291,15 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 						i.style.display = o == null || typeof o == "boolean" ? "" : ("" + o).trim();
 					}
 				} catch (t) {
-					df(e, e.return, t);
+					$(e, e.return, t);
 				}
-				uu(e, t);
+				du(e, t);
 				break;
 			case 6:
 				try {
 					e.stateNode.nodeValue = t ? "" : e.memoizedProps, L = !0;
 				} catch (t) {
-					df(e, e.return, t);
+					$(e, e.return, t);
 				}
 				break;
 			case 18:
@@ -5307,129 +5307,129 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 					var s = e.stateNode;
 					t ? wp(s, !0) : wp(e.stateNode, !1);
 				} catch (t) {
-					df(e, e.return, t);
+					$(e, e.return, t);
 				}
 				break;
 			case 22:
 			case 23:
-				e.memoizedState === null && cu(e, t);
+				e.memoizedState === null && lu(e, t);
 				break;
-			default: cu(e, t);
+			default: lu(e, t);
 		}
 	}
-	function uu(e, t) {
+	function du(e, t) {
 		if (e.subtreeFlags & 67108864) for (e = e.child; e !== null;) {
 			a: {
 				var n = e, r = t;
 				switch (n.tag) {
 					case 4:
-						lu(n, r);
+						uu(n, r);
 						break a;
 					case 22:
-						n.memoizedState === null && uu(n, r);
+						n.memoizedState === null && du(n, r);
 						break a;
-					default: uu(n, r);
+					default: du(n, r);
 				}
 			}
 			e = e.sibling;
 		}
 	}
-	function du(e) {
+	function fu(e) {
 		var t = e.alternate;
-		t !== null && (e.alternate = null, du(t)), e.child = null, e.deletions = null, e.sibling = null, e.tag === 5 && (t = e.stateNode, t !== null && Pt(t)), e.stateNode = null, e.return = null, e.dependencies = null, e.memoizedProps = null, e.memoizedState = null, e.pendingProps = null, e.stateNode = null, e.updateQueue = null;
+		t !== null && (e.alternate = null, fu(t)), e.child = null, e.deletions = null, e.sibling = null, e.tag === 5 && (t = e.stateNode, t !== null && Pt(t)), e.stateNode = null, e.return = null, e.dependencies = null, e.memoizedProps = null, e.memoizedState = null, e.pendingProps = null, e.stateNode = null, e.updateQueue = null;
 	}
-	var fu = null, pu = !1;
-	function mu(e, t, n) {
-		for (n = n.child; n !== null;) hu(e, t, n), n = n.sibling;
-	}
+	var pu = null, mu = !1;
 	function hu(e, t, n) {
+		for (n = n.child; n !== null;) gu(e, t, n), n = n.sibling;
+	}
+	function gu(e, t, n) {
 		if (tt && typeof tt.onCommitFiberUnmount == "function") try {
 			tt.onCommitFiberUnmount(et, n);
 		} catch {}
 		switch (n.tag) {
 			case 26:
-				Q || bl(n, t), mu(e, t, n), n.memoizedState ? n.memoizedState.count-- : n.stateNode && !Q && (n = n.stateNode, n.parentNode.removeChild(n));
+				Z || bl(n, t), hu(e, t, n), n.memoizedState ? n.memoizedState.count-- : n.stateNode && !Z && (n = n.stateNode, n.parentNode.removeChild(n));
 				break;
 			case 27:
-				Q || bl(n, t), Cl(n);
-				var r = fu, i = pu;
-				Sp(n.type) && (fu = n.stateNode, pu = !1), mu(e, t, n), gm(n.stateNode, n.type, n.memoizedProps), fu = r, pu = i;
+				Z || bl(n, t), Cl(n);
+				var r = pu, i = mu;
+				Sp(n.type) && (pu = n.stateNode, mu = !1), hu(e, t, n), gm(n.stateNode, n.type, n.memoizedProps), pu = r, mu = i;
 				break;
-			case 5: Q || bl(n, t), Cl(n);
+			case 5: Z || bl(n, t), Cl(n);
 			case 6:
-				if (n.tag === 6 && Cl(n), r = fu, i = pu, fu = null, mu(e, t, n), fu = r, pu = i, fu !== null) {
-					if (pu) try {
-						(fu.nodeType === 9 ? fu.body : fu.nodeName === "HTML" ? fu.ownerDocument.body : fu).removeChild(n.stateNode), L = !0;
+				if (n.tag === 6 && Cl(n), r = pu, i = mu, pu = null, hu(e, t, n), pu = r, mu = i, pu !== null) {
+					if (mu) try {
+						(pu.nodeType === 9 ? pu.body : pu.nodeName === "HTML" ? pu.ownerDocument.body : pu).removeChild(n.stateNode), L = !0;
 					} catch (e) {
-						df(n, t, e);
+						$(n, t, e);
 					}
 					else try {
-						fu.removeChild(n.stateNode), L = !0;
+						pu.removeChild(n.stateNode), L = !0;
 					} catch (e) {
-						df(n, t, e);
+						$(n, t, e);
 					}
 				}
 				break;
 			case 18:
-				fu !== null && (pu ? (e = fu, Cp(e.nodeType === 9 ? e.body : e.nodeName === "HTML" ? e.ownerDocument.body : e, n.stateNode), Hh(e)) : Cp(fu, n.stateNode));
+				pu !== null && (mu ? (e = pu, Cp(e.nodeType === 9 ? e.body : e.nodeName === "HTML" ? e.ownerDocument.body : e, n.stateNode), Hh(e)) : Cp(pu, n.stateNode));
 				break;
 			case 4:
-				r = fu, i = pu, fu = n.stateNode.containerInfo, pu = !0, mu(e, t, n), fu = r, pu = i;
+				r = pu, i = mu, pu = n.stateNode.containerInfo, mu = !0, hu(e, t, n), pu = r, mu = i;
 				break;
 			case 0:
 			case 11:
 			case 14:
 			case 15:
-				gl(2, n, t), Q || gl(4, n, t), mu(e, t, n);
+				gl(2, n, t), Z || gl(4, n, t), hu(e, t, n);
 				break;
 			case 1:
-				Q || (bl(n, t), r = n.stateNode, typeof r.componentWillUnmount == "function" && vl(n, t, r)), mu(e, t, n);
+				Z || (bl(n, t), r = n.stateNode, typeof r.componentWillUnmount == "function" && vl(n, t, r)), hu(e, t, n);
 				break;
 			case 21:
-				mu(e, t, n);
+				hu(e, t, n);
 				break;
 			case 22:
-				Q = (r = Q) || n.memoizedState !== null, mu(e, t, n), Q = r;
+				Z = (r = Z) || n.memoizedState !== null, hu(e, t, n), Z = r;
 				break;
 			case 30:
-				bl(n, t), mu(e, t, n);
+				bl(n, t), hu(e, t, n);
 				break;
 			case 7:
-				Q || bl(n, t), mu(e, t, n);
+				Z || bl(n, t), hu(e, t, n);
 				break;
-			default: mu(e, t, n);
+			default: hu(e, t, n);
 		}
 	}
-	function gu(e, t) {
+	function _u(e, t) {
 		if (t.memoizedState === null && (e = t.alternate, e !== null && (e = e.memoizedState, e !== null))) {
 			e = e.dehydrated;
 			try {
 				Hh(e);
 			} catch (e) {
-				df(t, t.return, e);
+				$(t, t.return, e);
 			}
 		}
 	}
-	function _u(e, t) {
+	function vu(e, t) {
 		if (t.memoizedState === null && (e = t.alternate, e !== null && (e = e.memoizedState, e !== null && (e = e.dehydrated, e !== null)))) try {
 			Hh(e);
 		} catch (e) {
-			df(t, t.return, e);
+			$(t, t.return, e);
 		}
 	}
-	function vu(e) {
+	function yu(e) {
 		switch (e.tag) {
 			case 31:
 			case 13:
 			case 19:
 				var t = e.stateNode;
-				return t === null && (t = e.stateNode = new eu()), t;
-			case 22: return e = e.stateNode, t = e._retryCache, t === null && (t = e._retryCache = new eu()), t;
+				return t === null && (t = e.stateNode = new tu()), t;
+			case 22: return e = e.stateNode, t = e._retryCache, t === null && (t = e._retryCache = new tu()), t;
 			default: throw Error(i(435, e.tag));
 		}
 	}
-	function yu(e, t) {
-		var n = vu(e);
+	function bu(e, t) {
+		var n = yu(e);
 		t.forEach(function(t) {
 			if (!n.has(t)) {
 				n.add(t);
@@ -5438,7 +5438,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 			}
 		});
 	}
-	function bu(e, t, n) {
+	function xu(e, t, n) {
 		var r = t.deletions;
 		if (r !== null) for (var a = 0; a < r.length; a++) {
 			var o = r[a], s = e, c = t, l = c;
@@ -5446,27 +5446,27 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 				switch (l.tag) {
 					case 27:
 						if (Sp(l.type)) {
-							fu = l.stateNode, pu = !1;
+							pu = l.stateNode, mu = !1;
 							break a;
 						}
 						break;
 					case 5:
-						fu = l.stateNode, pu = !1;
+						pu = l.stateNode, mu = !1;
 						break a;
 					case 3:
 					case 4:
-						fu = l.stateNode.containerInfo, pu = !0;
+						pu = l.stateNode.containerInfo, mu = !0;
 						break a;
 				}
 				l = l.return;
 			}
-			if (fu === null) throw Error(i(160));
-			hu(s, c, o), fu = null, pu = !1, s = o.alternate, s !== null && (s.return = null), o.return = null;
+			if (pu === null) throw Error(i(160));
+			gu(s, c, o), pu = null, mu = !1, s = o.alternate, s !== null && (s.return = null), o.return = null;
 		}
-		if (t.subtreeFlags & 13886) for (t = t.child; t !== null;) Su(t, e, n), t = t.sibling;
+		if (t.subtreeFlags & 13886) for (t = t.child; t !== null;) Cu(t, e, n), t = t.sibling;
 	}
-	var xu = null;
-	function Su(e, t, n) {
+	var Su = null;
+	function Cu(e, t, n) {
 		var r = e.alternate, a = e.flags;
 		switch (e.tag) {
 			case 0:
@@ -5477,17 +5477,17 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 					var s = r[o];
 					s.ref.impl = s.nextImpl;
 				}
-				bu(t, e, n), Cu(e), a & 4 && (gl(3, e, e.return), hl(3, e), gl(5, e, e.return));
+				xu(t, e, n), wu(e), a & 4 && (gl(3, e, e.return), hl(3, e), gl(5, e, e.return));
 				break;
 			case 1:
-				bu(t, e, n), Cu(e), a & 512 && (Q || r === null || bl(r, r.return)), a & 64 && Zl && (e = e.updateQueue, e !== null && (t = e.callbacks, t !== null && (n = e.shared.hiddenCallbacks, e.shared.hiddenCallbacks = n === null ? t : n.concat(t))));
+				xu(t, e, n), wu(e), a & 512 && (Z || r === null || bl(r, r.return)), a & 64 && Ql && (e = e.updateQueue, e !== null && (t = e.callbacks, t !== null && (n = e.shared.hiddenCallbacks, e.shared.hiddenCallbacks = n === null ? t : n.concat(t))));
 				break;
 			case 26:
-				if (o = xu, bu(t, e, n), Cu(e), a & 512 && (Q || r === null || bl(r, r.return)), a & 4) {
+				if (o = Su, xu(t, e, n), wu(e), a & 512 && (Z || r === null || bl(r, r.return)), a & 4) {
 					if (a = r === null ? null : r.memoizedState, n = e.memoizedState, r === null) {
 						if (n === null) {
 							if (e.stateNode === null) {
-								if (Zl) e.stateNode = fp(e.type, e.memoizedProps, t.containerInfo, e);
+								if (Ql) e.stateNode = fp(e.type, e.memoizedProps, t.containerInfo, e);
 								else {
 									a: {
 										t = e.type, n = e.memoizedProps, a = o.ownerDocument || o;
@@ -5519,73 +5519,73 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 									}
 									e.stateNode = t;
 								}
-							} else Zl || Km(o, e.type, e.stateNode);
+							} else Ql || Km(o, e.type, e.stateNode);
 						} else e.stateNode = Bm(o, n, e.memoizedProps);
-					} else a === n ? n === null && e.stateNode !== null && Dl(e, e.memoizedProps, r.memoizedProps) : (a === null ? (t = r.stateNode, t === null || Q || t.parentNode.removeChild(t)) : a.count--, n === null ? Zl || Km(o, e.type, e.stateNode) : Bm(o, n, e.memoizedProps));
+					} else a === n ? n === null && e.stateNode !== null && Dl(e, e.memoizedProps, r.memoizedProps) : (a === null ? (t = r.stateNode, t === null || Z || t.parentNode.removeChild(t)) : a.count--, n === null ? Ql || Km(o, e.type, e.stateNode) : Bm(o, n, e.memoizedProps));
 				}
 				break;
 			case 27:
-				bu(t, e, n), Cu(e), a & 512 && (Q || r === null || bl(r, r.return)), r !== null && a & 4 && Dl(e, e.memoizedProps, r.memoizedProps);
+				xu(t, e, n), wu(e), a & 512 && (Z || r === null || bl(r, r.return)), r !== null && a & 4 && Dl(e, e.memoizedProps, r.memoizedProps);
 				break;
 			case 5:
-				if (o = Ql, Ql = !1, bu(t, e, n), Ql = o, Cu(e), a & 512 && (Q || r === null || bl(r, r.return)), e.flags & 32) {
+				if (o = $l, $l = !1, xu(t, e, n), $l = o, wu(e), a & 512 && (Z || r === null || bl(r, r.return)), e.flags & 32) {
 					t = e.stateNode;
 					try {
 						dn(t, ""), L = !0;
 					} catch (t) {
-						df(e, e.return, t);
+						$(e, e.return, t);
 					}
 				}
-				a & 4 && e.stateNode != null && (t = e.memoizedProps, Dl(e, t, r === null ? t : r.memoizedProps)), a & 1024 && ($l = !0);
+				a & 4 && e.stateNode != null && (t = e.memoizedProps, Dl(e, t, r === null ? t : r.memoizedProps)), a & 1024 && (eu = !0);
 				break;
 			case 6:
-				if (bu(t, e, n), Cu(e), a & 4) {
+				if (xu(t, e, n), wu(e), a & 4) {
 					if (e.stateNode === null) throw Error(i(162));
 					t = e.memoizedProps, n = e.stateNode;
 					try {
 						n.nodeValue = t, L = !0;
 					} catch (t) {
-						df(e, e.return, t);
+						$(e, e.return, t);
 					}
 				}
 				break;
 			case 3:
-				if (L = !1, Wm = null, o = xu, xu = bm(t.containerInfo), bu(t, e, n), xu = o, Cu(e), a & 4 && r !== null && r.memoizedState.isDehydrated) try {
+				if (L = !1, Wm = null, o = Su, Su = bm(t.containerInfo), xu(t, e, n), Su = o, wu(e), a & 4 && r !== null && r.memoizedState.isDehydrated) try {
 					Hh(t.containerInfo);
 				} catch (t) {
-					df(e, e.return, t);
+					$(e, e.return, t);
 				}
-				$l && ($l = !1, wu(e)), L = !1;
+				eu && (eu = !1, Tu(e)), L = !1;
 				break;
 			case 4:
-				a = Ql, Ql = Zl, r = R(), o = xu, xu = bm(e.stateNode.containerInfo), bu(t, e, n), Cu(e), xu = o, L && nu && (ru = !0), L = r, Ql = a;
+				a = $l, $l = Ql, r = R(), o = Su, Su = bm(e.stateNode.containerInfo), xu(t, e, n), wu(e), Su = o, L && iu && (au = !0), L = r, $l = a;
 				break;
 			case 12:
-				bu(t, e, n), Cu(e);
+				xu(t, e, n), wu(e);
 				break;
 			case 31:
-				bu(t, e, n), Cu(e), a & 4 && (t = e.updateQueue, t !== null && (e.updateQueue = null, yu(e, t)));
+				xu(t, e, n), wu(e), a & 4 && (t = e.updateQueue, t !== null && (e.updateQueue = null, bu(e, t)));
 				break;
 			case 13:
-				bu(t, e, n), Cu(e), e.child.flags & 8192 && e.memoizedState !== null != (r !== null && r.memoizedState !== null) && (dd = Ge()), a & 4 && (t = e.updateQueue, t !== null && (e.updateQueue = null, yu(e, t)));
+				xu(t, e, n), wu(e), e.child.flags & 8192 && e.memoizedState !== null != (r !== null && r.memoizedState !== null) && (fd = Ge()), a & 4 && (t = e.updateQueue, t !== null && (e.updateQueue = null, bu(e, t)));
 				break;
 			case 22:
 				o = e.memoizedState !== null, s = r !== null && r.memoizedState !== null;
-				var c = Zl, l = Q, u = Ql;
-				Zl = c || o, Ql = u || o, Q = l || s, bu(t, e, n), Q = l, Ql = u, Zl = c, Cu(e), a & 8192 && (t = e.stateNode, t._visibility = o ? t._visibility & -2 : t._visibility | 1, !o || r === null || s || Zl || Q || (t = s || Q, n = Zl, r = Q, Zl = o || Zl, Q = t, Ou(e, 2), Zl = n, Q = r), !o && Ql || cu(e, o)), a & 4 && (t = e.updateQueue, t !== null && (n = t.retryQueue, n !== null && (t.retryQueue = null, yu(e, n))));
+				var c = Ql, l = Z, u = $l;
+				Ql = c || o, $l = u || o, Z = l || s, xu(t, e, n), Z = l, $l = u, Ql = c, wu(e), a & 8192 && (t = e.stateNode, t._visibility = o ? t._visibility & -2 : t._visibility | 1, !o || r === null || s || Ql || Z || (t = s || Z, n = Ql, r = Z, Ql = o || Ql, Z = t, ku(e, 2), Ql = n, Z = r), !o && $l || lu(e, o)), a & 4 && (t = e.updateQueue, t !== null && (n = t.retryQueue, n !== null && (t.retryQueue = null, bu(e, n))));
 				break;
 			case 19:
-				bu(t, e, n), Cu(e), a & 4 && (t = e.updateQueue, t !== null && (e.updateQueue = null, yu(e, t)));
+				xu(t, e, n), wu(e), a & 4 && (t = e.updateQueue, t !== null && (e.updateQueue = null, bu(e, t)));
 				break;
 			case 30:
-				a & 512 && (Q || r === null || bl(r, r.return)), a = R(), o = nu, s = (n & 335544064) === n, c = e.memoizedProps, nu = s && gi(c.default, c.update) !== "none", bu(t, e, n), Cu(e), s && r !== null && L && (e.flags |= 4), nu = o, L = a;
+				a & 512 && (Z || r === null || bl(r, r.return)), a = R(), o = iu, s = (n & 335544064) === n, c = e.memoizedProps, iu = s && gi(c.default, c.update) !== "none", xu(t, e, n), wu(e), s && r !== null && L && (e.flags |= 4), iu = o, L = a;
 				break;
 			case 21: break;
-			case 7: a & 512 && (Q || r === null || bl(r, r.return)), r && r.stateNode !== null && (r.stateNode._fragmentFiber = e);
-			default: bu(t, e, n), Cu(e);
+			case 7: a & 512 && (Z || r === null || bl(r, r.return)), r && r.stateNode !== null && (r.stateNode._fragmentFiber = e);
+			default: xu(t, e, n), wu(e);
 		}
 	}
-	function Cu(e) {
+	function wu(e) {
 		var t = e.flags;
 		if (t & 2) {
 			try {
@@ -5624,28 +5624,28 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 					default: throw Error(i(161));
 				}
 			} catch (t) {
-				df(e, e.return, t);
+				$(e, e.return, t);
 			}
 			e.flags &= -3;
 		}
 		t & 4096 && (e.flags &= -4097);
 	}
-	function wu(e) {
+	function Tu(e) {
 		if (e.subtreeFlags & 1024) for (e = e.child; e !== null;) {
 			var t = e;
-			wu(t), t.tag === 5 && t.flags & 1024 && (t = t.stateNode, gh = !0, t.reset(), gh = !1), e = e.sibling;
+			Tu(t), t.tag === 5 && t.flags & 1024 && (t = t.stateNode, gh = !0, t.reset(), gh = !1), e = e.sibling;
 		}
 	}
-	function Tu(e, t) {
-		if (t.subtreeFlags & 9270) for (t = t.child; t !== null;) Eu(t, e), t = t.sibling;
-		else Xl(t, !1);
-	}
 	function Eu(e, t) {
+		if (t.subtreeFlags & 9270) for (t = t.child; t !== null;) Du(t, e), t = t.sibling;
+		else Zl(t, !1);
+	}
+	function Du(e, t) {
 		var n = e.alternate;
 		if (n === null) Ul(e, !1);
 		else switch (e.tag) {
 			case 3:
-				if (iu = $ = !1, Ll(), Tu(t, e), !$ && !ru) {
+				if (ou = ru = !1, Ll(), Eu(t, e), !ru && !au) {
 					if (e = Il, e !== null) for (var r = 0; r < e.length; r += 3) {
 						n = e[r];
 						var i = e[r + 1];
@@ -5672,33 +5672,33 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 						duration: 0,
 						fill: "forwards",
 						pseudoElement: "::view-transition"
-					})), iu = !0;
+					})), ou = !0;
 				}
 				Il = null;
 				break;
 			case 5:
-				Tu(t, e);
+				Eu(t, e);
 				break;
 			case 4:
-				r = $, $ = !1, Tu(t, e), $ && (ru = !0), $ = r;
+				r = ru, ru = !1, Eu(t, e), ru && (au = !0), ru = r;
 				break;
 			case 22:
-				e.memoizedState === null && (n.memoizedState === null ? Tu(t, e) : Ul(e, !1));
+				e.memoizedState === null && (n.memoizedState === null ? Eu(t, e) : Ul(e, !1));
 				break;
 			case 30:
-				r = $, i = Ll(), $ = !1, Tu(t, e), $ && (e.flags |= 4);
+				r = ru, i = Ll(), ru = !1, Eu(t, e), ru && (e.flags |= 4);
 				var a = e.memoizedProps, o = e.stateNode;
 				t = mi(a, o), o = mi(n.memoizedProps, o);
 				var s = gi(a.default, a.update);
-				s === "none" ? t = !1 : (a = n.memoizedState, n.memoizedState = null, n = e.child, Rl = 0, t = Yl(e, n, t, o, s, a, !0), Rl !== (a === null ? 0 : a.length) && (e.flags |= 32)), e.flags & 4 && t ? (Ad(e, e.memoizedProps.onUpdate), Il = i) : i !== null && (i.push.apply(i, Il), Il = i), $ = e.flags & 32 ? !0 : r;
+				s === "none" ? t = !1 : (a = n.memoizedState, n.memoizedState = null, n = e.child, Rl = 0, t = Xl(e, n, t, o, s, a, !0), Rl !== (a === null ? 0 : a.length) && (e.flags |= 32)), e.flags & 4 && t ? (jd(e, e.memoizedProps.onUpdate), Il = i) : i !== null && (i.push.apply(i, Il), Il = i), ru = e.flags & 32 ? !0 : r;
 				break;
-			default: Tu(t, e);
+			default: Eu(t, e);
 		}
 	}
-	function Du(e, t) {
-		if (t.subtreeFlags & 8772) for (t = t.child; t !== null;) su(e, t.alternate, t), t = t.sibling;
-	}
 	function Ou(e, t) {
+		if (t.subtreeFlags & 8772) for (t = t.child; t !== null;) cu(e, t.alternate, t), t = t.sibling;
+	}
+	function ku(e, t) {
 		for (e = e.child; e !== null;) {
 			var n = e, r = t;
 			switch (n.tag) {
@@ -5706,49 +5706,49 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 				case 11:
 				case 14:
 				case 15:
-					gl(4, n, n.return), Ou(n, r);
+					gl(4, n, n.return), ku(n, r);
 					break;
 				case 1:
 					bl(n, n.return);
 					var i = n.stateNode;
-					typeof i.componentWillUnmount == "function" && vl(n, n.return, i), Ou(n, r);
+					typeof i.componentWillUnmount == "function" && vl(n, n.return, i), ku(n, r);
 					break;
 				case 27: r & 2 && gm(n.stateNode, n.type, n.memoizedProps);
 				case 5:
-					bl(n, n.return), n.tag !== 5 && n.tag !== 27 || Cl(n), Ou(n, r);
+					bl(n, n.return), n.tag !== 5 && n.tag !== 27 || Cl(n), ku(n, r);
 					break;
 				case 6:
 					Cl(n);
 					break;
 				case 26:
-					bl(n, n.return), i = n.stateNode, n.memoizedState !== null || i === null || Q || i.parentNode.removeChild(i), Ou(n, r);
+					bl(n, n.return), i = n.stateNode, n.memoizedState !== null || i === null || Z || i.parentNode.removeChild(i), ku(n, r);
 					break;
 				case 22:
-					n.memoizedState === null && Ou(n, r);
+					n.memoizedState === null && ku(n, r);
 					break;
 				case 30:
-					bl(n, n.return), Ou(n, r);
+					bl(n, n.return), ku(n, r);
 					break;
 				case 7: bl(n, n.return);
-				default: Ou(n, r);
+				default: ku(n, r);
 			}
 			e = e.sibling;
 		}
 	}
-	function ku(e, t, n) {
+	function Au(e, t, n) {
 		for (n = t.subtreeFlags & 8772 ? n : n & -2, t = t.child; t !== null;) {
 			var r = t.alternate, i = e, a = t, o = a.flags, s = !!(n & 1);
 			switch (a.tag) {
 				case 0:
 				case 11:
 				case 15:
-					ku(i, a, n), hl(4, a);
+					Au(i, a, n), hl(4, a);
 					break;
 				case 1:
-					if (ku(i, a, n), r = a, i = r.stateNode, typeof i.componentDidMount == "function") try {
+					if (Au(i, a, n), r = a, i = r.stateNode, typeof i.componentDidMount == "function") try {
 						i.componentDidMount();
 					} catch (e) {
-						df(r, r.return, e);
+						$(r, r.return, e);
 					}
 					if (r = a, i = r.updateQueue, i !== null) {
 						var c = r.stateNode;
@@ -5756,168 +5756,168 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 							var l = i.shared.hiddenCallbacks;
 							if (l !== null) for (i.shared.hiddenCallbacks = null, i = 0; i < l.length; i++) ho(l[i], c);
 						} catch (e) {
-							df(r, r.return, e);
+							$(r, r.return, e);
 						}
 					}
 					s && o & 64 && _l(a), yl(a, a.return);
 					break;
 				case 27: n & 2 && Ml(a);
 				case 5:
-					a.tag !== 5 && a.tag !== 27 || Sl(a), ku(i, a, n), s && r === null && o & 4 && El(a), yl(a, a.return);
+					a.tag !== 5 && a.tag !== 27 || Sl(a), Au(i, a, n), s && r === null && o & 4 && El(a), yl(a, a.return);
 					break;
 				case 6:
 					Sl(a);
 					break;
 				case 26:
-					c = a.stateNode, a.memoizedState !== null || c === null || Zl || Km(bm(c.ownerDocument), a.type, c), ku(i, a, n), s && r === null && o & 4 && El(a), yl(a, a.return);
+					c = a.stateNode, a.memoizedState !== null || c === null || Ql || Km(bm(c.ownerDocument), a.type, c), Au(i, a, n), s && r === null && o & 4 && El(a), yl(a, a.return);
 					break;
 				case 12:
-					ku(i, a, n);
+					Au(i, a, n);
 					break;
 				case 31:
-					ku(i, a, n), s && o & 4 && gu(i, a);
+					Au(i, a, n), s && o & 4 && _u(i, a);
 					break;
 				case 13:
-					ku(i, a, n), s && o & 4 && _u(i, a);
+					Au(i, a, n), s && o & 4 && vu(i, a);
 					break;
 				case 22:
-					a.memoizedState === null && ku(i, a, n), yl(a, a.return);
+					a.memoizedState === null && Au(i, a, n), yl(a, a.return);
 					break;
 				case 30:
-					ku(i, a, n), yl(a, a.return);
+					Au(i, a, n), yl(a, a.return);
 					break;
 				case 7: yl(a, a.return);
-				default: ku(i, a, n);
+				default: Au(i, a, n);
 			}
 			t = t.sibling;
 		}
 	}
-	function Au(e, t) {
+	function ju(e, t) {
 		var n = null;
 		e !== null && e.memoizedState !== null && e.memoizedState.cachePool !== null && (n = e.memoizedState.cachePool.pool), e = null, t.memoizedState !== null && t.memoizedState.cachePool !== null && (e = t.memoizedState.cachePool.pool), e !== n && (e != null && e.refCount++, n != null && Ea(n));
 	}
-	function ju(e, t) {
+	function Mu(e, t) {
 		e = null, t.alternate !== null && (e = t.alternate.memoizedState.cache), t = t.memoizedState.cache, t !== e && (t.refCount++, e != null && Ea(e));
-	}
-	function Mu(e, t, n, r) {
-		var i = (n & 335544064) === n;
-		if (t.subtreeFlags & (i ? 10262 : 10256)) for (t = t.child; t !== null;) Nu(e, t, n, r), t = t.sibling;
-		else i && Jl(t);
 	}
 	function Nu(e, t, n, r) {
 		var i = (n & 335544064) === n;
-		i && t.alternate === null && t.return !== null && t.return.alternate !== null && Z(t);
+		if (t.subtreeFlags & (i ? 10262 : 10256)) for (t = t.child; t !== null;) Pu(e, t, n, r), t = t.sibling;
+		else i && Yl(t);
+	}
+	function Pu(e, t, n, r) {
+		var i = (n & 335544064) === n;
+		i && t.alternate === null && t.return !== null && t.return.alternate !== null && Jl(t);
 		var a = t.flags;
 		switch (t.tag) {
 			case 0:
 			case 11:
 			case 15:
-				Mu(e, t, n, r), a & 2048 && hl(9, t);
+				Nu(e, t, n, r), a & 2048 && hl(9, t);
 				break;
 			case 1:
-				Mu(e, t, n, r);
+				Nu(e, t, n, r);
 				break;
 			case 3:
-				Mu(e, t, n, r), i && iu && (e = e.containerInfo, e = e.nodeType === 9 ? e.body : e.nodeName === "HTML" ? e.ownerDocument.body : e, e.style.viewTransitionName === "root" && (e.style.viewTransitionName = ""), e = e.ownerDocument.documentElement, e !== null && e.style.viewTransitionName === "none" && (e.style.viewTransitionName = "")), a & 2048 && (a = null, t.alternate !== null && (a = t.alternate.memoizedState.cache), t = t.memoizedState.cache, t !== a && (t.refCount++, a != null && Ea(a)));
+				Nu(e, t, n, r), i && ou && (e = e.containerInfo, e = e.nodeType === 9 ? e.body : e.nodeName === "HTML" ? e.ownerDocument.body : e, e.style.viewTransitionName === "root" && (e.style.viewTransitionName = ""), e = e.ownerDocument.documentElement, e !== null && e.style.viewTransitionName === "none" && (e.style.viewTransitionName = "")), a & 2048 && (a = null, t.alternate !== null && (a = t.alternate.memoizedState.cache), t = t.memoizedState.cache, t !== a && (t.refCount++, a != null && Ea(a)));
 				break;
 			case 12:
 				if (a & 2048) {
-					Mu(e, t, n, r), a = t.stateNode;
+					Nu(e, t, n, r), a = t.stateNode;
 					try {
 						var o = t.memoizedProps, s = o.id, c = o.onPostCommit;
 						typeof c == "function" && c(s, t.alternate === null ? "mount" : "update", a.passiveEffectDuration, -0);
 					} catch (e) {
-						df(t, t.return, e);
+						$(t, t.return, e);
 					}
-				} else Mu(e, t, n, r);
+				} else Nu(e, t, n, r);
 				break;
 			case 31:
-				Mu(e, t, n, r);
+				Nu(e, t, n, r);
 				break;
 			case 13:
-				Mu(e, t, n, r);
+				Nu(e, t, n, r);
 				break;
 			case 23: break;
 			case 22:
-				o = t.stateNode, s = t.alternate, t.memoizedState === null ? (i && s !== null && s.memoizedState !== null && Z(t), o._visibility & 2 ? Mu(e, t, n, r) : (o._visibility |= 2, Pu(e, t, n, r, !!(t.subtreeFlags & 10256) || !1))) : (i && s !== null && s.memoizedState === null && Z(s), o._visibility & 2 ? Mu(e, t, n, r) : Fu(e, t)), a & 2048 && Au(s, t);
+				o = t.stateNode, s = t.alternate, t.memoizedState === null ? (i && s !== null && s.memoizedState !== null && Jl(t), o._visibility & 2 ? Nu(e, t, n, r) : (o._visibility |= 2, Fu(e, t, n, r, !!(t.subtreeFlags & 10256) || !1))) : (i && s !== null && s.memoizedState === null && Jl(s), o._visibility & 2 ? Nu(e, t, n, r) : Iu(e, t)), a & 2048 && ju(s, t);
 				break;
 			case 24:
-				Mu(e, t, n, r), a & 2048 && ju(t.alternate, t);
+				Nu(e, t, n, r), a & 2048 && Mu(t.alternate, t);
 				break;
 			case 30:
-				i && (a = t.alternate, a !== null && (Vl(a.child, !0), Vl(t.child, !0))), Mu(e, t, n, r);
+				i && (a = t.alternate, a !== null && (Vl(a.child, !0), Vl(t.child, !0))), Nu(e, t, n, r);
 				break;
-			default: Mu(e, t, n, r);
+			default: Nu(e, t, n, r);
 		}
 	}
-	function Pu(e, t, n, r, i) {
+	function Fu(e, t, n, r, i) {
 		for (i &&= !!(t.subtreeFlags & 10256) || !1, t = t.child; t !== null;) {
 			var a = e, o = t, s = n, c = r, l = o.flags;
 			switch (o.tag) {
 				case 0:
 				case 11:
 				case 15:
-					Pu(a, o, s, c, i), hl(8, o);
+					Fu(a, o, s, c, i), hl(8, o);
 					break;
 				case 23: break;
 				case 22:
 					var u = o.stateNode;
-					o.memoizedState === null ? (u._visibility |= 2, Pu(a, o, s, c, i)) : u._visibility & 2 ? Pu(a, o, s, c, i) : Fu(a, o), i && l & 2048 && Au(o.alternate, o);
+					o.memoizedState === null ? (u._visibility |= 2, Fu(a, o, s, c, i)) : u._visibility & 2 ? Fu(a, o, s, c, i) : Iu(a, o), i && l & 2048 && ju(o.alternate, o);
 					break;
 				case 24:
-					Pu(a, o, s, c, i), i && l & 2048 && ju(o.alternate, o);
+					Fu(a, o, s, c, i), i && l & 2048 && Mu(o.alternate, o);
 					break;
-				default: Pu(a, o, s, c, i);
+				default: Fu(a, o, s, c, i);
 			}
 			t = t.sibling;
 		}
 	}
-	function Fu(e, t) {
+	function Iu(e, t) {
 		if (t.subtreeFlags & 10256) for (t = t.child; t !== null;) {
 			var n = e, r = t, i = r.flags;
 			switch (r.tag) {
 				case 22:
-					Fu(n, r), i & 2048 && Au(r.alternate, r);
+					Iu(n, r), i & 2048 && ju(r.alternate, r);
 					break;
 				case 24:
-					Fu(n, r), i & 2048 && ju(r.alternate, r);
+					Iu(n, r), i & 2048 && Mu(r.alternate, r);
 					break;
-				default: Fu(n, r);
+				default: Iu(n, r);
 			}
 			t = t.sibling;
 		}
 	}
-	var Iu = 8192;
-	function Lu(e, t, n) {
-		if (e.subtreeFlags & Iu) for (e = e.child; e !== null;) Ru(e, t, n), e = e.sibling;
-	}
+	var Lu = 8192;
 	function Ru(e, t, n) {
+		if (e.subtreeFlags & Lu) for (e = e.child; e !== null;) zu(e, t, n), e = e.sibling;
+	}
+	function zu(e, t, n) {
 		switch (e.tag) {
 			case 26:
-				Lu(e, t, n), e.flags & Iu && (e.memoizedState === null ? (e = e.stateNode, (t & 335544128) === t && Zm(n, e)) : Qm(n, xu, e.memoizedState, e.memoizedProps));
+				Ru(e, t, n), e.flags & Lu && (e.memoizedState === null ? (e = e.stateNode, (t & 335544128) === t && Zm(n, e)) : Qm(n, Su, e.memoizedState, e.memoizedProps));
 				break;
 			case 5:
-				Lu(e, t, n), e.flags & Iu && (e = e.stateNode, (t & 335544128) === t && Zm(n, e));
+				Ru(e, t, n), e.flags & Lu && (e = e.stateNode, (t & 335544128) === t && Zm(n, e));
 				break;
 			case 3:
 			case 4:
-				var r = xu;
-				xu = bm(e.stateNode.containerInfo), Lu(e, t, n), xu = r;
+				var r = Su;
+				Su = bm(e.stateNode.containerInfo), Ru(e, t, n), Su = r;
 				break;
 			case 22:
-				e.memoizedState === null && (r = e.alternate, r !== null && r.memoizedState !== null ? (r = Iu, Iu = 16777216, Lu(e, t, n), Iu = r) : Lu(e, t, n));
+				e.memoizedState === null && (r = e.alternate, r !== null && r.memoizedState !== null ? (r = Lu, Lu = 16777216, Ru(e, t, n), Lu = r) : Ru(e, t, n));
 				break;
 			case 30:
-				if ((e.flags & Iu) !== 0 && (r = e.memoizedProps.name, r != null && r !== "auto")) {
+				if ((e.flags & Lu) !== 0 && (r = e.memoizedProps.name, r != null && r !== "auto")) {
 					var i = e.stateNode;
 					i.paired = null, Pl === null && (Pl = /* @__PURE__ */ new Map()), Pl.set(r, i);
 				}
-				Lu(e, t, n);
+				Ru(e, t, n);
 				break;
-			default: Lu(e, t, n);
+			default: Ru(e, t, n);
 		}
 	}
-	function zu(e) {
+	function Bu(e) {
 		var t = e.alternate;
 		if (t !== null && (e = t.child, e !== null)) {
 			t.child = null;
@@ -5926,64 +5926,64 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 			while (e !== null);
 		}
 	}
-	function Bu(e) {
+	function Vu(e) {
 		var t = e.deletions;
 		if (e.flags & 16) {
 			if (t !== null) for (var n = 0; n < t.length; n++) {
 				var r = t[n];
-				tu = r, Uu(r, e);
+				nu = r, Wu(r, e);
 			}
-			zu(e);
+			Bu(e);
 		}
-		if (e.subtreeFlags & 10256) for (e = e.child; e !== null;) Vu(e), e = e.sibling;
+		if (e.subtreeFlags & 10256) for (e = e.child; e !== null;) Hu(e), e = e.sibling;
 	}
-	function Vu(e) {
+	function Hu(e) {
 		switch (e.tag) {
 			case 0:
 			case 11:
 			case 15:
-				Bu(e), e.flags & 2048 && gl(9, e, e.return);
+				Vu(e), e.flags & 2048 && gl(9, e, e.return);
 				break;
 			case 3:
-				Bu(e);
+				Vu(e);
 				break;
 			case 12:
-				Bu(e);
+				Vu(e);
 				break;
 			case 22:
 				var t = e.stateNode;
-				e.memoizedState !== null && t._visibility & 2 && (e.return === null || e.return.tag !== 13) ? (t._visibility &= -3, Hu(e)) : Bu(e);
+				e.memoizedState !== null && t._visibility & 2 && (e.return === null || e.return.tag !== 13) ? (t._visibility &= -3, Uu(e)) : Vu(e);
 				break;
-			default: Bu(e);
+			default: Vu(e);
 		}
 	}
-	function Hu(e) {
+	function Uu(e) {
 		var t = e.deletions;
 		if (e.flags & 16) {
 			if (t !== null) for (var n = 0; n < t.length; n++) {
 				var r = t[n];
-				tu = r, Uu(r, e);
+				nu = r, Wu(r, e);
 			}
-			zu(e);
+			Bu(e);
 		}
 		for (e = e.child; e !== null;) {
 			switch (t = e, t.tag) {
 				case 0:
 				case 11:
 				case 15:
-					gl(8, t, t.return), Hu(t);
+					gl(8, t, t.return), Uu(t);
 					break;
 				case 22:
-					n = t.stateNode, n._visibility & 2 && (n._visibility &= -3, Hu(t));
+					n = t.stateNode, n._visibility & 2 && (n._visibility &= -3, Uu(t));
 					break;
-				default: Hu(t);
+				default: Uu(t);
 			}
 			e = e.sibling;
 		}
 	}
-	function Uu(e, t) {
-		for (; tu !== null;) {
-			var n = tu;
+	function Wu(e, t) {
+		for (; nu !== null;) {
+			var n = nu;
 			switch (n.tag) {
 				case 0:
 				case 11:
@@ -5999,23 +5999,23 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 					break;
 				case 24: Ea(n.memoizedState.cache);
 			}
-			if (r = n.child, r !== null) r.return = n, tu = r;
-			else a: for (n = e; tu !== null;) {
-				r = tu;
+			if (r = n.child, r !== null) r.return = n, nu = r;
+			else a: for (n = e; nu !== null;) {
+				r = nu;
 				var i = r.sibling, a = r.return;
-				if (du(r), r === n) {
-					tu = null;
+				if (fu(r), r === n) {
+					nu = null;
 					break a;
 				}
 				if (i !== null) {
-					i.return = a, tu = i;
+					i.return = a, nu = i;
 					break a;
 				}
-				tu = a;
+				nu = a;
 			}
 		}
 	}
-	var Wu = {
+	var Gu = {
 		getCacheForType: function(e) {
 			var t = ya(wa), n = t.data.get(e);
 			return n === void 0 && (n = e(), t.data.set(e, n)), n;
@@ -6023,37 +6023,37 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 		cacheSignal: function() {
 			return ya(wa).controller.signal;
 		}
-	}, Gu = typeof WeakMap == "function" ? WeakMap : Map, Ku = 0, qu = null, Ju = null, Yu = 0, Xu = 0, Zu = null, Qu = !1, $u = !1, ed = !1, td = 0, nd = 0, rd = 0, id = 0, ad = 0, od = 0, sd = 0, cd = null, ld = null, ud = !1, dd = 0, fd = 0, pd = Infinity, md = null, hd = null, gd = 0, _d = null, vd = null, yd = 0, bd = 0, xd = null, Sd = null, Cd = null, wd = null, Td = null, Ed = 0, Dd = null;
-	function Od() {
-		return Ku & 2 && Yu !== 0 ? Yu & -Yu : A.T === null ? Ct() : Mf();
-	}
+	}, Ku = typeof WeakMap == "function" ? WeakMap : Map, qu = 0, Ju = null, Yu = null, Xu = 0, Zu = 0, Qu = null, $u = !1, ed = !1, td = !1, nd = 0, rd = 0, id = 0, ad = 0, od = 0, sd = 0, cd = 0, ld = null, ud = null, dd = !1, fd = 0, pd = 0, md = Infinity, hd = null, gd = null, _d = 0, vd = null, yd = null, bd = 0, xd = 0, Sd = null, Cd = null, wd = null, Td = null, Ed = null, Dd = 0, Od = null;
 	function kd() {
-		if (od === 0) {
-			if (!(Yu & 536870912) || ea) {
-				var e = st;
-				st <<= 1, !(st & 3932160) && (st = 262144), od = e;
-			} else od = 536870912;
-		}
-		return e = So.current, e !== null && (e.flags |= 32), od;
+		return qu & 2 && Xu !== 0 ? Xu & -Xu : A.T === null ? Ct() : Mf();
 	}
-	function Ad(e, t) {
+	function Ad() {
+		if (sd === 0) {
+			if (!(Xu & 536870912) || ea) {
+				var e = st;
+				st <<= 1, !(st & 3932160) && (st = 262144), sd = e;
+			} else sd = 536870912;
+		}
+		return e = So.current, e !== null && (e.flags |= 32), sd;
+	}
+	function jd(e, t) {
 		if (t != null) {
 			var n = e.stateNode, r = n.ref;
-			r === null && (r = n.ref = Pp(mi(e.memoizedProps, n))), wd === null && (wd = []), wd.push(t.bind(null, r));
+			r === null && (r = n.ref = Pp(mi(e.memoizedProps, n))), Td === null && (Td = []), Td.push(t.bind(null, r));
 		}
 	}
-	function jd(e, t, n) {
-		(e === qu && (Xu === 2 || Xu === 9) || e.cancelPendingCommit !== null) && (Rd(e, 0), Fd(e, Yu, od, !1)), gt(e, n), Ku & 2 && e === qu || (e === qu && (!(Ku & 2) && (id |= n), nd === 4 && Fd(e, Yu, od, !1)), wf(e));
-	}
 	function Md(e, t, n) {
-		if (Ku & 6) throw Error(i(327));
-		var r = !n && !(t & 127) && (t & e.expiredLanes) === 0 || dt(e, t), a = r ? Kd(e, t) : Wd(e, t, !0), o = r;
+		(e === Ju && (Zu === 2 || Zu === 9) || e.cancelPendingCommit !== null) && (zd(e, 0), Id(e, Xu, sd, !1)), gt(e, n), qu & 2 && e === Ju || (e === Ju && (!(qu & 2) && (ad |= n), rd === 4 && Id(e, Xu, sd, !1)), wf(e));
+	}
+	function Nd(e, t, n) {
+		if (qu & 6) throw Error(i(327));
+		var r = !n && !(t & 127) && (t & e.expiredLanes) === 0 || dt(e, t), a = r ? qd(e, t) : Gd(e, t, !0), o = r;
 		do {
 			if (a === 0) {
-				$u && !r && Fd(e, t, 0, !1);
+				ed && !r && Id(e, t, 0, !1);
 				break;
 			}
-			if (n = e.current.alternate, o && !Pd(n)) a = Wd(e, t, !1), o = !1;
+			if (n = e.current.alternate, o && !Fd(n)) a = Gd(e, t, !1), o = !1;
 			else {
 				if (a === 2) {
 					if (o = t, e.errorRecoveryDisabledLanes & o) var s = 0;
@@ -6062,14 +6062,14 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 						t = s;
 						a: {
 							var c = e;
-							a = cd;
+							a = ld;
 							var l = c.current.memoizedState.isDehydrated;
-							if (l && (Rd(c, s).flags |= 256), s = Wd(c, s, !1), s !== 2 && s !== 6) {
-								if (ed && !l) {
-									c.errorRecoveryDisabledLanes |= o, id |= o, a = 4;
+							if (l && (zd(c, s).flags |= 256), s = Gd(c, s, !1), s !== 2 && s !== 6) {
+								if (td && !l) {
+									c.errorRecoveryDisabledLanes |= o, ad |= o, a = 4;
 									break a;
 								}
-								o = ld, ld = a, o !== null && (ld === null ? ld = o : ld.push.apply(ld, o));
+								o = ud, ud = a, o !== null && (ud === null ? ud = o : ud.push.apply(ud, o));
 							}
 							a = s;
 						}
@@ -6077,7 +6077,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 					}
 				}
 				if (a === 1) {
-					Rd(e, 0), Fd(e, t, 0, !0);
+					zd(e, 0), Id(e, t, 0, !0);
 					break;
 				}
 				a: {
@@ -6086,28 +6086,28 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 						case 1: throw Error(i(345));
 						case 4: if ((t & 4194048) !== t && (t & 62914560) !== t) break;
 						case 6:
-							Fd(r, t, od, !Qu);
+							Id(r, t, sd, !$u);
 							break a;
 						case 2:
-							ld = null;
+							ud = null;
 							break;
 						case 3:
 						case 5: break;
 						default: throw Error(i(329));
 					}
-					if ((t & 62914560) === t && (a = dd + 300 - Ge(), 10 < a)) {
-						if (Fd(r, t, od, !Qu), ut(r, 0, !0) !== 0) break a;
-						yd = t, r.timeoutHandle = gp(Nd.bind(null, r, n, ld, md, ud, t, od, id, sd, Qu, o, "Throttled", -0, 0), a);
+					if ((t & 62914560) === t && (a = fd + 300 - Ge(), 10 < a)) {
+						if (Id(r, t, sd, !$u), ut(r, 0, !0) !== 0) break a;
+						bd = t, r.timeoutHandle = gp(Pd.bind(null, r, n, ud, hd, dd, t, sd, ad, cd, $u, o, "Throttled", -0, 0), a);
 						break a;
 					}
-					Nd(r, n, ld, md, ud, t, od, id, sd, Qu, o, null, -0, 0);
+					Pd(r, n, ud, hd, dd, t, sd, ad, cd, $u, o, null, -0, 0);
 				}
 				break;
 			}
 		} while (1);
 		wf(e);
 	}
-	function Nd(e, t, n, r, i, a, o, s, c, l, u, d, f, p) {
+	function Pd(e, t, n, r, i, a, o, s, c, l, u, d, f, p) {
 		e.timeoutHandle = -1;
 		var m = t.subtreeFlags, h = (a & 335544064) === a;
 		d = null, (h || m & 8192 || (m & 16785408) == 16785408) && (d = {
@@ -6119,9 +6119,9 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 			waitingForImages: !0,
 			waitingForViewTransition: !1,
 			unsuspend: vn
-		}, Pl = null, Ru(t, a, d), h && (m = d, h = e.containerInfo, h = (h.nodeType === 9 ? h : h.ownerDocument).__reactViewTransition, h != null && (m.count++, m.waitingForViewTransition = !0, m = nh.bind(m), h.finished.then(m, m))), m = (a & 62914560) === a ? dd - Ge() : (a & 4194048) === a ? fd - Ge() : 0, m = eh(d, m), m !== null) ? (yd = a, e.cancelPendingCommit = m($d.bind(null, e, t, a, n, r, i, o, s, c, l, u, d, null, f, p)), Fd(e, a, o, !l)) : $d(e, t, a, n, r, i, o, s, c, l, u, d);
+		}, Pl = null, zu(t, a, d), h && (m = d, h = e.containerInfo, h = (h.nodeType === 9 ? h : h.ownerDocument).__reactViewTransition, h != null && (m.count++, m.waitingForViewTransition = !0, m = nh.bind(m), h.finished.then(m, m))), m = (a & 62914560) === a ? fd - Ge() : (a & 4194048) === a ? pd - Ge() : 0, m = eh(d, m), m !== null) ? (bd = a, e.cancelPendingCommit = m(ef.bind(null, e, t, a, n, r, i, o, s, c, l, u, d, null, f, p)), Id(e, a, o, !l)) : ef(e, t, a, n, r, i, o, s, c, l, u, d);
 	}
-	function Pd(e) {
+	function Fd(e) {
 		for (var t = e;;) {
 			var n = t.tag;
 			if ((n === 0 || n === 11 || n === 15) && t.flags & 16384 && (n = t.updateQueue, n !== null && (n = n.stores, n !== null))) for (var r = 0; r < n.length; r++) {
@@ -6145,278 +6145,278 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 		}
 		return !0;
 	}
-	function Fd(e, t, n, r) {
-		t = ft(e, t), t &= ~ad, t &= ~id, e.suspendedLanes |= t, e.pingedLanes &= ~t, r && (e.warmLanes |= t), r = e.expirationTimes;
+	function Id(e, t, n, r) {
+		t = ft(e, t), t &= ~od, t &= ~ad, e.suspendedLanes |= t, e.pingedLanes &= ~t, r && (e.warmLanes |= t), r = e.expirationTimes;
 		for (var i = t; 0 < i;) {
 			var a = 31 - nt(i), o = 1 << a;
 			r[a] = -1, i &= ~o;
 		}
 		n !== 0 && vt(e, n, t);
 	}
-	function Id() {
-		return Ku & 6 ? !0 : (Tf(0, !1), !1);
-	}
 	function Ld() {
-		if (Ju !== null) {
-			if (Xu === 0) var e = Ju.return;
-			else e = Ju, G = fa = null, Qo(e), Xa = null, Za = 0, e = Ju;
+		return qu & 6 ? !0 : (Tf(0, !1), !1);
+	}
+	function Rd() {
+		if (Yu !== null) {
+			if (Zu === 0) var e = Yu.return;
+			else e = Yu, G = fa = null, Qo(e), Xa = null, Za = 0, e = Yu;
 			for (; e !== null;) ml(e.alternate, e), e = e.return;
-			Ju = null;
+			Yu = null;
 		}
 	}
-	function Rd(e, t) {
-		var n = e.timeoutHandle;
-		return n !== -1 && (e.timeoutHandle = -1, _p(n)), n = e.cancelPendingCommit, n !== null && (e.cancelPendingCommit = null, n()), yd = 0, Ld(), qu = e, Ju = n = ji(e.current, null), Yu = t, Xu = 0, Zu = null, Qu = !1, $u = dt(e, t), ed = !1, sd = od = ad = id = rd = nd = 0, ld = cd = null, ud = !1, td = ft(e, t), xi(), n;
-	}
 	function zd(e, t) {
-		Po = null, A.H = cc, t === Va || t === Ua ? (t = Ja(), Xu = 3) : t === Ha ? (t = Ja(), Xu = 4) : Xu = t === Ec ? 8 : typeof t == "object" && t && typeof t.then == "function" ? 6 : 1, Zu = t, Ju === null && (nd = 1, bc(e, Ri(t, e.current)));
+		var n = e.timeoutHandle;
+		return n !== -1 && (e.timeoutHandle = -1, _p(n)), n = e.cancelPendingCommit, n !== null && (e.cancelPendingCommit = null, n()), bd = 0, Rd(), Ju = e, Yu = n = ji(e.current, null), Xu = t, Zu = 0, Qu = null, $u = !1, ed = dt(e, t), td = !1, cd = sd = od = ad = id = rd = 0, ud = ld = null, dd = !1, nd = ft(e, t), xi(), n;
 	}
-	function Bd() {
-		var e = So.current;
-		return e === null ? !0 : (Yu & 4194048) === Yu ? Co === null : (Yu & 62914560) === Yu || Yu & 536870912 ? e === Co : !1;
+	function Bd(e, t) {
+		Po = null, A.H = cc, t === Va || t === Ua ? (t = Ja(), Zu = 3) : t === Ha ? (t = Ja(), Zu = 4) : Zu = t === Ec ? 8 : typeof t == "object" && t && typeof t.then == "function" ? 6 : 1, Qu = t, Yu === null && (rd = 1, bc(e, Ri(t, e.current)));
 	}
 	function Vd() {
+		var e = So.current;
+		return e === null ? !0 : (Xu & 4194048) === Xu ? Co === null : (Xu & 62914560) === Xu || Xu & 536870912 ? e === Co : !1;
+	}
+	function Hd() {
 		var e = A.H;
 		return A.H = cc, e === null ? cc : e;
 	}
-	function Hd() {
-		var e = A.A;
-		return A.A = Wu, e;
-	}
 	function Ud() {
-		nd = 4, Qu || (Yu & 4194048) !== Yu && So.current !== null || ($u = !0), !(rd & 134217727) && !(id & 134217727) || qu === null || Fd(qu, Yu, od, !1);
+		var e = A.A;
+		return A.A = Gu, e;
 	}
-	function Wd(e, t, n) {
-		var r = Ku;
-		Ku |= 2;
-		var i = Vd(), a = Hd();
-		(qu !== e || Yu !== t) && (md = null, Rd(e, t)), t = !1;
-		var o = nd;
+	function Wd() {
+		rd = 4, $u || (Xu & 4194048) !== Xu && So.current !== null || (ed = !0), !(id & 134217727) && !(ad & 134217727) || Ju === null || Id(Ju, Xu, sd, !1);
+	}
+	function Gd(e, t, n) {
+		var r = qu;
+		qu |= 2;
+		var i = Hd(), a = Ud();
+		(Ju !== e || Xu !== t) && (hd = null, zd(e, t)), t = !1;
+		var o = rd;
 		a: do
 			try {
-				if (Xu !== 0 && Ju !== null) {
-					var s = Ju, c = Zu;
-					switch (Xu) {
+				if (Zu !== 0 && Yu !== null) {
+					var s = Yu, c = Qu;
+					switch (Zu) {
 						case 8:
-							Ld(), o = 6;
+							Rd(), o = 6;
 							break a;
 						case 3:
 						case 2:
 						case 9:
 						case 6:
 							So.current === null && (t = !0);
-							var l = Xu;
-							if (Xu = 0, Zu = null, Xd(e, s, c, l), n && $u) {
+							var l = Zu;
+							if (Zu = 0, Qu = null, Zd(e, s, c, l), n && ed) {
 								o = 0;
 								break a;
 							}
 							break;
-						default: l = Xu, Xu = 0, Zu = null, Xd(e, s, c, l);
+						default: l = Zu, Zu = 0, Qu = null, Zd(e, s, c, l);
 					}
 				}
-				Gd(), o = nd;
+				Kd(), o = rd;
 				break;
 			} catch (t) {
-				zd(e, t);
+				Bd(e, t);
 			}
 		while (1);
-		return t && e.shellSuspendCounter++, G = fa = null, Ku = r, A.H = i, A.A = a, Ju === null && (qu = null, Yu = 0, xi()), o;
+		return t && e.shellSuspendCounter++, G = fa = null, qu = r, A.H = i, A.A = a, Yu === null && (Ju = null, Xu = 0, xi()), o;
 	}
-	function Gd() {
-		for (; Ju !== null;) Jd(Ju);
+	function Kd() {
+		for (; Yu !== null;) Yd(Yu);
 	}
-	function Kd(e, t) {
-		var n = Ku;
-		Ku |= 2;
-		var r = Vd(), a = Hd();
-		qu !== e || Yu !== t ? (md = null, pd = Ge() + 500, Rd(e, t)) : $u = dt(e, t);
+	function qd(e, t) {
+		var n = qu;
+		qu |= 2;
+		var r = Hd(), a = Ud();
+		Ju !== e || Xu !== t ? (hd = null, md = Ge() + 500, zd(e, t)) : ed = dt(e, t);
 		a: do
 			try {
-				if (Xu !== 0 && Ju !== null) {
-					t = Ju;
-					var o = Zu;
-					b: switch (Xu) {
+				if (Zu !== 0 && Yu !== null) {
+					t = Yu;
+					var o = Qu;
+					b: switch (Zu) {
 						case 1:
-							Xu = 0, Zu = null, Xd(e, t, o, 1);
+							Zu = 0, Qu = null, Zd(e, t, o, 1);
 							break;
 						case 2:
 						case 9:
 							if (Wa(o)) {
-								Xu = 0, Zu = null, Yd(t);
+								Zu = 0, Qu = null, Xd(t);
 								break;
 							}
 							t = function() {
-								Xu !== 2 && Xu !== 9 || qu !== e || (Xu = 7), wf(e);
+								Zu !== 2 && Zu !== 9 || Ju !== e || (Zu = 7), wf(e);
 							}, o.then(t, t);
 							break a;
 						case 3:
-							Xu = 7;
+							Zu = 7;
 							break a;
 						case 4:
-							Xu = 5;
+							Zu = 5;
 							break a;
 						case 7:
-							Wa(o) ? (Xu = 0, Zu = null, Yd(t)) : (Xu = 0, Zu = null, Xd(e, t, o, 7));
+							Wa(o) ? (Zu = 0, Qu = null, Xd(t)) : (Zu = 0, Qu = null, Zd(e, t, o, 7));
 							break;
 						case 5:
 							var s = null;
-							switch (Ju.tag) {
-								case 26: s = Ju.memoizedState;
+							switch (Yu.tag) {
+								case 26: s = Yu.memoizedState;
 								case 5:
 								case 27:
-									var c = Ju;
+									var c = Yu;
 									if (s ? Ym(s) : c.stateNode.complete) {
-										Xu = 0, Zu = null;
+										Zu = 0, Qu = null;
 										var l = c.sibling;
-										if (l !== null) Ju = l;
+										if (l !== null) Yu = l;
 										else {
 											var u = c.return;
-											u === null ? Ju = null : (Ju = u, Zd(u));
+											u === null ? Yu = null : (Yu = u, Qd(u));
 										}
 										break b;
 									}
 							}
-							Xu = 0, Zu = null, Xd(e, t, o, 5);
+							Zu = 0, Qu = null, Zd(e, t, o, 5);
 							break;
 						case 6:
-							Xu = 0, Zu = null, Xd(e, t, o, 6);
+							Zu = 0, Qu = null, Zd(e, t, o, 6);
 							break;
 						case 8:
-							Ld(), nd = 6;
+							Rd(), rd = 6;
 							break a;
 						default: throw Error(i(462));
 					}
 				}
-				qd();
+				Jd();
 				break;
 			} catch (t) {
-				zd(e, t);
+				Bd(e, t);
 			}
 		while (1);
-		return G = fa = null, A.H = r, A.A = a, Ku = n, Ju === null ? (qu = null, Yu = 0, xi(), nd) : 0;
+		return G = fa = null, A.H = r, A.A = a, qu = n, Yu === null ? (Ju = null, Xu = 0, xi(), rd) : 0;
 	}
-	function qd() {
-		for (; Ju !== null && !Ue();) Jd(Ju);
-	}
-	function Jd(e) {
-		var t = al(e.alternate, e, td);
-		e.memoizedProps = e.pendingProps, t === null ? Zd(e) : Ju = t;
+	function Jd() {
+		for (; Yu !== null && !Ue();) Yd(Yu);
 	}
 	function Yd(e) {
+		var t = al(e.alternate, e, nd);
+		e.memoizedProps = e.pendingProps, t === null ? Qd(e) : Yu = t;
+	}
+	function Xd(e) {
 		var t = e, n = t.alternate;
 		switch (t.tag) {
 			case 15:
 			case 0:
-				t = Bc(n, t, t.pendingProps, t.type, void 0, Yu);
+				t = Bc(n, t, t.pendingProps, t.type, void 0, Xu);
 				break;
 			case 11:
-				t = Bc(n, t, t.pendingProps, t.type.render, t.ref, Yu);
+				t = Bc(n, t, t.pendingProps, t.type.render, t.ref, Xu);
 				break;
 			case 5:
 				Qo(t);
 				var r = t;
 				r === Qi && (ea ? (oa(r), r.tag === 5 && r.stateNode != null && ($i = r.stateNode)) : (oa(r), ea = !0));
-			default: ml(n, t), t = Ju = Mi(t, td), t = al(n, t, td);
+			default: ml(n, t), t = Yu = Mi(t, nd), t = al(n, t, nd);
 		}
-		e.memoizedProps = e.pendingProps, t === null ? Zd(e) : Ju = t;
+		e.memoizedProps = e.pendingProps, t === null ? Qd(e) : Yu = t;
 	}
-	function Xd(e, t, n, r) {
+	function Zd(e, t, n, r) {
 		G = fa = null, Qo(t), Xa = null, Za = 0;
 		var i = t.return;
 		try {
-			if (Tc(e, i, t, n, Yu)) {
-				nd = 1, bc(e, Ri(n, e.current)), Ju = null;
+			if (Tc(e, i, t, n, Xu)) {
+				rd = 1, bc(e, Ri(n, e.current)), Yu = null;
 				return;
 			}
 		} catch (t) {
-			if (i !== null) throw Ju = i, t;
-			nd = 1, bc(e, Ri(n, e.current)), Ju = null;
+			if (i !== null) throw Yu = i, t;
+			rd = 1, bc(e, Ri(n, e.current)), Yu = null;
 			return;
 		}
-		t.flags & 32768 ? (ea || r === 1 ? e = !0 : $u || Yu & 536870912 ? e = !1 : (Qu = e = !0, (r === 2 || r === 9 || r === 3 || r === 6) && (r = So.current, r !== null && r.tag === 13 && (r.flags |= 16384))), Qd(t, e)) : Zd(t);
+		t.flags & 32768 ? (ea || r === 1 ? e = !0 : ed || Xu & 536870912 ? e = !1 : ($u = e = !0, (r === 2 || r === 9 || r === 3 || r === 6) && (r = So.current, r !== null && r.tag === 13 && (r.flags |= 16384))), $d(t, e)) : Qd(t);
 	}
-	function Zd(e) {
+	function Qd(e) {
 		var t = e;
 		do {
 			if (t.flags & 32768) {
-				Qd(t, Qu);
+				$d(t, $u);
 				return;
 			}
 			e = t.return;
-			var n = fl(t.alternate, t, td);
+			var n = fl(t.alternate, t, nd);
 			if (n !== null) {
-				Ju = n;
+				Yu = n;
 				return;
 			}
 			if (t = t.sibling, t !== null) {
-				Ju = t;
+				Yu = t;
 				return;
 			}
-			Ju = t = e;
+			Yu = t = e;
 		} while (t !== null);
-		nd === 0 && (nd = 5);
+		rd === 0 && (rd = 5);
 	}
-	function Qd(e, t) {
+	function $d(e, t) {
 		do {
 			var n = pl(e.alternate, e);
 			if (n !== null) {
-				n.flags &= 32767, Ju = n;
+				n.flags &= 32767, Yu = n;
 				return;
 			}
 			if (n = e.return, n !== null && (n.flags |= 32768, n.subtreeFlags = 0, n.deletions = null), !t && (e = e.sibling, e !== null)) {
-				Ju = e;
+				Yu = e;
 				return;
 			}
-			Ju = e = n;
+			Yu = e = n;
 		} while (e !== null);
-		nd = 6, Ju = null;
+		rd = 6, Yu = null;
 	}
-	function $d(e, t, n, r, a, o, s, c, l, u, d, f) {
+	function ef(e, t, n, r, a, o, s, c, l, u, d, f) {
 		e.cancelPendingCommit = null;
 		do
-			cf();
-		while (gd !== 0);
-		if (Ku & 6) throw Error(i(327));
+			lf();
+		while (_d !== 0);
+		if (qu & 6) throw Error(i(327));
 		if (t !== null) {
 			if (t === e.current) throw Error(i(177));
-			e === qu && (Ju = qu = null, Yu = 0), vd = t, _d = e, yd = n, xd = a, Sd = r, ef(e, t, n, s, c, l, f);
+			e === Ju && (Yu = Ju = null, Xu = 0), yd = t, vd = e, bd = n, Sd = a, Cd = r, tf(e, t, n, s, c, l, f);
 		}
 	}
-	function ef(e, t, n, r, i, a, o) {
+	function tf(e, t, n, r, i, a, o) {
 		var s = t.lanes | t.childLanes;
-		if (bd = s, s |= bi, _t(e, n, s, r, i, a), wd = null, (n & 335544064) === n ? (Td = ka(e), r = 10262) : (Td = null, r = 10256), (t.subtreeFlags & r) !== 0 || (t.flags & r) !== 0 ? (e.callbackNode = null, e.callbackPriority = 0, _f(Ye, function() {
-			return lf(), null;
+		if (xd = s, s |= bi, _t(e, n, s, r, i, a), Td = null, (n & 335544064) === n ? (Ed = ka(e), r = 10262) : (Ed = null, r = 10256), (t.subtreeFlags & r) !== 0 || (t.flags & r) !== 0 ? (e.callbackNode = null, e.callbackPriority = 0, _f(Ye, function() {
+			return uf(), null;
 		})) : (e.callbackNode = null, e.callbackPriority = 0), Nl = !1, r = !!(t.flags & 13878), t.subtreeFlags & 13878 || r) {
-			r = A.T, A.T = null, i = j.p, j.p = 2, a = Ku, Ku |= 4;
+			r = A.T, A.T = null, i = j.p, j.p = 2, a = qu, qu |= 4;
 			try {
-				au(e, t, n);
+				su(e, t, n);
 			} finally {
-				Ku = a, j.p = i, A.T = r;
+				qu = a, j.p = i, A.T = r;
 			}
 		}
-		gd = 1, Nl ? Cd = Mp(o, e.containerInfo, Td, rf, af, nf, of, lf, tf, null, null) : (rf(), af(), of());
+		_d = 1, Nl ? wd = Mp(o, e.containerInfo, Ed, af, of, rf, sf, uf, nf, null, null) : (af(), of(), sf());
 	}
-	function tf(e) {
-		if (gd !== 0) {
-			var t = _d.onRecoverableError;
+	function nf(e) {
+		if (_d !== 0) {
+			var t = vd.onRecoverableError;
 			t(e, { componentStack: null });
 		}
 	}
-	function nf() {
-		gd === 3 && (gd = 0, Eu(vd, _d), gd = 4);
-	}
 	function rf() {
-		if (gd === 1) {
-			gd = 0;
-			var e = _d, t = vd, n = yd, r = !!(t.flags & 13878);
+		_d === 3 && (_d = 0, Du(yd, vd), _d = 4);
+	}
+	function af() {
+		if (_d === 1) {
+			_d = 0;
+			var e = vd, t = yd, n = bd, r = !!(t.flags & 13878);
 			if (t.subtreeFlags & 13878 || r) {
 				r = A.T, A.T = null;
 				var i = j.p;
 				j.p = 2;
-				var a = Ku;
-				Ku |= 4;
+				var a = qu;
+				qu |= 4;
 				try {
-					nu = ru = !1, Su(t, e, n), n = cp;
+					iu = au = !1, Cu(t, e, n), n = cp;
 					var o = Wr(e.containerInfo), s = n.focusedElem, c = n.selectionRange;
 					if (o !== s && s && s.ownerDocument && Ur(s.ownerDocument.documentElement, s)) {
 						if (c !== null && Gr(s)) {
@@ -6447,38 +6447,38 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 					}
 					gh = !!sp, cp = sp = null;
 				} finally {
-					Ku = a, j.p = i, A.T = r;
+					qu = a, j.p = i, A.T = r;
 				}
 			}
-			e.current = t, gd = 2;
+			e.current = t, _d = 2;
 		}
 	}
-	function af() {
-		if (gd === 2) {
-			gd = 0;
-			var e = _d, t = vd, n = !!(t.flags & 8772);
+	function of() {
+		if (_d === 2) {
+			_d = 0;
+			var e = vd, t = yd, n = !!(t.flags & 8772);
 			if (t.subtreeFlags & 8772 || n) {
 				n = A.T, A.T = null;
 				var r = j.p;
 				j.p = 2;
-				var i = Ku;
-				Ku |= 4;
+				var i = qu;
+				qu |= 4;
 				try {
-					su(e, t.alternate, t);
+					cu(e, t.alternate, t);
 				} finally {
-					Ku = i, j.p = r, A.T = n;
+					qu = i, j.p = r, A.T = n;
 				}
 			}
-			gd = 3;
+			_d = 3;
 		}
 	}
-	function of() {
-		if (gd === 4 || gd === 3) {
-			gd = 0;
-			var e = Cd;
-			Cd = null, We();
-			var t = _d, n = vd, r = yd, i = Sd, a = (r & 335544064) === r ? 10262 : 10256;
-			if ((n.subtreeFlags & a) !== 0 || (n.flags & a) !== 0 ? gd = 5 : (gd = 0, vd = _d = null, sf(t, t.pendingLanes)), a = t.pendingLanes, a === 0 && (hd = null), St(r), n = n.stateNode, tt && typeof tt.onCommitFiberRoot == "function") try {
+	function sf() {
+		if (_d === 4 || _d === 3) {
+			_d = 0;
+			var e = wd;
+			wd = null, We();
+			var t = vd, n = yd, r = bd, i = Cd, a = (r & 335544064) === r ? 10262 : 10256;
+			if ((n.subtreeFlags & a) !== 0 || (n.flags & a) !== 0 ? _d = 5 : (_d = 0, yd = vd = null, cf(t, t.pendingLanes)), a = t.pendingLanes, a === 0 && (gd = null), St(r), n = n.stateNode, tt && typeof tt.onCommitFiberRoot == "function") try {
 				tt.onCommitFiberRoot(et, n, void 0, (n.current.flags & 128) == 128);
 			} catch {}
 			if (i !== null) {
@@ -6492,47 +6492,47 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 					A.T = n, j.p = a;
 				}
 			}
-			if (i = wd, o = Td, Td = null, i !== null && (wd = null, o === null && (o = []), e !== null)) for (c = 0; c < i.length; c++) n = (0, i[c])(o), n !== void 0 && e.finished.finally(n);
-			yd & 3 && cf(), wf(t), a = t.pendingLanes, r & 261930 && a & 42 ? t === Dd ? Ed++ : (Ed = 0, Dd = t) : (Ed = 0, Dd = null), Tf(0, !1);
+			if (i = Td, o = Ed, Ed = null, i !== null && (Td = null, o === null && (o = []), e !== null)) for (c = 0; c < i.length; c++) n = (0, i[c])(o), n !== void 0 && e.finished.finally(n);
+			bd & 3 && lf(), wf(t), a = t.pendingLanes, r & 261930 && a & 42 ? t === Od ? Dd++ : (Dd = 0, Od = t) : (Dd = 0, Od = null), Tf(0, !1);
 		}
 	}
-	function sf(e, t) {
+	function cf(e, t) {
 		(e.pooledCacheLanes &= t) === 0 && (t = e.pooledCache, t != null && (e.pooledCache = null, Ea(t)));
 	}
-	function cf() {
-		return Cd !== null && (Cd.skipTransition(), Cd = null), rf(), af(), of(), lf();
-	}
 	function lf() {
-		if (gd !== 5) return !1;
-		var e = _d, t = bd;
-		bd = 0;
-		var n = St(yd), r = A.T, a = j.p;
+		return wd !== null && (wd.skipTransition(), wd = null), af(), of(), sf(), uf();
+	}
+	function uf() {
+		if (_d !== 5) return !1;
+		var e = vd, t = xd;
+		xd = 0;
+		var n = St(bd), r = A.T, a = j.p;
 		try {
-			j.p = 32 > n ? 32 : n, A.T = null, n = xd, xd = null;
-			var o = _d, s = yd;
-			if (gd = 0, vd = _d = null, yd = 0, Ku & 6) throw Error(i(331));
-			var c = Ku;
-			if (Ku |= 4, Vu(o.current), Nu(o, o.current, s, n), Ku = c, Tf(0, !1), tt && typeof tt.onPostCommitFiberRoot == "function") try {
+			j.p = 32 > n ? 32 : n, A.T = null, n = Sd, Sd = null;
+			var o = vd, s = bd;
+			if (_d = 0, yd = vd = null, bd = 0, qu & 6) throw Error(i(331));
+			var c = qu;
+			if (qu |= 4, Hu(o.current), Pu(o, o.current, s, n), qu = c, Tf(0, !1), tt && typeof tt.onPostCommitFiberRoot == "function") try {
 				tt.onPostCommitFiberRoot(et, o);
 			} catch {}
 			return !0;
 		} finally {
-			j.p = a, A.T = r, sf(e, t);
+			j.p = a, A.T = r, cf(e, t);
 		}
 	}
-	function uf(e, t, n) {
+	function df(e, t, n) {
 		t = Ri(n, t), t = Sc(e.stateNode, t, 2), e = co(e, t, 2), e !== null && (gt(e, 2), wf(e));
 	}
-	function df(e, t, n) {
-		if (e.tag === 3) uf(e, e, n);
+	function $(e, t, n) {
+		if (e.tag === 3) df(e, e, n);
 		else for (; t !== null;) {
 			if (t.tag === 3) {
-				uf(t, e, n);
+				df(t, e, n);
 				break;
 			}
 			if (t.tag === 1) {
 				var r = t.stateNode;
-				if (typeof t.type.getDerivedStateFromError == "function" || typeof r.componentDidCatch == "function" && (hd === null || !hd.has(r))) {
+				if (typeof t.type.getDerivedStateFromError == "function" || typeof r.componentDidCatch == "function" && (gd === null || !gd.has(r))) {
 					e = Ri(n, e), n = Cc(2), r = co(t, n, 2), r !== null && (wc(n, r, t, e), gt(r, 2), wf(r));
 					break;
 				}
@@ -6543,15 +6543,15 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 	function ff(e, t, n) {
 		var r = e.pingCache;
 		if (r === null) {
-			r = e.pingCache = new Gu();
+			r = e.pingCache = new Ku();
 			var i = /* @__PURE__ */ new Set();
 			r.set(t, i);
 		} else i = r.get(t), i === void 0 && (i = /* @__PURE__ */ new Set(), r.set(t, i));
-		i.has(n) || (ed = !0, i.add(n), e = pf.bind(null, e, t, n), t.then(e, e));
+		i.has(n) || (td = !0, i.add(n), e = pf.bind(null, e, t, n), t.then(e, e));
 	}
 	function pf(e, t, n) {
 		var r = e.pingCache;
-		r !== null && r.delete(t), e.pingedLanes |= e.suspendedLanes & n, e.warmLanes &= ~n, qu === e && (Yu & n) === n && (nd === 4 || nd === 3 && (Yu & 62914560) === Yu && 300 > Ge() - dd ? Ku & 2 ? ad |= n : Rd(e, 0) : ad |= n, sd === Yu && (sd = 0)), wf(e);
+		r !== null && r.delete(t), e.pingedLanes |= e.suspendedLanes & n, e.warmLanes &= ~n, Ju === e && (Xu & n) === n && (rd === 4 || rd === 3 && (Xu & 62914560) === Xu && 300 > Ge() - fd ? qu & 2 ? od |= n : zd(e, 0) : od |= n, cd === Xu && (cd = 0)), wf(e);
 	}
 	function mf(e, t) {
 		t === 0 && (t = mt()), e = wi(e, t), e !== null && (gt(e, t), wf(e));
@@ -6599,7 +6599,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 								a = (1 << 31 - nt(42 | e) + 1) - 1, a &= i & ~(o & ~s), a = a & 201326741 ? a & 201326741 | 1 : a ? a | 2 : 0;
 							}
 							a !== 0 && (n = !0, Af(r, a));
-						} else a = Yu, a = ut(r, r === qu ? a : 0, r.cancelPendingCommit !== null || r.timeoutHandle !== -1), !(a & 3) || dt(r, a) || (n = !0, Af(r, a));
+						} else a = Xu, a = ut(r, r === Ju ? a : 0, r.cancelPendingCommit !== null || r.timeoutHandle !== -1), !(a & 3) || dt(r, a) || (n = !0, Af(r, a));
 					}
 					r = r.next;
 				}
@@ -6618,14 +6618,14 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 			var i = r.next, a = Of(r, t);
 			a === 0 ? (r.next = null, n === null ? vf = i : n.next = i, i === null && (yf = n)) : (n = r, (e !== 0 || a & 3) && (xf = !0)), r = i;
 		}
-		gd !== 0 && gd !== 5 || Tf(e, !1), Cf !== 0 && (Cf = 0);
+		_d !== 0 && _d !== 5 || Tf(e, !1), Cf !== 0 && (Cf = 0);
 	}
 	function Of(e, t) {
 		for (var n = e.suspendedLanes, r = e.pingedLanes, i = e.expirationTimes, a = e.pendingLanes & -62914561; 0 < a;) {
 			var o = 31 - nt(a), s = 1 << o, c = i[o];
 			c === -1 ? ((s & n) === 0 || (s & r) !== 0) && (i[o] = pt(s, t)) : c <= t && (e.expiredLanes |= s), a &= ~s;
 		}
-		if (t = qu, n = Yu, n = ut(e, e === t ? n : 0, e.cancelPendingCommit !== null || e.timeoutHandle !== -1), r = e.callbackNode, n === 0 || e === t && (Xu === 2 || Xu === 9) || e.cancelPendingCommit !== null) return r !== null && r !== null && He(r), e.callbackNode = null, e.callbackPriority = 0;
+		if (t = Ju, n = Xu, n = ut(e, e === t ? n : 0, e.cancelPendingCommit !== null || e.timeoutHandle !== -1), r = e.callbackNode, n === 0 || e === t && (Zu === 2 || Zu === 9) || e.cancelPendingCommit !== null) return r !== null && r !== null && He(r), e.callbackNode = null, e.callbackPriority = 0;
 		if (!(n & 3) || dt(e, n)) {
 			if (t = n & -n, t === e.callbackPriority) return t;
 			switch (r !== null && He(r), St(n)) {
@@ -6646,19 +6646,19 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 		return r !== null && r !== null && He(r), e.callbackPriority = 2, e.callbackNode = null, 2;
 	}
 	function kf(e, t) {
-		if (gd !== 0 && gd !== 5) return e.callbackNode = null, e.callbackPriority = 0, null;
+		if (_d !== 0 && _d !== 5) return e.callbackNode = null, e.callbackPriority = 0, null;
 		var n = e.callbackNode;
-		if (cf() && e.callbackNode !== n) return null;
-		var r = Yu;
-		return r = ut(e, e === qu ? r : 0, e.cancelPendingCommit !== null || e.timeoutHandle !== -1), r === 0 ? null : (Md(e, r, t), Of(e, Ge()), e.callbackNode != null && e.callbackNode === n ? kf.bind(null, e) : null);
+		if (lf() && e.callbackNode !== n) return null;
+		var r = Xu;
+		return r = ut(e, e === Ju ? r : 0, e.cancelPendingCommit !== null || e.timeoutHandle !== -1), r === 0 ? null : (Nd(e, r, t), Of(e, Ge()), e.callbackNode != null && e.callbackNode === n ? kf.bind(null, e) : null);
 	}
 	function Af(e, t) {
-		if (cf()) return null;
-		Md(e, t, !0);
+		if (lf()) return null;
+		Nd(e, t, !0);
 	}
 	function jf() {
 		bp(function() {
-			Ku & 6 ? Ve(qe, Ef) : Df();
+			qu & 6 ? Ve(qe, Ef) : Df();
 		});
 	}
 	function Mf() {
@@ -8198,7 +8198,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 		M: Mm
 	};
 	function Sm() {
-		var e = xm.f(), t = Id();
+		var e = xm.f(), t = Ld();
 		return e || t;
 	}
 	function Cm(e) {
@@ -8622,7 +8622,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 		return e ? (e = Di, e) : Di;
 	}
 	function dh(e, t, n, r, i, a) {
-		i = uh(i), r.context === null ? r.context = i : r.pendingContext = i, r = so(t), r.payload = { element: n }, a = a === void 0 ? null : a, a !== null && (r.callback = a), n = co(e, r, t), n !== null && (jd(n, e, t), lo(n, e, t));
+		i = uh(i), r.context === null ? r.context = i : r.pendingContext = i, r = so(t), r.payload = { element: n }, a = a === void 0 ? null : a, a !== null && (r.callback = a), n = co(e, r, t), n !== null && (Md(n, e, t), lo(n, e, t));
 	}
 	function fh(e, t) {
 		if (e = e.memoizedState, e !== null && e.dehydrated !== null) {
@@ -8636,15 +8636,15 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 	function mh(e) {
 		if (e.tag === 13 || e.tag === 31) {
 			var t = wi(e, 67108864);
-			t !== null && jd(t, e, 67108864), ph(e, 67108864);
+			t !== null && Md(t, e, 67108864), ph(e, 67108864);
 		}
 	}
 	function hh(e) {
 		if (e.tag === 13 || e.tag === 31) {
-			var t = Od();
+			var t = kd();
 			t = xt(t);
 			var n = wi(e, t);
-			n !== null && jd(n, e, t), ph(e, t);
+			n !== null && Md(n, e, t), ph(e, t);
 		}
 	}
 	var gh = !0;
@@ -8686,12 +8686,12 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 										var c = 1 << 31 - nt(o);
 										s.entanglements[1] |= c, o &= ~c;
 									}
-									wf(a), !(Ku & 6) && (pd = Ge() + 500, Tf(0, !1));
+									wf(a), !(qu & 6) && (md = Ge() + 500, Tf(0, !1));
 								}
 							}
 							break;
 						case 31:
-						case 13: s = wi(a, 2), s !== null && jd(s, a, 2), Id(), ph(a, 2);
+						case 13: s = wi(a, 2), s !== null && Md(s, a, 2), Ld(), ph(a, 2);
 					}
 					if (a = bh(r), a === null && Gf(e, t, r, xh, n), a === i) break;
 					i = a;
@@ -8984,13 +8984,13 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 		var t = this._internalRoot;
 		if (t === null) throw Error(i(409));
 		var n = t.current;
-		dh(n, Od(), e, t, null, null);
+		dh(n, kd(), e, t, null, null);
 	}, Gh.prototype.unmount = Wh.prototype.unmount = function() {
 		var e = this._internalRoot;
 		if (e !== null) {
 			this._internalRoot = null;
 			var t = e.containerInfo;
-			dh(e.current, 2, null, e, null, null), Id(), t[F] = null;
+			dh(e.current, 2, null, e, null, null), Ld(), t[F] = null;
 		}
 	};
 	function Gh(e) {
@@ -42675,6 +42675,13 @@ var Al = [
 		description: "Харденинг SSH (ключи и StrictModes), периметр UFW, ip_forward и NAT MASQUERADE."
 	},
 	{
+		id: "track-6-web-proxy",
+		code: "Трек 6",
+		shortLabel: "Трек 6 · Веб-стеки и прокси",
+		title: "Трек 6 · Веб-стеки и прокси",
+		description: "Reverse Proxy на Nginx, разбор инцидентов 502/504 с бэкендом и PostgreSQL, HTTPS/TLS и Forward Proxy Squid."
+	},
+	{
 		id: "track-9-integration",
 		code: "Трек 9",
 		shortLabel: "Трек 9 · Linux + Cisco",
@@ -42760,8 +42767,174 @@ function Hl(e, t) {
 	let s = i === 0 ? 0 : 4294967295 << 32 - i >>> 0;
 	return (a & s) === (o & s);
 }
-var Ul = /* @__PURE__ */ "pwd,cd,ls,stat,cat,head,tail,grep,find,chmod,chown,cp,mv,rm,touch,mkdir,echo,printf,sed,tee,ip,ping,dig,nslookup,getent,tcpdump,ss,ps,systemctl,service,sshd,ufw,sysctl,iptables,visudo,journalctl,crontab,arp,ssh,nc,df,lsblk,pvs,vgs,lvs,pvdisplay,vgdisplay,lvdisplay,pvcreate,vgextend,lvextend,resize2fs,xfs_growfs,lvreduce,mkfs,mkfs.ext4,mkfs.xfs,sudo,id,whoami,hostname,uname,clear,help".split(",");
-function Wl(e, t = 10) {
+function Ul(e) {
+	let t = e.trim().match(/^(\d+)(ms|s|m|h)?$/i);
+	if (!t) return 60;
+	let n = Number(t[1]), r = (t[2] ?? "s").toLowerCase();
+	return r === "ms" ? n / 1e3 : r === "m" ? n * 60 : r === "h" ? n * 3600 : n;
+}
+function Wl(e) {
+	return e ? e.includes("portal-new") ? "new" : e.includes("portal-expired") ? "expired" : "unknown" : "unknown";
+}
+function Gl(e, t, n = "/etc/nginx/nginx.conf") {
+	let r = e.split("\n"), i = 0, a;
+	for (let e = 0; e < r.length; e += 1) {
+		let t = r[e].replace(/#.*$/, "").trim();
+		if (t) {
+			for (let r of t) if (r === "{" ? i += 1 : r === "}" && --i, i < 0) {
+				a = `nginx: [emerg] unexpected "}" in ${n}:${e + 1}`;
+				break;
+			}
+			if (a) break;
+			if (!/[{};]$/.test(t)) {
+				a = `nginx: [emerg] invalid directive or missing ";" in ${n}:${e + 1}: "${t}"`;
+				break;
+			}
+		}
+	}
+	!a && i !== 0 && (a = `nginx: [emerg] unexpected end of file, expecting "}" in ${n}`);
+	let o = [], s = /\bserver\s*\{/g, c = r.map((e) => e.replace(/#.*$/, "")).join("\n"), l;
+	for (; (l = s.exec(c)) !== null;) {
+		let e = 1, t = l.index + l[0].length, n = t;
+		for (; t < c.length && e > 0;) c[t] === "{" ? e += 1 : c[t] === "}" && --e, t += 1;
+		o.push(c.slice(n, Math.max(n, t - 1))), s.lastIndex = t;
+	}
+	let u = (o.length ? o : [c]).map((e) => {
+		let t = /\blisten\s+(?:[^;]*:)?80\b[^;]*;/i.test(e), n = /\blisten\s+(?:[^;]*:)?443\b[^;]*;/i.test(e), r = e.match(/\bproxy_pass\s+([^;\s]+)\s*;/i), i = /\bproxy_set_header\s+Host\s+(?:\$host|\$http_host|api\.corp\.local)\s*;/i.test(e), a = /\bproxy_set_header\s+X-Real-IP\s+\$remote_addr\s*;/i.test(e), o = /\bproxy_set_header\s+X-Forwarded-For\s+[^;]+;/i.test(e), s = e.match(/\bproxy_read_timeout\s+([^;\s]+)\s*;/i), c = e.match(/\breturn\s+30[18]\s+(https:\/\/[^;\s]+)\s*;/i), l = e.match(/\bssl_certificate\s+([^;\s]+)\s*;/i), u = e.match(/\bssl_certificate_key\s+([^;\s]+)\s*;/i);
+		return {
+			listen80: t,
+			listen443: n,
+			proxyPass: r?.[1],
+			hasHostHeader: i,
+			hasRealIpHeader: a,
+			hasForwardedFor: o,
+			proxyReadTimeoutSec: s ? Ul(s[1]) : void 0,
+			redirect301Target: c?.[1],
+			sslCertificate: l?.[1],
+			sslCertificateKey: u?.[1]
+		};
+	}), d = u.find((e) => e.listen80 && !e.listen443), f = u.find((e) => e.listen443), p = u.find((e) => e.proxyPass)?.proxyPass, m = u.some((e) => e.hasHostHeader), h = u.some((e) => e.hasRealIpHeader), g = u.find((e) => e.proxyReadTimeoutSec !== void 0)?.proxyReadTimeoutSec ?? 60, _ = f?.sslCertificate ?? u.find((e) => e.sslCertificate)?.sslCertificate, v = f?.sslCertificateKey ?? u.find((e) => e.sslCertificateKey)?.sslCertificateKey, y = !1;
+	if (!a && _ && v) {
+		if (t && !t[_]) a = `nginx: [emerg] cannot load certificate "${_}": BIO_new_file() failed (No such file or directory)`;
+		else if (t && !t[v]) a = `nginx: [emerg] cannot load certificate key "${v}": BIO_new_file() failed (No such file or directory)`;
+		else {
+			let e = Wl(_), t = Wl(v);
+			e !== "unknown" && t !== "unknown" && e !== t && (y = !0, a = `nginx: [emerg] SSL_CTX_use_PrivateKey_file("${v}") failed (SSL: error:0B080074:x509 certificate routines:X509_check_private_key:key values mismatch)`);
+		}
+	}
+	let b = !!(d?.redirect301Target && /^https:\/\//i.test(d.redirect301Target)), x = !!f?.redirect301Target, S = !y && Wl(_) === "new" && Wl(v) === "new", C = Wl(_) === "expired";
+	return {
+		syntaxOk: !a,
+		syntaxError: a,
+		certKeyMismatch: y,
+		serverBlocks: u,
+		block80: d,
+		block443: f,
+		anyProxyPass: p,
+		hasHostHeader: m,
+		hasRealIpHeader: h,
+		proxyReadTimeoutSec: g,
+		hasHttp301ToHttps: b,
+		hasHttpsRedirectLoop: x,
+		sslCertificate: _,
+		sslCertificateKey: v,
+		certIsNewValid: S,
+		certIsExpired: C
+	};
+}
+function Kl(e) {
+	let t = {}, n = [], r, i = e.split("\n");
+	for (let e = 0; e < i.length; e += 1) {
+		let a = i[e].replace(/#.*$/, "").trim();
+		if (!a) continue;
+		let o = a.split(/\s+/), s = o[0].toLowerCase();
+		if (s === "acl") {
+			if (o.length < 4) {
+				r = `FATAL: Bungled /etc/squid/squid.conf line ${e + 1}: ${a}`;
+				break;
+			}
+			let n = o[1], i = o[2].toLowerCase(), s = o.slice(3);
+			t[n] ? t[n].values.push(...s) : t[n] = {
+				type: i,
+				values: [...s]
+			};
+		} else if (s === "http_access") {
+			let i = o[1]?.toLowerCase(), s = o.slice(2);
+			if (i !== "allow" && i !== "deny" || s.length === 0) {
+				r = `FATAL: Bungled /etc/squid/squid.conf line ${e + 1}: ${a}`;
+				break;
+			}
+			for (let n of s) {
+				let i = n.startsWith("!") ? n.slice(1) : n;
+				if (i !== "all" && !t[i]) {
+					r = `FATAL: Bungled /etc/squid/squid.conf line ${e + 1}: ACL '${i}' not found`;
+					break;
+				}
+			}
+			if (r) break;
+			n.push({
+				action: i,
+				tokens: s
+			});
+		}
+	}
+	let a = n.some((e) => e.action === "allow" && e.tokens.length === 1 && e.tokens[0] === "all"), o = Object.entries(t).filter(([, e]) => e.type === "src" && e.values.some((e) => e === "10.50.0.0/24")).map(([e]) => e), s = Object.entries(t).filter(([, e]) => e.type === "dst" && e.values.some((e) => e === "169.254.169.254/32" || e === "169.254.169.254")).map(([e]) => e), c = o.length > 0, l = s.length > 0, u = n[n.length - 1], d = !!(u && u.action === "deny" && u.tokens.includes("all")), f = (e) => {
+		for (let r of n) if (r.tokens.every((n) => {
+			let r = n.startsWith("!"), i = r ? n.slice(1) : n, a = !1;
+			if (i === "all") a = !0;
+			else {
+				let n = t[i];
+				n ? n.type === "src" ? a = n.values.some((t) => t.includes("/") ? Hl(e.srcIp, t) : e.srcIp === t) : n.type === "dst" ? a = !!e.dstIp && n.values.some((t) => t.includes("/") ? Hl(e.dstIp, t) : e.dstIp === t) : n.type === "port" ? a = n.values.some((t) => Number(t) === e.port) : n.type === "method" && (a = n.values.some((t) => t.toUpperCase() === e.method.toUpperCase())) : a = !1;
+			}
+			return r ? !a : a;
+		})) return r.action;
+		return "deny";
+	}, p = !r && f({
+		srcIp: "10.50.0.10",
+		dstIp: "93.184.216.34",
+		port: 80,
+		method: "GET"
+	}) === "allow", m = !r && f({
+		srcIp: "10.50.0.10",
+		dstIp: "169.254.169.254",
+		port: 80,
+		method: "GET"
+	}) === "allow", h = n.findIndex((e) => e.action === "allow" && e.tokens.some((e) => o.includes(e))), g = n.findIndex((e) => e.action === "deny" && e.tokens.some((e) => s.includes(e))), _ = h !== -1 && (g === -1 || h < g);
+	return {
+		syntaxOk: !r,
+		syntaxError: r,
+		acls: t,
+		rules: n,
+		hasAllowAll: a,
+		hasCorpAcl: c,
+		hasMetadataAcl: l,
+		hasFinalDenyAll: d,
+		corpAllowedForInternet: p,
+		metadataAllowedForCorp: m,
+		allowBeforeMetadataDeny: _,
+		policyValid: !r && !a && c && l && d && p && !m && !_
+	};
+}
+function ql(e, t) {
+	let n = "/etc/nginx/sites-available/", r = "/etc/nginx/sites-enabled/", i = e[t];
+	if (i && i.kind === "file") {
+		if (t.startsWith(n)) {
+			let n = r + t.slice(27);
+			e[n] && (e[n] = {
+				...e[n],
+				content: i.content
+			});
+		} else if (t.startsWith(r)) {
+			let r = n + t.slice(25);
+			e[r] && (e[r] = {
+				...e[r],
+				content: i.content
+			});
+		}
+	}
+}
+var Jl = /* @__PURE__ */ "pwd,cd,ls,stat,cat,head,tail,grep,find,chmod,chown,cp,mv,rm,touch,mkdir,echo,printf,sed,tee,ip,ping,dig,nslookup,getent,tcpdump,ss,ps,systemctl,service,sshd,nginx,curl,openssl,squid,ufw,sysctl,iptables,visudo,journalctl,crontab,arp,ssh,nc,df,lsblk,pvs,vgs,lvs,pvdisplay,vgdisplay,lvdisplay,pvcreate,vgextend,lvextend,resize2fs,xfs_growfs,lvreduce,mkfs,mkfs.ext4,mkfs.xfs,sudo,id,whoami,hostname,uname,clear,help".split(",");
+function Yl(e, t = 10) {
 	let n = t, r;
 	for (let t = 0; t < e.length; t += 1) {
 		let i = e[t];
@@ -42779,11 +42952,11 @@ function Wl(e, t = 10) {
 		pathArg: r
 	};
 }
-function Gl(e) {
+function Xl(e) {
 	let t = e.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*").replace(/\?/g, ".");
 	return RegExp(`^${t}$`);
 }
-function Kl(e) {
+function Zl(e) {
 	let t = !1, n = !1, r = !1, i = !1, a = [], o = !1;
 	for (let s of e) if (!o && s === "--") o = !0;
 	else {
@@ -42817,7 +42990,7 @@ function Kl(e) {
 		positional: a
 	};
 }
-function ql(e, t) {
+function Ql(e, t) {
 	let n = e.grepMatches ?? [];
 	return !n.some((e) => e.file === t.file && e.pattern === t.pattern && e.invert === t.invert && e.matchCount === t.matchCount) && (e.grepMatches = [...n, t], !0);
 }
@@ -42825,15 +42998,15 @@ function Z(e, t, n) {
 	let r = e[t];
 	return r && r.includes(n) ? !1 : (e[t] = r ? [...r, n] : [n], !0);
 }
-function Jl(e, t) {
+function $l(e, t) {
 	let n = t.trimStart();
 	if (!n) return {
 		line: t,
-		options: [...Ul]
+		options: [...Jl]
 	};
 	let r = n.split(/\s+/);
 	if (r.length === 1 && !t.endsWith(" ")) {
-		let e = Ul.filter((e) => e.startsWith(r[0]));
+		let e = Jl.filter((e) => e.startsWith(r[0]));
 		return e.length === 1 ? {
 			line: e[0] + " ",
 			options: e
@@ -42855,7 +43028,7 @@ function Jl(e, t) {
 		options: s
 	};
 }
-function Yl(e, t, n) {
+function eu(e, t, n) {
 	let r = t.trim();
 	if (!r) return {
 		nextState: e,
@@ -42918,7 +43091,7 @@ function Yl(e, t, n) {
 			group: d?.group ?? (i ? "root" : o.groups[0] ?? c),
 			mode: d?.mode ?? "0644",
 			content: f
-		}, a === "/proc/sys/net/ipv4/ip_forward" && o.nat && (o.nat.ipForward = +(f.trim() === "1"), Z(o.flags, "ranCommands", "sysctl-write")), T = !0, !0;
+		}, a === "/proc/sys/net/ipv4/ip_forward" && o.nat && (o.nat.ipForward = +(f.trim() === "1"), Z(o.flags, "ranCommands", "sysctl-write")), ql(o.vfs, a), T = !0, !0;
 	}, y = d[0] ?? "", b = d.slice(1), x = null;
 	if (y !== "echo" && y !== "help") {
 		let e = b.findIndex((e) => e === ">" || e === ">>");
@@ -42928,7 +43101,7 @@ function Yl(e, t, n) {
 		}, b = [...b.slice(0, e), ...b.slice(e + 2)]);
 	}
 	if ((y === "sh" || y === "bash") && b[0] === "-c" && b[1]) {
-		let e = Yl(f && h ? {
+		let e = eu(f && h ? {
 			...o,
 			user: "root"
 		} : o, b[1], n);
@@ -43073,7 +43246,7 @@ function Yl(e, t, n) {
 		case "tail": {
 			let e = 10, t;
 			if (y === "head" || y === "tail") {
-				let n = Wl(b, 10);
+				let n = Yl(b, 10);
 				if (n.error) {
 					D(`${y}: ${n.error}`);
 					break;
@@ -43107,7 +43280,7 @@ function Yl(e, t, n) {
 			break;
 		}
 		case "grep": {
-			let e = Kl(b);
+			let e = Zl(b);
 			if (e.error) {
 				D(`grep: ${e.error}`, 2);
 				break;
@@ -43134,7 +43307,7 @@ function Yl(e, t, n) {
 			s.forEach((t, r) => {
 				let i = (e.ignoreCase ? t.toLowerCase() : t).includes(n);
 				(e.invert ? !i : i) && c.push(e.showLineNum ? `${r + 1}:${t}` : t);
-			}), o.flags.readFiles.includes(r) || (o.flags.readFiles.push(r), T = !0), c.length ? (S = e.countOnly ? [String(c.length)] : c, Z(o.flags, "ranCommands", "grep") && (T = !0), ql(o.flags, {
+			}), o.flags.readFiles.includes(r) || (o.flags.readFiles.push(r), T = !0), c.length ? (S = e.countOnly ? [String(c.length)] : c, Z(o.flags, "ranCommands", "grep") && (T = !0), Ql(o.flags, {
 				file: r,
 				pattern: t,
 				invert: e.invert,
@@ -43155,7 +43328,7 @@ function Yl(e, t, n) {
 				D(`find: '${e}': No such file or directory`);
 				break;
 			}
-			let c = t ? Gl(t) : null, l = [], u = (e, t) => !(n === "f" && t.kind !== "file" || n === "d" && t.kind !== "dir" || c && !c.test(Pl(e))), d = (e) => {
+			let c = t ? Xl(t) : null, l = [], u = (e, t) => !(n === "f" && t.kind !== "file" || n === "d" && t.kind !== "dir" || c && !c.test(Pl(e))), d = (e) => {
 				let t = o.vfs[e];
 				if (!t || t.kind !== "dir") return;
 				if (!Ll(_(), t, 4) || !Ll(_(), t, 1)) {
@@ -43619,7 +43792,7 @@ function Yl(e, t, n) {
 					D(`sed: couldn't edit ${r[0]}: Permission denied (используйте sudo)`);
 					break;
 				}
-				c.content = l.lines.join("\n"), Z(o.flags, "ranCommands", "sed-i"), T = !0;
+				c.content = l.lines.join("\n"), ql(o.vfs, a), Z(o.flags, "ranCommands", "sed-i"), T = !0;
 			} else S = l.lines, o.flags.readFiles.includes(a) || (o.flags.readFiles.push(a), T = !0);
 			break;
 		}
@@ -44709,8 +44882,39 @@ function Yl(e, t, n) {
 					o.sshHardening.reloadedWithoutTest = !i, o.sshHardening.runningPort = n.port, o.sshHardening.runningPermitRootLogin = n.permitRootLogin, o.sshHardening.runningPasswordAuth = n.passwordAuth, o.sshHardening.runningPubkeyAuth = n.pubkeyAuth, s.port = n.port, o.flags.observedListeningSockets && (o.flags.observedListeningSockets = o.flags.observedListeningSockets.filter((e) => !e.startsWith("sshd:"))), s.status = "active", Z(o.flags, "ranCommands", `systemctl-${t}:${s.name}`), T = !0, S = [`Сервис sshd.service перезагружен (слушает порт :${s.port}).`], i || S.push("Внимание: служба sshd перезагружена без предварительной проверки синтаксиса (sshd -t). Проверьте конфиг командой sshd -t и повторите перезагрузку.");
 					break;
 				}
+				if (s.name === "nginx" && o.webProxy) {
+					let e = o.webProxy, n = o.vfs[e.nginxConfPath]?.content ?? "", r = Gl(n, o.vfs, e.nginxConfPath);
+					if (e.mode === "incident-502-504" && t === "restart") {
+						let t = o.flags.readFiles.includes("/var/log/nginx/error.log") || (o.flags.ranCommands ?? []).includes("ss"), n = r.anyProxyPass?.includes(":9000");
+						if (!t && !n) {
+							e.blindRestartAttempted = !0, T = !0, S = ["Сервис nginx.service перезапущен, но инцидент 502/504 НЕ устранён!", "Предупреждение (Ловушка 1): перезапуск Nginx не чинит неверный порт upstream, таймаут proxy_read_timeout и остановленный PostgreSQL. Сначала проверьте /var/log/nginx/error.log, ss -tulpn и статус служб."], Z(o.flags, "ranCommands", "systemctl-restart:nginx");
+							break;
+						}
+					}
+					if (!r.syntaxOk) {
+						D(`Job for nginx.service failed: синтаксическая ошибка конфигурации.\n${r.syntaxError}\nСначала исправьте конфиг и проверьте командой nginx -t.`);
+						break;
+					}
+					let i = e.testedNginxConf === n;
+					e.loadedNginxConf = n, e.reloadedWithoutTest = !i, e.nginxReloadedFresh = i, s.status = "active", Z(o.flags, "ranCommands", `systemctl-${t}:nginx`), T = !0, S = [`Сервис nginx.service успешно ${t === "reload" ? "перечитал конфигурацию (reload)" : "перезапущен"}.`], i || S.push("Внимание: Nginx перезагружен без свежей проверки синтаксиса (nginx -t) после последней правки! Выполните sudo nginx -t и повторите reload.");
+					break;
+				}
+				if (s.name === "postgresql" && o.webProxy?.mode === "incident-502-504") {
+					s.status = "active", Z(o.flags, "ranCommands", "systemctl-start:postgresql"), (t === "restart" || t === "reload") && Z(o.flags, "ranCommands", `systemctl-${t}:postgresql`), o.logs.some((e) => e.includes("Connected to PostgreSQL")) || (o.logs.push("Dec 08 08:20:01 prod-web01 postgresql[3412]: database system is ready to accept connections on 127.0.0.1:5432"), o.logs.push("Dec 08 08:20:02 prod-web01 app-backend[2104]: INFO Connected to PostgreSQL 127.0.0.1:5432 (pool ready)")), T = !0, S = ["Сервис postgresql.service успешно запущен (слушает 127.0.0.1:5432). app-backend восстановил пул подключений к БД."];
+					break;
+				}
+				if (s.name === "squid" && o.squid) {
+					let e = o.squid, n = o.vfs[e.confPath]?.content ?? "", r = Kl(n);
+					if (!r.syntaxOk) {
+						D(`Job for squid.service failed: ошибка конфигурации /etc/squid/squid.conf.\n${r.syntaxError}`);
+						break;
+					}
+					let i = e.testedConf === n;
+					e.loadedConf = n, e.reloadedWithoutParse = !i, e.squidReloadedFresh = i, s.status = "active", Z(o.flags, "ranCommands", `systemctl-${t}:squid`), T = !0, S = [`Сервис squid.service успешно ${t === "reload" ? "перечитал ACL (reload)" : "перезапущен"} (слушает :3128).`], r.hasAllowAll && S.push("ПРЕДУПРЕЖДЕНИЕ БЕЗОПАСНОСТИ (Ловушка 1): обнаружено http_access allow all (открытый прокси). Замените на ACL подсети 10.50.0.0/24!"), i || S.push("Внимание: Squid перезагружен без предварительной проверки (squid -k parse). Выполните sudo squid -k parse и повторите reload.");
+					break;
+				}
 				s.status = "active", Z(o.flags, "ranCommands", `systemctl-start:${s.name}`), (t === "restart" || t === "reload") && Z(o.flags, "ranCommands", `systemctl-${t}:${s.name}`), T = !0, S = [`Сервис ${s.name}.service успешно запущен (${s.port ? `слушает :${s.port}` : "active"}).`];
-			} else t === "stop" ? (s.status = "inactive", s.port && o.flags.observedListeningSockets && (o.flags.observedListeningSockets = o.flags.observedListeningSockets.filter((e) => e !== `${s.name}:${s.port}`)), T = !0, S = [`Сервис ${s.name}.service остановлен.`]) : D(`${y}: неизвестное действие '${t}' (доступно: status, start, restart, reload, stop)`);
+			} else t === "enable" ? (Z(o.flags, "ranCommands", `systemctl-enable:${s.name}`), r ? (s.status = "active", Z(o.flags, "ranCommands", `systemctl-start:${s.name}`), s.name === "postgresql" && o.webProxy?.mode === "incident-502-504" && (o.logs.some((e) => e.includes("Connected to PostgreSQL")) || (o.logs.push("Dec 08 08:20:01 prod-web01 postgresql[3412]: database system is ready to accept connections on 127.0.0.1:5432"), o.logs.push("Dec 08 08:20:02 prod-web01 app-backend[2104]: INFO Connected to PostgreSQL 127.0.0.1:5432 (pool ready)"))), S = [`Created symlink /etc/systemd/system/multi-user.target.wants/${s.name}.service. Сервис ${s.name}.service запущен (active).`]) : S = [`Created symlink /etc/systemd/system/multi-user.target.wants/${s.name}.service (автозапуск включён; для немедленного запуска используйте start или enable --now).`], T = !0) : t === "stop" ? (s.status = "inactive", s.port && o.flags.observedListeningSockets && (o.flags.observedListeningSockets = o.flags.observedListeningSockets.filter((e) => e !== `${s.name}:${s.port}`)), T = !0, S = [`Сервис ${s.name}.service остановлен.`]) : D(`${y}: неизвестное действие '${t}' (доступно: status, start, restart, reload, stop)`);
 			break;
 		}
 		case "visudo": {
@@ -45081,6 +45285,378 @@ function Yl(e, t, n) {
 		case "mkfs.xfs":
 			o.lvm ? (o.lvm.dangerousBlocked = `${y} ${b.join(" ")}`.trim(), T = !0, D(`ОПАСНО: команда "${y}" заблокирована! Том /dev/vg_data/lv_pg смонтирован в /var/lib/postgresql (живая БД PostgreSQL) — переформатирование или уменьшение тома без отмонтирования и бэкапа приведёт к потере данных.`)) : D(`${y}: операция запрещена в учебной песочнице`);
 			break;
+		case "nginx": {
+			if (!o.webProxy) {
+				b.includes("-v") || b.includes("-V") ? S = ["nginx version: nginx/1.24.0 (Ubuntu)"] : b.includes("-t") ? S = ["nginx: the configuration file /etc/nginx/nginx.conf syntax is ok", "nginx: configuration file /etc/nginx/nginx.conf test is successful"] : D("nginx: используйте nginx -t для проверки конфига или nginx -s reload для перезагрузки");
+				break;
+			}
+			let e = o.webProxy, t = o.vfs[e.nginxConfPath]?.content ?? "";
+			if (b.includes("-v") || b.includes("-V")) {
+				S = ["nginx version: nginx/1.24.0 (Ubuntu)"];
+				break;
+			}
+			if (b.includes("-t") || b.includes("-T")) {
+				let n = Gl(t, o.vfs, e.nginxConfPath);
+				if (Z(o.flags, "ranCommands", "nginx-t"), T = !0, !n.syntaxOk) {
+					e.testedNginxConf = void 0, D(`${n.syntaxError}\nnginx: configuration file /etc/nginx/nginx.conf test failed`);
+					break;
+				}
+				e.testedNginxConf = t, S = ["nginx: the configuration file /etc/nginx/nginx.conf syntax is ok", "nginx: configuration file /etc/nginx/nginx.conf test is successful"], b.includes("-T") && S.push(`# configuration file ${e.nginxConfPath}:`, ...t.split("\n"));
+				break;
+			}
+			let n = b.indexOf("-s");
+			if (n >= 0 && b[n + 1] === "reload") {
+				if (g !== "root") {
+					D("nginx: [alert] could not open error log file /var/log/nginx/error.log: Permission denied (используйте sudo nginx -s reload)");
+					break;
+				}
+				let n = Gl(t, o.vfs, e.nginxConfPath);
+				if (!n.syntaxOk) {
+					D(`${n.syntaxError}\nnginx: configuration file /etc/nginx/nginx.conf test failed (reload отменён)`);
+					break;
+				}
+				let r = e.testedNginxConf === t;
+				e.loadedNginxConf = t, e.reloadedWithoutTest = !r, e.nginxReloadedFresh = r, Z(o.flags, "ranCommands", "systemctl-reload:nginx"), T = !0, S = ["nginx: сигнал reload отправлен мастер-процессу (конфигурация обновлена)."], r || S.push("Внимание: reload выполнен без свежего nginx -t после последней правки! Запустите sudo nginx -t и повторите reload.");
+				break;
+			}
+			D("nginx: поддерживаются флаги -t (проверка синтаксиса), -T (дамп конфига), -s reload, -v");
+			break;
+		}
+		case "squid": {
+			if (!o.squid) {
+				D("squid: прокси-сервер Squid не установлен на этом узле");
+				break;
+			}
+			let e = o.squid, t = o.vfs[e.confPath]?.content ?? "";
+			if (b.includes("-v")) {
+				S = ["Squid Cache: Version 5.9"];
+				break;
+			}
+			let n = b.indexOf("-k"), r = n >= 0 ? b[n + 1] : void 0;
+			if (r === "parse") {
+				let n = Kl(t);
+				if (Z(o.flags, "ranCommands", "squid-k-parse"), T = !0, !n.syntaxOk) {
+					e.testedConf = void 0, D(n.syntaxError ?? "FATAL: Bungled /etc/squid/squid.conf");
+					break;
+				}
+				e.testedConf = t, S = ["2026/12/08 08:30:10| Processing Configuration File: /etc/squid/squid.conf (depth 0)", "2026/12/08 08:30:10| Squid configuration test successful (syntax OK)."], n.hasAllowAll && S.push("WARNING (Ловушка 1): обнаружено http_access allow all — открытый прокси (Open Proxy) запрещён стандартом безопасности!");
+				break;
+			}
+			if (r === "reconfigure") {
+				if (g !== "root") {
+					D("squid: недостаточно прав (используйте sudo squid -k reconfigure или sudo systemctl reload squid)");
+					break;
+				}
+				let n = Kl(t);
+				if (!n.syntaxOk) {
+					D(n.syntaxError ?? "FATAL: Bungled /etc/squid/squid.conf");
+					break;
+				}
+				let r = e.testedConf === t;
+				e.loadedConf = t, e.reloadedWithoutParse = !r, e.squidReloadedFresh = r, Z(o.flags, "ranCommands", "systemctl-reload:squid"), T = !0, S = ["squid: конфигурация перечитана (reconfigure OK)."], r || S.push("Внимание: перечитывание без свежего squid -k parse! Выполните sudo squid -k parse и повторите reload.");
+				break;
+			}
+			D("squid: используйте squid -k parse (проверка конфига) или squid -k reconfigure / systemctl reload squid");
+			break;
+		}
+		case "openssl": {
+			let e = b[0] ?? "";
+			if (Z(o.flags, "ranCommands", "openssl"), e === "x509") {
+				let e = b.indexOf("-in"), t = e >= 0 ? b[e + 1] : void 0;
+				if (!t) {
+					D("openssl x509: укажите файл сертификата через -in <путь>");
+					break;
+				}
+				let n = u(t), r = o.vfs[n];
+				if (!r || r.kind !== "file") {
+					D(`Can't open "${t}" for reading, No such file or directory`);
+					break;
+				}
+				let i = Wl(n), a = b.includes("-modulus"), s = b.includes("-dates") || b.includes("-enddate") || b.includes("-text") || !a && !b.includes("-subject") && !b.includes("-issuer"), c = b.includes("-subject") || b.includes("-text"), l = b.includes("-issuer") || b.includes("-text"), d = [];
+				c && d.push("subject=CN = portal.corp.local, O = Corp NetOps"), l && d.push("issuer=CN = Corp Internal Root CA"), i === "expired" ? (s && (d.push("notBefore=Nov 24 00:00:00 2025 GMT"), d.push("notAfter=Nov 24 00:00:00 2026 GMT  [ПРОСРОЧЕН 14 дней назад!]")), a && d.push("Modulus=A9B1E4C200OLDKEYEXPIRED2025"), o.webProxy && (o.webProxy.inspectedExpiredCert = !0)) : i === "new" ? (s && (d.push("notBefore=Dec  1 00:00:00 2026 GMT"), d.push("notAfter=Dec  1 00:00:00 2027 GMT  [ВАЛИДЕН, +365 дней]")), a && d.push("Modulus=F4D89C7711NEWKEYVALID2027"), o.webProxy && (o.webProxy.inspectedNewCert = !0)) : (d.push("subject=CN = unknown.local"), d.push("notBefore=Jan  1 00:00:00 2026 GMT"), d.push("notAfter=Jan  1 00:00:00 2027 GMT")), T = !0, S = d;
+				break;
+			}
+			if (e === "rsa" || e === "pkey") {
+				let t = b.indexOf("-in"), n = t >= 0 ? b[t + 1] : void 0;
+				if (!n) {
+					D(`openssl ${e}: укажите путь к ключу через -in <путь>`);
+					break;
+				}
+				let r = u(n), i = o.vfs[r];
+				if (!i || i.kind !== "file") {
+					D(`Can't open "${n}" for reading, No such file or directory`);
+					break;
+				}
+				if (!Ll(_(), i, 4)) {
+					D(`openssl ${e}: ${n}: Permission denied (используйте sudo)`);
+					break;
+				}
+				S = [Wl(r) === "new" ? "Modulus=F4D89C7711NEWKEYVALID2027" : "Modulus=A9B1E4C200OLDKEYEXPIRED2025"], T = !0;
+				break;
+			}
+			if (e === "s_client") {
+				let e = b.indexOf("-connect"), t = e >= 0 ? b[e + 1] : "";
+				if (!t || !t.includes(":443")) {
+					D("openssl s_client: укажите -connect 127.0.0.1:443 или -connect portal.corp.local:443");
+					break;
+				}
+				if (!o.webProxy || o.webProxy.mode !== "https-tls") {
+					D(`connect:errno=111 (порт 443 не слушает TLS на ${o.hostname})`);
+					break;
+				}
+				let n = Gl(o.webProxy.loadedNginxConf, o.vfs, o.webProxy.nginxConfPath);
+				T = !0, n.certIsNewValid ? (o.webProxy.inspectedNewCert = !0, S = [
+					"CONNECTED(00000003)",
+					"depth=0 CN = portal.corp.local, O = Corp NetOps",
+					"issuer=CN = Corp Internal Root CA",
+					"notBefore=Dec  1 00:00:00 2026 GMT",
+					"notAfter=Dec  1 00:00:00 2027 GMT",
+					"SSL-Session: Protocol: TLSv1.3, Cipher: TLS_AES_256_GCM_SHA384",
+					"Verify return code: 0 (ok)"
+				]) : (o.webProxy.inspectedExpiredCert = !0, S = [
+					"CONNECTED(00000003)",
+					"depth=0 CN = portal.corp.local, O = Corp NetOps",
+					"verify error:num=10:certificate has expired",
+					"notBefore=Nov 24 00:00:00 2025 GMT",
+					"notAfter=Nov 24 00:00:00 2026 GMT",
+					"Verify return code: 10 (certificate has expired)"
+				]);
+				break;
+			}
+			D("openssl: поддерживаются подкоманды x509 (-in ... -noout -dates -subject), rsa/pkey (-in ... -noout -modulus), s_client (-connect host:443)");
+			break;
+		}
+		case "curl": {
+			let e = !1, t = !1, n = !1, r = !1, i, a = {}, s;
+			for (let o = 0; o < b.length; o += 1) {
+				let c = b[o];
+				if (c === "-i" || c === "--include") e = !0;
+				else if (c === "-I" || c === "--head") e = !0, t = !0;
+				else if (c === "-k" || c === "--insecure") n = !0;
+				else if (c === "-s" || c === "-S" || c === "-L" || c === "-v" || c === "-sS" || c === "-sI" || c === "-si" || c === "-Ik" || c === "-kI" || c === "-ik" || c === "-ki" || c === "-skI" || c === "-sk") c.includes("I") && (e = !0, t = !0), c.includes("i") && (e = !0), c.includes("k") && (n = !0);
+				else if ((c === "-H" || c === "--header") && b[o + 1]) {
+					let e = b[++o], t = e.indexOf(":");
+					t > 0 && (a[e.slice(0, t).trim().toLowerCase()] = e.slice(t + 1).trim());
+				} else (c === "-x" || c === "--proxy") && b[o + 1] ? i = b[++o] : c === "--cacert" && b[o + 1] ? (r = !0, o += 1) : c === "--resolve" && b[o + 1] ? o += 1 : c.startsWith("-") || (s = c);
+			}
+			if (!s) {
+				D("curl: укажите URL (например: curl -i http://127.0.0.1/ или curl -x http://127.0.0.1:3128 http://example.org)");
+				break;
+			}
+			let c = /^https?:\/\//i.test(s) ? s : `http://${s}`, l;
+			try {
+				l = new URL(c);
+			} catch {
+				D(`curl: (3) URL rejected: Malformed input to a URL function (${s})`);
+				break;
+			}
+			Z(o.flags, "ranCommands", "curl"), T = !0;
+			let u = (a.host || l.hostname).toLowerCase(), d = l.port ? Number(l.port) : l.protocol === "https:" ? 443 : 80;
+			if (o.squid) {
+				let e = o.squid, n = o.services.find((e) => e.name === "squid");
+				if (!i) {
+					e.curlDirectWithoutProxy = !0, S = ["HTTP/1.1 200 OK (прямое соединение без прокси — не проверяет Squid!)", "Внимание (Ловушка 3): укажите корпоративный прокси через флаг -x http://127.0.0.1:3128."];
+					break;
+				}
+				if (!i.includes(":3128") || n?.status !== "active") {
+					D(`curl: (7) Failed to connect to proxy ${i}: Connection refused`);
+					break;
+				}
+				let r = Kl(e.loadedConf), a = l.hostname === "169.254.169.254", s = a ? r.metadataAllowedForCorp : r.corpAllowedForInternet, c = o.vfs["/var/log/squid/access.log"];
+				s ? (c && c.kind === "file" && (c.content = `${c.content ?? ""}\n1733646601.102   14 10.50.0.10 TCP_MISS/200 1256 GET ${l.href} - HIER_DIRECT/${l.hostname} text/html`), a ? S = [
+					"HTTP/1.1 200 OK",
+					"Via: 1.1 proxy-gw01 (squid/5.9)",
+					...t ? [] : [
+						"",
+						"ami-id\ninstance-id\niam/security-credentials/prod-role",
+						"[ОПАСНО · Ловушка 2] Доступ к облачным метаданным 169.254.169.254 РАЗРЕШЁН! Поставьте http_access deny metadata ВЫШЕ http_access allow corp_net."
+					]
+				] : (r.policyValid && e.squidReloadedFresh && (e.curlVerifiedAllowedOk = !0), S = [
+					"HTTP/1.1 200 OK",
+					"Via: 1.1 proxy-gw01 (squid/5.9)",
+					"Content-Type: text/html; charset=UTF-8",
+					...t ? [] : ["", "<h1>Example Domain</h1> (пропущено корпоративным Squid ACL corp_net)"]
+				])) : (c && c.kind === "file" && (c.content = `${c.content ?? ""}\n1733646601.214    0 10.50.0.10 TCP_DENIED/403 3981 GET ${l.href} - HIER_NONE/- text/html`), a ? r.policyValid && e.squidReloadedFresh && (e.curlVerifiedMetadataBlocked = !0) : e.curlReproduced403 = !0, S = [
+					"HTTP/1.1 403 Forbidden",
+					"Server: squid/5.9",
+					"X-Squid-Error: ERR_ACCESS_DENIED 0",
+					...t ? [] : ["", `ERROR: Access Denied by Squid ACL for ${l.href}`]
+				]);
+				break;
+			}
+			if (o.webProxy) {
+				let i = o.webProxy, a = o.services.find((e) => e.name === "nginx"), s = Gl(i.loadedNginxConf, o.vfs, i.nginxConfPath);
+				if (i.mode === "reverse-proxy") {
+					if (d === 8080) {
+						i.curlDirectBackendOnly = !0, S = [...e ? [
+							"HTTP/1.1 200 OK",
+							"X-Backend: app-api:8080 (прямое обращение в обход Nginx)",
+							""
+						] : [], ...t ? [] : ["{\"service\":\"app-api\",\"direct\":true,\"note\":\"Ловушка 3: запрос пошёл напрямую на :8080, минуя Reverse Proxy Nginx (:80)!\"}"]];
+						break;
+					}
+					if (a?.status !== "active") {
+						D("curl: (7) Failed to connect to 127.0.0.1 port 80: Connection refused");
+						break;
+					}
+					if (!(s.anyProxyPass && /^http:\/\/127\.0\.0\.1:8080\/?$/i.test(s.anyProxyPass))) {
+						i.curlReproducedStart = !0, S = [...e ? [
+							"HTTP/1.1 404 Not Found",
+							"Server: nginx/1.24.0",
+							"Content-Type: text/html",
+							""
+						] : [], ...t ? [] : ["<html><title>404 Not Found</title><body><h1>404 Not Found</h1><p>nginx/1.24.0</p></body></html>"]];
+						break;
+					}
+					if (!s.hasHostHeader || !s.hasRealIpHeader) {
+						let n = [s.hasHostHeader ? "" : "Host", s.hasRealIpHeader ? "" : "X-Real-IP"].filter(Boolean).join(", ");
+						S = [...e ? [
+							"HTTP/1.1 400 Bad Request",
+							"Server: nginx/1.24.0",
+							"Content-Type: application/json",
+							""
+						] : [], ...t ? [] : [`{"error":"missing required proxy header(s): ${n}","hint":"Добавьте proxy_set_header Host $host; и proxy_set_header X-Real-IP $remote_addr;"}`]];
+						break;
+					}
+					if (u !== "api.corp.local") {
+						S = [...e ? [
+							"HTTP/1.1 400 Bad Request",
+							"Server: nginx/1.24.0",
+							""
+						] : [], ...t ? [] : ["{\"error\":\"unexpected Host header; используйте -H \"Host: api.corp.local\" или http://api.corp.local/\"}"]];
+						break;
+					}
+					i.curlVerifiedProxyOk = !0, S = [...e ? [
+						"HTTP/1.1 200 OK",
+						"Server: nginx/1.24.0",
+						"X-Upstream: app-api:8080",
+						"X-Received-Host: api.corp.local",
+						"X-Received-Real-IP: 127.0.0.1",
+						"Content-Type: application/json",
+						""
+					] : [], ...t ? [] : ["{\"status\":\"ok\",\"backend\":\"app-api:8080\",\"host\":\"api.corp.local\",\"x_real_ip\":\"127.0.0.1\"}"]];
+					break;
+				}
+				if (i.mode === "incident-502-504") {
+					if (a?.status !== "active") {
+						D("curl: (7) Failed to connect to 127.0.0.1 port 80: Connection refused");
+						break;
+					}
+					let n = o.services.find((e) => e.name === "postgresql")?.status === "active", r = !!(s.anyProxyPass && /^http:\/\/127\.0\.0\.1:9000\/?$/i.test(s.anyProxyPass)), c = l.pathname || "/", u = o.vfs["/var/log/nginx/error.log"];
+					if (!r) {
+						i.curlReproducedStart = !0, u && u.kind === "file" && (u.content = `${u.content ?? ""}\n2026/12/08 08:19:10 [error] 1421#1421: *91 connect() failed (111: Connection refused) while connecting to upstream, request: "GET ${c} HTTP/1.1", upstream: "${s.anyProxyPass ?? "http://127.0.0.1:9090"}${c}"`), S = [...e ? [
+							"HTTP/1.1 502 Bad Gateway",
+							"Server: nginx/1.24.0",
+							"Content-Type: text/html",
+							""
+						] : [], ...t ? [] : ["<html><title>502 Bad Gateway</title><body><h1>502 Bad Gateway</h1><p>nginx/1.24.0</p></body></html>"]];
+						break;
+					}
+					if (c.startsWith("/api/reports")) {
+						if (s.proxyReadTimeoutSec < 12) {
+							u && u.kind === "file" && (u.content = `${u.content ?? ""}\n2026/12/08 08:21:14 [error] 1421#1421: *94 upstream timed out (110: Connection timed out) while reading response header from upstream (proxy_read_timeout=${s.proxyReadTimeoutSec}s, backend took 12s), request: "GET /api/reports HTTP/1.1"`), S = [...e ? [
+								"HTTP/1.1 504 Gateway Timeout",
+								"Server: nginx/1.24.0",
+								"Content-Type: text/html",
+								""
+							] : [], ...t ? [] : [`<html><title>504 Gateway Timeout</title><body><h1>504 Gateway Timeout</h1><p>Upstream report took 12s, proxy_read_timeout=${s.proxyReadTimeoutSec}s</p></body></html>`]];
+							break;
+						}
+						if (!n) {
+							S = [...e ? [
+								"HTTP/1.1 500 Internal Server Error",
+								"Server: nginx/1.24.0",
+								"Content-Type: application/json",
+								""
+							] : [], ...t ? [] : ["{\"error\":\"DB connection refused: postgresql (127.0.0.1:5432) inactive\"}"]];
+							break;
+						}
+						i.curlVerifiedReportsOk = !0, S = [...e ? [
+							"HTTP/1.1 200 OK",
+							"Server: nginx/1.24.0",
+							"Content-Type: application/json",
+							""
+						] : [], ...t ? [] : ["{\"status\":\"ok\",\"endpoint\":\"/api/reports\",\"elapsed\":\"12s\",\"db\":\"postgresql:5432\"}"]];
+						break;
+					}
+					if (!n) {
+						S = [...e ? [
+							"HTTP/1.1 500 Internal Server Error",
+							"Server: nginx/1.24.0",
+							"Content-Type: application/json",
+							""
+						] : [], ...t ? [] : ["{\"error\":\"DB connection refused: postgresql (127.0.0.1:5432) inactive. Запустите службу postgresql.\"}"]];
+						break;
+					}
+					c.startsWith("/api/orders") && (i.curlVerifiedOrdersOk = !0), S = [...e ? [
+						"HTTP/1.1 200 OK",
+						"Server: nginx/1.24.0",
+						"Content-Type: application/json",
+						""
+					] : [], ...t ? [] : ["{\"status\":\"ok\",\"endpoint\":\"/api/orders\",\"orders\":42,\"db\":\"postgresql:5432\"}"]];
+					break;
+				}
+				if (i.mode === "https-tls") {
+					if (a?.status !== "active") {
+						D(`curl: (7) Failed to connect to ${l.hostname} port ${d}: Connection refused`);
+						break;
+					}
+					if (l.protocol === "http:") {
+						if (s.hasHttp301ToHttps) {
+							i.curlVerifiedHttp301 = !0;
+							let e = (s.block80?.redirect301Target ?? "https://portal.corp.local/").replace(/\$host/g, u || "portal.corp.local").replace(/\$request_uri/g, l.pathname + l.search);
+							S = [
+								"HTTP/1.1 301 Moved Permanently",
+								"Server: nginx/1.24.0",
+								`Location: ${e}`,
+								...t ? [] : ["", `301 Moved Permanently -> ${e}`]
+							];
+						} else i.curlReproducedStart = !0, S = [
+							"HTTP/1.1 200 OK",
+							"Server: nginx/1.24.0",
+							"X-Warning: Unencrypted HTTP — отсутствует редирект 301 на HTTPS",
+							...t ? [] : ["", "Portal (HTTP — небезопасно, нет редиректа 301 на https://)"]
+						];
+						break;
+					}
+					if (s.certIsExpired) {
+						if (i.curlReproducedStart = !0, !n) {
+							D("curl: (60) SSL certificate problem: certificate has expired (notAfter=Nov 24 00:00:00 2026 GMT)");
+							break;
+						}
+						S = [
+							"HTTP/1.1 200 OK",
+							"Server: nginx/1.24.0",
+							"X-TLS-Cert: portal-expired.crt (EXPIRED — просрочен!)",
+							...t ? [] : ["", "Portal OK (подключено с -k поверх ПРОСРОЧЕННОГО сертификата)"]
+						];
+						break;
+					}
+					if (s.hasHttpsRedirectLoop) {
+						S = [
+							"HTTP/1.1 301 Moved Permanently",
+							"Server: nginx/1.24.0",
+							"Location: https://portal.corp.local/",
+							"X-Warning: Ловушка 2 — бесконечный цикл редиректа (return 301 попал в блок listen 443 ssl)!"
+						];
+						break;
+					}
+					if (s.certIsNewValid) {
+						i.curlVerifiedHttps200 = !0, r && (i.inspectedNewCert = !0), S = [
+							"HTTP/1.1 200 OK",
+							"Server: nginx/1.24.0",
+							"X-TLS-Cert: portal-new.crt (valid until Dec 01 2027 GMT)",
+							...t ? [] : ["", "Portal HTTPS OK (TLSv1.3, валидный сертификат portal-new.crt)"]
+						];
+						break;
+					}
+					D("curl: (35) OpenSSL SSL_connect: TLS handshake failed (проверьте ssl_certificate и ssl_certificate_key)");
+					break;
+				}
+			}
+			S = [`HTTP/1.1 200 OK (${l.href})`];
+			break;
+		}
 		case "ssh":
 		case "nc": {
 			let e, t = 22;
@@ -45138,7 +45714,7 @@ function Yl(e, t, n) {
 			}
 			S = i.lines;
 		} else if (t[0] === "grep") {
-			let e = Kl(t.slice(1));
+			let e = Zl(t.slice(1));
 			if (e.error) {
 				D(`grep: ${e.error}`, 2);
 				break;
@@ -45152,21 +45728,21 @@ function Yl(e, t, n) {
 			S.forEach((t, n) => {
 				let a = (e.ignoreCase ? t.toLowerCase() : t).includes(r);
 				(e.invert ? !a : a) && i.push(e.showLineNum ? `${n + 1}:${t}` : t);
-			}), i.length ? (S = e.countOnly ? [String(i.length)] : i, Z(o.flags, "ranCommands", "grep") && (T = !0), ql(o.flags, {
+			}), i.length ? (S = e.countOnly ? [String(i.length)] : i, Z(o.flags, "ranCommands", "grep") && (T = !0), Ql(o.flags, {
 				file: te,
 				pattern: n,
 				invert: e.invert,
 				matchCount: i.length
 			}) && (T = !0), !e.invert && Z(o.flags, "matchedGreps", n.toLowerCase()) && (T = !0)) : (w = 1, S = e.countOnly ? ["0"] : []);
 		} else if (t[0] === "head") {
-			let e = Wl(t.slice(1), 10);
+			let e = Yl(t.slice(1), 10);
 			if (e.error) {
 				D(`head: ${e.error}`);
 				break;
 			}
 			S = e.count === 0 ? [] : S.slice(0, e.count);
 		} else if (t[0] === "tail") {
-			let e = Wl(t.slice(1), 10);
+			let e = Yl(t.slice(1), 10);
 			if (e.error) {
 				D(`tail: ${e.error}`);
 				break;
@@ -45186,7 +45762,7 @@ function Yl(e, t, n) {
 		}
 	};
 }
-var Xl = "HOSTNAME=training-node\nASSET_ID=NETOPS-042\nROLE=Учебный сервер", Zl = "2026-04-01 09:10:02 INFO  netops-agent boot completed\n2026-04-01 09:11:15 INFO  polling switch SW-EDGE-01 (10.20.0.2)\n2026-04-01 09:12:40 WARN  high latency detected on uplink eth0 (148ms)\n2026-04-01 09:14:22 ERROR uplink eth0 timeout to gateway 10.20.0.1\n2026-04-01 09:14:28 WARN  retrying telemetry batch #412\n2026-04-01 09:14:35 ERROR retry limit exceeded for collector 10.99.0.5\n2026-04-01 09:15:00 INFO  fallback buffer saved locally", Q = [
+var tu = "HOSTNAME=training-node\nASSET_ID=NETOPS-042\nROLE=Учебный сервер", nu = "2026-04-01 09:10:02 INFO  netops-agent boot completed\n2026-04-01 09:11:15 INFO  polling switch SW-EDGE-01 (10.20.0.2)\n2026-04-01 09:12:40 WARN  high latency detected on uplink eth0 (148ms)\n2026-04-01 09:14:22 ERROR uplink eth0 timeout to gateway 10.20.0.1\n2026-04-01 09:14:28 WARN  retrying telemetry batch #412\n2026-04-01 09:14:35 ERROR retry limit exceeded for collector 10.99.0.5\n2026-04-01 09:15:00 INFO  fallback buffer saved locally", ru = [
 	{
 		id: "linux-intro-whoami-pwd",
 		revision: 1,
@@ -45477,7 +46053,7 @@ var Xl = "HOSTNAME=training-node\nASSET_ID=NETOPS-042\nROLE=Учебный се�
 					owner: "root",
 					group: "root",
 					mode: "0644",
-					content: Zl
+					content: nu
 				},
 				"/var/log/netops/archive": {
 					kind: "dir",
@@ -45674,7 +46250,7 @@ var Xl = "HOSTNAME=training-node\nASSET_ID=NETOPS-042\nROLE=Учебный се�
 					owner: "root",
 					group: "root",
 					mode: "0644",
-					content: Xl
+					content: tu
 				},
 				"/home/learner/inbox/contacts.txt": {
 					kind: "file",
@@ -45711,7 +46287,7 @@ var Xl = "HOSTNAME=training-node\nASSET_ID=NETOPS-042\nROLE=Учебный се�
 		goals: [{
 			id: "node-passport-read",
 			label: "Прочитан исходный паспорт узла",
-			check: (e) => e.vfs["/home/learner/inbox/node-passport.txt"]?.content === Xl && e.flags.readFiles.includes("/home/learner/inbox/node-passport.txt")
+			check: (e) => e.vfs["/home/learner/inbox/node-passport.txt"]?.content === tu && e.flags.readFiles.includes("/home/learner/inbox/node-passport.txt")
 		}, {
 			id: "asset-id-recorded",
 			label: "Инвентарный код сохранён в handover/asset-id.txt",
@@ -49117,6 +49693,956 @@ var Xl = "HOSTNAME=training-node\nASSET_ID=NETOPS-042\nROLE=Учебный се�
 		]
 	},
 	{
+		id: "linux-web-nginx-reverse-proxy",
+		revision: 1,
+		code: "6.1",
+		aliases: [
+			"6.1",
+			"nginx-proxy",
+			"linux-web-nginx-reverse-proxy"
+		],
+		trackId: "track-6-web-proxy",
+		title: "6.1 · Поднятие Nginx как Reverse Proxy перед приложением",
+		subtitle: "Трек 6 · Nginx · proxy_pass · Host · X-Real-IP · nginx -t",
+		difficulty: 2,
+		brief: "На web-edge01 Nginx на :80 отдаёт 404 вместо проксирования к app-api (:8080). Настройте proxy_pass с Host и X-Real-IP, проверьте nginx -t, перезагрузите и проверьте через curl.",
+		description: "На сервере web-edge01 локальный бэкенд app-api слушает 127.0.0.1:8080 и требует заголовки Host (api.corp.local) и X-Real-IP. В /etc/nginx/sites-available/api.conf сломан блок location / (отдаёт 404). Осмотрите порты и конфиг, настройте proxy_pass http://127.0.0.1:8080; с proxy_set_header Host $host; и proxy_set_header X-Real-IP $remote_addr;, провалидируйте nginx -t, перезагрузите Nginx и подтвердите 200 OK через порт 80.",
+		hint: "ss -tulpn → cat /etc/nginx/sites-available/api.conf → curl -i -H \"Host: api.corp.local\" http://127.0.0.1/ → настройте proxy_pass http://127.0.0.1:8080; + Host + X-Real-IP → sudo nginx -t → sudo systemctl reload nginx → curl -i -H \"Host: api.corp.local\" http://127.0.0.1/",
+		referenceSolution: [
+			"ss -tulpn && cat /etc/nginx/sites-available/api.conf && curl -i -H \"Host: api.corp.local\" http://127.0.0.1/",
+			"printf \"server {\n    listen 80;\n    server_name api.corp.local;\n    location / {\n        proxy_pass http://127.0.0.1:8080;\n        proxy_set_header Host $host;\n        proxy_set_header X-Real-IP $remote_addr;\n        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;\n    }\n}\n\" | sudo tee /etc/nginx/sites-available/api.conf",
+			"sudo nginx -t && sudo systemctl reload nginx",
+			"curl -i -H \"Host: api.corp.local\" http://127.0.0.1/"
+		],
+		suggestedCommands: [
+			"ss -tulpn",
+			"cat /etc/nginx/sites-available/api.conf",
+			"curl -i -H \"Host: api.corp.local\" http://127.0.0.1/",
+			"sudo nginx -t",
+			"sudo systemctl reload nginx",
+			"curl -i http://api.corp.local/"
+		],
+		peerTargets: { "10.60.1.1": {
+			label: "Gateway GW-WEB",
+			subnet: "10.60.1.0/24"
+		} },
+		initialState: () => {
+			let e = "server {\n    listen 80;\n    server_name api.corp.local;\n\n    location / {\n        # TODO: проксировать запросы на app-api (127.0.0.1:8080) с Host и X-Real-IP\n        return 404;\n    }\n}";
+			return {
+				hostname: "web-edge01",
+				user: "netops",
+				groups: ["netops", "sudo"],
+				cwd: "/home/netops",
+				vfs: {
+					"/": {
+						kind: "dir",
+						owner: "root",
+						group: "root",
+						mode: "0755"
+					},
+					"/home": {
+						kind: "dir",
+						owner: "root",
+						group: "root",
+						mode: "0755"
+					},
+					"/home/netops": {
+						kind: "dir",
+						owner: "netops",
+						group: "netops",
+						mode: "0750"
+					},
+					"/home/netops/README.txt": {
+						kind: "file",
+						owner: "netops",
+						group: "netops",
+						mode: "0644",
+						content: "Задача web-edge01:\n  Бэкенд app-api слушает 127.0.0.1:8080.\n  Требования: Reverse Proxy на :80 (api.corp.local), обязательные заголовки Host и X-Real-IP.\n  Конфиг: /etc/nginx/sites-available/api.conf (подключён в sites-enabled)."
+					},
+					"/etc": {
+						kind: "dir",
+						owner: "root",
+						group: "root",
+						mode: "0755"
+					},
+					"/etc/hosts": {
+						kind: "file",
+						owner: "root",
+						group: "root",
+						mode: "0644",
+						content: "127.0.0.1 localhost api.corp.local"
+					},
+					"/etc/nginx": {
+						kind: "dir",
+						owner: "root",
+						group: "root",
+						mode: "0755"
+					},
+					"/etc/nginx/sites-available": {
+						kind: "dir",
+						owner: "root",
+						group: "root",
+						mode: "0755"
+					},
+					"/etc/nginx/sites-enabled": {
+						kind: "dir",
+						owner: "root",
+						group: "root",
+						mode: "0755"
+					},
+					"/etc/nginx/sites-available/api.conf": {
+						kind: "file",
+						owner: "root",
+						group: "root",
+						mode: "0644",
+						content: e
+					},
+					"/etc/nginx/sites-enabled/api.conf": {
+						kind: "file",
+						owner: "root",
+						group: "root",
+						mode: "0644",
+						content: e
+					}
+				},
+				interfaces: [{
+					name: "lo",
+					mac: "00:00:00:00:00:00",
+					adminUp: !0,
+					ipv4: {
+						address: "127.0.0.1",
+						prefix: 8
+					},
+					mtu: 65536
+				}, {
+					name: "eth0",
+					mac: "02:42:0a:3c:01:10",
+					adminUp: !0,
+					ipv4: {
+						address: "10.60.1.10",
+						prefix: 24
+					},
+					mtu: 1500
+				}],
+				routes: [{
+					destination: "default",
+					gateway: "10.60.1.1",
+					dev: "eth0"
+				}, {
+					destination: "10.60.1.0/24",
+					dev: "eth0",
+					scope: "link"
+				}],
+				services: [
+					{
+						name: "nginx",
+						description: "Nginx HTTP Reverse Proxy",
+						status: "active",
+						port: 80,
+						proto: "tcp"
+					},
+					{
+						name: "app-api",
+						description: "Internal API Backend (127.0.0.1:8080)",
+						status: "active",
+						port: 8080,
+						proto: "tcp"
+					},
+					{
+						name: "sshd",
+						description: "OpenSSH Daemon",
+						status: "active",
+						port: 22,
+						proto: "tcp"
+					}
+				],
+				webProxy: {
+					mode: "reverse-proxy",
+					nginxConfPath: "/etc/nginx/sites-available/api.conf",
+					loadedNginxConf: e
+				},
+				logs: ["Dec 08 08:10:01 web-edge01 app-api[1820]: Listening on 127.0.0.1:8080 (requires Host & X-Real-IP)"],
+				flags: {
+					readFiles: [],
+					successfulPings: [],
+					ranCommands: []
+				}
+			};
+		},
+		goals: [
+			{
+				id: "web61-diagnose",
+				label: "Осмотрены порты (ss -tulpn), конфиг api.conf и воспроизведена ошибка через curl",
+				check: (e) => {
+					let t = e.flags.ranCommands ?? [], n = e.flags.readFiles.includes("/etc/nginx/sites-available/api.conf") || e.flags.readFiles.includes("/etc/nginx/sites-enabled/api.conf");
+					return t.includes("ss") && n && (!!e.webProxy?.curlReproducedStart || t.includes("curl"));
+				}
+			},
+			{
+				id: "web61-config-proxy",
+				label: "В api.conf настроен proxy_pass http://127.0.0.1:8080; и заголовки Host и X-Real-IP",
+				check: (e) => {
+					let t = Gl(e.vfs["/etc/nginx/sites-available/api.conf"]?.content ?? "", e.vfs, "/etc/nginx/sites-available/api.conf");
+					return t.syntaxOk && !!(t.anyProxyPass && /^http:\/\/127\.0\.0\.1:8080\/?$/i.test(t.anyProxyPass)) && t.hasHostHeader && t.hasRealIpHeader;
+				},
+				failHint: (e) => {
+					let t = Gl(e.vfs["/etc/nginx/sites-available/api.conf"]?.content ?? "", e.vfs, "/etc/nginx/sites-available/api.conf");
+					if (!t.syntaxOk) return `Ловушка 2: синтаксическая ошибка в api.conf (${t.syntaxError}).`;
+					if (t.anyProxyPass && (!t.hasHostHeader || !t.hasRealIpHeader)) return "Ловушка 1: proxy_pass настроен без proxy_set_header Host $host; и/или X-Real-IP $remote_addr; — бэкенд отклоняет запросы (400).";
+				}
+			},
+			{
+				id: "web61-test-and-reload",
+				label: "Конфиг проверен свежим nginx -t и применён через reload Nginx",
+				check: (e) => {
+					let t = e.webProxy;
+					if (!t) return !1;
+					let n = e.vfs[t.nginxConfPath]?.content ?? "", r = Gl(n, e.vfs, t.nginxConfPath);
+					return r.syntaxOk && !!(r.anyProxyPass && /^http:\/\/127\.0\.0\.1:8080\/?$/i.test(r.anyProxyPass)) && r.hasHostHeader && r.hasRealIpHeader && t.testedNginxConf === n && t.loadedNginxConf === n && !!t.nginxReloadedFresh;
+				},
+				failHint: (e) => {
+					if (e.webProxy?.reloadedWithoutTest) return "Ловушка 2: Nginx перезагружен без свежего nginx -t после последней правки! Прогоните sudo nginx -t и повторите reload.";
+				}
+			},
+			{
+				id: "web61-verify-curl",
+				label: "Подтверждён ответ 200 OK через Reverse Proxy на порту 80 (api.corp.local)",
+				check: (e) => !!(e.webProxy?.curlVerifiedProxyOk && e.webProxy?.nginxReloadedFresh),
+				failHint: (e) => {
+					if (e.webProxy?.curlDirectBackendOnly && !e.webProxy?.curlVerifiedProxyOk) return "Ловушка 3: прямое обращение к 127.0.0.1:8080 обходит Nginx — проверьте проксирование через порт 80 (Host: api.corp.local).";
+				}
+			}
+		]
+	},
+	{
+		id: "linux-web-502-504-postgres",
+		revision: 1,
+		code: "6.2",
+		aliases: [
+			"6.2",
+			"502-504",
+			"linux-web-502-504-postgres"
+		],
+		trackId: "track-6-web-proxy",
+		title: "6.2 · Инцидент 502 Bad Gateway и 504 Gateway Timeout (Nginx → Backend → PostgreSQL)",
+		subtitle: "Трек 6 · error.log · upstream :9000 · proxy_read_timeout · postgresql",
+		difficulty: 3,
+		brief: "На prod-web01 цепочка Nginx → app-backend (:9000) → PostgreSQL даёт 502/504. Исправьте upstream и proxy_read_timeout, запустите postgresql и проверьте /api/orders и /api/reports.",
+		description: "На prod-web01 клиент получает 502 Bad Gateway на /api/orders. В цепочке Nginx (:80) → app-backend (:9000) → PostgreSQL (:5432) сразу три проблемы: неверный порт upstream 127.0.0.1:9090 вместо 127.0.0.1:9000, короткий proxy_read_timeout 3s (отчёт /api/reports выполняется 12s → 504) и остановленный postgresql. Проведите диагностику, почините Nginx (nginx -t + reload), запустите postgresql и подтвердите 200 OK на обоих эндпоинтах.",
+		hint: "curl -i http://127.0.0.1/api/orders → cat /var/log/nginx/error.log && ss -tulpn && journalctl -u app-backend → замените :9090 на :9000 и proxy_read_timeout >= 15s в /etc/nginx/sites-available/prod.conf → sudo nginx -t && sudo systemctl reload nginx → sudo systemctl start postgresql → проверьте curl /api/orders и /api/reports",
+		referenceSolution: [
+			"curl -i http://127.0.0.1/api/orders && cat /var/log/nginx/error.log && ss -tulpn && journalctl -u app-backend",
+			"sudo sed -i \"s/127.0.0.1:9090/127.0.0.1:9000/; s/proxy_read_timeout 3s;/proxy_read_timeout 30s;/\" /etc/nginx/sites-available/prod.conf",
+			"sudo nginx -t && sudo systemctl reload nginx && sudo systemctl start postgresql",
+			"curl -i http://127.0.0.1/api/orders && curl -i http://127.0.0.1/api/reports"
+		],
+		suggestedCommands: [
+			"curl -i http://127.0.0.1/api/orders",
+			"cat /var/log/nginx/error.log",
+			"ss -tulpn",
+			"journalctl -u app-backend",
+			"systemctl status postgresql",
+			"sudo nginx -t",
+			"sudo systemctl reload nginx",
+			"sudo systemctl start postgresql",
+			"curl -i http://127.0.0.1/api/reports"
+		],
+		peerTargets: { "10.60.2.1": {
+			label: "Gateway GW-PROD",
+			subnet: "10.60.2.0/24"
+		} },
+		initialState: () => {
+			let e = "server {\n    listen 80;\n    server_name _;\n\n    location / {\n        proxy_pass http://127.0.0.1:9090;\n        proxy_set_header Host $host;\n        proxy_set_header X-Real-IP $remote_addr;\n        proxy_read_timeout 3s;\n    }\n}";
+			return {
+				hostname: "prod-web01",
+				user: "netops",
+				groups: ["netops", "sudo"],
+				cwd: "/home/netops",
+				vfs: {
+					"/": {
+						kind: "dir",
+						owner: "root",
+						group: "root",
+						mode: "0755"
+					},
+					"/home": {
+						kind: "dir",
+						owner: "root",
+						group: "root",
+						mode: "0755"
+					},
+					"/home/netops": {
+						kind: "dir",
+						owner: "netops",
+						group: "netops",
+						mode: "0750"
+					},
+					"/home/netops/INCIDENT.txt": {
+						kind: "file",
+						owner: "netops",
+						group: "netops",
+						mode: "0644",
+						content: "Алерт P1 prod-web01:\n  GET http://127.0.0.1/api/orders -> 502 Bad Gateway\n  GET http://127.0.0.1/api/reports -> тяжёлый отчёт (~12s)\n  Цепочка: Nginx (:80) -> app-backend -> PostgreSQL (:5432)"
+					},
+					"/etc": {
+						kind: "dir",
+						owner: "root",
+						group: "root",
+						mode: "0755"
+					},
+					"/etc/nginx": {
+						kind: "dir",
+						owner: "root",
+						group: "root",
+						mode: "0755"
+					},
+					"/etc/nginx/sites-available": {
+						kind: "dir",
+						owner: "root",
+						group: "root",
+						mode: "0755"
+					},
+					"/etc/nginx/sites-enabled": {
+						kind: "dir",
+						owner: "root",
+						group: "root",
+						mode: "0755"
+					},
+					"/etc/nginx/sites-available/prod.conf": {
+						kind: "file",
+						owner: "root",
+						group: "root",
+						mode: "0644",
+						content: e
+					},
+					"/etc/nginx/sites-enabled/prod.conf": {
+						kind: "file",
+						owner: "root",
+						group: "root",
+						mode: "0644",
+						content: e
+					},
+					"/var": {
+						kind: "dir",
+						owner: "root",
+						group: "root",
+						mode: "0755"
+					},
+					"/var/log": {
+						kind: "dir",
+						owner: "root",
+						group: "root",
+						mode: "0755"
+					},
+					"/var/log/nginx": {
+						kind: "dir",
+						owner: "root",
+						group: "root",
+						mode: "0755"
+					},
+					"/var/log/nginx/error.log": {
+						kind: "file",
+						owner: "root",
+						group: "root",
+						mode: "0644",
+						content: "2026/12/08 08:14:02 [error] 1421#1421: *88 connect() failed (111: Connection refused) while connecting to upstream, client: 127.0.0.1, server: _, request: \"GET /api/orders HTTP/1.1\", upstream: \"http://127.0.0.1:9090/api/orders\", host: \"127.0.0.1\""
+					}
+				},
+				interfaces: [{
+					name: "lo",
+					mac: "00:00:00:00:00:00",
+					adminUp: !0,
+					ipv4: {
+						address: "127.0.0.1",
+						prefix: 8
+					},
+					mtu: 65536
+				}, {
+					name: "eth0",
+					mac: "02:42:0a:3c:02:10",
+					adminUp: !0,
+					ipv4: {
+						address: "10.60.2.10",
+						prefix: 24
+					},
+					mtu: 1500
+				}],
+				routes: [{
+					destination: "default",
+					gateway: "10.60.2.1",
+					dev: "eth0"
+				}, {
+					destination: "10.60.2.0/24",
+					dev: "eth0",
+					scope: "link"
+				}],
+				services: [
+					{
+						name: "nginx",
+						description: "Nginx HTTP Reverse Proxy",
+						status: "active",
+						port: 80,
+						proto: "tcp"
+					},
+					{
+						name: "app-backend",
+						description: "Orders & Reports API Backend",
+						status: "active",
+						port: 9e3,
+						proto: "tcp"
+					},
+					{
+						name: "postgresql",
+						description: "PostgreSQL 16 Database Server",
+						status: "inactive",
+						port: 5432,
+						proto: "tcp"
+					},
+					{
+						name: "sshd",
+						description: "OpenSSH Daemon",
+						status: "active",
+						port: 22,
+						proto: "tcp"
+					}
+				],
+				webProxy: {
+					mode: "incident-502-504",
+					nginxConfPath: "/etc/nginx/sites-available/prod.conf",
+					loadedNginxConf: e
+				},
+				logs: ["Dec 08 08:13:55 prod-web01 app-backend[2104]: INFO Listening on 127.0.0.1:9000 (report SLA ~12s)", "Dec 08 08:14:00 prod-web01 app-backend[2104]: ERROR psycopg2.OperationalError: connection to server at \"127.0.0.1\", port 5432 failed: Connection refused"],
+				flags: {
+					readFiles: [],
+					successfulPings: [],
+					ranCommands: []
+				}
+			};
+		},
+		goals: [
+			{
+				id: "web62-diagnose-chain",
+				label: "Диагностирована цепочка: воспроизведён 502, проверены error.log, ss -tulpn и службы/логи бэкенда",
+				check: (e) => {
+					let t = e.flags.ranCommands ?? [], n = e.flags.readFiles.includes("/var/log/nginx/error.log"), r = t.includes("journalctl") || t.includes("journalctl:app-backend") || t.some((e) => e.startsWith("systemctl-status:"));
+					return !!(e.webProxy?.curlReproducedStart || t.includes("curl")) && n && t.includes("ss") && r;
+				},
+				failHint: (e) => {
+					if (e.webProxy?.blindRestartAttempted && !e.flags.readFiles.includes("/var/log/nginx/error.log")) return "Ловушка 1: слепой restart nginx не чинит 502/504 — сначала изучите /var/log/nginx/error.log, ss -tulpn и логи app-backend / статус postgresql.";
+				}
+			},
+			{
+				id: "web62-fix-nginx-upstream-timeout",
+				label: "В prod.conf исправлен upstream на 127.0.0.1:9000, proxy_read_timeout >= 15s, выполнен nginx -t + reload",
+				check: (e) => {
+					let t = e.webProxy;
+					if (!t) return !1;
+					let n = e.vfs[t.nginxConfPath]?.content ?? "", r = Gl(n, e.vfs, t.nginxConfPath), i = !!(r.anyProxyPass && /^http:\/\/127\.0\.0\.1:9000\/?$/i.test(r.anyProxyPass));
+					return r.syntaxOk && i && r.proxyReadTimeoutSec >= 15 && t.testedNginxConf === n && t.loadedNginxConf === n && !!t.nginxReloadedFresh;
+				},
+				failHint: (e) => {
+					let t = e.webProxy, n = e.vfs["/etc/nginx/sites-available/prod.conf"]?.content ?? "", r = Gl(n, e.vfs, "/etc/nginx/sites-available/prod.conf");
+					if (!r.syntaxOk) return `Ловушка 3: синтаксическая ошибка в prod.conf (${r.syntaxError}).`;
+					if (r.anyProxyPass?.includes(":9000") && r.proxyReadTimeoutSec < 15) return "Ловушка 2: порт :9000 исправлен, но proxy_read_timeout меньше 15s — /api/reports (12s) продолжит падать с 504 Gateway Timeout.";
+					if (t && (t.reloadedWithoutTest || t.loadedNginxConf !== n || t.testedNginxConf !== n)) return "Ловушка 3: после правки prod.conf обязательно выполните sudo nginx -t и sudo systemctl reload nginx.";
+				}
+			},
+			{
+				id: "web62-start-postgresql",
+				label: "Служба postgresql запущена (active) и принимает подключения от app-backend",
+				check: (e) => e.services.find((e) => e.name === "postgresql")?.status === "active",
+				failHint: (e) => {
+					if (e.services.find((e) => e.name === "postgresql")?.status !== "active") return "Ловушка 2: служба postgresql остановлена — /api/orders вернёт 500 DB connection refused до её запуска.";
+				}
+			},
+			{
+				id: "web62-verify-both-endpoints",
+				label: "Подтверждён 200 OK на оба маршрута: /api/orders и /api/reports",
+				check: (e) => !!(e.webProxy?.curlVerifiedOrdersOk && e.webProxy?.curlVerifiedReportsOk),
+				failHint: (e) => {
+					let t = e.webProxy;
+					if (t?.curlVerifiedOrdersOk && !t?.curlVerifiedReportsOk) return "Ловушка 2: /api/orders ответил 200 OK, но ещё нужно проверить медленный /api/reports (исключить 504).";
+					if (!t?.curlVerifiedOrdersOk && t?.curlVerifiedReportsOk) return "Проверьте также /api/orders через curl для подтверждения работы всей цепочки.";
+				}
+			}
+		]
+	},
+	{
+		id: "linux-web-https-tls-redirect",
+		revision: 1,
+		code: "6.3",
+		aliases: [
+			"6.3",
+			"https-tls",
+			"linux-web-https-tls-redirect"
+		],
+		trackId: "track-6-web-proxy",
+		title: "6.3 · HTTPS и TLS-сертификаты в Nginx: редирект HTTP → HTTPS и просроченный сертификат",
+		subtitle: "Трек 6 · openssl x509 · ssl_certificate · 301 redirect · TLS",
+		difficulty: 3,
+		brief: "На tls-gw01 у portal.corp.local просрочен TLS-сертификат, а порт 80 не редиректит на HTTPS. Подключите новую пару portal-new, настройте 301 на :80 и проверьте оба порта.",
+		description: "На tls-gw01 блок listen 443 ssl использует просроченный /etc/ssl/certs/portal-expired.crt, а listen 80 отдаёт незащищённый HTTP 200 вместо 301 на https://. Обновлённая пара уже лежит в /etc/ssl/certs/portal-new.crt и /etc/ssl/private/portal-new.key. Диагностируйте срок действия через openssl, подключите новую пару сертификат+ключ, добавьте return 301 https://$host$request_uri; в блок :80, провалидируйте nginx -t, перезагрузите Nginx и проверьте HTTP 301, HTTPS 200 и даты нового сертификата.",
+		hint: "openssl x509 -in /etc/ssl/certs/portal-expired.crt -noout -dates -subject && curl -I http://portal.corp.local → замените cert/key на portal-new в блоке 443 и добавьте return 301 https://$host$request_uri; в блоке 80 → sudo nginx -t && sudo systemctl reload nginx → curl -I http://portal.corp.local && curl -k -I https://portal.corp.local && openssl x509 -in /etc/ssl/certs/portal-new.crt -noout -dates",
+		referenceSolution: [
+			"openssl x509 -in /etc/ssl/certs/portal-expired.crt -noout -dates -subject && curl -I http://portal.corp.local",
+			"printf \"server {\n    listen 80;\n    server_name portal.corp.local;\n    return 301 https://$host$request_uri;\n}\nserver {\n    listen 443 ssl;\n    server_name portal.corp.local;\n    ssl_certificate /etc/ssl/certs/portal-new.crt;\n    ssl_certificate_key /etc/ssl/private/portal-new.key;\n    location / {\n        return 200 \"Portal OK\\n\";\n    }\n}\n\" | sudo tee /etc/nginx/sites-available/portal.conf",
+			"sudo nginx -t && sudo systemctl reload nginx",
+			"curl -I http://portal.corp.local && curl -k -I https://portal.corp.local && openssl x509 -in /etc/ssl/certs/portal-new.crt -noout -dates"
+		],
+		suggestedCommands: [
+			"openssl x509 -in /etc/ssl/certs/portal-expired.crt -noout -dates -subject",
+			"openssl s_client -connect 127.0.0.1:443",
+			"curl -I http://portal.corp.local",
+			"cat /etc/nginx/sites-available/portal.conf",
+			"sudo nginx -t",
+			"sudo systemctl reload nginx",
+			"curl -k -I https://portal.corp.local",
+			"openssl x509 -in /etc/ssl/certs/portal-new.crt -noout -dates"
+		],
+		peerTargets: { "10.60.3.1": {
+			label: "Gateway GW-TLS",
+			subnet: "10.60.3.0/24"
+		} },
+		initialState: () => {
+			let e = "server {\n    listen 80;\n    server_name portal.corp.local;\n    location / {\n        return 200 \"Portal HTTP\";\n    }\n}\n\nserver {\n    listen 443 ssl;\n    server_name portal.corp.local;\n    ssl_certificate /etc/ssl/certs/portal-expired.crt;\n    ssl_certificate_key /etc/ssl/private/portal-expired.key;\n    location / {\n        return 200 \"Portal OK\";\n    }\n}";
+			return {
+				hostname: "tls-gw01",
+				user: "netops",
+				groups: ["netops", "sudo"],
+				cwd: "/home/netops",
+				vfs: {
+					"/": {
+						kind: "dir",
+						owner: "root",
+						group: "root",
+						mode: "0755"
+					},
+					"/home": {
+						kind: "dir",
+						owner: "root",
+						group: "root",
+						mode: "0755"
+					},
+					"/home/netops": {
+						kind: "dir",
+						owner: "netops",
+						group: "netops",
+						mode: "0750"
+					},
+					"/home/netops/TLS-TICKET.txt": {
+						kind: "file",
+						owner: "netops",
+						group: "netops",
+						mode: "0644",
+						content: "Тикет TLS-409 (tls-gw01 / portal.corp.local):\n  1) Браузеры показывают ERR_CERT_DATE_INVALID.\n  2) Новая валидная пара уже загружена:\n     /etc/ssl/certs/portal-new.crt\n     /etc/ssl/private/portal-new.key\n  3) Порт 80 должен отдавать постоянный 301-редирект на HTTPS."
+					},
+					"/etc": {
+						kind: "dir",
+						owner: "root",
+						group: "root",
+						mode: "0755"
+					},
+					"/etc/hosts": {
+						kind: "file",
+						owner: "root",
+						group: "root",
+						mode: "0644",
+						content: "127.0.0.1 localhost portal.corp.local"
+					},
+					"/etc/nginx": {
+						kind: "dir",
+						owner: "root",
+						group: "root",
+						mode: "0755"
+					},
+					"/etc/nginx/sites-available": {
+						kind: "dir",
+						owner: "root",
+						group: "root",
+						mode: "0755"
+					},
+					"/etc/nginx/sites-enabled": {
+						kind: "dir",
+						owner: "root",
+						group: "root",
+						mode: "0755"
+					},
+					"/etc/nginx/sites-available/portal.conf": {
+						kind: "file",
+						owner: "root",
+						group: "root",
+						mode: "0644",
+						content: e
+					},
+					"/etc/nginx/sites-enabled/portal.conf": {
+						kind: "file",
+						owner: "root",
+						group: "root",
+						mode: "0644",
+						content: e
+					},
+					"/etc/ssl": {
+						kind: "dir",
+						owner: "root",
+						group: "root",
+						mode: "0755"
+					},
+					"/etc/ssl/certs": {
+						kind: "dir",
+						owner: "root",
+						group: "root",
+						mode: "0755"
+					},
+					"/etc/ssl/private": {
+						kind: "dir",
+						owner: "root",
+						group: "root",
+						mode: "0710"
+					},
+					"/etc/ssl/certs/portal-expired.crt": {
+						kind: "file",
+						owner: "root",
+						group: "root",
+						mode: "0644",
+						content: "-----BEGIN CERTIFICATE-----\nCN=portal.corp.local (EXPIRED 2026-11-24)\n-----END CERTIFICATE-----"
+					},
+					"/etc/ssl/private/portal-expired.key": {
+						kind: "file",
+						owner: "root",
+						group: "root",
+						mode: "0600",
+						content: "-----BEGIN PRIVATE KEY-----\nEXPIRED-KEY-PAIR\n-----END PRIVATE KEY-----"
+					},
+					"/etc/ssl/certs/portal-new.crt": {
+						kind: "file",
+						owner: "root",
+						group: "root",
+						mode: "0644",
+						content: "-----BEGIN CERTIFICATE-----\nCN=portal.corp.local (VALID UNTIL 2027-12-01)\n-----END CERTIFICATE-----"
+					},
+					"/etc/ssl/private/portal-new.key": {
+						kind: "file",
+						owner: "root",
+						group: "root",
+						mode: "0600",
+						content: "-----BEGIN PRIVATE KEY-----\nNEW-VALID-KEY-PAIR\n-----END PRIVATE KEY-----"
+					}
+				},
+				interfaces: [{
+					name: "lo",
+					mac: "00:00:00:00:00:00",
+					adminUp: !0,
+					ipv4: {
+						address: "127.0.0.1",
+						prefix: 8
+					},
+					mtu: 65536
+				}, {
+					name: "eth0",
+					mac: "02:42:0a:3c:03:10",
+					adminUp: !0,
+					ipv4: {
+						address: "10.60.3.10",
+						prefix: 24
+					},
+					mtu: 1500
+				}],
+				routes: [{
+					destination: "default",
+					gateway: "10.60.3.1",
+					dev: "eth0"
+				}, {
+					destination: "10.60.3.0/24",
+					dev: "eth0",
+					scope: "link"
+				}],
+				services: [{
+					name: "nginx",
+					description: "Nginx HTTPS Gateway",
+					status: "active",
+					port: 443,
+					ports: [80, 443],
+					proto: "tcp"
+				}, {
+					name: "sshd",
+					description: "OpenSSH Daemon",
+					status: "active",
+					port: 22,
+					proto: "tcp"
+				}],
+				webProxy: {
+					mode: "https-tls",
+					nginxConfPath: "/etc/nginx/sites-available/portal.conf",
+					loadedNginxConf: e
+				},
+				logs: ["Dec 08 08:15:00 tls-gw01 nginx[1510]: TLS cert /etc/ssl/certs/portal-expired.crt expired on Nov 24 2026"],
+				flags: {
+					readFiles: [],
+					successfulPings: [],
+					ranCommands: []
+				}
+			};
+		},
+		goals: [
+			{
+				id: "web63-diagnose-tls",
+				label: "Проведена диагностика просроченного сертификата (openssl) и поведения HTTP (:80)",
+				check: (e) => !!e.webProxy?.inspectedExpiredCert && !!(e.webProxy?.curlReproducedStart || (e.flags.ranCommands ?? []).includes("curl"))
+			},
+			{
+				id: "web63-attach-new-pair",
+				label: "В блоке 443 ssl подключена валидная пара portal-new.crt + portal-new.key",
+				check: (e) => {
+					let t = Gl(e.vfs["/etc/nginx/sites-available/portal.conf"]?.content ?? "", e.vfs, "/etc/nginx/sites-available/portal.conf");
+					return t.syntaxOk && t.certIsNewValid && !t.certKeyMismatch;
+				},
+				failHint: (e) => {
+					if (Gl(e.vfs["/etc/nginx/sites-available/portal.conf"]?.content ?? "", e.vfs, "/etc/nginx/sites-available/portal.conf").certKeyMismatch) return "Ловушка 1: несоответствие сертификата и ключа (key values mismatch) — замените и ssl_certificate, и ssl_certificate_key на portal-new.*.";
+				}
+			},
+			{
+				id: "web63-http-301-redirect",
+				label: "В блоке listen 80 настроен 301-редирект на https:// (без петли редиректа в 443)",
+				check: (e) => {
+					let t = Gl(e.vfs["/etc/nginx/sites-available/portal.conf"]?.content ?? "", e.vfs, "/etc/nginx/sites-available/portal.conf");
+					return t.syntaxOk && t.hasHttp301ToHttps && !t.hasHttpsRedirectLoop;
+				},
+				failHint: (e) => {
+					let t = Gl(e.vfs["/etc/nginx/sites-available/portal.conf"]?.content ?? "", e.vfs, "/etc/nginx/sites-available/portal.conf");
+					if (t.hasHttpsRedirectLoop) return "Ловушка 2: return 301 случайно добавлен в блок listen 443 ssl (бесконечный цикл редиректов)! Оставьте 301 только в блоке listen 80.";
+					if (!t.hasHttp301ToHttps) return "Ловушка 2: порт 80 по-прежнему не перенаправляет на https:// (требуется return 301 https://$host$request_uri;).";
+				}
+			},
+			{
+				id: "web63-verify-reload-and-tls",
+				label: "Выполнены nginx -t + reload, подтверждены HTTP 301, HTTPS 200 и даты нового сертификата",
+				check: (e) => {
+					let t = e.webProxy;
+					if (!t) return !1;
+					let n = e.vfs[t.nginxConfPath]?.content ?? "", r = Gl(t.loadedNginxConf, e.vfs, t.nginxConfPath);
+					return r.syntaxOk && r.certIsNewValid && r.hasHttp301ToHttps && !r.hasHttpsRedirectLoop && t.testedNginxConf === n && t.loadedNginxConf === n && !!t.nginxReloadedFresh && !!t.curlVerifiedHttp301 && !!t.curlVerifiedHttps200 && !!t.inspectedNewCert;
+				},
+				failHint: (e) => {
+					let t = e.webProxy;
+					if (t?.curlVerifiedHttp301 && t?.curlVerifiedHttps200 && !t?.inspectedNewCert) return "Ловушка 3: проверка только через curl -k не подтверждает даты нового сертификата — проверьте portal-new.crt через openssl x509 или openssl s_client.";
+					if (t?.reloadedWithoutTest) return "Выполните свежий sudo nginx -t и sudo systemctl reload nginx после редактирования portal.conf.";
+				}
+			}
+		]
+	},
+	{
+		id: "linux-web-squid-forward-proxy",
+		revision: 1,
+		code: "6.4",
+		aliases: [
+			"6.4",
+			"squid-proxy",
+			"linux-web-squid-forward-proxy"
+		],
+		trackId: "track-6-web-proxy",
+		title: "6.4 · Корпоративный Forward Proxy (Squid): ACL по подсети и маршрутизация трафика",
+		subtitle: "Трек 6 · Squid :3128 · ACL first-match · IMDS block · squid -k parse",
+		difficulty: 3,
+		brief: "На proxy-gw01 Squid (:3128) блокирует все запросы (403). Разрешите подсеть 10.50.0.0/24 с приоритетным запретом 169.254.169.254/32, проверьте squid -k parse, reload и оба URL.",
+		description: "На proxy-gw01 (10.50.0.10/24) прокси Squid (:3128) отклоняет запросы корпоративной сети 10.50.0.0/24 кодом 403 Forbidden. В /etc/squid/squid.conf объявите acl corp_net src 10.50.0.0/24 и acl metadata dst 169.254.169.254/32, поставьте http_access deny metadata ВЫШЕ http_access allow corp_net и оставьте http_access deny all внизу. Проверьте squid -k parse, перезагрузите squid и протестируйте через curl -x http://127.0.0.1:3128 доступ к example.org (200) и блокировку 169.254.169.254 (403).",
+		hint: "cat /etc/squid/squid.conf && ss -tulpn && cat /var/log/squid/access.log && curl -x http://127.0.0.1:3128 http://example.org → добавьте acl corp_net src 10.50.0.0/24, acl metadata dst 169.254.169.254/32, http_access deny metadata ВЫШЕ http_access allow corp_net (и deny all в конце) → sudo squid -k parse && sudo systemctl reload squid → проверьте через curl -x оба адреса",
+		referenceSolution: [
+			"cat /etc/squid/squid.conf && ss -tulpn && cat /var/log/squid/access.log && curl -x http://127.0.0.1:3128 http://example.org",
+			"printf \"http_port 3128\nacl SSL_ports port 443\nacl Safe_ports port 80 443\nacl CONNECT method CONNECT\nacl corp_net src 10.50.0.0/24\nacl metadata dst 169.254.169.254/32\nhttp_access deny !Safe_ports\nhttp_access deny CONNECT !SSL_ports\nhttp_access deny metadata\nhttp_access allow corp_net\nhttp_access deny all\n\" | sudo tee /etc/squid/squid.conf",
+			"sudo squid -k parse && sudo systemctl reload squid",
+			"curl -x http://127.0.0.1:3128 http://example.org && curl -x http://127.0.0.1:3128 http://169.254.169.254/latest/meta-data"
+		],
+		suggestedCommands: [
+			"cat /etc/squid/squid.conf",
+			"ss -tulpn",
+			"systemctl status squid",
+			"cat /var/log/squid/access.log",
+			"curl -x http://127.0.0.1:3128 http://example.org",
+			"sudo squid -k parse",
+			"sudo systemctl reload squid",
+			"curl -x http://127.0.0.1:3128 http://169.254.169.254/latest/meta-data"
+		],
+		peerTargets: { "10.50.0.1": {
+			label: "Gateway GW-CORP",
+			subnet: "10.50.0.0/24"
+		} },
+		initialState: () => {
+			let e = "http_port 3128\nacl SSL_ports port 443\nacl Safe_ports port 80 443\nacl CONNECT method CONNECT\nhttp_access deny !Safe_ports\nhttp_access deny CONNECT !SSL_ports\n# TODO: разрешите corp_net (10.50.0.0/24) и заблокируйте metadata (169.254.169.254/32) выше allow\nhttp_access deny all";
+			return {
+				hostname: "proxy-gw01",
+				user: "netops",
+				groups: ["netops", "sudo"],
+				cwd: "/home/netops",
+				vfs: {
+					"/": {
+						kind: "dir",
+						owner: "root",
+						group: "root",
+						mode: "0755"
+					},
+					"/home": {
+						kind: "dir",
+						owner: "root",
+						group: "root",
+						mode: "0755"
+					},
+					"/home/netops": {
+						kind: "dir",
+						owner: "netops",
+						group: "netops",
+						mode: "0750"
+					},
+					"/home/netops/PROXY-POLICY.txt": {
+						kind: "file",
+						owner: "netops",
+						group: "netops",
+						mode: "0644",
+						content: "Политика Forward Proxy (proxy-gw01, Squid :3128):\n  1) Разрешить доступ в интернет ТОЛЬКО корпоративной подсети 10.50.0.0/24 (НИКОГДА allow all!).\n  2) Строго запретить доступ к облачным метаданным 169.254.169.254/32 ДО правила allow.\n  3) Оставить http_access deny all в самом конце конфига."
+					},
+					"/etc": {
+						kind: "dir",
+						owner: "root",
+						group: "root",
+						mode: "0755"
+					},
+					"/etc/squid": {
+						kind: "dir",
+						owner: "root",
+						group: "root",
+						mode: "0755"
+					},
+					"/etc/squid/squid.conf": {
+						kind: "file",
+						owner: "root",
+						group: "root",
+						mode: "0644",
+						content: e
+					},
+					"/var": {
+						kind: "dir",
+						owner: "root",
+						group: "root",
+						mode: "0755"
+					},
+					"/var/log": {
+						kind: "dir",
+						owner: "root",
+						group: "root",
+						mode: "0755"
+					},
+					"/var/log/squid": {
+						kind: "dir",
+						owner: "root",
+						group: "root",
+						mode: "0755"
+					},
+					"/var/log/squid/access.log": {
+						kind: "file",
+						owner: "root",
+						group: "root",
+						mode: "0644",
+						content: "1733646012.401    0 10.50.0.42 TCP_DENIED/403 3981 GET http://example.org/ - HIER_NONE/- text/html"
+					}
+				},
+				interfaces: [{
+					name: "lo",
+					mac: "00:00:00:00:00:00",
+					adminUp: !0,
+					ipv4: {
+						address: "127.0.0.1",
+						prefix: 8
+					},
+					mtu: 65536
+				}, {
+					name: "eth0",
+					mac: "02:42:0a:32:00:0a",
+					adminUp: !0,
+					ipv4: {
+						address: "10.50.0.10",
+						prefix: 24
+					},
+					mtu: 1500
+				}],
+				routes: [{
+					destination: "default",
+					gateway: "10.50.0.1",
+					dev: "eth0"
+				}, {
+					destination: "10.50.0.0/24",
+					dev: "eth0",
+					scope: "link"
+				}],
+				services: [{
+					name: "squid",
+					description: "Squid Web Proxy Server",
+					status: "active",
+					port: 3128,
+					proto: "tcp"
+				}, {
+					name: "sshd",
+					description: "OpenSSH Daemon",
+					status: "active",
+					port: 22,
+					proto: "tcp"
+				}],
+				squid: {
+					confPath: "/etc/squid/squid.conf",
+					loadedConf: e
+				},
+				logs: ["Dec 08 08:12:00 proxy-gw01 squid[1901]: Accepting HTTP Socket connections at 0.0.0.0:3128"],
+				flags: {
+					readFiles: [],
+					successfulPings: [],
+					ranCommands: []
+				}
+			};
+		},
+		goals: [
+			{
+				id: "web64-diagnose-squid",
+				label: "Осмотрены squid.conf, порт/статус Squid, access.log и воспроизведён 403 через curl -x",
+				check: (e) => {
+					let t = e.flags.ranCommands ?? [], n = e.flags.readFiles.includes("/etc/squid/squid.conf"), r = e.flags.readFiles.includes("/var/log/squid/access.log"), i = t.includes("ss") || t.includes("systemctl-status:squid");
+					return n && r && i && !!e.squid?.curlReproduced403;
+				}
+			},
+			{
+				id: "web64-configure-acl-order",
+				label: "Настроены ACL corp_net (10.50.0.0/24) и metadata (169.254.169.254/32): deny metadata ВЫШЕ allow corp_net и deny all внизу",
+				check: (e) => Kl(e.vfs["/etc/squid/squid.conf"]?.content ?? "").policyValid,
+				failHint: (e) => {
+					let t = Kl(e.vfs["/etc/squid/squid.conf"]?.content ?? "");
+					if (t.hasAllowAll) return "Ловушка 1: http_access allow all превращает сервер в открытый прокси (Open Proxy) и обходит периметр — жёстко запрещено!";
+					if (t.allowBeforeMetadataDeny || t.metadataAllowedForCorp) return "Ловушка 2: нарушен порядок правил ACL (first-match сверху вниз)! Поставьте http_access deny metadata СТРОГО ВЫШЕ http_access allow corp_net.";
+					if (!t.hasFinalDenyAll) return "Ловушка 2: в самом конце squid.conf обязательно должен оставаться финальный http_access deny all.";
+				}
+			},
+			{
+				id: "web64-parse-and-reload",
+				label: "Конфиг проверен squid -k parse и применён через reload/restart squid",
+				check: (e) => {
+					let t = e.squid;
+					if (!t) return !1;
+					let n = e.vfs[t.confPath]?.content ?? "";
+					return Kl(n).policyValid && t.testedConf === n && t.loadedConf === n && !!t.squidReloadedFresh;
+				},
+				failHint: (e) => {
+					if (e.squid?.reloadedWithoutParse) return "Ловушка 3: Squid перезагружен без предварительной проверки (sudo squid -k parse). Провалидируйте конфиг и повторите reload.";
+				}
+			},
+			{
+				id: "web64-verify-proxy-outcomes",
+				label: "Через curl -x :3128 подтверждены 200 OK на example.org и 403 Forbidden на 169.254.169.254",
+				check: (e) => !!(e.squid?.curlVerifiedAllowedOk && e.squid?.curlVerifiedMetadataBlocked),
+				failHint: (e) => {
+					let t = e.squid;
+					if (t?.curlDirectWithoutProxy && !t?.curlVerifiedAllowedOk) return "Ловушка 3: прямой curl без -x http://127.0.0.1:3128 не проверяет Squid! Используйте флаг -x.";
+					if (t?.curlVerifiedAllowedOk && !t?.curlVerifiedMetadataBlocked) return "Проверьте также блокировку облачных метаданных: curl -x http://127.0.0.1:3128 http://169.254.169.254/latest/meta-data (ожидается 403).";
+				}
+			}
+		]
+	},
+	{
 		id: "linux-cross-topology-vlan",
 		revision: 1,
 		code: "9.1",
@@ -49404,13 +50930,13 @@ var Xl = "HOSTNAME=training-node\nASSET_ID=NETOPS-042\nROLE=Учебный се�
 		]
 	}
 ];
-function Ql(e) {
+function iu(e) {
 	let t = e?.trim();
 	if (!t) return;
 	let n = t.toLowerCase();
-	return Q.find((e) => e.id === t || e.id.toLowerCase() === n) ?? Q.find((e) => e.code === t || e.code.toLowerCase() === n) ?? Q.find((e) => e.aliases?.some((e) => e.toLowerCase() === n));
+	return ru.find((e) => e.id === t || e.id.toLowerCase() === n) ?? ru.find((e) => e.code === t || e.code.toLowerCase() === n) ?? ru.find((e) => e.aliases?.some((e) => e.toLowerCase() === n));
 }
-function $l(e, t, n, r, i) {
+function au(e, t, n, r, i) {
 	let a = e.goals.map((e) => {
 		let n = e.check(t, i);
 		return {
@@ -49446,7 +50972,7 @@ function $l(e, t, n, r, i) {
 		}
 	};
 }
-function eu(e, t, n, r) {
+function ou(e, t, n, r) {
 	return {
 		schema: 1,
 		attemptId: n,
@@ -49487,7 +51013,7 @@ function eu(e, t, n, r) {
 	};
 }
 // node_modules/react/cjs/react-jsx-runtime.production.js
-var tu = /* @__PURE__ */ o(((e) => {
+var su = /* @__PURE__ */ o(((e) => {
 	var t = Symbol.for("react.transitional.element"), n = Symbol.for("react.fragment");
 	function r(e, n, r) {
 		var i = null;
@@ -49502,61 +51028,61 @@ var tu = /* @__PURE__ */ o(((e) => {
 		};
 	}
 	e.Fragment = n, e.jsx = r, e.jsxs = r;
-})), $ = (/* @__PURE__ */ o(((e, t) => {
-	t.exports = tu();
-})))(), nu = "inline-flex shrink-0 items-center gap-1 rounded border border-[#cfc6b4] bg-[#fcfaf4] px-2 py-1 text-[11px] font-medium text-stone-700 hover:bg-[#ede7da] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800";
-function ru({ brief: e, description: t }) {
+})), Q = (/* @__PURE__ */ o(((e, t) => {
+	t.exports = su();
+})))(), cu = "inline-flex shrink-0 items-center gap-1 rounded border border-[#cfc6b4] bg-[#fcfaf4] px-2 py-1 text-[11px] font-medium text-stone-700 hover:bg-[#ede7da] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800";
+function lu({ brief: e, description: t }) {
 	let n = t.trim() !== "" && t.trim() !== e.trim();
-	return /* @__PURE__ */ (0, $.jsxs)("div", {
+	return /* @__PURE__ */ (0, Q.jsxs)("div", {
 		className: "relative min-w-0 break-words text-stone-700 dark:text-slate-200",
-		children: [/* @__PURE__ */ (0, $.jsx)("p", {
+		children: [/* @__PURE__ */ (0, Q.jsx)("p", {
 			className: n ? "pr-6" : void 0,
 			children: e
-		}), n && /* @__PURE__ */ (0, $.jsxs)("details", {
+		}), n && /* @__PURE__ */ (0, Q.jsxs)("details", {
 			className: "group",
-			children: [/* @__PURE__ */ (0, $.jsx)("summary", {
+			children: [/* @__PURE__ */ (0, Q.jsx)("summary", {
 				"aria-label": "Подробный контекст",
 				title: "Подробный контекст",
 				className: "absolute right-0 top-0 cursor-pointer list-none rounded p-0.5 hover:bg-[#ede7da] dark:hover:bg-slate-800 [&::-webkit-details-marker]:hidden",
-				children: /* @__PURE__ */ (0, $.jsx)(te, {
+				children: /* @__PURE__ */ (0, Q.jsx)(te, {
 					"aria-hidden": "true",
 					size: 13,
 					className: "group-open:rotate-180"
 				})
-			}), /* @__PURE__ */ (0, $.jsx)("p", {
+			}), /* @__PURE__ */ (0, Q.jsx)("p", {
 				className: "mt-1.5 max-h-40 overflow-y-auto border-t border-[#ece5d7] pt-1.5 text-stone-600 dark:border-slate-800 dark:text-slate-300 md:max-h-none",
 				children: t
 			})]
 		})]
 	});
 }
-function iu({ id: e, description: t, brief: n, goals: r, showStatus: i, passedCount: a, children: o }) {
+function uu({ id: e, description: t, brief: n, goals: r, showStatus: i, passedCount: a, children: o }) {
 	let [s, c] = (0, C.useState)(), l = r.find((e) => e.id === s), u = i ? r.filter((e) => !e.passed && e.failHint) : [], d = (e) => i ? e.passed ? "Выполнено" : "Есть расхождение" : "Критерий проверки";
-	return /* @__PURE__ */ (0, $.jsxs)("section", {
+	return /* @__PURE__ */ (0, Q.jsxs)("section", {
 		id: e,
 		"aria-label": "Задание и цели",
 		tabIndex: -1,
 		className: "shrink-0 rounded-lg border border-[#dfd8c8] bg-[#fcfaf4] px-3 py-2.5 text-xs dark:border-slate-800 dark:bg-slate-900",
 		children: [
-			/* @__PURE__ */ (0, $.jsxs)("div", {
+			/* @__PURE__ */ (0, Q.jsxs)("div", {
 				className: "flex flex-wrap items-center gap-x-3 gap-y-1.5",
-				children: [/* @__PURE__ */ (0, $.jsxs)("h2", {
+				children: [/* @__PURE__ */ (0, Q.jsxs)("h2", {
 					className: "font-semibold text-stone-900 dark:text-slate-100",
 					children: ["Задание и цели", i && r.length > 0 && ` (${a}/${r.length})`]
-				}), r.length > 0 && /* @__PURE__ */ (0, $.jsx)("div", {
+				}), r.length > 0 && /* @__PURE__ */ (0, Q.jsx)("div", {
 					className: "flex flex-wrap gap-1",
 					role: "group",
 					"aria-label": "Состояние целей",
 					children: r.map((e, t) => {
 						let n = `${d(e)} · ${e.label}`;
-						return /* @__PURE__ */ (0, $.jsxs)("button", {
+						return /* @__PURE__ */ (0, Q.jsxs)("button", {
 							type: "button",
 							title: n,
 							"aria-label": `Цель ${t + 1}: ${n}`,
 							"aria-pressed": s === e.id,
 							onClick: () => c(s === e.id ? void 0 : e.id),
 							className: `inline-flex items-center gap-1 rounded border px-1.5 py-0.5 font-mono tabular-nums aria-pressed:ring-1 ${i && e.passed ? "border-emerald-200 text-emerald-800 dark:border-emerald-800 dark:text-emerald-300" : i && e.failHint ? "border-amber-300 text-amber-800 dark:border-amber-700 dark:text-amber-300" : "border-[#dfd8c8] text-stone-600 dark:border-slate-700 dark:text-slate-300"}`,
-							children: [t + 1, i && /* @__PURE__ */ (0, $.jsx)("span", {
+							children: [t + 1, i && /* @__PURE__ */ (0, Q.jsx)("span", {
 								"aria-hidden": "true",
 								children: e.passed ? "✓" : "○"
 							})]
@@ -49564,7 +51090,7 @@ function iu({ id: e, description: t, brief: n, goals: r, showStatus: i, passedCo
 					})
 				})]
 			}),
-			l && /* @__PURE__ */ (0, $.jsxs)("p", {
+			l && /* @__PURE__ */ (0, Q.jsxs)("p", {
 				className: "mt-1 text-stone-700 dark:text-slate-200",
 				children: [
 					d(l),
@@ -49573,27 +51099,27 @@ function iu({ id: e, description: t, brief: n, goals: r, showStatus: i, passedCo
 					i && !l.passed && l.failHint ? ` — ${l.failHint}` : ""
 				]
 			}),
-			u.length > 0 && /* @__PURE__ */ (0, $.jsx)("div", {
+			u.length > 0 && /* @__PURE__ */ (0, Q.jsx)("div", {
 				role: "status",
 				className: "mt-1.5 space-y-1 rounded border border-amber-300/80 bg-amber-50/90 px-2 py-1 text-[11px] text-amber-900 dark:border-amber-800/70 dark:bg-amber-950/40 dark:text-amber-200",
-				children: u.map((e) => /* @__PURE__ */ (0, $.jsx)("p", { children: e.failHint }, e.id))
+				children: u.map((e) => /* @__PURE__ */ (0, Q.jsx)("p", { children: e.failHint }, e.id))
 			}),
-			n === void 0 ? /* @__PURE__ */ (0, $.jsx)("details", {
+			n === void 0 ? /* @__PURE__ */ (0, Q.jsx)("details", {
 				className: "group mt-1.5 text-stone-600 dark:text-slate-300",
-				children: /* @__PURE__ */ (0, $.jsxs)("summary", {
+				children: /* @__PURE__ */ (0, Q.jsxs)("summary", {
 					className: "flex cursor-pointer list-none items-start gap-1 [&::-webkit-details-marker]:hidden",
-					children: [/* @__PURE__ */ (0, $.jsx)("span", {
+					children: [/* @__PURE__ */ (0, Q.jsx)("span", {
 						className: "line-clamp-2 group-open:line-clamp-none",
 						children: t
-					}), /* @__PURE__ */ (0, $.jsx)(te, {
+					}), /* @__PURE__ */ (0, Q.jsx)(te, {
 						"aria-hidden": "true",
 						size: 13,
 						className: "mt-0.5 shrink-0 group-open:rotate-180"
 					})]
 				})
-			}) : /* @__PURE__ */ (0, $.jsx)("div", {
+			}) : /* @__PURE__ */ (0, Q.jsx)("div", {
 				className: "mt-1",
-				children: /* @__PURE__ */ (0, $.jsx)(ru, {
+				children: /* @__PURE__ */ (0, Q.jsx)(lu, {
 					brief: n,
 					description: t
 				})
@@ -49602,20 +51128,20 @@ function iu({ id: e, description: t, brief: n, goals: r, showStatus: i, passedCo
 		]
 	});
 }
-function au({ steps: e, active: t, command: n, action: r, detail: i, note: a }) {
+function du({ steps: e, active: t, command: n, action: r, detail: i, note: a }) {
 	let o = e.find((e) => e.id === t);
-	return e.length ? /* @__PURE__ */ (0, $.jsxs)("div", {
+	return e.length ? /* @__PURE__ */ (0, Q.jsxs)("div", {
 		className: "mt-2 border-t border-[#ece5d7] pt-2 dark:border-slate-800",
 		children: [
-			/* @__PURE__ */ (0, $.jsxs)("div", {
+			/* @__PURE__ */ (0, Q.jsxs)("div", {
 				className: "flex flex-wrap items-center gap-x-2 gap-y-1",
 				children: [
-					/* @__PURE__ */ (0, $.jsx)("p", {
+					/* @__PURE__ */ (0, Q.jsx)("p", {
 						title: o?.instruction,
 						className: "min-w-0 flex-1 basis-44 truncate font-medium text-stone-800 dark:text-slate-100",
 						children: o ? `Шаг ${e.indexOf(o) + 1}/${e.length} · ${o.instruction}` : "Все шаги выполнены"
 					}),
-					n && /* @__PURE__ */ (0, $.jsx)("code", {
+					n && /* @__PURE__ */ (0, Q.jsx)("code", {
 						title: n,
 						className: "max-w-full truncate rounded bg-[#ede7da] px-1.5 py-1 text-[11px] dark:bg-slate-800",
 						children: n
@@ -49623,29 +51149,29 @@ function au({ steps: e, active: t, command: n, action: r, detail: i, note: a }) 
 					r
 				]
 			}),
-			a && /* @__PURE__ */ (0, $.jsx)("p", {
+			a && /* @__PURE__ */ (0, Q.jsx)("p", {
 				className: "mt-1 text-amber-800 dark:text-amber-300",
 				children: a
 			}),
-			/* @__PURE__ */ (0, $.jsxs)("details", {
+			/* @__PURE__ */ (0, Q.jsxs)("details", {
 				className: "group mt-1.5",
-				children: [/* @__PURE__ */ (0, $.jsxs)("summary", {
-					className: `${nu} cursor-pointer list-none [&::-webkit-details-marker]:hidden`,
-					children: ["Все шаги ", /* @__PURE__ */ (0, $.jsx)(te, {
+				children: [/* @__PURE__ */ (0, Q.jsxs)("summary", {
+					className: `${cu} cursor-pointer list-none [&::-webkit-details-marker]:hidden`,
+					children: ["Все шаги ", /* @__PURE__ */ (0, Q.jsx)(te, {
 						size: 12,
 						className: "group-open:rotate-180"
 					})]
-				}), /* @__PURE__ */ (0, $.jsx)("ol", {
+				}), /* @__PURE__ */ (0, Q.jsx)("ol", {
 					className: "mt-2 max-h-52 space-y-1 overflow-y-auto text-stone-700 dark:text-slate-200",
-					children: e.map((e, n) => /* @__PURE__ */ (0, $.jsxs)("li", {
+					children: e.map((e, n) => /* @__PURE__ */ (0, Q.jsxs)("li", {
 						"aria-current": e.id === t ? "step" : void 0,
 						children: [
-							/* @__PURE__ */ (0, $.jsx)("span", {
+							/* @__PURE__ */ (0, Q.jsx)("span", {
 								className: "mr-1.5 font-mono",
 								children: e.completed ? "✓" : `${n + 1}.`
 							}),
 							e.instruction,
-							e.id === t && i && /* @__PURE__ */ (0, $.jsx)("p", {
+							e.id === t && i && /* @__PURE__ */ (0, Q.jsx)("p", {
 								className: "ml-5 mt-0.5 text-stone-600 dark:text-slate-400",
 								children: i
 							})
@@ -49656,40 +51182,40 @@ function au({ steps: e, active: t, command: n, action: r, detail: i, note: a }) 
 		]
 	}) : null;
 }
-function ou({ tabs: e, active: t, onSelect: n, children: r }) {
-	return /* @__PURE__ */ (0, $.jsxs)("section", {
+function fu({ tabs: e, active: t, onSelect: n, children: r }) {
+	return /* @__PURE__ */ (0, Q.jsxs)("section", {
 		"aria-label": "Инспектор",
 		className: "overflow-hidden rounded-lg border border-[#dfd8c8] bg-[#fcfaf4] dark:border-slate-800 dark:bg-slate-900",
-		children: [/* @__PURE__ */ (0, $.jsx)("div", {
+		children: [/* @__PURE__ */ (0, Q.jsx)("div", {
 			role: "group",
 			"aria-label": "Вкладки инспектора",
 			className: "flex flex-nowrap overflow-x-auto border-b border-[#dfd8c8] px-1 dark:border-slate-800",
-			children: e.map(([e, r]) => /* @__PURE__ */ (0, $.jsx)("button", {
+			children: e.map(([e, r]) => /* @__PURE__ */ (0, Q.jsx)("button", {
 				type: "button",
 				"aria-pressed": t === e,
 				onClick: () => n(e),
 				className: `flex-1 shrink-0 whitespace-nowrap border-b-2 px-1.5 py-2 text-xs font-medium transition-colors ${t === e ? "border-[#1e3a8a] text-stone-900 dark:border-sky-400 dark:text-slate-100" : "border-transparent text-stone-600 hover:text-stone-950 dark:text-slate-400 dark:hover:text-slate-200"}`,
 				children: r
 			}, e))
-		}), /* @__PURE__ */ (0, $.jsx)("div", {
+		}), /* @__PURE__ */ (0, Q.jsx)("div", {
 			className: "max-h-[340px] overflow-auto p-4 text-xs",
 			children: r
 		})]
 	});
 }
 // src/labs-workbench/components/useDesktopTopologySize.ts
-var su = "(min-width: 1024px)", cu = "netops-labs-desktop-topology-size";
-function lu(e) {
-	let t = window.matchMedia(su);
+var pu = "(min-width: 1024px)", mu = "netops-labs-desktop-topology-size";
+function hu(e) {
+	let t = window.matchMedia(pu);
 	return t.addEventListener("change", e), () => t.removeEventListener("change", e);
 }
-function uu() {
-	return (0, C.useSyncExternalStore)(lu, () => window.matchMedia(su).matches, () => !1);
+function gu() {
+	return (0, C.useSyncExternalStore)(hu, () => window.matchMedia(pu).matches, () => !1);
 }
-function du() {
+function _u() {
 	let [e, t] = (0, C.useState)(() => {
 		try {
-			return localStorage.getItem(cu) === "standard" ? "standard" : "compact";
+			return localStorage.getItem(mu) === "standard" ? "standard" : "compact";
 		} catch {
 			return "compact";
 		}
@@ -49697,7 +51223,7 @@ function du() {
 	function n(e) {
 		t(e);
 		try {
-			localStorage.setItem(cu, e);
+			localStorage.setItem(mu, e);
 		} catch {}
 	}
 	return {
@@ -49706,16 +51232,16 @@ function du() {
 	};
 }
 // src/cli-lab/components/topologyLayout.ts
-var fu = m();
-function pu(e) {
+var vu = m();
+function yu(e) {
 	return e.replace(/FastEthernet/g, "Fa").replace(/GigabitEthernet/g, "Gi").replace(/Ethernet/g, "Et").replace(/Port-channel/g, "Po");
 }
-function mu(e) {
+function bu(e) {
 	if (e.vendor === "linux-host") return "host";
 	let t = Object.values(e.interfaces), n = t.some((e) => !!e.switchport), r = t.some((e) => !e.switchport && e.ipv4);
 	return !n && (r || /^r\d|^router/i.test(e.hostname) || Object.keys(e.vlans).length === 0) ? "router" : "switch";
 }
-function hu(e, t) {
+function xu(e, t) {
 	let n = e.match(/\d+|\D+/g) ?? [e], r = t.match(/\d+|\D+/g) ?? [t];
 	for (let e = 0; e < Math.min(n.length, r.length); e++) {
 		let t = /^\d+$/.test(n[e]) && /^\d+$/.test(r[e]) ? Number(n[e]) - Number(r[e]) : n[e].localeCompare(r[e]);
@@ -49723,19 +51249,19 @@ function hu(e, t) {
 	}
 	return n.length - r.length;
 }
-function gu(e, t) {
+function Su(e, t) {
 	let n = new Set(e), r = new Map(e.map((e) => [e, []]));
 	for (let e of t) {
 		if (!n.has(e.a) || !n.has(e.b) || e.a === e.b) continue;
 		let t = r.get(e.a), i = r.get(e.b);
 		t.includes(e.b) || t.push(e.b), i.includes(e.a) || i.push(e.a);
 	}
-	for (let [e, t] of r) r.set(e, t.sort(hu));
+	for (let [e, t] of r) r.set(e, t.sort(xu));
 	return r;
 }
-function _u(e, t) {
+function Cu(e, t) {
 	if (e.length <= 1) return [...e];
-	let n = gu(e, t), r = [...e].sort((e, t) => (n.get(e)?.length ?? 0) - (n.get(t)?.length ?? 0) || hu(e, t)), i = /* @__PURE__ */ new Set(), a = [], o = (e) => {
+	let n = Su(e, t), r = [...e].sort((e, t) => (n.get(e)?.length ?? 0) - (n.get(t)?.length ?? 0) || xu(e, t)), i = /* @__PURE__ */ new Set(), a = [], o = (e) => {
 		if (!i.has(e)) {
 			i.add(e), a.push(e);
 			for (let t of n.get(e) ?? []) i.has(t) || o(t);
@@ -49744,12 +51270,12 @@ function _u(e, t) {
 	for (let e of r) i.has(e) || o(e);
 	return a;
 }
-function vu(e, t) {
+function wu(e, t) {
 	if (e.length < 3) return !1;
-	let n = gu(e, t);
+	let n = Su(e, t);
 	return e.every((e) => (n.get(e)?.length ?? 0) >= 2);
 }
-function yu(e) {
+function Tu(e) {
 	return e === "host" ? {
 		width: 162,
 		height: 86
@@ -49761,8 +51287,8 @@ function yu(e) {
 		height: 84
 	};
 }
-function bu(e, t, n, r) {
-	let i = _u(e, n), a = i.length, o = {};
+function Eu(e, t, n, r) {
+	let i = Cu(e, n), a = i.length, o = {};
 	if (a === 0) return o;
 	if (a === 1) return o[i[0]] = {
 		x: 0,
@@ -49775,7 +51301,7 @@ function bu(e, t, n, r) {
 		x: 210,
 		y: 0
 	}, o;
-	if (a === 3) return vu(i, n) ? (o[i[0]] = {
+	if (a === 3) return wu(i, n) ? (o[i[0]] = {
 		x: 0,
 		y: -140
 	}, o[i[1]] = {
@@ -49810,7 +51336,7 @@ function bu(e, t, n, r) {
 			y: t
 		}, o;
 	}
-	let s = gu(i, n);
+	let s = Su(i, n);
 	if (i.reduce((e, t) => e + (s.get(t)?.length ?? 0), 0) / a <= 2.4) {
 		let e = Math.max(240, a * 62);
 		return i.forEach((t, n) => {
@@ -49830,15 +51356,15 @@ function bu(e, t, n, r) {
 		};
 	}), o;
 }
-function xu(e, t = !1, n = {}) {
-	let r = Object.keys(e.devices), i = r.filter((t) => e.devices[t].vendor !== "linux-host"), a = r.filter((t) => e.devices[t].vendor === "linux-host"), o = bu(i, e.devices, e.links, a.length > 0), s = i.length ? {
+function Du(e, t = !1, n = {}) {
+	let r = Object.keys(e.devices), i = r.filter((t) => e.devices[t].vendor !== "linux-host"), a = r.filter((t) => e.devices[t].vendor === "linux-host"), o = Eu(i, e.devices, e.links, a.length > 0), s = i.length ? {
 		x: i.reduce((e, t) => e + o[t].x, 0) / i.length,
 		y: i.reduce((e, t) => e + o[t].y, 0) / i.length
 	} : {
 		x: 0,
 		y: 0
 	}, c = /* @__PURE__ */ new Map(), l = [];
-	for (let t of [...a].sort(hu)) {
+	for (let t of [...a].sort(xu)) {
 		let n = e.links.find((e) => e.a === t || e.b === t);
 		if (!n) {
 			l.push(t);
@@ -49857,7 +51383,7 @@ function xu(e, t = !1, n = {}) {
 	}
 	let u = { ...o };
 	for (let [e, t] of c.entries()) {
-		t.sort((e, t) => hu(e.switchIf, t.switchIf) || hu(e.hostId, t.hostId));
+		t.sort((e, t) => xu(e.switchIf, t.switchIf) || xu(e.hostId, t.hostId));
 		let n = o[e], r = n.x - s.x, i = n.y - s.y, a = t.length;
 		if (Math.abs(r) > 25) {
 			let e = r < 0 ? -1 : 1, i = n.x + e * 295;
@@ -49896,7 +51422,7 @@ function xu(e, t = !1, n = {}) {
 		});
 	}
 	let d = r.map((t) => {
-		let n = e.devices[t], r = mu(n), { width: i, height: a } = yu(r), o = u[t] ?? {
+		let n = e.devices[t], r = bu(n), { width: i, height: a } = Tu(r), o = u[t] ?? {
 			x: 0,
 			y: 0
 		};
@@ -49943,7 +51469,7 @@ function xu(e, t = !1, n = {}) {
 	});
 	let h = {};
 	for (let [, e] of p) {
-		e.sort((e, t) => e.peerCoord - t.peerCoord || hu(e.ifaceName, t.ifaceName));
+		e.sort((e, t) => e.peerCoord - t.peerCoord || xu(e.ifaceName, t.ifaceName));
 		let t = e.length;
 		e.forEach((e, n) => {
 			let r = f[e.deviceId], i = f[e.peerId], a = r.width / 2, o = r.height / 2, s = r.x, c = r.y, l = r.x, u = r.y;
@@ -49967,7 +51493,7 @@ function xu(e, t = !1, n = {}) {
 				key: `${e.deviceId}:${e.ifaceName}:${e.linkIndex}`,
 				deviceId: e.deviceId,
 				ifaceName: e.ifaceName,
-				shortName: pu(e.ifaceName),
+				shortName: yu(e.ifaceName),
 				linkIndex: e.linkIndex,
 				side: e.side,
 				x: s,
@@ -50033,16 +51559,16 @@ function xu(e, t = !1, n = {}) {
 		}
 	};
 }
-function Su(e, t, n = 0) {
+function Ou(e, t, n = 0) {
 	return e.x1 + n > t.x0 && e.x0 - n < t.x1 && e.y1 + n > t.y0 && e.y0 - n < t.y1;
 }
-function Cu(e, t, n, r, i, a) {
+function ku(e, t, n, r, i, a) {
 	let o = i - n, s = a - r, c = o * o + s * s;
 	if (c === 0) return Math.hypot(e - n, t - r);
 	let l = Math.max(0, Math.min(1, ((e - n) * o + (t - r) * s) / c));
 	return Math.hypot(e - (n + l * o), t - (r + l * s));
 }
-function wu(e, t, n, r, i, a = 4) {
+function Au(e, t, n, r, i, a = 4) {
 	let o = e.x0 - a, s = e.y0 - a, c = e.x1 + a, l = e.y1 + a;
 	if (Math.max(t, r) < o || Math.min(t, r) > c || Math.max(n, i) < s || Math.min(n, i) > l) return !1;
 	let u = Math.max(4, Math.ceil(Math.hypot(r - t, i - n) / 10));
@@ -50050,9 +51576,9 @@ function wu(e, t, n, r, i, a = 4) {
 		let a = e / u, d = t + (r - t) * a, f = n + (i - n) * a;
 		if (d >= o && d <= c && f >= s && f <= l) return !0;
 	}
-	return Cu((e.x0 + e.x1) / 2, (e.y0 + e.y1) / 2, t, n, r, i) < a;
+	return ku((e.x0 + e.x1) / 2, (e.y0 + e.y1) / 2, t, n, r, i) < a;
 }
-function Tu(e, t, n = []) {
+function ju(e, t, n = []) {
 	let r = e.nodes.map((e) => ({
 		x0: e.x - e.width / 2,
 		y0: e.y - e.height / 2,
@@ -50134,7 +51660,7 @@ function Tu(e, t, n = []) {
 				y0: t.cy - 11,
 				x1: t.cx + u / 2,
 				y1: t.cy + 11
-			}, s = r.some((e) => Su(o, e, 6)), c = a.some((e) => Su(o, e, 5)), l = i.some((e) => wu(o, e.x1, e.y1, e.x2, e.y2, 4)), d = n.some((e) => Su(o, e, 4)), f = (s ? 1e4 : 0) + (c ? 5e3 : 0) + (d ? 3e3 : 0) + (l ? 1500 : 0), p = Math.hypot(t.cx - e.x, t.cy - e.y), m = f + t.penalty + p * .35;
+			}, s = r.some((e) => Ou(o, e, 6)), c = a.some((e) => Ou(o, e, 5)), l = i.some((e) => Au(o, e.x1, e.y1, e.x2, e.y2, 4)), d = n.some((e) => Ou(o, e, 4)), f = (s ? 1e4 : 0) + (c ? 5e3 : 0) + (d ? 3e3 : 0) + (l ? 1500 : 0), p = Math.hypot(t.cx - e.x, t.cy - e.y), m = f + t.penalty + p * .35;
 			if ((!_ || m < _.score) && (_ = {
 				cx: t.cx,
 				cy: t.cy,
@@ -50162,7 +51688,7 @@ function Tu(e, t, n = []) {
 	}
 	return o;
 }
-function Eu(e, t, n = 28) {
+function Mu(e, t, n = 28) {
 	if (!e.nodes.length) return e.bounds;
 	let r = Math.min(...e.nodes.map((e) => e.x - e.width / 2)), i = Math.max(...e.nodes.map((e) => e.x + e.width / 2)), a = Math.min(...e.nodes.map((e) => e.y - e.height / 2)), o = Math.max(...e.nodes.map((e) => e.y + e.height / 2 + (e.hasBottomMeta ? 26 : 0)));
 	for (let e of t) r = Math.min(r, e.x - e.width / 2), i = Math.max(i, e.x + e.width / 2), a = Math.min(a, e.y - e.height / 2), o = Math.max(o, e.y + e.height / 2);
@@ -50176,7 +51702,7 @@ function Eu(e, t, n = 28) {
 	};
 }
 // src/labs-workbench/engines/otherLabsEngine.ts
-var Du = [{
+var Nu = [{
 	id: "pkt-l3-mac-rewrite-trunk",
 	title: "Маршрутизация L3 + 802.1Q Trunk: что меняется на каждом хопе",
 	summary: "ПК app-01 (10.10.10.10, VLAN 10) отправляет ICMP Echo Request к серверу db-01 (10.10.20.20, VLAN 20) через L2-коммутатор SW1 и L3-шлюз R1.",
@@ -50454,7 +51980,7 @@ var Du = [{
 	correctOptionId: "sw2-trunk-filter",
 	solutionNote: "Точно! На SW1 кадр #4 вышел с тегом VID=20, а на входе SW2 Gi0/1 (#5) был отброшен входным VLAN-фильтром trunk."
 }];
-function Ou(e, t) {
+function Pu(e, t) {
 	let n = t.trim().toLowerCase();
 	return n ? e.filter((e) => {
 		if (n === "drop" || n === "dropped") return e.verdict === "dropped";
@@ -50477,7 +52003,7 @@ function Ou(e, t) {
 		return e.proto.toLowerCase().includes(n) || e.observationPoint.toLowerCase().includes(n) || e.info.toLowerCase().includes(n) || (e.ipSrc ?? "").includes(n) || (e.ipDst ?? "").includes(n) || e.ethSrc.includes(n) || e.ethDst.includes(n) || e.vlanTag !== void 0 && `vlan ${e.vlanTag}`.includes(n);
 	}) : [...e];
 }
-function ku() {
+function Fu() {
 	return {
 		revision: 1,
 		nodes: [
@@ -50566,7 +52092,7 @@ function ku() {
 		]
 	};
 }
-function Au(e) {
+function Iu(e) {
 	let t = {}, n = [];
 	for (let n of e.nodes) n.kind === "switch" ? t[n.id] = {
 		id: n.id,
@@ -50675,7 +52201,7 @@ function Au(e) {
 		links: n
 	};
 }
-function ju(e, t) {
+function Lu(e, t) {
 	return {
 		id: `builder-custom-rev-${t}`,
 		title: `Пользовательская топология (rev.${t})`,
@@ -50706,14 +52232,14 @@ function ju(e, t) {
 		successMessage: "Схема активна."
 	};
 }
-function Mu(e) {
+function Ru(e) {
 	let t = qt(e);
 	return {
 		rootDevice: Object.values(t.bridges)[0]?.rootDevice ?? "—",
 		blockedLinks: new Set(e.links.flatMap((e, n) => t.bridges[e.a]?.ports[e.aIf]?.portState === "blocking" || t.bridges[e.b]?.ports[e.bIf]?.portState === "blocking" ? [n] : []))
 	};
 }
-function Nu(e, t) {
+function zu(e, t) {
 	let n = (e, t, n) => ({
 		state: e,
 		message: t,
@@ -50724,7 +52250,7 @@ function Nu(e, t) {
 			switch: "sw",
 			router: "r",
 			host: "pc"
-		}[t.kind], i = RegExp(`^${r}(\\d+)$`), a = Object.keys(e.devices).map((e) => Number(e.match(i)?.[1] ?? 0)), o = r + (Math.max(0, ...a) + 1), s = o.toUpperCase(), c = t.kind === "router" ? structuredClone(Ts.initialState.devices.r1) : Au({
+		}[t.kind], i = RegExp(`^${r}(\\d+)$`), a = Object.keys(e.devices).map((e) => Number(e.match(i)?.[1] ?? 0)), o = r + (Math.max(0, ...a) + 1), s = o.toUpperCase(), c = t.kind === "router" ? structuredClone(Ts.initialState.devices.r1) : Iu({
 			revision: 1,
 			nodes: [{
 				id: o,
@@ -50765,7 +52291,7 @@ function Nu(e, t) {
 		let r = e.devices[t.from], i = e.devices[t.to];
 		if (!r || !i || r === i) return n(e, "Выберите два разных узла.");
 		let a = (t, n) => {
-			let r = new Set(e.links.flatMap((e) => e.a === t.id ? [e.aIf] : e.b === t.id ? [e.bIf] : [])), i = mu(n) === "switch";
+			let r = new Set(e.links.flatMap((e) => e.a === t.id ? [e.aIf] : e.b === t.id ? [e.bIf] : [])), i = bu(n) === "switch";
 			return Object.values(t.interfaces).filter((e) => /^(?:FastEthernet|GigabitEthernet|Ethernet|eth)\d+(?:\/\d+)*$/i.test(e.name) && !r.has(e.name)).sort((e, t) => Number(t.switchport?.mode === "trunk" === i) - Number(e.switchport?.mode === "trunk" === i))[0]?.name;
 		}, o = a(r, i), s = a(i, r);
 		if (!o || !s) return n(e, `Нет свободного порта: ${o ? i.hostname : r.hostname}.`);
@@ -50782,7 +52308,7 @@ function Nu(e, t) {
 		}, `${r.hostname} ${o} ↔ ${i.hostname} ${s}`);
 	}
 	if (t.type === "root") {
-		let r = Object.fromEntries(Object.entries(e.devices).map(([e, n]) => [e, mu(n) === "switch" ? {
+		let r = Object.fromEntries(Object.entries(e.devices).map(([e, n]) => [e, bu(n) === "switch" ? {
 			...n,
 			stp: {
 				...n.stp,
@@ -50804,7 +52330,7 @@ function Nu(e, t) {
 		links: r
 	}, t.type === "remove-link" ? "Кабель удалён." : "Состояние кабеля изменено.");
 }
-var Pu = JSON.stringify({
+var Bu = JSON.stringify({
 	site: "msk-dc1",
 	requiredVlans: [10, 20],
 	ports: [
@@ -50838,7 +52364,7 @@ var Pu = JSON.stringify({
 		}
 	]
 }, null, 2);
-function Fu(e, t, n) {
+function Vu(e, t, n) {
 	try {
 		let r = JSON.parse(e);
 		if (!Array.isArray(r.ports)) return {
@@ -50878,7 +52404,7 @@ function Fu(e, t, n) {
 		};
 	}
 }
-function Iu() {
+function Hu() {
 	return {
 		workloads: [
 			{
@@ -50939,7 +52465,7 @@ function Iu() {
 		]
 	};
 }
-function Lu(e) {
+function Uu(e) {
 	let t = e.workloads.every((e) => e.segment === e.expectedSegment), n = (t, n, r) => e.rules.find((e) => e.from === t && e.to === n && e.port === r), r = e.workloads.find((e) => e.id === "api-svc")?.segment ?? "edge", i = e.workloads.find((e) => e.id === "pg-primary")?.segment ?? "app", a = n("edge", r, 8080), o = r === "edge" || a?.action === "allow", s = n(r, i, 5432), c = r === i || s?.action === "allow", l = n("edge", "data", 5432), u = i === "edge" || l?.action === "allow", d = [
 		{
 			label: "Ingress LB (edge) → Orders API :8080",
@@ -50967,12 +52493,12 @@ function Lu(e) {
 	};
 }
 // src/labs-workbench/components/TopologyEditor.tsx
-var Ru = "px-2 py-1 text-xs font-medium rounded-md border border-[#cfc6b4] dark:border-slate-600 bg-[#fcfaf4] dark:bg-slate-900 text-stone-700 dark:text-slate-100 hover:bg-[#ede7da] dark:hover:bg-slate-800 aria-pressed:bg-[#ede7da] dark:aria-pressed:bg-slate-700 whitespace-nowrap disabled:opacity-50";
-function zu(e, t) {
+var Wu = "px-2 py-1 text-xs font-medium rounded-md border border-[#cfc6b4] dark:border-slate-600 bg-[#fcfaf4] dark:bg-slate-900 text-stone-700 dark:text-slate-100 hover:bg-[#ede7da] dark:hover:bg-slate-800 aria-pressed:bg-[#ede7da] dark:aria-pressed:bg-slate-700 whitespace-nowrap disabled:opacity-50";
+function Gu(e, t) {
 	let [n, r] = (0, C.useState)(!1), [i, a] = (0, C.useState)(), [o, s] = (0, C.useState)("");
 	function c(n) {
 		if (!t) return;
-		let r = Nu(e, n);
+		let r = zu(e, n);
 		s(r.message), r.state !== e && t(r.state, r.selectedNode);
 	}
 	function l(o) {
@@ -50983,48 +52509,48 @@ function zu(e, t) {
 		}), a(void 0), r(!1)), !0);
 	}
 	function u(i, l) {
-		return t ? /* @__PURE__ */ (0, $.jsxs)("div", {
+		return t ? /* @__PURE__ */ (0, Q.jsxs)("div", {
 			className: "shrink-0 flex flex-wrap items-center gap-1.5 px-3 py-1.5",
 			children: [
-				/* @__PURE__ */ (0, $.jsx)("button", {
+				/* @__PURE__ */ (0, Q.jsx)("button", {
 					type: "button",
-					className: Ru,
+					className: Wu,
 					onClick: () => c({
 						type: "add-node",
 						kind: "switch"
 					}),
 					children: "+ Switch"
 				}),
-				/* @__PURE__ */ (0, $.jsx)("button", {
+				/* @__PURE__ */ (0, Q.jsx)("button", {
 					type: "button",
-					className: Ru,
+					className: Wu,
 					onClick: () => c({
 						type: "add-node",
 						kind: "router"
 					}),
 					children: "+ Router"
 				}),
-				/* @__PURE__ */ (0, $.jsx)("button", {
+				/* @__PURE__ */ (0, Q.jsx)("button", {
 					type: "button",
-					className: Ru,
+					className: Wu,
 					onClick: () => c({
 						type: "add-node",
 						kind: "host"
 					}),
 					children: "+ Linux PC"
 				}),
-				/* @__PURE__ */ (0, $.jsx)("button", {
+				/* @__PURE__ */ (0, Q.jsx)("button", {
 					type: "button",
-					className: Ru,
+					className: Wu,
 					"aria-pressed": n,
 					onClick: () => {
 						r(!n), a(void 0), s(n ? "" : "Выберите первый узел.");
 					},
 					children: "Соединить"
 				}),
-				/* @__PURE__ */ (0, $.jsx)("button", {
+				/* @__PURE__ */ (0, Q.jsx)("button", {
 					type: "button",
-					className: Ru,
+					className: Wu,
 					disabled: n || l === null && Object.keys(e.devices).length < 2,
 					onClick: () => c(l === null ? {
 						type: "remove-node",
@@ -51035,7 +52561,7 @@ function zu(e, t) {
 					}),
 					children: l === null ? "Удалить узел" : "Удалить кабель"
 				}),
-				/* @__PURE__ */ (0, $.jsx)("span", {
+				/* @__PURE__ */ (0, Q.jsx)("span", {
 					role: "status",
 					className: "text-xs text-stone-600 dark:text-slate-300",
 					children: o
@@ -51050,14 +52576,14 @@ function zu(e, t) {
 	};
 }
 // src/labs-workbench/components/useTopologyViewport.ts
-var Bu = (e, t) => Math.hypot(e.x - t.x, e.y - t.y), Vu = (e, t) => ({
+var Ku = (e, t) => Math.hypot(e.x - t.x, e.y - t.y), qu = (e, t) => ({
 	x: (e.x + t.x) / 2,
 	y: (e.y + t.y) / 2
-}), Hu = (e) => ({
+}), Ju = (e) => ({
 	x: e.clientX,
 	y: e.clientY
 });
-function Uu(e, t, n, r, i, a, o, s, c) {
+function Yu(e, t, n, r, i, a, o, s, c) {
 	let l = (0, C.useRef)(null), [u, d] = (0, C.useState)(null), f = (0, C.useRef)(null), p = (0, C.useRef)(/* @__PURE__ */ new Map()), m = (0, C.useRef)(!1), [h, g] = (0, C.useState)({
 		width: 0,
 		height: 0
@@ -51113,13 +52639,13 @@ function Uu(e, t, n, r, i, a, o, s, c) {
 		let t = (t) => {
 			t.preventDefault();
 			let n = t.deltaMode === 1 ? 16 : t.deltaMode === 2 ? e.clientHeight : 1;
-			te.current(Math.exp(-t.deltaY * n * .0015), Hu(t));
+			te.current(Math.exp(-t.deltaY * n * .0015), Ju(t));
 		};
 		return e.addEventListener("wheel", t, { passive: !1 }), () => e.removeEventListener("wheel", t);
 	});
 	function D(e) {
 		if (e.button !== 0) return;
-		let n = Hu(e);
+		let n = Ju(e);
 		if (e.pointerType === "touch" && (p.current.set(e.pointerId, n), p.current.size > 1 && (f.current = null, m.current = !0)), e.currentTarget.setPointerCapture(e.pointerId), m.current || f.current) return;
 		let r = e.target.closest("[data-topology-node], [data-topology-link]"), i = r?.dataset.topologyNode, a = r?.dataset.topologyLink;
 		f.current = {
@@ -51139,17 +52665,17 @@ function Uu(e, t, n, r, i, a, o, s, c) {
 		};
 	}
 	function ne(e) {
-		let t = Hu(e);
+		let t = Ju(e);
 		if (p.current.has(e.pointerId)) {
 			let n = Array.from(p.current.values());
 			if (p.current.set(e.pointerId, t), m.current && n.length === 2) {
-				let e = Array.from(p.current.values()), t = Bu(n[0], n[1]);
-				t > 0 && E(Bu(e[0], e[1]) / t, Vu(n[0], n[1]), Vu(e[0], e[1]));
+				let e = Array.from(p.current.values()), t = Ku(n[0], n[1]);
+				t > 0 && E(Ku(e[0], e[1]) / t, qu(n[0], n[1]), qu(e[0], e[1]));
 				return;
 			}
 		}
 		let r = f.current;
-		if (!r || r.id !== e.pointerId || !r.moved && Bu(r.start, t) < 4) return;
+		if (!r || r.id !== e.pointerId || !r.moved && Ku(r.start, t) < 4) return;
 		r.moved = !0;
 		let i = (t.x - r.start.x) * r.unit, a = (t.y - r.start.y) * r.unit, { node: o, link: s } = r.target;
 		if (o && r.origin) {
@@ -51173,7 +52699,7 @@ function Uu(e, t, n, r, i, a, o, s, c) {
 		t && t.id === e.pointerId && (f.current = null, t.moved && t.target.node && t.origin && e.type === "pointerup" && a(t.target.node, {
 			x: t.origin.x + (e.clientX - t.start.x) * t.unit,
 			y: t.origin.y + (e.clientY - t.start.y) * t.unit
-		}), e.type !== "pointerup" || t.moved || Bu(t.start, Hu(e)) >= 4 || (t.target.node && r(t.target.node), t.target.link !== void 0 && i(t.target.link)));
+		}), e.type !== "pointerup" || t.moved || Ku(t.start, Ju(e)) >= 4 || (t.target.node && r(t.target.node), t.target.link !== void 0 && i(t.target.link)));
 	}
 	return {
 		svgRef: l,
@@ -51193,7 +52719,7 @@ function Uu(e, t, n, r, i, a, o, s, c) {
 	};
 }
 // src/labs-workbench/components/TopologyCanvas.tsx
-function Wu(e) {
+function Xu(e) {
 	let t = {
 		1: {
 			fill: "#e7e5e4",
@@ -51241,13 +52767,13 @@ function Wu(e) {
 	];
 	return n[Math.abs(e) % n.length];
 }
-function Gu(e, t) {
+function Zu(e, t) {
 	let n = e.links.find((e) => e.a === t || e.b === t);
 	if (!n) return null;
 	let r = n.a === t ? n.b : n.a, i = n.a === t ? n.bIf : n.aIf, a = e.devices[r]?.interfaces[i];
 	return a?.switchport?.mode === "access" ? a.switchport.accessVlan ?? 1 : null;
 }
-function Ku(e) {
+function Qu(e) {
 	let t = Object.values(e.interfaces), n = t.find((e) => /^Vlan\d+$/i.test(e.name) && e.ipv4);
 	if (n?.ipv4) return `${n.ipv4.address}/${n.ipv4.prefix}`;
 	let r = t.find((e) => !/^Loopback/i.test(e.name) && e.ipv4);
@@ -51255,25 +52781,25 @@ function Ku(e) {
 	let i = t.find((e) => e.ipv4);
 	if (i?.ipv4) return `${i.ipv4.address}/${i.ipv4.prefix}`;
 }
-function qu(e, t, n, r, i) {
+function $u(e, t, n, r, i) {
 	if (t === "host") {
-		let t = Ku(e);
+		let t = Qu(e);
 		return i ? t ?? "no IPv4" : t ? `${t} · DOWN` : "NO-CARRIER";
 	}
-	if (n === "l3") return Ku(e) ?? "L2 only";
+	if (n === "l3") return Qu(e) ?? "L2 only";
 	if (n === "stp") {
 		let t = r.bridges[e.id];
-		return t ? `Pri ${t.bridgeId.priority} · Cost ${t.rootPathCost}` : Ku(e) ?? "L3 routed";
+		return t ? `Pri ${t.bridgeId.priority} · Cost ${t.rootPathCost}` : Qu(e) ?? "L3 routed";
 	}
 	if (n === "vlan") {
 		let t = Object.keys(e.vlans).map(Number).filter((e) => e !== 1).sort((e, t) => e - t);
 		return t.length ? `VLAN ${t.slice(0, 4).join(",")}${t.length > 4 ? "…" : ""}` : "VLAN 1";
 	}
 	let a = Object.values(e.interfaces).filter((e) => !/^(Vlan|Loopback)/i.test(e.name)), o = a.filter((e) => e.adminUp).length;
-	return a.length ? `L1 ${o}/${a.length} UP` : Ku(e) ?? "UP";
+	return a.length ? `L1 ${o}/${a.length} UP` : Qu(e) ?? "UP";
 }
-function Ju(e, t, n, r, i, a, o) {
-	let s = e.devices[n], c = s?.interfaces[r], l = pu(r);
+function ed(e, t, n, r, i, a, o) {
+	let s = e.devices[n], c = s?.interfaces[r], l = yu(r);
 	if (!s || !c) return {
 		text: l,
 		tone: "up"
@@ -51335,8 +52861,8 @@ function Ju(e, t, n, r, i, a, o) {
 		tone: "up"
 	};
 }
-var Yu = ({ state: e, activeDeviceId: t, overlay: n, selectedLinkIndex: r, activeTrace: i, onSelectDevice: a, onSelectLink: o, compact: s = !1, desktopSize: c, onChangeOverlay: l, onGoToConsole: u, onGoToTasks: d, onEdit: f, initialPositions: p, positionKey: m, renderGraph: h }) => {
-	let [g, _] = (0, C.useState)(() => qe(m)), [v, y] = (0, C.useState)(!1), b = uu(), x = b && c, S = !v && x && c.size === "compact", w = (0, C.useRef)(null), T = (0, C.useRef)(null), ee = (0, C.useId)(), E = (0, C.useRef)(!1), te = zu(e, f ? (t, n) => {
+var td = ({ state: e, activeDeviceId: t, overlay: n, selectedLinkIndex: r, activeTrace: i, onSelectDevice: a, onSelectLink: o, compact: s = !1, desktopSize: c, onChangeOverlay: l, onGoToConsole: u, onGoToTasks: d, onEdit: f, initialPositions: p, positionKey: m, renderGraph: h }) => {
+	let [g, _] = (0, C.useState)(() => qe(m)), [v, y] = (0, C.useState)(!1), b = gu(), x = b && c, S = !v && x && c.size === "compact", w = (0, C.useRef)(null), T = (0, C.useRef)(null), ee = (0, C.useId)(), E = (0, C.useRef)(!1), te = Gu(e, f ? (t, n) => {
 		E.current = !(!n || e.devices[n]);
 		let r = Object.fromEntries(Object.entries(g).filter(([e]) => t.devices[e]));
 		_(r), Je(m, r), f(t, n);
@@ -51352,7 +52878,7 @@ var Yu = ({ state: e, activeDeviceId: t, overlay: n, selectedLinkIndex: r, activ
 		});
 	}
 	let O = (0, C.useMemo)(() => qt(e), [e]), ie = (0, C.useMemo)(() => Object.values(e.devices).filter((e) => e.vendor === "cisco-ios" || e.vendor === "eltex-mes").length, [e]), { graph: k, placedLabels: ae, labelTones: oe, fitBox: se } = (0, C.useMemo)(() => {
-		let t = xu(e, !1, {
+		let t = Du(e, !1, {
 			...p,
 			...g
 		}), r = t.nodes.map((e) => {
@@ -51369,7 +52895,7 @@ var Yu = ({ state: e, activeDeviceId: t, overlay: n, selectedLinkIndex: r, activ
 		for (let t of i.links) {
 			let r = e.links[t.index];
 			if (!r) continue;
-			let i = e.devices[r.a]?.interfaces[r.aIf], c = e.devices[r.b]?.interfaces[r.bIf], l = Ju(e, O, r.a, r.aIf, r.up, !!c?.adminUp, n), u = Ju(e, O, r.b, r.bIf, r.up, !!i?.adminUp, n);
+			let i = e.devices[r.a]?.interfaces[r.aIf], c = e.devices[r.b]?.interfaces[r.bIf], l = ed(e, O, r.a, r.aIf, r.up, !!c?.adminUp, n), u = ed(e, O, r.b, r.bIf, r.up, !!i?.adminUp, n);
 			r.up && i?.adminUp && c?.adminUp || s.push({
 				x0: t.midX - 11,
 				x1: t.midX + 11,
@@ -51377,7 +52903,7 @@ var Yu = ({ state: e, activeDeviceId: t, overlay: n, selectedLinkIndex: r, activ
 				y1: t.midY + 11
 			}), a[t.a.key] = { text: l.text }, a[t.b.key] = { text: u.text }, o[t.a.key] = l.tone, o[t.b.key] = u.tone;
 		}
-		let c = Tu(i, a, s), l = Eu(i, c, 16), u = Math.max(l.width, 540), d = Math.max(l.height, 260), f = (l.minX + l.maxX) / 2, m = (l.minY + l.maxY) / 2;
+		let c = ju(i, a, s), l = Mu(i, c, 16), u = Math.max(l.width, 540), d = Math.max(l.height, 260), f = (l.minX + l.maxX) / 2, m = (l.minY + l.maxY) / 2;
 		return {
 			graph: i,
 			placedLabels: c,
@@ -51395,7 +52921,7 @@ var Yu = ({ state: e, activeDeviceId: t, overlay: n, selectedLinkIndex: r, activ
 		n,
 		p,
 		g
-	]), ce = Uu(se, k.nodeMap, _, ne, o, (e, t) => {
+	]), ce = Yu(se, k.nodeMap, _, ne, o, (e, t) => {
 		let n = {
 			...g,
 			[e]: t
@@ -51407,21 +52933,21 @@ var Yu = ({ state: e, activeDeviceId: t, overlay: n, selectedLinkIndex: r, activ
 	(0, C.useLayoutEffect)(() => {
 		E.current && (E.current = !1, ce.fit());
 	}, [se, ce]);
-	let { x: le, y: ue, width: de, height: fe, zoom: pe } = ce.view, me = /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [/* @__PURE__ */ (0, $.jsx)("button", {
+	let { x: le, y: ue, width: de, height: fe, zoom: pe } = ce.view, me = /* @__PURE__ */ (0, Q.jsxs)(Q.Fragment, { children: [/* @__PURE__ */ (0, Q.jsx)("button", {
 		type: "button",
-		className: Ru,
+		className: Wu,
 		onClick: ce.fit,
 		children: "Вписать"
-	}), /* @__PURE__ */ (0, $.jsx)("button", {
+	}), /* @__PURE__ */ (0, Q.jsx)("button", {
 		type: "button",
-		className: Ru,
+		className: Wu,
 		onClick: ce.reset,
 		children: "Авторасстановка"
 	})] });
 	function he() {
 		b && ce.fit(), y(!0);
 	}
-	let ge = x ? /* @__PURE__ */ (0, $.jsx)("div", {
+	let ge = x ? /* @__PURE__ */ (0, Q.jsx)("div", {
 		role: "group",
 		"aria-label": "Размер топологии",
 		className: "inline-flex shrink-0 rounded-md border border-[#dfd8c8] dark:border-slate-700 bg-[#ede7da] dark:bg-slate-800 p-0.5",
@@ -51429,7 +52955,7 @@ var Yu = ({ state: e, activeDeviceId: t, overlay: n, selectedLinkIndex: r, activ
 			["compact", "Компакт"],
 			["standard", "Стандарт"],
 			["fullscreen", "Во весь экран"]
-		].map(([e, t]) => /* @__PURE__ */ (0, $.jsx)("button", {
+		].map(([e, t]) => /* @__PURE__ */ (0, Q.jsx)("button", {
 			type: "button",
 			ref: e === "fullscreen" && !v ? T : void 0,
 			"aria-pressed": e === (v ? "fullscreen" : c.size),
@@ -51439,25 +52965,25 @@ var Yu = ({ state: e, activeDeviceId: t, overlay: n, selectedLinkIndex: r, activ
 			},
 			children: t
 		}, e))
-	}) : null, _e = /* @__PURE__ */ (0, $.jsxs)("div", {
+	}) : null, _e = /* @__PURE__ */ (0, Q.jsxs)("div", {
 		className: "ml-auto flex items-center gap-1",
 		role: "group",
 		"aria-label": "Масштаб",
 		children: [
-			/* @__PURE__ */ (0, $.jsx)("button", {
+			/* @__PURE__ */ (0, Q.jsx)("button", {
 				type: "button",
-				className: Ru,
+				className: Wu,
 				"aria-label": "Уменьшить масштаб",
 				onClick: () => ce.zoomBy(1 / 1.2),
 				children: "−"
 			}),
-			/* @__PURE__ */ (0, $.jsxs)("output", {
+			/* @__PURE__ */ (0, Q.jsxs)("output", {
 				className: "px-1.5 py-1 text-xs font-mono rounded text-stone-700 dark:text-slate-200 bg-[#fcfaf4] dark:bg-slate-900",
 				children: [Math.round(pe * 100), "%"]
 			}),
-			/* @__PURE__ */ (0, $.jsx)("button", {
+			/* @__PURE__ */ (0, Q.jsx)("button", {
 				type: "button",
-				className: Ru,
+				className: Wu,
 				"aria-label": "Увеличить масштаб",
 				onClick: () => ce.zoomBy(1.2),
 				children: "+"
@@ -51472,13 +52998,13 @@ var Yu = ({ state: e, activeDeviceId: t, overlay: n, selectedLinkIndex: r, activ
 		let e = /* @__PURE__ */ new Map();
 		if (i) for (let t of i.hops) e.set(t.linkIndex, t.status);
 		return e;
-	}, [i]), be = v && b && k.nodes.length === 1 ? e.devices[k.nodes[0].id] : void 0, A = Object.values(e.devices).filter((e) => e.vendor === "eltex-mes").flatMap((e) => Object.values(e.interfaces).filter((e) => /^GigabitEthernet\d/i.test(e.name))), j = be ? Object.values(be.interfaces).filter((e) => /^(FastEthernet|GigabitEthernet|Ethernet|eth)\d/i.test(e.name) && !e.name.includes(".")) : [], xe = j.filter((e) => e.adminUp), Se = /* @__PURE__ */ (0, $.jsxs)("div", {
+	}, [i]), be = v && b && k.nodes.length === 1 ? e.devices[k.nodes[0].id] : void 0, A = Object.values(e.devices).filter((e) => e.vendor === "eltex-mes").flatMap((e) => Object.values(e.interfaces).filter((e) => /^GigabitEthernet\d/i.test(e.name))), j = be ? Object.values(be.interfaces).filter((e) => /^(FastEthernet|GigabitEthernet|Ethernet|eth)\d/i.test(e.name) && !e.name.includes(".")) : [], xe = j.filter((e) => e.adminUp), Se = /* @__PURE__ */ (0, Q.jsxs)("div", {
 		className: `flex flex-col w-full select-none ${S ? "h-full min-h-0" : "h-full min-h-[260px]"} ${h ? "bg-[#f3eee2]" : "bg-[#f5f1e6]"} dark:bg-[#08101d] rounded-lg border border-[#dfd8c8] dark:border-slate-800 overflow-hidden`,
 		children: [
-			v && /* @__PURE__ */ (0, $.jsxs)("div", {
+			v && /* @__PURE__ */ (0, Q.jsxs)("div", {
 				className: "shrink-0 flex flex-wrap items-center gap-1.5 px-3 py-2 bg-[#fcfaf4] dark:bg-[#0b1322] border-b border-[#dfd8c8] dark:border-slate-800",
 				children: [
-					ve.map(([e, t]) => /* @__PURE__ */ (0, $.jsx)("button", {
+					ve.map(([e, t]) => /* @__PURE__ */ (0, Q.jsx)("button", {
 						type: "button",
 						className: "px-2 py-1 text-xs font-medium rounded-md border border-[#cfc6b4] dark:border-slate-600 bg-[#fcfaf4] dark:bg-slate-900 text-stone-700 dark:text-slate-100 hover:bg-[#ede7da] dark:hover:bg-slate-800 aria-pressed:bg-[#ede7da] dark:aria-pressed:bg-slate-700 whitespace-nowrap disabled:opacity-50",
 						"aria-pressed": n === e,
@@ -51487,29 +53013,29 @@ var Yu = ({ state: e, activeDeviceId: t, overlay: n, selectedLinkIndex: r, activ
 					}, e)),
 					me,
 					ge,
-					/* @__PURE__ */ (0, $.jsx)("select", {
+					/* @__PURE__ */ (0, Q.jsx)("select", {
 						"aria-label": "Устройство",
 						className: "px-2 py-1 text-xs font-medium rounded-md border border-[#cfc6b4] dark:border-slate-600 bg-[#fcfaf4] dark:bg-slate-900 text-stone-700 dark:text-slate-100 hover:bg-[#ede7da] dark:hover:bg-slate-800 aria-pressed:bg-[#ede7da] dark:aria-pressed:bg-slate-700 whitespace-nowrap disabled:opacity-50 max-w-[10rem] text-base! sm:text-xs!",
 						value: D,
 						onChange: (e) => ne(e.target.value),
-						children: Object.values(e.devices).map((e) => /* @__PURE__ */ (0, $.jsx)("option", {
+						children: Object.values(e.devices).map((e) => /* @__PURE__ */ (0, Q.jsx)("option", {
 							value: e.id,
 							children: e.hostname
 						}, e.id))
 					}),
-					/* @__PURE__ */ (0, $.jsx)("button", {
+					/* @__PURE__ */ (0, Q.jsx)("button", {
 						type: "button",
 						className: "px-2 py-1 text-xs font-medium rounded-md border border-[#cfc6b4] dark:border-slate-600 bg-[#fcfaf4] dark:bg-slate-900 text-stone-700 dark:text-slate-100 hover:bg-[#ede7da] dark:hover:bg-slate-800 aria-pressed:bg-[#ede7da] dark:aria-pressed:bg-slate-700 whitespace-nowrap disabled:opacity-50",
 						onClick: () => re(u),
 						children: "Консоль"
 					}),
-					/* @__PURE__ */ (0, $.jsx)("button", {
+					/* @__PURE__ */ (0, Q.jsx)("button", {
 						type: "button",
 						className: "px-2 py-1 text-xs font-medium rounded-md border border-[#cfc6b4] dark:border-slate-600 bg-[#fcfaf4] dark:bg-slate-900 text-stone-700 dark:text-slate-100 hover:bg-[#ede7da] dark:hover:bg-slate-800 aria-pressed:bg-[#ede7da] dark:aria-pressed:bg-slate-700 whitespace-nowrap disabled:opacity-50",
 						onClick: () => re(d),
 						children: "Задачи"
 					}),
-					/* @__PURE__ */ (0, $.jsx)("button", {
+					/* @__PURE__ */ (0, Q.jsx)("button", {
 						type: "button",
 						autoFocus: !0,
 						className: "px-2 py-1 text-xs font-medium rounded-md border border-[#cfc6b4] dark:border-slate-600 bg-[#fcfaf4] dark:bg-slate-900 text-stone-700 dark:text-slate-100 hover:bg-[#ede7da] dark:hover:bg-slate-800 aria-pressed:bg-[#ede7da] dark:aria-pressed:bg-slate-700 whitespace-nowrap disabled:opacity-50",
@@ -51519,9 +53045,9 @@ var Yu = ({ state: e, activeDeviceId: t, overlay: n, selectedLinkIndex: r, activ
 					_e
 				]
 			}),
-			/* @__PURE__ */ (0, $.jsx)("div", {
+			/* @__PURE__ */ (0, Q.jsx)("div", {
 				className: "relative flex-1 min-h-0",
-				children: /* @__PURE__ */ (0, $.jsxs)("svg", {
+				children: /* @__PURE__ */ (0, Q.jsxs)("svg", {
 					ref: ce.svgRef,
 					...ce.pointerHandlers,
 					viewBox: `${le} ${ue} ${de} ${fe}`,
@@ -51530,33 +53056,33 @@ var Yu = ({ state: e, activeDeviceId: t, overlay: n, selectedLinkIndex: r, activ
 					role: "group",
 					"aria-label": "Интерактивная сетевая топология стенда",
 					children: [
-						/* @__PURE__ */ (0, $.jsx)("defs", { children: /* @__PURE__ */ (0, $.jsx)("pattern", {
+						/* @__PURE__ */ (0, Q.jsx)("defs", { children: /* @__PURE__ */ (0, Q.jsx)("pattern", {
 							id: ee,
 							width: "24",
 							height: "24",
 							patternUnits: "userSpaceOnUse",
-							children: /* @__PURE__ */ (0, $.jsx)("circle", {
+							children: /* @__PURE__ */ (0, Q.jsx)("circle", {
 								cx: "1",
 								cy: "1",
 								r: "1",
 								className: "fill-[#cfc6b4]/75 dark:fill-slate-700/45"
 							})
 						}) }),
-						/* @__PURE__ */ (0, $.jsx)("rect", {
+						/* @__PURE__ */ (0, Q.jsx)("rect", {
 							x: le - de * 4,
 							y: ue - fe * 4,
 							width: de * 9,
 							height: fe * 9,
 							fill: `url(#${ee})`
 						}),
-						h ? h(k, D, ne, o) : /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [
+						h ? h(k, D, ne, o) : /* @__PURE__ */ (0, Q.jsxs)(Q.Fragment, { children: [
 							k.links.map((t) => {
 								let n = e.links[t.index];
 								if (!n) return null;
 								let i = e.devices[n.a], a = e.devices[n.b], s = i?.interfaces[n.aIf], c = a?.interfaces[n.bIf], l = !!(s?.adminUp && c?.adminUp), u = n.up && l, d = O.bridges[n.a]?.ports[n.aIf], f = O.bridges[n.b]?.ports[n.bIf], p = u && (d?.portState === "blocking" || f?.portState === "blocking"), m = ye.get(t.index), h = r === t.index, g = "#059669", _, v = h ? 3.8 : 2.6;
 								u ? p ? (g = "#d97706", _ = "6 4") : m === "forwarded" ? (g = "#10b981", v = 4) : m === "blocked" && (g = "#e11d48", _ = "6 4", v = 3.5) : (g = "#e11d48", _ = "7 5");
 								let y = !s?.adminUp || !n.up ? "#e11d48" : d?.portState === "blocking" ? "#d97706" : u ? "#10b981" : "#e11d48", b = !c?.adminUp || !n.up ? "#e11d48" : f?.portState === "blocking" ? "#d97706" : u ? "#10b981" : "#e11d48";
-								return /* @__PURE__ */ (0, $.jsxs)("g", {
+								return /* @__PURE__ */ (0, Q.jsxs)("g", {
 									className: "cursor-pointer group",
 									"data-topology-link": t.index,
 									role: "button",
@@ -51566,13 +53092,13 @@ var Yu = ({ state: e, activeDeviceId: t, overlay: n, selectedLinkIndex: r, activ
 										(e.key === "Enter" || e.key === " ") && (e.preventDefault(), o(t.index));
 									},
 									children: [
-										/* @__PURE__ */ (0, $.jsx)("path", {
+										/* @__PURE__ */ (0, Q.jsx)("path", {
 											d: t.pathD,
 											fill: "none",
 											stroke: "transparent",
 											strokeWidth: 18
 										}),
-										h && /* @__PURE__ */ (0, $.jsx)("path", {
+										h && /* @__PURE__ */ (0, Q.jsx)("path", {
 											d: t.pathD,
 											fill: "none",
 											stroke: "#38bdf8",
@@ -51580,7 +53106,7 @@ var Yu = ({ state: e, activeDeviceId: t, overlay: n, selectedLinkIndex: r, activ
 											strokeWidth: 8,
 											strokeLinecap: "round"
 										}),
-										/* @__PURE__ */ (0, $.jsx)("path", {
+										/* @__PURE__ */ (0, Q.jsx)("path", {
 											d: t.pathD,
 											fill: "none",
 											stroke: g,
@@ -51589,18 +53115,18 @@ var Yu = ({ state: e, activeDeviceId: t, overlay: n, selectedLinkIndex: r, activ
 											strokeLinecap: "round",
 											strokeLinejoin: "round"
 										}),
-										m === "forwarded" && /* @__PURE__ */ (0, $.jsx)("circle", {
+										m === "forwarded" && /* @__PURE__ */ (0, Q.jsx)("circle", {
 											r: "5",
 											fill: "#10b981",
 											stroke: "#ffffff",
 											strokeWidth: 1.5,
-											children: /* @__PURE__ */ (0, $.jsx)("animateMotion", {
+											children: /* @__PURE__ */ (0, Q.jsx)("animateMotion", {
 												dur: "1.25s",
 												repeatCount: "indefinite",
 												path: t.pathD
 											})
 										}),
-										/* @__PURE__ */ (0, $.jsx)("circle", {
+										/* @__PURE__ */ (0, Q.jsx)("circle", {
 											cx: t.a.x,
 											cy: t.a.y,
 											r: 4.8,
@@ -51608,7 +53134,7 @@ var Yu = ({ state: e, activeDeviceId: t, overlay: n, selectedLinkIndex: r, activ
 											stroke: "#ffffff",
 											strokeWidth: 1.4
 										}),
-										/* @__PURE__ */ (0, $.jsx)("circle", {
+										/* @__PURE__ */ (0, Q.jsx)("circle", {
 											cx: t.b.x,
 											cy: t.b.y,
 											r: 4.8,
@@ -51616,14 +53142,14 @@ var Yu = ({ state: e, activeDeviceId: t, overlay: n, selectedLinkIndex: r, activ
 											stroke: "#ffffff",
 											strokeWidth: 1.4
 										}),
-										!u && /* @__PURE__ */ (0, $.jsxs)("g", {
+										!u && /* @__PURE__ */ (0, Q.jsxs)("g", {
 											transform: `translate(${t.midX}, ${t.midY})`,
-											children: [/* @__PURE__ */ (0, $.jsx)("circle", {
+											children: [/* @__PURE__ */ (0, Q.jsx)("circle", {
 												r: 10,
 												fill: "#fff1f2",
 												stroke: "#e11d48",
 												strokeWidth: 1.6
-											}), /* @__PURE__ */ (0, $.jsx)("text", {
+											}), /* @__PURE__ */ (0, Q.jsx)("text", {
 												y: 4,
 												textAnchor: "middle",
 												fill: "#be123c",
@@ -51633,14 +53159,14 @@ var Yu = ({ state: e, activeDeviceId: t, overlay: n, selectedLinkIndex: r, activ
 												children: "×"
 											})]
 										}),
-										p && /* @__PURE__ */ (0, $.jsxs)("g", {
+										p && /* @__PURE__ */ (0, Q.jsxs)("g", {
 											transform: `translate(${t.midX}, ${t.midY})`,
-											children: [/* @__PURE__ */ (0, $.jsx)("circle", {
+											children: [/* @__PURE__ */ (0, Q.jsx)("circle", {
 												r: 10,
 												fill: "#fffbeb",
 												stroke: "#d97706",
 												strokeWidth: 1.6
-											}), /* @__PURE__ */ (0, $.jsx)("circle", {
+											}), /* @__PURE__ */ (0, Q.jsx)("circle", {
 												r: 3.6,
 												fill: "#d97706"
 											})]
@@ -51650,11 +53176,11 @@ var Yu = ({ state: e, activeDeviceId: t, overlay: n, selectedLinkIndex: r, activ
 							}),
 							ae.map((e) => {
 								let t = oe[e.key] ?? "up", n = t === "down" ? "fill-rose-50 dark:fill-rose-950/95 stroke-rose-400 dark:stroke-rose-700" : t === "stp-blk" ? "fill-amber-50 dark:fill-amber-950/95 stroke-amber-400 dark:stroke-amber-600" : t === "trunk" ? "fill-sky-50 dark:fill-sky-950/95 stroke-sky-400 dark:stroke-sky-600" : "fill-white/95 dark:fill-slate-900/95 stroke-[#bfb5a0] dark:stroke-slate-600", r = t === "down" ? "fill-rose-800 dark:fill-rose-200" : t === "stp-blk" ? "fill-amber-900 dark:fill-amber-200" : t === "trunk" ? "fill-sky-900 dark:fill-sky-200" : "fill-stone-900 dark:fill-slate-100";
-								return /* @__PURE__ */ (0, $.jsxs)("g", {
+								return /* @__PURE__ */ (0, Q.jsxs)("g", {
 									className: "cursor-pointer",
 									"data-topology-link": e.linkIndex,
 									children: [
-										e.leader && /* @__PURE__ */ (0, $.jsx)("line", {
+										e.leader && /* @__PURE__ */ (0, Q.jsx)("line", {
 											x1: e.socketX,
 											y1: e.socketY,
 											x2: e.x,
@@ -51663,7 +53189,7 @@ var Yu = ({ state: e, activeDeviceId: t, overlay: n, selectedLinkIndex: r, activ
 											strokeWidth: 1,
 											strokeDasharray: "2 2"
 										}),
-										/* @__PURE__ */ (0, $.jsx)("rect", {
+										/* @__PURE__ */ (0, Q.jsx)("rect", {
 											x: e.x - e.width / 2,
 											y: e.y - e.height / 2,
 											width: e.width,
@@ -51672,7 +53198,7 @@ var Yu = ({ state: e, activeDeviceId: t, overlay: n, selectedLinkIndex: r, activ
 											className: n,
 											strokeWidth: 1.2
 										}),
-										/* @__PURE__ */ (0, $.jsx)("text", {
+										/* @__PURE__ */ (0, Q.jsx)("text", {
 											x: e.x,
 											y: e.y + 4,
 											textAnchor: "middle",
@@ -51688,8 +53214,8 @@ var Yu = ({ state: e, activeDeviceId: t, overlay: n, selectedLinkIndex: r, activ
 							k.nodes.map((t) => {
 								let r = e.devices[t.id];
 								if (!r) return null;
-								let i = t.id === D, a = t.kind === "host", o = t.kind === "router", s = O.bridges[t.id], c = !!(s && s.rootDevice === t.id && ie > 1), l = a ? Gu(e, t.id) : null, u = l === null ? null : Wu(l), d = a ? e.links.find((e) => e.a === t.id || e.b === t.id) : void 0, f = a ? Object.values(r.interfaces)[0] : void 0, p = d && a ? e.devices[d.a === t.id ? d.b : d.a]?.interfaces[d.a === t.id ? d.bIf : d.aIf] : void 0, m = !a || !!(f?.adminUp && (!d || d.up && (p?.adminUp ?? !0))), h = qu(r, t.kind, n, O, m), g = t.width, _ = t.height;
-								return /* @__PURE__ */ (0, $.jsxs)("g", {
+								let i = t.id === D, a = t.kind === "host", o = t.kind === "router", s = O.bridges[t.id], c = !!(s && s.rootDevice === t.id && ie > 1), l = a ? Zu(e, t.id) : null, u = l === null ? null : Xu(l), d = a ? e.links.find((e) => e.a === t.id || e.b === t.id) : void 0, f = a ? Object.values(r.interfaces)[0] : void 0, p = d && a ? e.devices[d.a === t.id ? d.b : d.a]?.interfaces[d.a === t.id ? d.bIf : d.aIf] : void 0, m = !a || !!(f?.adminUp && (!d || d.up && (p?.adminUp ?? !0))), h = $u(r, t.kind, n, O, m), g = t.width, _ = t.height;
+								return /* @__PURE__ */ (0, Q.jsxs)("g", {
 									transform: `translate(${t.x - g / 2}, ${t.y - _ / 2})`,
 									className: "cursor-pointer",
 									"data-topology-node": t.id,
@@ -51700,7 +53226,7 @@ var Yu = ({ state: e, activeDeviceId: t, overlay: n, selectedLinkIndex: r, activ
 										(e.key === "Enter" || e.key === " ") && (e.preventDefault(), ne(t.id));
 									},
 									children: [
-										i && /* @__PURE__ */ (0, $.jsx)("rect", {
+										i && /* @__PURE__ */ (0, Q.jsx)("rect", {
 											x: -3,
 											y: -3,
 											width: g + 6,
@@ -51710,14 +53236,14 @@ var Yu = ({ state: e, activeDeviceId: t, overlay: n, selectedLinkIndex: r, activ
 											className: a ? "stroke-emerald-500/40" : "stroke-[#1e3a8a]/35 dark:stroke-sky-400/40",
 											strokeWidth: 3
 										}),
-										/* @__PURE__ */ (0, $.jsx)("rect", {
+										/* @__PURE__ */ (0, Q.jsx)("rect", {
 											width: g,
 											height: _,
 											rx: a ? 10 : 8,
 											className: i ? a ? "fill-[#fcfaf4] dark:fill-[#0d1c2e] stroke-emerald-600 dark:stroke-emerald-400" : "fill-[#fcfaf4] dark:fill-[#0d1c2e] stroke-[#1e3a8a] dark:stroke-sky-400" : a ? "fill-[#f0ebe0] dark:fill-[#0f1a2a] stroke-[#c7beab] dark:stroke-slate-700 hover:stroke-emerald-600 dark:hover:stroke-emerald-400" : "fill-[#fcfaf4] dark:fill-[#0f1a2a] stroke-[#c7beab] dark:stroke-slate-700 hover:stroke-[#1e3a8a] dark:hover:stroke-sky-400",
 											strokeWidth: i ? 2.4 : 1.4
 										}),
-										/* @__PURE__ */ (0, $.jsx)("text", {
+										/* @__PURE__ */ (0, Q.jsx)("text", {
 											x: 10,
 											y: 17.5,
 											fontSize: "9.5",
@@ -51726,16 +53252,16 @@ var Yu = ({ state: e, activeDeviceId: t, overlay: n, selectedLinkIndex: r, activ
 											className: a ? "fill-emerald-700 dark:fill-emerald-400" : o ? "fill-indigo-700 dark:fill-indigo-300" : "fill-stone-500 dark:fill-slate-400",
 											children: a ? i && l !== null ? "PC" : "PC / LINUX" : o ? "ROUTER" : "SWITCH"
 										}),
-										a && l !== null && u && /* @__PURE__ */ (0, $.jsxs)("g", {
+										a && l !== null && u && /* @__PURE__ */ (0, Q.jsxs)("g", {
 											transform: `translate(${g - 42}, 6)`,
-											children: [/* @__PURE__ */ (0, $.jsx)("rect", {
+											children: [/* @__PURE__ */ (0, Q.jsx)("rect", {
 												width: 34,
 												height: 16,
 												rx: 4,
 												fill: u.fill,
 												stroke: u.stroke,
 												strokeWidth: 1
-											}), /* @__PURE__ */ (0, $.jsxs)("text", {
+											}), /* @__PURE__ */ (0, Q.jsxs)("text", {
 												x: 17,
 												y: 11.5,
 												textAnchor: "middle",
@@ -51746,16 +53272,16 @@ var Yu = ({ state: e, activeDeviceId: t, overlay: n, selectedLinkIndex: r, activ
 												children: ["V", l]
 											})]
 										}),
-										!a && c && /* @__PURE__ */ (0, $.jsxs)("g", {
+										!a && c && /* @__PURE__ */ (0, Q.jsxs)("g", {
 											transform: `translate(${g - (i ? 104 : 58)}, 6)`,
-											children: [/* @__PURE__ */ (0, $.jsx)("rect", {
+											children: [/* @__PURE__ */ (0, Q.jsx)("rect", {
 												width: 50,
 												height: 16,
 												rx: 4,
 												fill: "#fef3c7",
 												stroke: "#d97706",
 												strokeWidth: 1
-											}), /* @__PURE__ */ (0, $.jsx)("text", {
+											}), /* @__PURE__ */ (0, Q.jsx)("text", {
 												x: 25,
 												y: 11.5,
 												textAnchor: "middle",
@@ -51766,14 +53292,14 @@ var Yu = ({ state: e, activeDeviceId: t, overlay: n, selectedLinkIndex: r, activ
 												children: "★ ROOT"
 											})]
 										}),
-										!a && i && /* @__PURE__ */ (0, $.jsxs)("g", {
+										!a && i && /* @__PURE__ */ (0, Q.jsxs)("g", {
 											transform: `translate(${g - 48}, 6)`,
-											children: [/* @__PURE__ */ (0, $.jsx)("rect", {
+											children: [/* @__PURE__ */ (0, Q.jsx)("rect", {
 												width: 40,
 												height: 16,
 												rx: 4,
 												className: "fill-[#1e3a8a] dark:fill-sky-600"
-											}), /* @__PURE__ */ (0, $.jsx)("text", {
+											}), /* @__PURE__ */ (0, Q.jsx)("text", {
 												x: 20,
 												y: 11.5,
 												textAnchor: "middle",
@@ -51784,14 +53310,14 @@ var Yu = ({ state: e, activeDeviceId: t, overlay: n, selectedLinkIndex: r, activ
 												children: "• CLI"
 											})]
 										}),
-										a && i && /* @__PURE__ */ (0, $.jsxs)("g", {
+										a && i && /* @__PURE__ */ (0, Q.jsxs)("g", {
 											transform: `translate(${g - (l === null ? 48 : 88)}, 6)`,
-											children: [/* @__PURE__ */ (0, $.jsx)("rect", {
+											children: [/* @__PURE__ */ (0, Q.jsx)("rect", {
 												width: 40,
 												height: 16,
 												rx: 4,
 												fill: "#059669"
-											}), /* @__PURE__ */ (0, $.jsx)("text", {
+											}), /* @__PURE__ */ (0, Q.jsx)("text", {
 												x: 20,
 												y: 11.5,
 												textAnchor: "middle",
@@ -51802,7 +53328,7 @@ var Yu = ({ state: e, activeDeviceId: t, overlay: n, selectedLinkIndex: r, activ
 												children: "• CLI"
 											})]
 										}),
-										/* @__PURE__ */ (0, $.jsx)("text", {
+										/* @__PURE__ */ (0, Q.jsx)("text", {
 											x: g / 2,
 											y: 44,
 											textAnchor: "middle",
@@ -51811,22 +53337,22 @@ var Yu = ({ state: e, activeDeviceId: t, overlay: n, selectedLinkIndex: r, activ
 											className: "fill-stone-950 dark:fill-white tracking-tight",
 											children: t.hostname
 										}),
-										a ? /* @__PURE__ */ (0, $.jsxs)("g", {
+										a ? /* @__PURE__ */ (0, Q.jsxs)("g", {
 											transform: `translate(9, ${_ - 27})`,
-											children: [/* @__PURE__ */ (0, $.jsx)("rect", {
+											children: [/* @__PURE__ */ (0, Q.jsx)("rect", {
 												width: g - 18,
 												height: 19,
 												rx: 4,
 												className: m ? "fill-[#fcfaf4] dark:fill-slate-950/90 stroke-[#d6cebc] dark:stroke-slate-700" : "fill-rose-50 dark:fill-rose-950/80 stroke-rose-300 dark:stroke-rose-700",
 												strokeWidth: 1
-											}), /* @__PURE__ */ (0, $.jsx)("text", {
+											}), /* @__PURE__ */ (0, Q.jsx)("text", {
 												x: (g - 18) / 2,
 												y: 13,
 												textAnchor: "middle",
 												className: m ? "fill-stone-800 dark:fill-slate-200 text-[10px] font-mono font-medium" : "fill-rose-700 dark:fill-rose-300 text-[10px] font-mono font-semibold",
 												children: h
 											})]
-										}) : /* @__PURE__ */ (0, $.jsx)("text", {
+										}) : /* @__PURE__ */ (0, Q.jsx)("text", {
 											x: g / 2,
 											y: _ - 11,
 											textAnchor: "middle",
@@ -51840,10 +53366,10 @@ var Yu = ({ state: e, activeDeviceId: t, overlay: n, selectedLinkIndex: r, activ
 					]
 				})
 			}),
-			A.length > 0 && /* @__PURE__ */ (0, $.jsx)("ul", {
+			A.length > 0 && /* @__PURE__ */ (0, Q.jsx)("ul", {
 				"aria-label": "Порты Eltex",
 				className: "shrink-0 flex flex-wrap gap-2 px-3 py-1.5 text-xs text-stone-700 dark:text-slate-200",
-				children: A.map((e) => /* @__PURE__ */ (0, $.jsxs)("li", {
+				children: A.map((e) => /* @__PURE__ */ (0, Q.jsxs)("li", {
 					className: "font-mono",
 					children: [
 						e.name.replace(/^GigabitEthernet/i, "gi"),
@@ -51852,10 +53378,10 @@ var Yu = ({ state: e, activeDeviceId: t, overlay: n, selectedLinkIndex: r, activ
 					]
 				}, e.name))
 			}),
-			be && be.vendor !== "eltex-mes" && /* @__PURE__ */ (0, $.jsxs)("aside", {
+			be && be.vendor !== "eltex-mes" && /* @__PURE__ */ (0, Q.jsxs)("aside", {
 				"aria-label": "Состояние портов",
 				className: "self-center mb-3 mx-3 px-3 py-2 shrink-0 rounded-lg border border-[#dfd8c8] dark:border-slate-700 bg-[#fcfaf4] dark:bg-slate-900 text-xs text-stone-700 dark:text-slate-200",
-				children: [/* @__PURE__ */ (0, $.jsxs)("p", {
+				children: [/* @__PURE__ */ (0, Q.jsxs)("p", {
 					className: "font-semibold",
 					children: [
 						be.hostname,
@@ -51864,16 +53390,16 @@ var Yu = ({ state: e, activeDeviceId: t, overlay: n, selectedLinkIndex: r, activ
 						"/",
 						j.length
 					]
-				}), xe.length > 0 && /* @__PURE__ */ (0, $.jsxs)("p", {
+				}), xe.length > 0 && /* @__PURE__ */ (0, Q.jsxs)("p", {
 					className: "mt-1 font-mono",
-					children: [xe.slice(0, 6).map((e) => pu(e.name)).join(" · "), xe.length > 6 && ` · +${xe.length - 6}`]
+					children: [xe.slice(0, 6).map((e) => yu(e.name)).join(" · "), xe.length > 6 && ` · +${xe.length - 6}`]
 				})]
 			}),
-			!v && /* @__PURE__ */ (0, $.jsxs)("div", {
+			!v && /* @__PURE__ */ (0, Q.jsxs)("div", {
 				className: "shrink-0 flex flex-wrap items-center gap-1.5 px-3 py-2 bg-[#fcfaf4] dark:bg-[#0b1322] border-t border-[#dfd8c8] dark:border-slate-800",
 				children: [
 					me,
-					ge ?? /* @__PURE__ */ (0, $.jsx)("button", {
+					ge ?? /* @__PURE__ */ (0, Q.jsx)("button", {
 						type: "button",
 						ref: T,
 						className: "px-2 py-1 text-xs font-medium rounded-md border border-[#cfc6b4] dark:border-slate-600 bg-[#fcfaf4] dark:bg-slate-900 text-stone-700 dark:text-slate-100 hover:bg-[#ede7da] dark:hover:bg-slate-800 aria-pressed:bg-[#ede7da] dark:aria-pressed:bg-slate-700 whitespace-nowrap disabled:opacity-50",
@@ -51884,46 +53410,46 @@ var Yu = ({ state: e, activeDeviceId: t, overlay: n, selectedLinkIndex: r, activ
 				]
 			}),
 			te.toolbar(t, r),
-			/* @__PURE__ */ (0, $.jsxs)("div", {
+			/* @__PURE__ */ (0, Q.jsxs)("div", {
 				className: `shrink-0 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3 ${s ? "py-1.5 text-[10.5px]" : "py-2 text-[11px]"} bg-[#fcfaf4] dark:bg-[#0b1322] border-t border-[#dfd8c8] dark:border-slate-800 text-stone-600 dark:text-slate-300`,
-				children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+				children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "flex flex-wrap items-center gap-x-3.5 gap-y-1 font-mono",
 					children: [
-						/* @__PURE__ */ (0, $.jsxs)("span", {
+						/* @__PURE__ */ (0, Q.jsxs)("span", {
 							className: "inline-flex items-center gap-1.5 whitespace-nowrap",
-							children: [/* @__PURE__ */ (0, $.jsx)("span", { className: "inline-block w-4 h-0.5 bg-emerald-600 rounded-full" }), /* @__PURE__ */ (0, $.jsx)("span", { children: "PHY Up" })]
+							children: [/* @__PURE__ */ (0, Q.jsx)("span", { className: "inline-block w-4 h-0.5 bg-emerald-600 rounded-full" }), /* @__PURE__ */ (0, Q.jsx)("span", { children: "PHY Up" })]
 						}),
-						/* @__PURE__ */ (0, $.jsxs)("span", {
+						/* @__PURE__ */ (0, Q.jsxs)("span", {
 							className: "inline-flex items-center gap-1.5 whitespace-nowrap",
 							children: [
-								/* @__PURE__ */ (0, $.jsx)("span", { className: "inline-block w-4 border-t-2 border-dashed border-rose-600" }),
-								/* @__PURE__ */ (0, $.jsx)("span", {
+								/* @__PURE__ */ (0, Q.jsx)("span", { className: "inline-block w-4 border-t-2 border-dashed border-rose-600" }),
+								/* @__PURE__ */ (0, Q.jsx)("span", {
 									className: "text-rose-700 dark:text-rose-400 font-semibold",
 									children: "(×)"
 								}),
-								/* @__PURE__ */ (0, $.jsx)("span", { children: "PHY Down" })
+								/* @__PURE__ */ (0, Q.jsx)("span", { children: "PHY Down" })
 							]
 						}),
-						/* @__PURE__ */ (0, $.jsxs)("span", {
+						/* @__PURE__ */ (0, Q.jsxs)("span", {
 							className: "inline-flex items-center gap-1.5 whitespace-nowrap",
 							children: [
-								/* @__PURE__ */ (0, $.jsx)("span", { className: "inline-block w-4 border-t-2 border-dashed border-amber-600" }),
-								/* @__PURE__ */ (0, $.jsx)("span", {
+								/* @__PURE__ */ (0, Q.jsx)("span", { className: "inline-block w-4 border-t-2 border-dashed border-amber-600" }),
+								/* @__PURE__ */ (0, Q.jsx)("span", {
 									className: "text-amber-700 dark:text-amber-400 font-semibold",
 									children: "(•)"
 								}),
-								/* @__PURE__ */ (0, $.jsx)("span", { children: "STP Blocking" })
+								/* @__PURE__ */ (0, Q.jsx)("span", { children: "STP Blocking" })
 							]
 						})
 					]
-				}), !s && !S && !h && /* @__PURE__ */ (0, $.jsx)("span", {
+				}), !s && !S && !h && /* @__PURE__ */ (0, Q.jsx)("span", {
 					className: "text-[10.5px] text-stone-500 dark:text-slate-400 hidden sm:inline",
 					children: "Клик по узлу — консоль / Ping из PC · Клик по кабелю — обрыв L1"
 				})]
 			})
 		]
 	});
-	return /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [!v && Se, v && (0, fu.createPortal)(/* @__PURE__ */ (0, $.jsx)("dialog", {
+	return /* @__PURE__ */ (0, Q.jsxs)(Q.Fragment, { children: [!v && Se, v && (0, vu.createPortal)(/* @__PURE__ */ (0, Q.jsx)("dialog", {
 		ref: w,
 		"aria-label": "Полноэкранная топология",
 		className: "fixed inset-0 w-full h-dvh max-w-none max-h-none m-0 p-0 border-0 overflow-hidden",
@@ -51934,15 +53460,15 @@ var Yu = ({ state: e, activeDeviceId: t, overlay: n, selectedLinkIndex: r, activ
 	}), document.body)] });
 };
 // src/labs-workbench/components/TrainingModeSystem.tsx
-function Xu(e, t, n = 0) {
+function nd(e, t, n = 0) {
 	return t ? n >= 8 ? 900 : e <= 1 ? 300 : e === 2 ? 480 : 720 : 300;
 }
-function Zu(e) {
+function rd(e) {
 	let t = Math.max(0, Math.floor(e)), n = Math.floor(t / 60), r = t % 60;
 	return `${String(n).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
 }
-function Qu({ scenarioKey: e, difficulty: t, hasGoals: n, goalCount: r = 0, disableTimer: i = !1, onResetLab: a, onModeSwitch: o, getGoalsSnapshot: s, onExamPassed: c }) {
-	let [l, u] = (0, C.useState)("learn"), [d, f] = (0, C.useState)(0), [p, m] = (0, C.useState)(0), h = Xu(t, n, r), [g, _] = (0, C.useState)("ready"), [v, y] = (0, C.useState)(h), [b, x] = (0, C.useState)(null), S = (0, C.useRef)(null), w = (0, C.useRef)(null), T = (0, C.useRef)(g);
+function id({ scenarioKey: e, difficulty: t, hasGoals: n, goalCount: r = 0, disableTimer: i = !1, onResetLab: a, onModeSwitch: o, getGoalsSnapshot: s, onExamPassed: c }) {
+	let [l, u] = (0, C.useState)("learn"), [d, f] = (0, C.useState)(0), [p, m] = (0, C.useState)(0), h = nd(t, n, r), [g, _] = (0, C.useState)("ready"), [v, y] = (0, C.useState)(h), [b, x] = (0, C.useState)(null), S = (0, C.useRef)(null), w = (0, C.useRef)(null), T = (0, C.useRef)(g);
 	T.current = g;
 	let ee = (0, C.useRef)(l);
 	ee.current = l;
@@ -51958,7 +53484,7 @@ function Qu({ scenarioKey: e, difficulty: t, hasGoals: n, goalCount: r = 0, disa
 		w.current = null, S.current = null;
 	}
 	(0, C.useEffect)(() => {
-		let e = Xu(t, n, r);
+		let e = nd(t, n, r);
 		f(0), m(0), x(null), n ? u((t) => (t === "exam" ? (D(e), _("running")) : (ne(), y(e), _("ready")), t)) : (ne(), y(e), u((e) => e === "exam" ? "learn" : e), _("ready"));
 	}, [
 		e,
@@ -52046,7 +53572,7 @@ function Qu({ scenarioKey: e, difficulty: t, hasGoals: n, goalCount: r = 0, disa
 		showLiveGoalStatus: l !== "exam" || g === "submitted"
 	};
 }
-var $u = ({ mode: e, hasGoals: t, onChange: n, compact: r = !1 }) => /* @__PURE__ */ (0, $.jsx)("div", {
+var ad = ({ mode: e, hasGoals: t, onChange: n, compact: r = !1 }) => /* @__PURE__ */ (0, Q.jsx)("div", {
 	role: "group",
 	"aria-label": "Режим работы в лаборатории",
 	className: "inline-flex items-center p-0.5 rounded-md bg-[#ede7da] dark:bg-slate-800/90 border border-[#dfd8c8] dark:border-slate-700",
@@ -52067,7 +53593,7 @@ var $u = ({ mode: e, hasGoals: t, onChange: n, compact: r = !1 }) => /* @__PURE_
 			title: t ? "На время, без подсказок, консоль и история очищаются — результат фиксируется кнопкой «Зафиксировать»" : "Для свободного полигона проверка целей недоступна",
 			disabled: !t
 		}
-	].map((t) => /* @__PURE__ */ (0, $.jsx)("button", {
+	].map((t) => /* @__PURE__ */ (0, Q.jsx)("button", {
 		type: "button",
 		disabled: t.disabled,
 		title: t.title,
@@ -52075,67 +53601,67 @@ var $u = ({ mode: e, hasGoals: t, onChange: n, compact: r = !1 }) => /* @__PURE_
 		className: `${r ? "px-2 py-1 text-[11px]" : "px-2.5 py-1 text-xs"} font-medium rounded whitespace-nowrap transition-colors ${t.disabled ? "opacity-40 cursor-not-allowed text-stone-400 dark:text-slate-500" : e === t.id ? t.id === "exam" ? "bg-[#1e3a8a] dark:bg-sky-600 text-white shadow-xs" : "bg-[#fcfaf4] dark:bg-slate-900 text-stone-900 dark:text-slate-100 shadow-xs" : "text-stone-600 dark:text-slate-400 hover:text-stone-950 dark:hover:text-slate-100"}`,
 		children: t.label
 	}, t.id))
-}), ed = ({ phase: e, remainingSeconds: t, onSubmit: n, onRestart: r, compact: i = !1, hideTimer: a = !1 }) => /* @__PURE__ */ (0, $.jsxs)("div", {
+}), od = ({ phase: e, remainingSeconds: t, onSubmit: n, onRestart: r, compact: i = !1, hideTimer: a = !1 }) => /* @__PURE__ */ (0, Q.jsxs)("div", {
 	className: "inline-flex items-center gap-2 shrink-0",
-	children: [!a && /* @__PURE__ */ (0, $.jsxs)("div", {
+	children: [!a && /* @__PURE__ */ (0, Q.jsxs)("div", {
 		className: `inline-flex items-center gap-1.5 font-mono tabular-nums font-semibold ${i ? "text-xs" : "text-xs px-2.5 py-1 rounded-md border"} ${!a && e === "running" && t <= 60 ? "text-rose-700 dark:text-rose-400 border-rose-300 dark:border-rose-800 bg-rose-50/70 dark:bg-rose-950/50" : "text-stone-800 dark:text-slate-100 border-[#dfd8c8] dark:border-slate-700 bg-[#f3eee2] dark:bg-slate-900"}`,
 		"aria-label": "Оставшееся время проверки",
 		children: [
-			/* @__PURE__ */ (0, $.jsx)(k, { className: "w-3.5 h-3.5" }),
-			/* @__PURE__ */ (0, $.jsx)("span", { children: Zu(t) }),
-			e === "running" && !i && /* @__PURE__ */ (0, $.jsx)("span", {
+			/* @__PURE__ */ (0, Q.jsx)(k, { className: "w-3.5 h-3.5" }),
+			/* @__PURE__ */ (0, Q.jsx)("span", { children: rd(t) }),
+			e === "running" && !i && /* @__PURE__ */ (0, Q.jsx)("span", {
 				className: "font-sans font-normal text-[11px] text-stone-500 dark:text-slate-400",
 				children: "· без подсказок"
 			})
 		]
-	}), e === "running" ? /* @__PURE__ */ (0, $.jsxs)("button", {
+	}), e === "running" ? /* @__PURE__ */ (0, Q.jsxs)("button", {
 		type: "button",
 		onClick: n,
 		className: "inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md bg-emerald-700 dark:bg-emerald-600 text-white hover:bg-emerald-600 dark:hover:bg-emerald-500 whitespace-nowrap transition-colors",
-		children: [/* @__PURE__ */ (0, $.jsx)(ue, { className: "w-3.5 h-3.5" }), "Зафиксировать и проверить"]
-	}) : /* @__PURE__ */ (0, $.jsxs)("button", {
+		children: [/* @__PURE__ */ (0, Q.jsx)(ue, { className: "w-3.5 h-3.5" }), "Зафиксировать и проверить"]
+	}) : /* @__PURE__ */ (0, Q.jsxs)("button", {
 		type: "button",
 		onClick: r,
 		className: "inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md border border-[#cfc6b4] dark:border-slate-700 bg-[#fcfaf4] dark:bg-slate-900 text-stone-800 dark:text-slate-200 hover:bg-[#ede7da] dark:hover:bg-slate-800 whitespace-nowrap",
-		children: [/* @__PURE__ */ (0, $.jsx)(Ee, { className: "w-3.5 h-3.5" }), "Новая попытка"]
+		children: [/* @__PURE__ */ (0, Q.jsx)(Ee, { className: "w-3.5 h-3.5" }), "Новая попытка"]
 	})]
-}), td = ({ verdict: e, onRetry: t, onReviewInLearn: n, hideTimer: r = !1 }) => /* @__PURE__ */ (0, $.jsxs)("div", {
+}), sd = ({ verdict: e, onRetry: t, onReviewInLearn: n, hideTimer: r = !1 }) => /* @__PURE__ */ (0, Q.jsxs)("div", {
 	className: `p-4 rounded-lg border space-y-3 text-xs ${e.passed ? "bg-emerald-50/75 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-800" : "bg-rose-50/65 dark:bg-rose-950/30 border-rose-300 dark:border-rose-800"}`,
 	children: [
-		/* @__PURE__ */ (0, $.jsxs)("div", {
+		/* @__PURE__ */ (0, Q.jsxs)("div", {
 			className: "flex flex-wrap items-center justify-between gap-2",
-			children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+			children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 				className: "flex items-center gap-2 font-semibold text-sm text-stone-900 dark:text-slate-100",
-				children: [e.passed ? /* @__PURE__ */ (0, $.jsx)(Oe, { className: "w-4 h-4 text-emerald-700 dark:text-emerald-400" }) : /* @__PURE__ */ (0, $.jsx)(O, { className: "w-4 h-4 text-rose-700 dark:text-rose-400" }), /* @__PURE__ */ (0, $.jsx)("span", { children: e.passed ? "Проверка пройдена" : e.timedOut ? "Время истекло — задание не завершено" : "Результат зафиксирован — есть невыполненные цели" })]
-			}), /* @__PURE__ */ (0, $.jsxs)("div", {
+				children: [e.passed ? /* @__PURE__ */ (0, Q.jsx)(Oe, { className: "w-4 h-4 text-emerald-700 dark:text-emerald-400" }) : /* @__PURE__ */ (0, Q.jsx)(O, { className: "w-4 h-4 text-rose-700 dark:text-rose-400" }), /* @__PURE__ */ (0, Q.jsx)("span", { children: e.passed ? "Проверка пройдена" : e.timedOut ? "Время истекло — задание не завершено" : "Результат зафиксирован — есть невыполненные цели" })]
+			}), /* @__PURE__ */ (0, Q.jsxs)("div", {
 				className: "font-mono tabular-nums text-xs text-stone-700 dark:text-slate-300",
 				children: [
 					e.passedCount,
 					"/",
 					e.totalCount,
 					" целей",
-					!r && ` · время ${Zu(e.elapsedSeconds)} / ${Zu(e.timeLimitSeconds)}`
+					!r && ` · время ${rd(e.elapsedSeconds)} / ${rd(e.timeLimitSeconds)}`
 				]
 			})]
 		}),
-		/* @__PURE__ */ (0, $.jsx)("ul", {
+		/* @__PURE__ */ (0, Q.jsx)("ul", {
 			className: "space-y-1.5 pt-1 border-t border-[#dfd8c8] dark:border-slate-800",
-			children: e.goals.map((e) => /* @__PURE__ */ (0, $.jsxs)("li", {
+			children: e.goals.map((e) => /* @__PURE__ */ (0, Q.jsxs)("li", {
 				className: "flex items-start gap-2",
-				children: [e.passed ? /* @__PURE__ */ (0, $.jsx)(ne, { className: "w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400 shrink-0 mt-0.5" }) : /* @__PURE__ */ (0, $.jsx)(O, { className: "w-3.5 h-3.5 text-rose-700 dark:text-rose-400 shrink-0 mt-0.5" }), /* @__PURE__ */ (0, $.jsx)("span", {
+				children: [e.passed ? /* @__PURE__ */ (0, Q.jsx)(ne, { className: "w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400 shrink-0 mt-0.5" }) : /* @__PURE__ */ (0, Q.jsx)(O, { className: "w-3.5 h-3.5 text-rose-700 dark:text-rose-400 shrink-0 mt-0.5" }), /* @__PURE__ */ (0, Q.jsx)("span", {
 					className: e.passed ? "text-emerald-900 dark:text-emerald-200" : "text-rose-900 dark:text-rose-200",
 					children: e.label
 				})]
 			}, e.id))
 		}),
-		/* @__PURE__ */ (0, $.jsxs)("div", {
+		/* @__PURE__ */ (0, Q.jsxs)("div", {
 			className: "flex flex-wrap items-center gap-2 pt-1",
-			children: [/* @__PURE__ */ (0, $.jsxs)("button", {
+			children: [/* @__PURE__ */ (0, Q.jsxs)("button", {
 				type: "button",
 				onClick: t,
 				className: "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#1e3a8a] dark:bg-sky-600 text-white font-medium hover:bg-[#1e40af] dark:hover:bg-sky-500 whitespace-nowrap",
-				children: [/* @__PURE__ */ (0, $.jsx)(Ee, { className: "w-3.5 h-3.5" }), "Пройти проверку заново"]
-			}), /* @__PURE__ */ (0, $.jsx)("button", {
+				children: [/* @__PURE__ */ (0, Q.jsx)(Ee, { className: "w-3.5 h-3.5" }), "Пройти проверку заново"]
+			}), /* @__PURE__ */ (0, Q.jsx)("button", {
 				type: "button",
 				onClick: n,
 				className: "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-[#cfc6b4] dark:border-slate-700 bg-[#fcfaf4] dark:bg-slate-900 text-stone-700 dark:text-slate-200 hover:bg-[#ede7da] dark:hover:bg-slate-800 whitespace-nowrap",
@@ -52143,13 +53669,13 @@ var $u = ({ mode: e, hasGoals: t, onChange: n, compact: r = !1 }) => /* @__PURE_
 			})]
 		})
 	]
-}), nd = ({ phase: e, hideLockIcon: t = !1 }) => /* @__PURE__ */ (0, $.jsx)("div", {
+}), cd = ({ phase: e, hideLockIcon: t = !1 }) => /* @__PURE__ */ (0, Q.jsx)("div", {
 	className: "flex items-center justify-between gap-2 px-3 py-2 bg-[#0f1727] border-t border-slate-800 text-[11px] text-slate-400",
-	children: /* @__PURE__ */ (0, $.jsxs)("span", {
+	children: /* @__PURE__ */ (0, Q.jsxs)("span", {
 		className: "inline-flex items-center gap-1.5",
-		children: [!t && /* @__PURE__ */ (0, $.jsx)(ve, { className: "w-3 h-3 text-amber-400" }), e === "submitted" ? "Попытка зафиксирована. Нажмите «Новая попытка» или переключитесь в «Обучение»." : "Режим проверки: шаблонные команды и пошаговые подсказки отключены. По окончании нажмите «Зафиксировать и проверить»."]
+		children: [!t && /* @__PURE__ */ (0, Q.jsx)(ve, { className: "w-3 h-3 text-amber-400" }), e === "submitted" ? "Попытка зафиксирована. Нажмите «Новая попытка» или переключитесь в «Обучение»." : "Режим проверки: шаблонные команды и пошаговые подсказки отключены. По окончании нажмите «Зафиксировать и проверить»."]
 	})
-}), rd = ({ labName: e, scenarioSelector: t, mode: n, hasGoals: r, onModeChange: i, examPhase: a, remainingSeconds: o, onExamSubmit: s, onExamRestart: c, onReset: l, onExit: u, dockOpen: d, onToggleDock: f, dockTabs: p, activeDockTab: m, onSelectDockTab: h, missionStrip: g, terminalPane: _, dockContent: v, mobileDockTitle: y = "Панель", hideExamTimer: b = !1 }) => ((0, C.useEffect)(() => {
+}), ld = ({ labName: e, scenarioSelector: t, mode: n, hasGoals: r, onModeChange: i, examPhase: a, remainingSeconds: o, onExamSubmit: s, onExamRestart: c, onReset: l, onExit: u, dockOpen: d, onToggleDock: f, dockTabs: p, activeDockTab: m, onSelectDockTab: h, missionStrip: g, terminalPane: _, dockContent: v, mobileDockTitle: y = "Панель", hideExamTimer: b = !1 }) => ((0, C.useEffect)(() => {
 	let e = document.body.style.overflow;
 	document.body.style.overflow = "hidden";
 	let t = (e) => {
@@ -52158,41 +53684,41 @@ var $u = ({ mode: e, hasGoals: t, onChange: n, compact: r = !1 }) => /* @__PURE_
 	return window.addEventListener("keydown", t), () => {
 		document.body.style.overflow = e, window.removeEventListener("keydown", t);
 	};
-}, [u, f]), /* @__PURE__ */ (0, $.jsxs)("div", {
+}, [u, f]), /* @__PURE__ */ (0, Q.jsxs)("div", {
 	role: "dialog",
 	"aria-modal": "true",
 	"aria-label": `Полноэкранная консоль · ${e}`,
 	className: "fixed inset-0 z-50 h-screen w-screen flex flex-col overflow-hidden bg-[#060b14] text-stone-900 dark:text-slate-100",
-	children: [/* @__PURE__ */ (0, $.jsxs)("header", {
+	children: [/* @__PURE__ */ (0, Q.jsxs)("header", {
 		className: "shrink-0 min-h-12 px-3 sm:px-4 py-1.5 flex flex-wrap items-center justify-between gap-2.5 bg-[#fcfaf4] dark:bg-[#0b1322] border-b border-[#dfd8c8] dark:border-slate-800",
 		children: [
-			/* @__PURE__ */ (0, $.jsxs)("div", {
+			/* @__PURE__ */ (0, Q.jsxs)("div", {
 				className: "flex items-center gap-2.5 min-w-0 max-w-full sm:max-w-[40%]",
 				children: [
-					/* @__PURE__ */ (0, $.jsx)("span", {
+					/* @__PURE__ */ (0, Q.jsx)("span", {
 						className: "text-xs font-bold tracking-tight text-stone-900 dark:text-slate-100 whitespace-nowrap shrink-0",
 						style: { fontFamily: "'Fraunces', Georgia, serif" },
 						children: e
 					}),
-					/* @__PURE__ */ (0, $.jsx)("span", {
+					/* @__PURE__ */ (0, Q.jsx)("span", {
 						className: "text-stone-300 dark:text-slate-700 select-none",
 						"aria-hidden": "true",
 						children: "/"
 					}),
-					/* @__PURE__ */ (0, $.jsx)("div", {
+					/* @__PURE__ */ (0, Q.jsx)("div", {
 						className: "min-w-0 flex-1",
 						children: t
 					})
 				]
 			}),
-			/* @__PURE__ */ (0, $.jsxs)("div", {
+			/* @__PURE__ */ (0, Q.jsxs)("div", {
 				className: "flex flex-wrap items-center gap-2",
-				children: [/* @__PURE__ */ (0, $.jsx)($u, {
+				children: [/* @__PURE__ */ (0, Q.jsx)(ad, {
 					mode: n,
 					hasGoals: r,
 					onChange: i,
 					compact: !0
-				}), n === "exam" && /* @__PURE__ */ (0, $.jsx)(ed, {
+				}), n === "exam" && /* @__PURE__ */ (0, Q.jsx)(od, {
 					phase: a,
 					remainingSeconds: o,
 					onSubmit: s,
@@ -52201,14 +53727,14 @@ var $u = ({ mode: e, hasGoals: t, onChange: n, compact: r = !1 }) => /* @__PURE_
 					hideTimer: b
 				})]
 			}),
-			/* @__PURE__ */ (0, $.jsxs)("div", {
+			/* @__PURE__ */ (0, Q.jsxs)("div", {
 				className: "flex items-center gap-1.5 shrink-0",
 				children: [
-					/* @__PURE__ */ (0, $.jsx)("div", {
+					/* @__PURE__ */ (0, Q.jsx)("div", {
 						className: "hidden xl:flex items-center p-0.5 rounded-md bg-[#ede7da] dark:bg-slate-800/90 border border-[#dfd8c8] dark:border-slate-700",
 						children: p.map((e) => {
 							let t = d && m === e.id;
-							return /* @__PURE__ */ (0, $.jsx)("button", {
+							return /* @__PURE__ */ (0, Q.jsx)("button", {
 								type: "button",
 								onClick: () => {
 									d || f(), h(e.id);
@@ -52218,35 +53744,35 @@ var $u = ({ mode: e, hasGoals: t, onChange: n, compact: r = !1 }) => /* @__PURE_
 							}, e.id);
 						})
 					}),
-					/* @__PURE__ */ (0, $.jsx)("button", {
+					/* @__PURE__ */ (0, Q.jsx)("button", {
 						type: "button",
 						onClick: f,
 						title: "Показать или скрыть боковую панель (Ctrl+B)",
 						className: "inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md border border-[#cfc6b4] dark:border-slate-700 bg-[#fcfaf4] dark:bg-slate-900 text-stone-800 dark:text-slate-200 hover:bg-[#ede7da] dark:hover:bg-slate-800 whitespace-nowrap transition-colors",
-						children: d ? /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [/* @__PURE__ */ (0, $.jsx)(Se, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ (0, $.jsx)("span", {
+						children: d ? /* @__PURE__ */ (0, Q.jsxs)(Q.Fragment, { children: [/* @__PURE__ */ (0, Q.jsx)(Se, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ (0, Q.jsx)("span", {
 							className: "hidden sm:inline",
 							children: "Скрыть панель"
-						})] }) : /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [/* @__PURE__ */ (0, $.jsx)(Ce, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ (0, $.jsx)("span", { children: y })] })
+						})] }) : /* @__PURE__ */ (0, Q.jsxs)(Q.Fragment, { children: [/* @__PURE__ */ (0, Q.jsx)(Ce, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ (0, Q.jsx)("span", { children: y })] })
 					}),
-					/* @__PURE__ */ (0, $.jsxs)("button", {
+					/* @__PURE__ */ (0, Q.jsxs)("button", {
 						type: "button",
 						onClick: l,
 						title: "Сбросить стенд",
 						className: "inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-md border border-[#cfc6b4] dark:border-slate-700 bg-[#fcfaf4] dark:bg-slate-900 text-stone-800 dark:text-slate-200 hover:bg-[#ede7da] dark:hover:bg-slate-800 whitespace-nowrap transition-colors",
-						children: [/* @__PURE__ */ (0, $.jsx)(Ee, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ (0, $.jsx)("span", {
+						children: [/* @__PURE__ */ (0, Q.jsx)(Ee, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ (0, Q.jsx)("span", {
 							className: "hidden md:inline",
 							children: "Сброс"
 						})]
 					}),
-					/* @__PURE__ */ (0, $.jsxs)("button", {
+					/* @__PURE__ */ (0, Q.jsxs)("button", {
 						type: "button",
 						onClick: u,
 						title: "Выйти из полноэкранного режима (Esc)",
 						className: "inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md bg-[#1e3a8a] dark:bg-slate-100 text-white dark:text-slate-900 hover:bg-[#1e40af] dark:hover:bg-white whitespace-nowrap transition-colors",
 						children: [
-							/* @__PURE__ */ (0, $.jsx)(A, { className: "w-3.5 h-3.5" }),
-							/* @__PURE__ */ (0, $.jsx)("span", { children: "Выйти" }),
-							/* @__PURE__ */ (0, $.jsx)("kbd", {
+							/* @__PURE__ */ (0, Q.jsx)(A, { className: "w-3.5 h-3.5" }),
+							/* @__PURE__ */ (0, Q.jsx)("span", { children: "Выйти" }),
+							/* @__PURE__ */ (0, Q.jsx)("kbd", {
 								className: "hidden sm:inline text-[10px] font-mono opacity-75 ml-0.5",
 								children: "Esc"
 							})
@@ -52255,61 +53781,61 @@ var $u = ({ mode: e, hasGoals: t, onChange: n, compact: r = !1 }) => /* @__PURE_
 				]
 			})
 		]
-	}), /* @__PURE__ */ (0, $.jsxs)("div", {
+	}), /* @__PURE__ */ (0, Q.jsxs)("div", {
 		className: "flex-1 min-h-0 flex relative overflow-hidden",
 		children: [
-			/* @__PURE__ */ (0, $.jsxs)("div", {
+			/* @__PURE__ */ (0, Q.jsxs)("div", {
 				className: "flex-1 min-w-0 min-h-0 flex flex-col bg-[#080e1a]",
-				children: [g && /* @__PURE__ */ (0, $.jsx)("div", {
+				children: [g && /* @__PURE__ */ (0, Q.jsx)("div", {
 					className: "shrink-0",
 					children: g
 				}), _]
 			}),
-			d && /* @__PURE__ */ (0, $.jsxs)("aside", {
+			d && /* @__PURE__ */ (0, Q.jsxs)("aside", {
 				"aria-label": "Боковая панель задания и инспектора",
 				className: "hidden lg:flex lg:flex-col w-[420px] xl:w-[470px] 2xl:w-[520px] shrink-0 h-full border-l border-[#dfd8c8] dark:border-slate-800 bg-[#fcfaf4] dark:bg-[#0b1322] overflow-hidden",
-				children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+				children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "shrink-0 flex items-center justify-between gap-2 px-3 pt-2 border-b border-[#dfd8c8] dark:border-slate-800 bg-[#f3eee2] dark:bg-[#0e182a]",
-					children: [/* @__PURE__ */ (0, $.jsx)("div", {
+					children: [/* @__PURE__ */ (0, Q.jsx)("div", {
 						className: "flex items-center gap-1 overflow-x-auto",
-						children: p.map((e) => /* @__PURE__ */ (0, $.jsx)("button", {
+						children: p.map((e) => /* @__PURE__ */ (0, Q.jsx)("button", {
 							type: "button",
 							onClick: () => h(e.id),
 							className: `px-3 py-2 text-xs font-medium border-b-2 whitespace-nowrap transition-colors ${m === e.id ? "border-[#1e3a8a] dark:border-sky-400 text-stone-950 dark:text-white" : "border-transparent text-stone-500 dark:text-slate-400 hover:text-stone-900 dark:hover:text-slate-200"}`,
 							children: e.label
 						}, e.id))
-					}), /* @__PURE__ */ (0, $.jsx)("span", {
+					}), /* @__PURE__ */ (0, Q.jsx)("span", {
 						className: "text-[10px] font-mono font-semibold text-stone-700 dark:text-slate-300 bg-[#e6dfd0] dark:bg-slate-800 px-1.5 py-0.5 rounded border border-[#cfc6b4] dark:border-slate-700 whitespace-nowrap",
 						children: "Ctrl+B"
 					})]
-				}), /* @__PURE__ */ (0, $.jsx)("div", {
+				}), /* @__PURE__ */ (0, Q.jsx)("div", {
 					className: "flex-1 min-h-0 overflow-y-auto p-4 space-y-4",
 					children: v
 				})]
 			}),
-			d && /* @__PURE__ */ (0, $.jsx)("div", {
+			d && /* @__PURE__ */ (0, Q.jsx)("div", {
 				className: "lg:hidden fixed inset-x-0 bottom-0 top-12 z-20 flex justify-end bg-slate-950/60 backdrop-blur-[1px]",
-				children: /* @__PURE__ */ (0, $.jsxs)("aside", {
+				children: /* @__PURE__ */ (0, Q.jsxs)("aside", {
 					"aria-label": "Мобильная панель задания",
 					className: "w-full max-w-[440px] h-full flex flex-col bg-[#fcfaf4] dark:bg-[#0b1322] border-l border-[#dfd8c8] dark:border-slate-800 shadow-2xl overflow-hidden",
-					children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+					children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 						className: "shrink-0 flex items-center justify-between gap-2 px-3 pt-2 border-b border-[#dfd8c8] dark:border-slate-800 bg-[#f3eee2] dark:bg-[#0e182a]",
-						children: [/* @__PURE__ */ (0, $.jsx)("div", {
+						children: [/* @__PURE__ */ (0, Q.jsx)("div", {
 							className: "flex items-center gap-1 overflow-x-auto",
-							children: p.map((e) => /* @__PURE__ */ (0, $.jsx)("button", {
+							children: p.map((e) => /* @__PURE__ */ (0, Q.jsx)("button", {
 								type: "button",
 								onClick: () => h(e.id),
 								className: `px-2.5 py-2 text-xs font-medium border-b-2 whitespace-nowrap transition-colors ${m === e.id ? "border-[#1e3a8a] dark:border-sky-400 text-stone-950 dark:text-white" : "border-transparent text-stone-500 dark:text-slate-400"}`,
 								children: e.label
 							}, e.id))
-						}), /* @__PURE__ */ (0, $.jsx)("button", {
+						}), /* @__PURE__ */ (0, Q.jsx)("button", {
 							type: "button",
 							onClick: f,
 							"aria-label": "Закрыть панель",
 							className: "p-1.5 rounded text-stone-500 hover:text-stone-900 dark:hover:text-white",
-							children: /* @__PURE__ */ (0, $.jsx)(Le, { className: "w-4 h-4" })
+							children: /* @__PURE__ */ (0, Q.jsx)(Le, { className: "w-4 h-4" })
 						})]
-					}), /* @__PURE__ */ (0, $.jsx)("div", {
+					}), /* @__PURE__ */ (0, Q.jsx)("div", {
 						className: "flex-1 min-h-0 overflow-y-auto p-4 space-y-4",
 						children: v
 					})]
@@ -52319,34 +53845,34 @@ var $u = ({ mode: e, hasGoals: t, onChange: n, compact: r = !1 }) => /* @__PURE_
 	})]
 }));
 // src/labs-workbench/components/FullscreenMissionHud.tsx
-function id({ description: e, brief: t, mode: n, step: r, stepsComplete: i, goals: a, onNextScenario: o }) {
+function ud({ description: e, brief: t, mode: n, step: r, stepsComplete: i, goals: a, onNextScenario: o }) {
 	let [s, c] = (0, C.useState)("task"), l = n === "learn" ? [
 		["task", "Задание"],
 		["step", "Этап"],
 		["goals", "Цели проверки"]
-	] : [["task", "Задание"], ["goals", "Цели проверки"]], u = a.filter((e) => e.passed).length, d = t === void 0 ? /* @__PURE__ */ (0, $.jsx)("p", {
+	] : [["task", "Задание"], ["goals", "Цели проверки"]], u = a.filter((e) => e.passed).length, d = t === void 0 ? /* @__PURE__ */ (0, Q.jsx)("p", {
 		title: e,
 		className: "line-clamp-2 break-words leading-4",
 		children: e
-	}) : /* @__PURE__ */ (0, $.jsx)(ru, {
+	}) : /* @__PURE__ */ (0, Q.jsx)(lu, {
 		brief: t,
 		description: e
 	});
-	return /* @__PURE__ */ (0, $.jsx)("section", {
+	return /* @__PURE__ */ (0, Q.jsx)("section", {
 		"aria-label": "Контекст полноэкранного терминала",
 		className: "flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-[#dfd8c8] bg-[#f6f3ea] px-3 py-1.5 text-xs text-stone-800 dark:border-slate-800 dark:bg-[#0d1628] dark:text-slate-100",
-		children: n === "exam" ? /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [/* @__PURE__ */ (0, $.jsx)("strong", {
+		children: n === "exam" ? /* @__PURE__ */ (0, Q.jsxs)(Q.Fragment, { children: [/* @__PURE__ */ (0, Q.jsx)("strong", {
 			className: "shrink-0",
 			children: "Задание"
-		}), /* @__PURE__ */ (0, $.jsx)("div", {
+		}), /* @__PURE__ */ (0, Q.jsx)("div", {
 			className: "min-w-0 flex-1",
 			children: d
-		})] }) : /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [
-			/* @__PURE__ */ (0, $.jsx)("div", {
+		})] }) : /* @__PURE__ */ (0, Q.jsxs)(Q.Fragment, { children: [
+			/* @__PURE__ */ (0, Q.jsx)("div", {
 				role: "group",
 				"aria-label": "Контекст задания",
 				className: "flex shrink-0 rounded-md border border-[#dfd8c8] bg-[#ede7da] p-0.5 dark:border-slate-700 dark:bg-slate-800",
-				children: l.map(([e, t]) => /* @__PURE__ */ (0, $.jsx)("button", {
+				children: l.map(([e, t]) => /* @__PURE__ */ (0, Q.jsx)("button", {
 					type: "button",
 					"aria-pressed": s === e,
 					onClick: () => c(e),
@@ -52354,18 +53880,18 @@ function id({ description: e, brief: t, mode: n, step: r, stepsComplete: i, goal
 					children: t
 				}, e))
 			}),
-			/* @__PURE__ */ (0, $.jsxs)("div", {
+			/* @__PURE__ */ (0, Q.jsxs)("div", {
 				className: "order-last min-w-0 flex-1 basis-48 sm:order-none",
 				children: [
 					s === "task" && d,
-					s === "step" && (r ? /* @__PURE__ */ (0, $.jsxs)("div", {
+					s === "step" && (r ? /* @__PURE__ */ (0, Q.jsxs)("div", {
 						className: "flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 sm:flex-nowrap",
 						children: [
-							/* @__PURE__ */ (0, $.jsxs)("p", {
+							/* @__PURE__ */ (0, Q.jsxs)("p", {
 								title: r.label,
 								className: "min-w-0 flex-1 basis-full line-clamp-2 break-words sm:basis-auto leading-4",
 								children: [
-									/* @__PURE__ */ (0, $.jsxs)("strong", {
+									/* @__PURE__ */ (0, Q.jsxs)("strong", {
 										className: "font-semibold tabular-nums",
 										children: [
 											"Этап ",
@@ -52378,18 +53904,18 @@ function id({ description: e, brief: t, mode: n, step: r, stepsComplete: i, goal
 									r.label
 								]
 							}),
-							r.command && /* @__PURE__ */ (0, $.jsx)("code", {
+							r.command && /* @__PURE__ */ (0, Q.jsx)("code", {
 								title: r.command,
 								className: "max-w-[45%] shrink-0 truncate rounded bg-[#ede7da] px-1.5 py-0.5 dark:bg-slate-800",
 								children: r.command
 							}),
 							r.actions
 						]
-					}) : /* @__PURE__ */ (0, $.jsx)("p", { children: i ? "Все этапы выполнены" : "Для этого сценария нет подсказок по этапам" })),
-					s === "goals" && (a.length > 0 ? /* @__PURE__ */ (0, $.jsxs)("div", {
+					}) : /* @__PURE__ */ (0, Q.jsx)("p", { children: i ? "Все этапы выполнены" : "Для этого сценария нет подсказок по этапам" })),
+					s === "goals" && (a.length > 0 ? /* @__PURE__ */ (0, Q.jsxs)("div", {
 						className: "flex min-w-0 items-center gap-2",
 						children: [
-							/* @__PURE__ */ (0, $.jsxs)("strong", {
+							/* @__PURE__ */ (0, Q.jsxs)("strong", {
 								"aria-label": `Выполнено целей: ${u} из ${a.length}`,
 								className: "shrink-0 tabular-nums",
 								children: [
@@ -52398,17 +53924,17 @@ function id({ description: e, brief: t, mode: n, step: r, stepsComplete: i, goal
 									a.length
 								]
 							}),
-							/* @__PURE__ */ (0, $.jsx)("ul", {
+							/* @__PURE__ */ (0, Q.jsx)("ul", {
 								"aria-label": "Критерии проверки",
 								className: "flex min-w-0 items-center gap-1 overflow-x-auto p-0.5",
 								children: a.map((e, t) => {
 									let n = `${e.label} · ${e.passed ? "Выполнено" : "Ожидает выполнения"}`;
-									return /* @__PURE__ */ (0, $.jsx)("li", {
+									return /* @__PURE__ */ (0, Q.jsx)("li", {
 										tabIndex: 0,
 										title: n,
 										"aria-label": `Цель ${t + 1}. ${n}`,
 										className: `shrink-0 rounded border px-1.5 py-0.5 font-mono tabular-nums ${e.passed ? "border-emerald-200 text-emerald-800 dark:border-emerald-800 dark:text-emerald-300" : "border-[#dfd8c8] text-stone-700 dark:border-slate-700 dark:text-slate-200"}`,
-										children: /* @__PURE__ */ (0, $.jsxs)("span", {
+										children: /* @__PURE__ */ (0, Q.jsxs)("span", {
 											"aria-hidden": "true",
 											children: [
 												e.passed ? "✓" : "○",
@@ -52419,17 +53945,17 @@ function id({ description: e, brief: t, mode: n, step: r, stepsComplete: i, goal
 									}, e.id);
 								})
 							}),
-							u === a.length && o && /* @__PURE__ */ (0, $.jsx)("button", {
+							u === a.length && o && /* @__PURE__ */ (0, Q.jsx)("button", {
 								type: "button",
 								className: "inline-flex shrink-0 items-center gap-1 rounded border border-[#cfc6b4] bg-[#fcfaf4] px-2 py-1 text-[11px] font-medium text-stone-700 hover:bg-[#ede7da] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800",
 								onClick: o,
 								children: "Следующий урок →"
 							})
 						]
-					}) : /* @__PURE__ */ (0, $.jsx)("p", { children: "Для этого сценария нет целей проверки" }))
+					}) : /* @__PURE__ */ (0, Q.jsx)("p", { children: "Для этого сценария нет целей проверки" }))
 				]
 			}),
-			n === "drill" && r && /* @__PURE__ */ (0, $.jsx)("button", {
+			n === "drill" && r && /* @__PURE__ */ (0, Q.jsx)("button", {
 				type: "button",
 				className: "inline-flex shrink-0 items-center gap-1 rounded border border-[#cfc6b4] bg-[#fcfaf4] px-2 py-1 text-[11px] font-medium text-stone-700 hover:bg-[#ede7da] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 ml-auto",
 				"aria-expanded": s === "step",
@@ -52440,7 +53966,7 @@ function id({ description: e, brief: t, mode: n, step: r, stepsComplete: i, goal
 	});
 }
 // src/labs-workbench/components/drillPilotHints.ts
-var ad = {
+var dd = {
 	"cisco-trunk-basic": ["Начните со стороны SW1: сопоставьте настройки межкоммутаторного порта со списком VLAN.", "На Fa0/1 проверьте административное состояние и режим trunk. VLAN 10 и 20 должны существовать; на порту разрешены только они."],
 	"cisco-three-switch-l2-diagnostics": ["Проследите путь SW1 → SW2 → SW3. Сравните оба межкоммутаторных соединения и состояние VLAN на промежуточном коммутаторе.", "VLAN 10 должна быть разрешена на обоих соединениях и активна на SW2. После восстановления пути проверьте, что исправление сохранено на SW2."],
 	"l3-router-on-a-stick": ["Проследите путь PC1 → SW1 → R1 → PC2. Где кадр меняет VLAN и где пакет впервые нуждается в маршрутизации?", "Проверьте оба физических порта, разрешённые VLAN на trunk и соответствие тегов и адресов шлюзов двум подынтерфейсам R1."],
@@ -52459,10 +53985,14 @@ var ad = {
 	"linux-net-ro-passport": ["Это задача на безопасный осмотр живого сервера: собери сетевой паспорт узла без единого изменения настроек.", "Проверь четыре слоя: состояние и адреса интерфейса, маршруты, таблицу соседей (ARP) и слушающие сокеты, затем проверь доступность шлюза."],
 	"linux-net-up-ip-mask": ["Для работы интерфейса в сети нужны два условия: верный IP с маской подсети и активное состояние линка.", "Укажи длину префикса подсети /24 вместе с адресом, подними интерфейс и убедись, что шлюз отвечает без конфликта адресов."],
 	"linux-net-stack-recovery": ["Сначала сверь адрес, маску и маршрут по умолчанию с паспортом сети — ошибка сразу в двух параметрах.", "Убери узкую маску с интерфейса, оставь только правильный адрес /24, обнови маршрут по умолчанию на реальный шлюз, затем проверь соседа и доступ к удалённому серверу за шлюзом."],
+	"linux-web-nginx-reverse-proxy": ["Проверь, на каком порту слушает приложение и куда сейчас направлены запросы на 80-м порту веб-сервера.", "Перенаправь трафик на локальный порт приложения с передачей исходного имени хоста и реального IP клиента, прогони проверку синтаксиса перед перезапуском службы и проверь ответ через 80-й порт."],
+	"linux-web-502-504-postgres": ["Ошибки 502 и 504 означают проблему на пути от прокси к бэкенду или ниже к базе данных — изучи журнал ошибок веб-сервера, реальные порты и состояние зависимых служб.", "Сверь порт бэкенда в конфигурации прокси, увеличь таймаут ожидания ответа для медленных запросов, подними остановленную базу данных и проверь оба маршрута API."],
+	"linux-web-https-tls-redirect": ["Проверь срок действия текущего сертификата и поведение сайта на 80-м и 443-м портах — проблемы две: устаревший сертификат и отсутствие принудительного перехода на HTTPS.", "Замени и сертификат, и парный ему закрытый ключ на новые файлы, настрой постоянное перенаправление с 80-го порта на HTTPS (не трогая 443-й блок, чтобы не сделать петлю), проверь конфигурацию и протестируй оба порта."],
+	"linux-web-squid-forward-proxy": ["Прокси-сервер режет все запросы общим запрещающим правилом внизу конфига, но просто открыть доступ всем нельзя — правила читаются строго сверху вниз до первого совпадения.", "Объяви корпоративную подсеть и запрещённый адрес облачных метаданных, сначала поставь запрет на метаданные, затем разреши корпоративную подсеть и оставь общий запрет в самом конце; провалидируй конфиг, перезапусти службу и проверь через прокси оба адреса."],
 	"linux-cisco-trunk-ssh-bridge": ["Сбой распределён по обеим сторонам стыка: отдельно проверь состояние линка и режим передачи VLAN 20 на коммутаторе Cisco и отдельно — маску подсети, таблицу соседей и шлюз на VLAN-подынтерфейсе Linux.", "Убедись, что порт SW-EDGE к Linux поднят и передаёт тегированный VLAN 20, на Linux-подынтерфейсе стоит чистая маска /24 (без узкой /28) и шлюз 10.20.20.1, а после починки проверь не только отклик ICMP, но и таблицу соседей ARP, выход за шлюз и доступ по SSH к 10.20.20.20."]
 };
 // src/labs-workbench/components/DrillGuidance.tsx
-function od(e, t, n, r) {
+function fd(e, t, n, r) {
 	let i = t + ":" + n, [a, o] = (0, C.useState)(null);
 	return (0, C.useEffect)(() => {
 		o(e ? r ? i : (e) => e === i ? e : null : null);
@@ -52477,21 +54007,21 @@ function od(e, t, n, r) {
 		}
 	};
 }
-var sd = /\b(?:show|configure|conf t|mkdir|touch|echo|chmod|chown|systemctl|journalctl|grep|find|cat|tail|head|whoami|hostname|pwd|ls|cd|start|restart|ping|ufw|sudo|dig|nslookup|getent|tcpdump|sshd|sysctl|iptables|sed|tee|ip (?:addr|a|route|r|link|l|dhcp|arp|access-group)|ps|ss|switchport|shutdown|copy running-config|write memory|wr|terminal monitor|security-level|packet-tracer|vrf definition|flow monitor|power inline|wireless fabric enable|failover lan|router ospf|spanning-tree portfast)\b/i;
-function cd(e) {
+var pd = /\b(?:show|configure|conf t|mkdir|touch|echo|chmod|chown|systemctl|journalctl|grep|find|cat|tail|head|whoami|hostname|pwd|ls|cd|start|restart|ping|ufw|sudo|dig|nslookup|getent|tcpdump|sshd|sysctl|iptables|sed|tee|ip (?:addr|a|route|r|link|l|dhcp|arp|access-group)|ps|ss|switchport|shutdown|copy running-config|write memory|wr|terminal monitor|security-level|packet-tracer|vrf definition|flow monitor|power inline|wireless fabric enable|failover lan|router ospf|spanning-tree portfast)\b/i;
+function md(e) {
 	let t = "", n = -1, r = 0, i = 0;
 	for (let a = 0; a < e.length; a++) if (e[a] === "(") r++ === 0 && (n = a);
 	else if (e[a] === ")" && r > 0 && --r === 0) {
 		t += e.slice(i, n);
 		let r = e.slice(n, a + 1);
-		!sd.test(r) && !r.includes(">>") && (t += r), i = a + 1;
+		!pd.test(r) && !r.includes(">>") && (t += r), i = a + 1;
 	}
 	return t + e.slice(i);
 }
-function ld(e) {
-	return cd(e).replace(/выполните wr/gi, "сохраните конфигурацию").replace(/\bwr(?=\s+на|\.)/gi, "Сохраните конфигурацию").replace(/\bterminal monitor\s*\+\s*show logging\b/gi, "Включите просмотр событий и изучите журнал").replace(/\bterminal monitor\b/gi, "просмотр событий в консоли").replace(/\bshow logging\b/gi, "журнал событий").replace(/\bshow wireless client summary\b/gi, "проверьте сводку клиентов").replace(/\bshow firepower policy\b/gi, "состояние политики Firepower").replace(/добавьте 20 через add и выполните no shutdown/gi, "добавьте VLAN 20, не удаляя VLAN 10, и включите порт").replace(/\bno shutdown\b/gi, "порт включён").replace(/\benable secret\b/gi, "пароль привилегированного режима").replace(/\bservice password-encryption\b/gi, "шифрование паролей в конфигурации").replace(/\bexec-timeout 5 0\b/gi, "автоотключение через 5 минут бездействия").replace(/\blogin local\b/gi, "локальная аутентификация").replace(/\bswitchport mode\b/gi, "режим порта").replace(/\bswitchport trunk native vlan\b/gi, "native VLAN").replace(/\bswitchport port-security\b/gi, "Port Security").replace(/\bspanning-tree portfast\b/gi, "PortFast").replace(/\bspanning-tree bpduguard enable\b/gi, "BPDU Guard").replace(/\brouter ospf\b/gi, "процесс OSPF").replace(/\bip multicast-routing\b/gi, "маршрутизацию multicast").replace(/\bip igmp snooping\b/gi, "IGMP Snooping").replace(/\bip pim sparse-mode\b/gi, "PIM Sparse Mode").replace(/\bundebug all\b/gi, "выключите отладку").replace(/\bclear line 1\b/gi, "сбросьте линию 1").replace(/\bpacket-tracer outside\b/gi, "проверка HTTPS-трафика со стороны outside").replace(/[\t ]+([,.!?;:])/g, "$1").replace(/ {2,}/g, " ").trim();
+function hd(e) {
+	return md(e).replace(/выполните wr/gi, "сохраните конфигурацию").replace(/\bwr(?=\s+на|\.)/gi, "Сохраните конфигурацию").replace(/\bterminal monitor\s*\+\s*show logging\b/gi, "Включите просмотр событий и изучите журнал").replace(/\bterminal monitor\b/gi, "просмотр событий в консоли").replace(/\bshow logging\b/gi, "журнал событий").replace(/\bshow wireless client summary\b/gi, "проверьте сводку клиентов").replace(/\bshow firepower policy\b/gi, "состояние политики Firepower").replace(/добавьте 20 через add и выполните no shutdown/gi, "добавьте VLAN 20, не удаляя VLAN 10, и включите порт").replace(/\bno shutdown\b/gi, "порт включён").replace(/\benable secret\b/gi, "пароль привилегированного режима").replace(/\bservice password-encryption\b/gi, "шифрование паролей в конфигурации").replace(/\bexec-timeout 5 0\b/gi, "автоотключение через 5 минут бездействия").replace(/\blogin local\b/gi, "локальная аутентификация").replace(/\bswitchport mode\b/gi, "режим порта").replace(/\bswitchport trunk native vlan\b/gi, "native VLAN").replace(/\bswitchport port-security\b/gi, "Port Security").replace(/\bspanning-tree portfast\b/gi, "PortFast").replace(/\bspanning-tree bpduguard enable\b/gi, "BPDU Guard").replace(/\brouter ospf\b/gi, "процесс OSPF").replace(/\bip multicast-routing\b/gi, "маршрутизацию multicast").replace(/\bip igmp snooping\b/gi, "IGMP Snooping").replace(/\bip pim sparse-mode\b/gi, "PIM Sparse Mode").replace(/\bundebug all\b/gi, "выключите отладку").replace(/\bclear line 1\b/gi, "сбросьте линию 1").replace(/\bpacket-tracer outside\b/gi, "проверка HTTPS-трафика со стороны outside").replace(/[\t ]+([,.!?;:])/g, "$1").replace(/ {2,}/g, " ").trim();
 }
-var ud = {
+var gd = {
 	"ls-hidden-workspace": "Скрытые файлы в рабочем каталоге показаны",
 	"find-incident-log": "Найден журнал инцидента в /var/log/netops",
 	"worker-service-active": "Сервис netops-worker активен и слушает TCP-порт 9200",
@@ -52535,61 +54065,61 @@ var ud = {
 	"bridge-linux-l3-fixed": "На Linux eth0.20 задана чистая маска 10.20.20.10/24 без /28 и шлюз 10.20.20.1",
 	"bridge-verify-l2-l3-ssh": "Подтверждены ARP (REACHABLE), связность с 10.20.20.20 и 10.99.20.5 и доступ по SSH"
 };
-function dd(e, t) {
-	return ud[e] ?? ld(t).replace(/\s+\(>>\)/g, "");
+function _d(e, t) {
+	return gd[e] ?? hd(t).replace(/\s+\(>>\)/g, "");
 }
-var fd = "px-2 py-1 rounded text-left font-semibold hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-300";
-function pd({ scenarioId: e, finished: t, onFinish: n, onRestart: r, reference: i, vendorHints: a }) {
-	let [o, s] = (0, C.useState)(0), c = a ?? (Object.hasOwn(ad, e) ? ad[e] : void 0), l = i.filter((e) => e.trim().length > 0);
-	return /* @__PURE__ */ (0, $.jsx)("section", {
+var vd = "px-2 py-1 rounded text-left font-semibold hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-300";
+function yd({ scenarioId: e, finished: t, onFinish: n, onRestart: r, reference: i, vendorHints: a }) {
+	let [o, s] = (0, C.useState)(0), c = a ?? (Object.hasOwn(dd, e) ? dd[e] : void 0), l = i.filter((e) => e.trim().length > 0);
+	return /* @__PURE__ */ (0, Q.jsx)("section", {
 		"aria-label": "Отработка",
 		className: "shrink-0 max-h-44 overflow-y-auto border-t border-slate-800 bg-[#10192b] px-2.5 py-1.5 text-xs text-slate-200",
-		children: t ? /* @__PURE__ */ (0, $.jsxs)("div", {
+		children: t ? /* @__PURE__ */ (0, Q.jsxs)("div", {
 			className: "space-y-1.5",
-			children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+			children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 				className: "flex flex-wrap items-center justify-between gap-1",
-				children: [/* @__PURE__ */ (0, $.jsx)("strong", { children: "Разбор после попытки" }), /* @__PURE__ */ (0, $.jsx)("button", {
+				children: [/* @__PURE__ */ (0, Q.jsx)("strong", { children: "Разбор после попытки" }), /* @__PURE__ */ (0, Q.jsx)("button", {
 					type: "button",
-					className: fd,
+					className: vd,
 					onClick: r,
 					children: "Начать заново"
 				})]
-			}), l.length > 0 ? /* @__PURE__ */ (0, $.jsx)("ol", {
+			}), l.length > 0 ? /* @__PURE__ */ (0, Q.jsx)("ol", {
 				"aria-label": "Пример решения",
 				className: "list-decimal space-y-1 pl-5",
-				children: l.map((e, t) => /* @__PURE__ */ (0, $.jsx)("li", {
+				children: l.map((e, t) => /* @__PURE__ */ (0, Q.jsx)("li", {
 					className: "whitespace-pre-wrap break-words font-mono",
 					children: e
 				}, t))
-			}) : /* @__PURE__ */ (0, $.jsx)("p", { children: "Эталон для этой лабораторной не задан." })]
-		}) : /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+			}) : /* @__PURE__ */ (0, Q.jsx)("p", { children: "Эталон для этой лабораторной не задан." })]
+		}) : /* @__PURE__ */ (0, Q.jsxs)(Q.Fragment, { children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 			className: "flex flex-wrap items-center justify-between gap-1",
-			children: [c && /* @__PURE__ */ (0, $.jsx)("button", {
+			children: [c && /* @__PURE__ */ (0, Q.jsx)("button", {
 				type: "button",
 				"aria-expanded": o > 0,
-				className: fd + " text-sky-200",
+				className: vd + " text-sky-200",
 				onClick: () => s(+!o),
 				children: "Застрял?"
-			}), /* @__PURE__ */ (0, $.jsx)("button", {
+			}), /* @__PURE__ */ (0, Q.jsx)("button", {
 				type: "button",
-				className: fd + " ml-auto text-slate-300",
+				className: vd + " ml-auto text-slate-300",
 				onClick: n,
 				children: "Завершить и посмотреть разбор"
 			})]
-		}), c && o > 0 && /* @__PURE__ */ (0, $.jsxs)("div", {
+		}), c && o > 0 && /* @__PURE__ */ (0, Q.jsxs)("div", {
 			className: "space-y-1 px-2 pb-1 break-words",
 			"aria-live": "polite",
-			children: [/* @__PURE__ */ (0, $.jsxs)("p", { children: [
-				/* @__PURE__ */ (0, $.jsx)("strong", { children: "Куда посмотреть:" }),
+			children: [/* @__PURE__ */ (0, Q.jsxs)("p", { children: [
+				/* @__PURE__ */ (0, Q.jsx)("strong", { children: "Куда посмотреть:" }),
 				" ",
 				c[0]
-			] }), o === 1 ? /* @__PURE__ */ (0, $.jsx)("button", {
+			] }), o === 1 ? /* @__PURE__ */ (0, Q.jsx)("button", {
 				type: "button",
-				className: fd + " text-sky-200",
+				className: vd + " text-sky-200",
 				onClick: () => s(2),
 				children: "Что проверить?"
-			}) : /* @__PURE__ */ (0, $.jsxs)("p", { children: [
-				/* @__PURE__ */ (0, $.jsx)("strong", { children: "Что проверить:" }),
+			}) : /* @__PURE__ */ (0, Q.jsxs)("p", { children: [
+				/* @__PURE__ */ (0, Q.jsx)("strong", { children: "Что проверить:" }),
 				" ",
 				c[1]
 			] })]
@@ -52597,20 +54127,20 @@ function pd({ scenarioId: e, finished: t, onFinish: n, onRestart: r, reference: 
 	});
 }
 // src/labs-workbench/components/LabNavigation.tsx
-function md({ labs: e, activeLab: t, onSelect: n, inDrawer: r, singleLineScroll: i }) {
-	return /* @__PURE__ */ (0, $.jsx)("nav", {
+function bd({ labs: e, activeLab: t, onSelect: n, inDrawer: r, singleLineScroll: i }) {
+	return /* @__PURE__ */ (0, Q.jsx)("nav", {
 		"aria-label": "Выбор инженерной лаборатории",
 		role: "tablist",
 		className: r ? "grid grid-cols-2 gap-1.5" : `flex min-w-0 ${i ? "flex-nowrap" : "flex-wrap lg:flex-nowrap"} items-center gap-1 p-1 rounded-lg bg-[#ede7da] dark:bg-slate-900 border border-[#dfd8c8] dark:border-slate-700`,
 		children: e.map(({ id: e, label: i, navSubtitle: a, accent: o }) => {
 			let s = t === e;
-			return /* @__PURE__ */ (0, $.jsxs)("button", {
+			return /* @__PURE__ */ (0, Q.jsxs)("button", {
 				type: "button",
 				role: "tab",
 				"aria-selected": s,
 				onClick: () => n(e),
 				className: `inline-flex items-center rounded-md text-xs font-medium transition-colors ${r ? "px-2.5 py-2 text-left gap-1" : "px-2.5 py-1.5 whitespace-nowrap shrink-0 gap-1"} ${s ? o ? "bg-[#fcfaf4] dark:bg-slate-700 text-[#1e3a8a] dark:text-[#8cb4f0] border border-[#c7d4ec] dark:border-[#3b5984] shadow-xs font-semibold" : "bg-[#fcfaf4] dark:bg-slate-700 text-stone-950 dark:text-white border border-transparent shadow-xs" : o ? "bg-[#ecf0fa]/85 dark:bg-[#142238] text-[#1e3a8a] dark:text-[#8cb4f0] border border-[#c7d4ec]/90 dark:border-[#2a4266] hover:bg-[#e2e9f8] dark:hover:bg-[#1a2c48]" : "text-stone-600 dark:text-slate-300 border border-transparent hover:bg-[#fcfaf4]/60 hover:text-stone-950 dark:hover:bg-slate-800 dark:hover:text-white"}`,
-				children: [/* @__PURE__ */ (0, $.jsx)("span", { children: i }), a && /* @__PURE__ */ (0, $.jsxs)("span", {
+				children: [/* @__PURE__ */ (0, Q.jsx)("span", { children: i }), a && /* @__PURE__ */ (0, Q.jsxs)("span", {
 					className: `text-[11px] font-medium ${s ? "text-[#1e3a8a]/85 dark:text-[#9ec1f5]" : "text-[#1e3a8a]/75 dark:text-[#8cb4f0]/80"}`,
 					children: ["· ", a]
 				})]
@@ -52619,7 +54149,7 @@ function md({ labs: e, activeLab: t, onSelect: n, inDrawer: r, singleLineScroll:
 	});
 }
 // src/labs-workbench/components/MobileLabShell.tsx
-function hd() {
+function xd() {
 	let [e, t] = (0, C.useState)(() => typeof window > "u" ? !1 : window.innerWidth < 768);
 	return (0, C.useEffect)(() => {
 		if (typeof window > "u") return;
@@ -52627,7 +54157,7 @@ function hd() {
 		return n(), e.addEventListener("change", n), () => e.removeEventListener("change", n);
 	}, []), e;
 }
-function gd() {
+function Sd() {
 	let e = (0, C.useRef)(typeof window < "u" ? window.innerHeight : 0), t = (0, C.useRef)(typeof window < "u" ? window.innerWidth : 0), [n, r] = (0, C.useState)(() => {
 		if (typeof window > "u") return {
 			viewportHeight: null,
@@ -52664,8 +54194,8 @@ function gd() {
 		};
 	}, []), n;
 }
-var _d = ({ scenarioTitle: e, deviceTabs: t, activeDeviceId: n, onSelectDevice: r, activeDockTab: i, onChangeDockTab: a, goalsBadge: o, drawerContent: s, studioMenu: c, onReset: l, onExpandConsole: u, children: d }) => {
-	let { viewportHeight: f, viewportOffsetTop: p, keyboardOpen: m } = gd(), [h, g] = (0, C.useState)(!1);
+var Cd = ({ scenarioTitle: e, deviceTabs: t, activeDeviceId: n, onSelectDevice: r, activeDockTab: i, onChangeDockTab: a, goalsBadge: o, drawerContent: s, studioMenu: c, onReset: l, onExpandConsole: u, children: d }) => {
+	let { viewportHeight: f, viewportOffsetTop: p, keyboardOpen: m } = Sd(), [h, g] = (0, C.useState)(!1);
 	(0, C.useEffect)(() => {
 		if (typeof document > "u") return;
 		let e = document.body.style.overflow, t = document.documentElement.style.overscrollBehavior;
@@ -52682,20 +54212,20 @@ var _d = ({ scenarioTitle: e, deviceTabs: t, activeDeviceId: n, onSelectDevice: 
 		let e = document.activeElement;
 		e && typeof e.blur == "function" && e.blur();
 	};
-	return /* @__PURE__ */ (0, $.jsxs)("div", {
+	return /* @__PURE__ */ (0, Q.jsxs)("div", {
 		style: _,
 		"data-keyboard-open": m ? "true" : "false",
 		className: "fixed inset-x-0 z-30 flex flex-col w-full overflow-hidden bg-[#f6f3ea] dark:bg-[#07111f] text-stone-900 dark:text-slate-100",
 		children: [
-			m ? /* @__PURE__ */ (0, $.jsxs)("header", {
+			m ? /* @__PURE__ */ (0, Q.jsxs)("header", {
 				className: "shrink-0 h-9 flex items-center justify-between gap-1.5 px-2 bg-[#0e1729] border-b border-slate-800 text-slate-100",
-				children: [/* @__PURE__ */ (0, $.jsx)("div", {
+				children: [/* @__PURE__ */ (0, Q.jsx)("div", {
 					role: "tablist",
 					"aria-label": "Устройства стенда",
 					className: "flex items-center gap-1 min-w-0 overflow-x-auto no-scrollbar",
 					children: t.map((e) => {
 						let t = e.id === n;
-						return /* @__PURE__ */ (0, $.jsx)("button", {
+						return /* @__PURE__ */ (0, Q.jsx)("button", {
 							role: "tab",
 							type: "button",
 							"aria-selected": t,
@@ -52705,63 +54235,63 @@ var _d = ({ scenarioTitle: e, deviceTabs: t, activeDeviceId: n, onSelectDevice: 
 							children: e.label
 						}, e.id);
 					})
-				}), /* @__PURE__ */ (0, $.jsxs)("div", {
+				}), /* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "flex items-center gap-1 shrink-0",
 					children: [
-						o && /* @__PURE__ */ (0, $.jsx)("span", {
+						o && /* @__PURE__ */ (0, Q.jsx)("span", {
 							className: "px-1.5 py-0.5 text-[10px] font-mono tabular-nums font-semibold rounded bg-slate-800 text-sky-300 whitespace-nowrap",
 							children: o
 						}),
-						/* @__PURE__ */ (0, $.jsx)("button", {
+						/* @__PURE__ */ (0, Q.jsx)("button", {
 							type: "button",
 							onClick: v,
 							"aria-label": "Скрыть клавиатуру",
 							title: "Скрыть клавиатуру",
 							className: "inline-flex items-center justify-center w-7 h-7 rounded bg-slate-800 text-slate-300 active:bg-slate-700",
-							children: /* @__PURE__ */ (0, $.jsx)(te, { className: "w-4 h-4" })
+							children: /* @__PURE__ */ (0, Q.jsx)(te, { className: "w-4 h-4" })
 						}),
-						/* @__PURE__ */ (0, $.jsx)("button", {
+						/* @__PURE__ */ (0, Q.jsx)("button", {
 							type: "button",
 							onClick: () => {
 								v(), g(!0);
 							},
 							"aria-label": "Открыть меню лаборатории",
 							className: "inline-flex items-center justify-center w-7 h-7 rounded text-slate-300 active:bg-slate-800",
-							children: /* @__PURE__ */ (0, $.jsx)(be, { className: "w-4 h-4" })
+							children: /* @__PURE__ */ (0, Q.jsx)(be, { className: "w-4 h-4" })
 						})
 					]
 				})]
-			}) : /* @__PURE__ */ (0, $.jsxs)("header", {
+			}) : /* @__PURE__ */ (0, Q.jsxs)("header", {
 				className: "shrink-0 bg-[#fcfaf4] dark:bg-[#0b1322] border-b border-[#dfd8c8] dark:border-slate-800",
-				children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+				children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "flex items-center justify-between gap-2 px-3 h-10",
 					children: [
-						/* @__PURE__ */ (0, $.jsx)("span", {
+						/* @__PURE__ */ (0, Q.jsx)("span", {
 							className: "text-[13px] font-semibold tracking-tight text-stone-900 dark:text-slate-100 truncate",
 							children: e
 						}),
-						i === "terminal" && /* @__PURE__ */ (0, $.jsx)("button", {
+						i === "terminal" && /* @__PURE__ */ (0, Q.jsx)("button", {
 							type: "button",
 							"aria-label": "Консоль на весь экран",
 							onClick: u,
 							className: "inline-flex justify-center items-center shrink-0 min-w-9 min-h-9 rounded-md text-stone-700 dark:text-slate-200 hover:bg-[#ede7da] dark:hover:bg-slate-800 ml-auto",
-							children: /* @__PURE__ */ (0, $.jsx)(ye, { className: "w-4 h-4" })
+							children: /* @__PURE__ */ (0, Q.jsx)(ye, { className: "w-4 h-4" })
 						}),
-						/* @__PURE__ */ (0, $.jsx)("button", {
+						/* @__PURE__ */ (0, Q.jsx)("button", {
 							type: "button",
 							onClick: () => g(!0),
 							"aria-label": "Открыть меню лаборатории",
 							className: "inline-flex items-center justify-center min-w-[40px] min-h-[36px] -mr-1.5 rounded-md text-stone-700 dark:text-slate-200 hover:bg-[#ede7da] dark:hover:bg-slate-800 shrink-0",
-							children: /* @__PURE__ */ (0, $.jsx)(be, { className: "w-5 h-5" })
+							children: /* @__PURE__ */ (0, Q.jsx)(be, { className: "w-5 h-5" })
 						})
 					]
-				}), /* @__PURE__ */ (0, $.jsx)("div", {
+				}), /* @__PURE__ */ (0, Q.jsx)("div", {
 					role: "tablist",
 					"aria-label": "Устройства стенда",
 					className: "flex items-center gap-1.5 px-3 pb-1.5 h-[34px] overflow-x-auto no-scrollbar",
 					children: t.map((e) => {
 						let t = e.id === n;
-						return /* @__PURE__ */ (0, $.jsx)("button", {
+						return /* @__PURE__ */ (0, Q.jsx)("button", {
 							role: "tab",
 							type: "button",
 							"aria-selected": t,
@@ -52772,11 +54302,11 @@ var _d = ({ scenarioTitle: e, deviceTabs: t, activeDeviceId: n, onSelectDevice: 
 					})
 				})]
 			}),
-			/* @__PURE__ */ (0, $.jsx)("main", {
+			/* @__PURE__ */ (0, Q.jsx)("main", {
 				className: "flex-1 min-h-0 flex flex-col overflow-hidden",
 				children: d
 			}),
-			!m && /* @__PURE__ */ (0, $.jsx)("nav", {
+			!m && /* @__PURE__ */ (0, Q.jsx)("nav", {
 				"aria-label": "Навигация лаборатории",
 				className: "shrink-0 grid grid-cols-4 h-[54px] bg-[#fcfaf4] dark:bg-[#0b1322] border-t border-[#dfd8c8] dark:border-slate-800",
 				children: [
@@ -52803,65 +54333,65 @@ var _d = ({ scenarioTitle: e, deviceTabs: t, activeDeviceId: n, onSelectDevice: 
 					}
 				].map(({ id: e, label: t, Icon: n, badge: r }) => {
 					let o = i === e;
-					return /* @__PURE__ */ (0, $.jsxs)("button", {
+					return /* @__PURE__ */ (0, Q.jsxs)("button", {
 						type: "button",
 						onClick: () => a(e),
 						className: `relative flex flex-col items-center justify-center gap-0.5 text-[10.5px] font-medium transition-colors ${o ? "text-[#1e3a8a] dark:text-sky-400" : "text-stone-500 dark:text-slate-400"}`,
 						children: [
-							/* @__PURE__ */ (0, $.jsxs)("div", {
+							/* @__PURE__ */ (0, Q.jsxs)("div", {
 								className: "relative flex items-center justify-center",
-								children: [/* @__PURE__ */ (0, $.jsx)(n, { className: "w-[18px] h-[18px]" }), r && /* @__PURE__ */ (0, $.jsx)("span", {
+								children: [/* @__PURE__ */ (0, Q.jsx)(n, { className: "w-[18px] h-[18px]" }), r && /* @__PURE__ */ (0, Q.jsx)("span", {
 									className: "absolute -top-1.5 -right-5 px-1 py-px text-[9px] font-mono tabular-nums font-semibold rounded bg-[#1e3a8a] dark:bg-sky-600 text-white leading-tight",
 									children: r
 								})]
 							}),
-							/* @__PURE__ */ (0, $.jsx)("span", {
+							/* @__PURE__ */ (0, Q.jsx)("span", {
 								className: "whitespace-nowrap",
 								children: t
 							}),
-							o && /* @__PURE__ */ (0, $.jsx)("span", { className: "absolute top-0 inset-x-4 h-[2px] rounded-b bg-[#1e3a8a] dark:bg-sky-400" })
+							o && /* @__PURE__ */ (0, Q.jsx)("span", { className: "absolute top-0 inset-x-4 h-[2px] rounded-b bg-[#1e3a8a] dark:bg-sky-400" })
 						]
 					}, e);
 				})
 			}),
-			h && /* @__PURE__ */ (0, $.jsx)("div", {
+			h && /* @__PURE__ */ (0, Q.jsx)("div", {
 				className: "fixed inset-0 z-50 flex justify-end bg-slate-950/60 backdrop-blur-[1px]",
 				onClick: () => g(!1),
-				children: /* @__PURE__ */ (0, $.jsxs)("aside", {
+				children: /* @__PURE__ */ (0, Q.jsxs)("aside", {
 					"aria-label": "Меню стенда",
 					className: "w-[86vw] max-w-[340px] h-full flex flex-col bg-[#fcfaf4] dark:bg-[#0b1322] border-l border-[#dfd8c8] dark:border-slate-800 shadow-2xl overflow-hidden",
 					onClick: (e) => e.stopPropagation(),
-					children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+					children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 						className: "shrink-0 flex items-center justify-between px-4 h-12 border-b border-[#dfd8c8] dark:border-slate-800",
-						children: [/* @__PURE__ */ (0, $.jsx)("span", {
+						children: [/* @__PURE__ */ (0, Q.jsx)("span", {
 							className: "text-sm font-bold text-stone-900 dark:text-slate-100",
 							style: { fontFamily: "'Fraunces', Georgia, serif" },
 							children: "NetOps Academy"
-						}), /* @__PURE__ */ (0, $.jsx)("button", {
+						}), /* @__PURE__ */ (0, Q.jsx)("button", {
 							type: "button",
 							onClick: () => g(!1),
 							"aria-label": "Закрыть меню",
 							className: "inline-flex items-center justify-center min-w-[40px] min-h-[40px] -mr-2 rounded-md text-stone-500 hover:text-stone-900 dark:text-slate-400 dark:hover:text-white",
-							children: /* @__PURE__ */ (0, $.jsx)(Le, { className: "w-5 h-5" })
+							children: /* @__PURE__ */ (0, Q.jsx)(Le, { className: "w-5 h-5" })
 						})]
-					}), /* @__PURE__ */ (0, $.jsxs)("div", {
+					}), /* @__PURE__ */ (0, Q.jsxs)("div", {
 						className: "flex-1 min-h-0 overflow-y-auto p-4 space-y-5 text-xs",
 						children: [
-							c?.lessonReturn && /* @__PURE__ */ (0, $.jsxs)("a", {
+							c?.lessonReturn && /* @__PURE__ */ (0, Q.jsxs)("a", {
 								href: c.lessonReturn.href,
 								title: c.lessonReturn.title,
 								className: "flex items-center justify-between px-3 py-2.5 rounded-md border border-[#c7d4ec] dark:border-[#2c4469] bg-[#ecf0fa] dark:bg-[#142238] text-xs font-semibold text-[#1e3a8a] dark:text-[#8cb4f0] hover:bg-[#dfe7f7] dark:hover:bg-[#1b2e4b] transition-colors",
-								children: [/* @__PURE__ */ (0, $.jsx)("span", { children: c.lessonReturn.label }), c.lessonReturn.paragraph && /* @__PURE__ */ (0, $.jsx)("span", {
+								children: [/* @__PURE__ */ (0, Q.jsx)("span", { children: c.lessonReturn.label }), c.lessonReturn.paragraph && /* @__PURE__ */ (0, Q.jsx)("span", {
 									className: "text-[11px] font-normal opacity-80",
 									children: "NET-05"
 								})]
 							}),
-							c && /* @__PURE__ */ (0, $.jsxs)("div", {
+							c && /* @__PURE__ */ (0, Q.jsxs)("div", {
 								className: "space-y-2",
-								children: [/* @__PURE__ */ (0, $.jsx)("div", {
+								children: [/* @__PURE__ */ (0, Q.jsx)("div", {
 									className: "font-semibold text-stone-700 dark:text-slate-300",
 									children: "Лаборатория"
-								}), /* @__PURE__ */ (0, $.jsx)(md, {
+								}), /* @__PURE__ */ (0, Q.jsx)(bd, {
 									labs: c.labItems,
 									activeLab: c.activeLabTab,
 									onSelect: (e) => {
@@ -52870,37 +54400,37 @@ var _d = ({ scenarioTitle: e, deviceTabs: t, activeDeviceId: n, onSelectDevice: 
 									inDrawer: !0
 								})]
 							}),
-							/* @__PURE__ */ (0, $.jsx)("div", {
+							/* @__PURE__ */ (0, Q.jsx)("div", {
 								onClick: (e) => {
 									e.target.closest("[data-close-drawer=\"true\"]") && g(!1);
 								},
 								children: s
 							}),
-							/* @__PURE__ */ (0, $.jsxs)("div", {
+							/* @__PURE__ */ (0, Q.jsxs)("div", {
 								className: "pt-3 border-t border-[#dfd8c8] dark:border-slate-800 space-y-2",
 								children: [
-									c && /* @__PURE__ */ (0, $.jsx)("button", {
+									c && /* @__PURE__ */ (0, Q.jsx)("button", {
 										type: "button",
 										onClick: c.onToggleTheme,
 										className: "w-full flex items-center justify-between px-3 py-2.5 rounded-md border border-[#cfc6b4] dark:border-slate-700 bg-[#f3eee2] dark:bg-slate-900 text-stone-800 dark:text-slate-100 font-medium",
-										children: /* @__PURE__ */ (0, $.jsxs)("span", {
+										children: /* @__PURE__ */ (0, Q.jsxs)("span", {
 											className: "inline-flex items-center gap-2",
-											children: [c.isDark ? /* @__PURE__ */ (0, $.jsx)(Me, { className: "w-4 h-4" }) : /* @__PURE__ */ (0, $.jsx)(j, { className: "w-4 h-4" }), c.isDark ? "Светлая тема" : "Тёмная тема"]
+											children: [c.isDark ? /* @__PURE__ */ (0, Q.jsx)(Me, { className: "w-4 h-4" }) : /* @__PURE__ */ (0, Q.jsx)(j, { className: "w-4 h-4" }), c.isDark ? "Светлая тема" : "Тёмная тема"]
 										})
 									}),
-									c && /* @__PURE__ */ (0, $.jsxs)("a", {
+									c && /* @__PURE__ */ (0, Q.jsxs)("a", {
 										href: c.zipHref,
 										download: "netops-labs-prototype.zip",
 										className: "w-full flex items-center gap-2 px-3 py-2.5 rounded-md border border-[#cfc6b4] dark:border-slate-700 bg-[#f3eee2] dark:bg-slate-900 text-stone-800 dark:text-slate-100 font-medium",
-										children: [/* @__PURE__ */ (0, $.jsx)(ce, { className: "w-4 h-4" }), "Скачать ZIP"]
+										children: [/* @__PURE__ */ (0, Q.jsx)(ce, { className: "w-4 h-4" }), "Скачать ZIP"]
 									}),
-									/* @__PURE__ */ (0, $.jsxs)("button", {
+									/* @__PURE__ */ (0, Q.jsxs)("button", {
 										type: "button",
 										onClick: () => {
 											l(), g(!1);
 										},
 										className: "w-full flex items-center gap-2 px-3 py-2.5 rounded-md border border-rose-300 dark:border-rose-800 bg-rose-50/70 dark:bg-rose-950/40 text-rose-800 dark:text-rose-200 font-medium",
-										children: [/* @__PURE__ */ (0, $.jsx)(Ee, { className: "w-4 h-4" }), "Сбросить стенд"]
+										children: [/* @__PURE__ */ (0, Q.jsx)(Ee, { className: "w-4 h-4" }), "Сбросить стенд"]
 									})
 								]
 							})
@@ -52910,10 +54440,10 @@ var _d = ({ scenarioTitle: e, deviceTabs: t, activeDeviceId: n, onSelectDevice: 
 			})
 		]
 	});
-}, vd = ({ onTab: e, onHelp: t, onUp: n, onDown: r, showHelpKey: i = !0, disabled: a = !1 }) => /* @__PURE__ */ (0, $.jsxs)("div", {
+}, wd = ({ onTab: e, onHelp: t, onUp: n, onDown: r, showHelpKey: i = !0, disabled: a = !1 }) => /* @__PURE__ */ (0, Q.jsxs)("div", {
 	className: "shrink-0 flex items-center gap-1.5 px-2 py-1 bg-[#0e1729] border-t border-slate-800 overflow-x-auto no-scrollbar",
 	children: [
-		/* @__PURE__ */ (0, $.jsx)("button", {
+		/* @__PURE__ */ (0, Q.jsx)("button", {
 			type: "button",
 			disabled: a,
 			onMouseDown: (e) => e.preventDefault(),
@@ -52921,7 +54451,7 @@ var _d = ({ scenarioTitle: e, deviceTabs: t, activeDeviceId: n, onSelectDevice: 
 			className: "px-2.5 py-1 min-h-[28px] text-xs font-mono font-medium rounded bg-slate-800 text-slate-200 active:bg-slate-700 whitespace-nowrap disabled:opacity-40",
 			children: "Tab"
 		}),
-		i && /* @__PURE__ */ (0, $.jsx)("button", {
+		i && /* @__PURE__ */ (0, Q.jsx)("button", {
 			type: "button",
 			disabled: a,
 			onMouseDown: (e) => e.preventDefault(),
@@ -52929,7 +54459,7 @@ var _d = ({ scenarioTitle: e, deviceTabs: t, activeDeviceId: n, onSelectDevice: 
 			className: "px-2.5 py-1 min-h-[28px] text-xs font-mono font-medium rounded bg-slate-800 text-slate-200 active:bg-slate-700 whitespace-nowrap disabled:opacity-40",
 			children: "?"
 		}),
-		/* @__PURE__ */ (0, $.jsx)("button", {
+		/* @__PURE__ */ (0, Q.jsx)("button", {
 			type: "button",
 			disabled: a,
 			onMouseDown: (e) => e.preventDefault(),
@@ -52938,7 +54468,7 @@ var _d = ({ scenarioTitle: e, deviceTabs: t, activeDeviceId: n, onSelectDevice: 
 			className: "px-2.5 py-1 min-h-[28px] text-xs font-mono font-medium rounded bg-slate-800 text-slate-200 active:bg-slate-700 whitespace-nowrap disabled:opacity-40",
 			children: "↑"
 		}),
-		/* @__PURE__ */ (0, $.jsx)("button", {
+		/* @__PURE__ */ (0, Q.jsx)("button", {
 			type: "button",
 			disabled: a,
 			onMouseDown: (e) => e.preventDefault(),
@@ -52948,11 +54478,11 @@ var _d = ({ scenarioTitle: e, deviceTabs: t, activeDeviceId: n, onSelectDevice: 
 			children: "↓"
 		})
 	]
-}), yd = [], bd = [];
-function xd(e) {
+}), Td = [], Ed = [];
+function Dd(e) {
 	return e.severity <= 3 ? "syslog-err" : e.severity === 4 ? "syslog-warn" : e.severity === 7 ? "syslog-debug" : "syslog-info";
 }
-function Sd(e, t) {
+function Od(e, t) {
 	let n = t;
 	for (let r of Object.values(t.devices)) {
 		if (r.vendor !== "cisco-ios" || (r.syslogRuntime?.buffer.length ?? 0) > 0) continue;
@@ -52961,7 +54491,7 @@ function Sd(e, t) {
 	}
 	return n;
 }
-var Cd = [
+var kd = [
 	{
 		id: "tasks",
 		label: "Задание"
@@ -52975,7 +54505,7 @@ var Cd = [
 		label: "Инспектор"
 	}
 ];
-function wd(e, t, n) {
+function Ad(e, t, n) {
 	let r = e.devices[t], i = r ? Object.values(r.interfaces)[0] : void 0, a = i?.name ?? "eth0", o = vc(e, t, a);
 	return {
 		hostname: r?.hostname.toLowerCase() ?? t,
@@ -53050,7 +54580,7 @@ function wd(e, t, n) {
 		}
 	};
 }
-function Td(e, t, n) {
+function jd(e, t, n) {
 	let r = e.devices[t], i = r ? Object.values(r.interfaces)[0] : void 0;
 	return {
 		...n,
@@ -53068,8 +54598,8 @@ function Td(e, t, n) {
 		})
 	};
 }
-var Ed = (e, t, n) => tl(e, Fc(e, t), n), Dd = (e) => e.vendor === "eltex-mes", Od = (e) => Dd(e) ? lr(e) : bc(e);
-function kd(e, t, n, r) {
+var Md = (e, t, n) => tl(e, Fc(e, t), n), Nd = (e) => e.vendor === "eltex-mes", Pd = (e) => Nd(e) ? lr(e) : bc(e);
+function Fd(e, t, n, r) {
 	let i = e.steps ?? [], a = i.findIndex((e) => !t.has(e.id)), o = i[a];
 	return {
 		activeStepIndex: a,
@@ -53092,9 +54622,9 @@ function kd(e, t, n, r) {
 		}))
 	};
 }
-function Ad(e, t, n = !1) {
-	let r = Od(e.scenario), i = e.scenario.vendor === "cisco-ios" && !!e.scenario.liveLogsDefault, a = n ? void 0 : P(e.scenario, e.isSandbox), o, s, c = {};
-	a ? (r.setState(a.netState), o = r.getState(), s = o.devices[a.selectedNodeId] ? a.selectedNodeId : o.activeDeviceId, o.devices[s]?.vendor === e.scenario.vendor && (r.selectDevice(s), o = r.getState()), c = a.hostShells ?? {}) : (o = r.getState(), i && (o = Sd(e.scenario, o), r.setState(o)), s = o.activeDeviceId);
+function Id(e, t, n = !1) {
+	let r = Pd(e.scenario), i = e.scenario.vendor === "cisco-ios" && !!e.scenario.liveLogsDefault, a = n ? void 0 : P(e.scenario, e.isSandbox), o, s, c = {};
+	a ? (r.setState(a.netState), o = r.getState(), s = o.devices[a.selectedNodeId] ? a.selectedNodeId : o.activeDeviceId, o.devices[s]?.vendor === e.scenario.vendor && (r.selectDevice(s), o = r.getState()), c = a.hostShells ?? {}) : (o = r.getState(), i && (o = Od(e.scenario, o), r.setState(o)), s = o.activeDeviceId);
 	let l = [{
 		id: t(),
 		kind: "info",
@@ -53115,7 +54645,7 @@ function Ad(e, t, n = !1) {
 		initialLines: l
 	};
 }
-var jd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggleConsoleFullscreen: r, mobileStudioProps: i }) => {
+var Ld = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggleConsoleFullscreen: r, mobileStudioProps: i }) => {
 	let a = (0, C.useMemo)(() => e ? [{
 		scenario: e,
 		category: "Свободная практика",
@@ -53146,7 +54676,7 @@ var jd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 			window.removeEventListener("popstate", e), window.removeEventListener("hashchange", e);
 		};
 	}, [a]);
-	let [c, l] = (0, C.useState)(!1), [u, d] = (0, C.useState)("all"), [f, p] = (0, C.useState)(() => new Set(gt().filter((e) => e.outcome === "passed").map((e) => e.scenario.id))), m = hd(), h = du(), [g, _] = (0, C.useState)("terminal"), [v, y] = (0, C.useState)(""), [b, x] = (0, C.useState)(null);
+	let [c, l] = (0, C.useState)(!1), [u, d] = (0, C.useState)("all"), [f, p] = (0, C.useState)(() => new Set(gt().filter((e) => e.outcome === "passed").map((e) => e.scenario.id))), m = xd(), h = _u(), [g, _] = (0, C.useState)("terminal"), [v, y] = (0, C.useState)(""), [b, x] = (0, C.useState)(null);
 	(0, C.useEffect)(() => {
 		Xe(o);
 	}, [o]);
@@ -53165,7 +54695,7 @@ var jd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 	}, [a, w.scenario.id]), [oe, se] = (0, C.useState)(!1), ce = n ?? oe, ue = (0, C.useCallback)((e) => {
 		r ? r(e) : se(e);
 	}, [r]), [de, fe] = (0, C.useState)(!1), [pe, he] = (0, C.useState)("tasks"), [be, A] = (0, C.useState)("ports"), j = (0, C.useRef)(1), xe = (0, C.useRef)(null);
-	xe.current ||= Ad(k, () => ++j.current);
+	xe.current ||= Id(k, () => ++j.current);
 	let Se = xe.current, Ce = (0, C.useRef)(Se.engine), [M, Oe] = (0, C.useState)(Se.netState), [ke, Ae] = (0, C.useState)(Se.selectedNodeId), [je, Me] = (0, C.useState)(() => _t("cli")), [Le, Re] = (0, C.useState)(0), [ze, Be] = (0, C.useState)("vlan"), [Ve, He] = (0, C.useState)(null), [Ue, We] = (0, C.useState)(null), [Ge, Ke] = (0, C.useState)("ports"), qe = (0, C.useRef)(Se.scenarioId), Ze = (0, C.useRef)(Se.restored), [Qe, $e] = (0, C.useState)(Se.defaultLive), [et, tt] = (0, C.useState)("all"), P = (0, C.useRef)(0), [it, at] = (0, C.useState)(() => {
 		if (typeof window > "u") return !0;
 		let e = window.localStorage.getItem("netops-cli-dynamic-hints-v1");
@@ -53178,9 +54708,9 @@ var jd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 			} catch {}
 			return t;
 		});
-	}, []), [st, ct] = (0, C.useState)(() => Ed(k.scenario, Se.netState, /* @__PURE__ */ new Set())), [lt, ut] = (0, C.useState)(null), [dt, ft] = (0, C.useState)(null), [pt, vt] = (0, C.useState)(Se.hostShells), yt = (0, C.useRef)(pt);
+	}, []), [st, ct] = (0, C.useState)(() => Md(k.scenario, Se.netState, /* @__PURE__ */ new Set())), [lt, ut] = (0, C.useState)(null), [dt, ft] = (0, C.useState)(null), [pt, vt] = (0, C.useState)(Se.hostShells), yt = (0, C.useRef)(pt);
 	yt.current = pt;
-	let [bt, xt] = (0, C.useState)(""), [St, Ct] = (0, C.useState)({}), [wt, Tt] = (0, C.useState)(-1), [Et, Dt] = (0, C.useState)({ [Se.selectedNodeId]: Se.initialLines }), F = St[ke] ?? yd, Ot = Et[ke] ?? bd, kt = (0, C.useRef)(null), At = (0, C.useRef)(null), Mt = (0, C.useRef)(null), Nt = (0, C.useCallback)((e = !1) => {
+	let [bt, xt] = (0, C.useState)(""), [St, Ct] = (0, C.useState)({}), [wt, Tt] = (0, C.useState)(-1), [Et, Dt] = (0, C.useState)({ [Se.selectedNodeId]: Se.initialLines }), F = St[ke] ?? Td, Ot = Et[ke] ?? Ed, kt = (0, C.useRef)(null), At = (0, C.useRef)(null), Mt = (0, C.useRef)(null), Nt = (0, C.useCallback)((e = !1) => {
 		let t = kt.current;
 		t ? t.scrollTop = t.scrollHeight : At.current?.scrollIntoView({
 			behavior: e ? "auto" : "smooth",
@@ -53193,15 +54723,15 @@ var jd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 		}));
 		Dt((e) => ({
 			...e,
-			[t]: [...(e[t] ?? bd).slice(-160), ...n].slice(-160)
+			[t]: [...(e[t] ?? Ed).slice(-160), ...n].slice(-160)
 		}));
 	}, [ke]);
 	(0, C.useLayoutEffect)(() => {
 		if (qe.current === k.scenario.id) return;
 		let e = re.current === k.scenario.id;
 		re.current = null;
-		let t = Ad(k, () => ++j.current, e);
-		Ce.current = t.engine, qe.current = t.scenarioId, Ze.current = t.restored, P.current = 0, $e(t.defaultLive), Oe(t.netState), Ae(t.selectedNodeId), ct(Ed(k.scenario, t.netState, /* @__PURE__ */ new Set())), ut(null), Me(_t("cli")), Re(0), He(null), We(null), x(null), ft(null), vt(t.hostShells), xt(""), Ct({}), Tt(-1), Dt({ [t.selectedNodeId]: t.initialLines });
+		let t = Id(k, () => ++j.current, e);
+		Ce.current = t.engine, qe.current = t.scenarioId, Ze.current = t.restored, P.current = 0, $e(t.defaultLive), Oe(t.netState), Ae(t.selectedNodeId), ct(Md(k.scenario, t.netState, /* @__PURE__ */ new Set())), ut(null), Me(_t("cli")), Re(0), He(null), We(null), x(null), ft(null), vt(t.hostShells), xt(""), Ct({}), Tt(-1), Dt({ [t.selectedNodeId]: t.initialLines });
 	}, [k]), (0, C.useEffect)(() => {
 		Nt(m);
 	}, [
@@ -53229,8 +54759,8 @@ var jd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 		}));
 	}, [ke]), It = (0, C.useCallback)((e = "Стенд сброшен к исходному состоянию (все консоли и истории команд очищены).", t = !0) => {
 		rt(k.scenario.id), Je(k.scenario.id, {}), Ze.current = !1;
-		let n = Od(k.scenario), r = n.getState();
-		Qe && (r = Sd(k.scenario, r), n.setState(r)), Ce.current = n, P.current = 0, Oe(r), Ae(r.activeDeviceId), ct(Ed(k.scenario, r, /* @__PURE__ */ new Set())), ut(null), Re((e) => e + 1), We(null), x(null), ft(null), vt({}), xt(""), Ct({}), Tt(-1), t ? Dt({ [r.activeDeviceId]: [{
+		let n = Pd(k.scenario), r = n.getState();
+		Qe && (r = Od(k.scenario, r), n.setState(r)), Ce.current = n, P.current = 0, Oe(r), Ae(r.activeDeviceId), ct(Md(k.scenario, r, /* @__PURE__ */ new Set())), ut(null), Re((e) => e + 1), We(null), x(null), ft(null), vt({}), xt(""), Ct({}), Tt(-1), t ? Dt({ [r.activeDeviceId]: [{
 			id: ++j.current,
 			kind: "info",
 			text: e
@@ -53270,7 +54800,7 @@ var jd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 		je,
 		Le,
 		t
-	]), I = Qu({
+	]), I = id({
 		scenarioKey: k.scenario.id,
 		difficulty: k.scenario.difficulty,
 		hasGoals: Bt,
@@ -53279,7 +54809,7 @@ var jd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 		onModeSwitch: Lt,
 		getGoalsSnapshot: Vt,
 		onExamPassed: () => Ht(Ce.current.getState())
-	}), Ut = I.mode === "drill", Wt = od(Ut, k.scenario.id, Le, Rt.passed), Gt = I.isExamLocked || Wt.finished, Kt = (0, C.useCallback)((e, t, n) => {
+	}), Ut = I.mode === "drill", Wt = fd(Ut, k.scenario.id, Le, Rt.passed), Gt = I.isExamLocked || Wt.finished, Kt = (0, C.useCallback)((e, t, n) => {
 		I.mode !== "exam" && qe.current === k.scenario.id && (Ze.current = !0, nt(k.scenario.id, e, t, n));
 	}, [k.scenario.id, I.mode]);
 	(0, C.useEffect)(() => {
@@ -53297,7 +54827,7 @@ var jd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 		passed: !1
 	})), [k.scenario]), L = (0, C.useMemo)(() => I.mode === "exam" ? I.showLiveGoalStatus && I.verdict ? I.verdict.goals : qt : zt.map((e, t) => ({
 		id: `goal-${t}`,
-		label: O ? qt[t]?.label ?? e.detail : Ut ? dd("goal-" + t, e.detail) : e.detail,
+		label: O ? qt[t]?.label ?? e.detail : Ut ? _d("goal-" + t, e.detail) : e.detail,
 		passed: e.passed
 	})), [
 		I.mode,
@@ -53315,7 +54845,7 @@ var jd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 			if (n.length === 0) return;
 			let r = Sa(e, t, n);
 			Ce.current.setState(r), Oe(r), r.devices[t]?.syslogRuntime?.terminalMonitor && Pt(n.map((e) => ({
-				kind: xd(e),
+				kind: Dd(e),
 				text: e.formatted
 			})), t);
 		}, 6e3);
@@ -53331,7 +54861,7 @@ var jd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 		k.scenario.vendor !== "cisco-ios" || Wt.finished || $e((e) => {
 			let t = !e;
 			if (t) {
-				let e = Ce.current.getState(), t = Sd(k.scenario, e);
+				let e = Ce.current.getState(), t = Od(k.scenario, e);
 				Ce.current.setState(t), Oe(t), Pt([{
 					kind: "syslog-info",
 					text: Ut ? "● Живые логи: ВКЛ · буфер Cisco Syslog активен." : "● Живые логи: ВКЛ · буфер Cisco Syslog активен. Введите \"terminal monitor\" для вывода в консоль или \"show logging\" для просмотра буфера."
@@ -53350,8 +54880,8 @@ var jd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 		Ut
 	]), Zt = (0, C.useMemo)(() => {
 		if (!Jt || !R) return null;
-		let e = pt[R.id] ?? wd(M, R.id, Yt);
-		return Td(M, R.id, e);
+		let e = pt[R.id] ?? Ad(M, R.id, Yt);
+		return jd(M, R.id, e);
 	}, [
 		pt,
 		Jt,
@@ -53374,7 +54904,7 @@ var jd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 		if (Ae(e), xt(""), Tt(-1), ut(null), n.vendor === k.scenario.vendor) {
 			Ce.current.selectDevice(e);
 			let t = Ce.current.getState();
-			Oe(t), ct((e) => Ed(k.scenario, t, e));
+			Oe(t), ct((e) => Md(k.scenario, t, e));
 		}
 		let r = {
 			id: ++j.current,
@@ -53414,13 +54944,13 @@ var jd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 				if (!t || t.vendor !== "cisco-ios") continue;
 				let a = wa(e, i, n, !!(t.interfaces[i]?.bfd || t.ospf?.bfdAllInterfaces));
 				r = Sa(r, e, a), e === r.activeDeviceId && r.devices[e]?.syslogRuntime?.terminalMonitor && Pt(a.map((e) => ({
-					kind: xd(e),
+					kind: Dd(e),
 					text: e.formatted
 				})), e);
 			}
 			Ce.current.setState(r);
 		}
-		Oe(r), Kt(r, ke, yt.current), ct((e) => Ed(k.scenario, r, e)), Pt([{
+		Oe(r), Kt(r, ke, yt.current), ct((e) => Md(k.scenario, r, e)), Pt([{
 			kind: "info",
 			text: `L1-инъекция: линк ${t.a} (${t.aIf}) ↔ ${t.b} (${t.bIf}) переведён в ${n ? "UP" : "DOWN"}. CST Spanning Tree пересчитан.`
 		}]);
@@ -53470,13 +55000,13 @@ var jd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 		let n = ke;
 		if (Ct((e) => ({
 			...e,
-			[n]: [t, ...(e[n] ?? yd).filter((e) => e !== t)].slice(0, 40)
+			[n]: [t, ...(e[n] ?? Td).filter((e) => e !== t)].slice(0, 40)
 		})), Tt(-1), /^clear$/i.test(t)) {
 			Ft(n), xt("");
 			return;
 		}
 		if (Jt && Zt && R) {
-			let { nextState: e, result: r } = Yl(Zt, t, { externalPing: (e) => ln(R.id, e) });
+			let { nextState: e, result: r } = eu(Zt, t, { externalPing: (e) => ln(R.id, e) });
 			if (r.cleared) Ft(n);
 			else {
 				let e = [{
@@ -53543,11 +55073,11 @@ var jd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 		if (!o.error && Qe) {
 			let e = Ca(r, s, s.activeDeviceId, t, o.commandId);
 			if (e.length > 0 && (s = Sa(s, s.activeDeviceId, e), Ce.current.setState(s), s.devices[s.activeDeviceId]?.syslogRuntime?.terminalMonitor)) for (let t of e) c.push({
-				kind: xd(t),
+				kind: Dd(t),
 				text: t.formatted
 			});
 		}
-		Oe(s), Kt(s, ke, yt.current), ct((e) => Ed(k.scenario, s, e)), o.error ? ut({
+		Oe(s), Kt(s, ke, yt.current), ct((e) => Md(k.scenario, s, e)), o.error ? ut({
 			command: t,
 			output: o.output || "% Invalid input detected.",
 			prompt: i,
@@ -53587,7 +55117,7 @@ var jd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 				}]);
 			} else if (e.key === "Tab") {
 				if (e.preventDefault(), Jt && Zt) {
-					let e = Jl(Zt, bt);
+					let e = $l(Zt, bt);
 					e.line === bt ? e.options.length > 1 && Pt([{
 						kind: "info",
 						text: `Варианты: ${e.options.join("  ")}`
@@ -53624,7 +55154,7 @@ var jd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 	function pn(e, t) {
 		let n = t.trim();
 		if (!n) return;
-		let r = n.toLowerCase().startsWith("ping") ? n : `ping -c 3 ${n}`, i = pt[e] ?? wd(M, e, Yt), { nextState: a, result: o } = Yl(Td(M, e, i), r, { externalPing: (t) => ln(e, t) });
+		let r = n.toLowerCase().startsWith("ping") ? n : `ping -c 3 ${n}`, i = pt[e] ?? Ad(M, e, Yt), { nextState: a, result: o } = eu(jd(M, e, i), r, { externalPing: (t) => ln(e, t) });
 		vt((t) => ({
 			...t,
 			[e]: a
@@ -53640,7 +55170,7 @@ var jd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 			text: s
 		}], e);
 	}
-	let mn = zt.filter((e) => e.passed).length, hn = I.mode === "exam" ? I.verdict?.passedCount ?? 0 : mn, gn = Ve === null ? null : M.links[Ve], z = (0, C.useMemo)(() => O ? kd(k.scenario, st, Ce.current.getPrompt(), lt) : ul(k.scenario, M, ke, st, lt), [
+	let mn = zt.filter((e) => e.passed).length, hn = I.mode === "exam" ? I.verdict?.passedCount ?? 0 : mn, gn = Ve === null ? null : M.links[Ve], z = (0, C.useMemo)(() => O ? Fd(k.scenario, st, Ce.current.getPrompt(), lt) : ul(k.scenario, M, ke, st, lt), [
 		k.scenario,
 		M,
 		ke,
@@ -53651,22 +55181,22 @@ var jd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 	function bn(e) {
 		if (!Bt || I.mode !== "learn") return null;
 		let t = it, n = ot;
-		return e === "dark" ? /* @__PURE__ */ (0, $.jsxs)("button", {
+		return e === "dark" ? /* @__PURE__ */ (0, Q.jsxs)("button", {
 			type: "button",
 			role: "switch",
 			"aria-checked": t,
 			onClick: n,
 			title: t ? "Отключить динамические подсказки команд" : "Включить динамические подсказки: покажет только команду для текущего этапа, где вы остановились",
 			className: `inline-flex items-center gap-1.5 px-2 py-0.5 text-[11px] font-medium rounded border whitespace-nowrap shrink-0 transition-colors ${t ? "bg-sky-950/90 border-sky-700/80 text-sky-200 hover:bg-sky-900/90" : "bg-slate-800/90 border-slate-700 text-slate-300 hover:text-white hover:bg-slate-700"}`,
-			children: [t ? /* @__PURE__ */ (0, $.jsx)(_e, { className: "w-3 h-3 text-sky-400 shrink-0" }) : /* @__PURE__ */ (0, $.jsx)(ge, { className: "w-3 h-3 text-slate-400 shrink-0" }), /* @__PURE__ */ (0, $.jsxs)("span", { children: ["Подсказки: ", t ? "ВКЛ" : "ВЫКЛ"] })]
-		}) : /* @__PURE__ */ (0, $.jsxs)("button", {
+			children: [t ? /* @__PURE__ */ (0, Q.jsx)(_e, { className: "w-3 h-3 text-sky-400 shrink-0" }) : /* @__PURE__ */ (0, Q.jsx)(ge, { className: "w-3 h-3 text-slate-400 shrink-0" }), /* @__PURE__ */ (0, Q.jsxs)("span", { children: ["Подсказки: ", t ? "ВКЛ" : "ВЫКЛ"] })]
+		}) : /* @__PURE__ */ (0, Q.jsxs)("button", {
 			type: "button",
 			role: "switch",
 			"aria-checked": t,
 			onClick: n,
 			title: t ? "Выключить динамические подсказки команд" : "Включить динамические подсказки: система определит текущий этап и подскажет нужную команду",
 			className: `inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium rounded-md border whitespace-nowrap shrink-0 transition-colors ${t ? "bg-[#e7ecf5] dark:bg-sky-950/50 border-[#b8c6e0] dark:border-sky-700 text-[#1e3a8a] dark:text-sky-200 hover:bg-[#dce3f0] dark:hover:bg-sky-900/60" : "bg-[#fcfaf4] dark:bg-slate-900 border-[#cfc6b4] dark:border-slate-700 text-stone-600 dark:text-slate-300 hover:text-stone-900 dark:hover:text-slate-100 hover:bg-[#ede7da] dark:hover:bg-slate-800"}`,
-			children: [t ? /* @__PURE__ */ (0, $.jsx)(_e, { className: "w-3.5 h-3.5 text-[#1e3a8a] dark:text-sky-400 shrink-0" }) : /* @__PURE__ */ (0, $.jsx)(ge, { className: "w-3.5 h-3.5 text-stone-400 shrink-0" }), /* @__PURE__ */ (0, $.jsxs)("span", { children: ["Подсказки команд: ", t ? "ВКЛ" : "ВЫКЛ"] })]
+			children: [t ? /* @__PURE__ */ (0, Q.jsx)(_e, { className: "w-3.5 h-3.5 text-[#1e3a8a] dark:text-sky-400 shrink-0" }) : /* @__PURE__ */ (0, Q.jsx)(ge, { className: "w-3.5 h-3.5 text-stone-400 shrink-0" }), /* @__PURE__ */ (0, Q.jsxs)("span", { children: ["Подсказки команд: ", t ? "ВКЛ" : "ВЫКЛ"] })]
 		});
 	}
 	function xn() {
@@ -53704,14 +55234,14 @@ var jd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 	}
 	function Sn() {
 		if (Jt) return null;
-		if (O) return /* @__PURE__ */ (0, $.jsx)("span", {
+		if (O) return /* @__PURE__ */ (0, Q.jsx)("span", {
 			className: "shrink-0 text-[11px] text-slate-400",
 			children: "Живые логи: недоступны в пилоте Eltex"
 		});
 		let e = !!R?.syslogRuntime?.terminalMonitor, t = R?.syslogRuntime?.activeDebugs.length ?? 0;
-		return /* @__PURE__ */ (0, $.jsxs)("div", {
+		return /* @__PURE__ */ (0, Q.jsxs)("div", {
 			className: "inline-flex items-center gap-1 shrink-0",
-			children: [/* @__PURE__ */ (0, $.jsxs)("button", {
+			children: [/* @__PURE__ */ (0, Q.jsxs)("button", {
 				type: "button",
 				role: "switch",
 				"aria-checked": Qe,
@@ -53719,14 +55249,14 @@ var jd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 				disabled: Wt.finished,
 				title: Qe ? "Отключить динамическую генерацию живых логов Cisco Syslog" : Ut ? "Включить динамическую генерацию живых логов Cisco Syslog" : "Включить динамический режим: живые логи событий, сбоев и debug (terminal monitor / show logging)",
 				className: `inline-flex items-center gap-1.5 px-2 py-0.5 text-[11px] font-medium rounded border whitespace-nowrap shrink-0 transition-colors ${Qe ? "bg-emerald-950/90 border-emerald-700/80 text-emerald-200 hover:bg-emerald-900/90" : "bg-slate-800/90 border-slate-700 text-slate-300 hover:text-white hover:bg-slate-700"}`,
-				children: [/* @__PURE__ */ (0, $.jsx)(Te, { className: `w-3 h-3 shrink-0 ${Qe ? "text-emerald-400 animate-pulse" : "text-slate-400"}` }), /* @__PURE__ */ (0, $.jsxs)("span", { children: ["Живые логи: ", Qe ? "ВКЛ" : "ВЫКЛ"] })]
-			}), Qe && I.mode === "learn" && /* @__PURE__ */ (0, $.jsxs)("button", {
+				children: [/* @__PURE__ */ (0, Q.jsx)(Te, { className: `w-3 h-3 shrink-0 ${Qe ? "text-emerald-400 animate-pulse" : "text-slate-400"}` }), /* @__PURE__ */ (0, Q.jsxs)("span", { children: ["Живые логи: ", Qe ? "ВКЛ" : "ВЫКЛ"] })]
+			}), Qe && I.mode === "learn" && /* @__PURE__ */ (0, Q.jsxs)("button", {
 				type: "button",
 				onClick: xn,
 				disabled: I.isExamLocked,
 				title: e ? "Выключить вывод логов в консоль (terminal no monitor)" : "Включить вывод логов прямо в консоль (terminal monitor)",
 				className: `inline-flex items-center gap-1 px-1.5 py-0.5 text-[10.5px] font-mono rounded border whitespace-nowrap shrink-0 transition-colors disabled:opacity-40 ${e ? "bg-cyan-950/90 border-cyan-700/80 text-cyan-200 hover:bg-cyan-900/90" : "bg-slate-800/80 border-slate-700 text-slate-400 hover:text-slate-200 hover:bg-slate-700"}`,
-				children: [/* @__PURE__ */ (0, $.jsxs)("span", { children: ["mon:", e ? "ON" : "OFF"] }), t > 0 && /* @__PURE__ */ (0, $.jsxs)("span", {
+				children: [/* @__PURE__ */ (0, Q.jsxs)("span", { children: ["mon:", e ? "ON" : "OFF"] }), t > 0 && /* @__PURE__ */ (0, Q.jsxs)("span", {
 					className: "text-violet-300",
 					children: ["·dbg:", t]
 				})]
@@ -53738,40 +55268,40 @@ var jd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 			tier: t,
 			items: (e ? a : S).filter((e) => e.category === t.id)
 		})).filter((e) => e.items.length > 0);
-		return /* @__PURE__ */ (0, $.jsx)("select", {
+		return /* @__PURE__ */ (0, Q.jsx)("select", {
 			value: o,
 			onChange: (t) => {
 				s(t.target.value), e || l(!1);
 			},
 			"aria-label": "Выбор сетевого сценария",
 			className: `${e ? "w-full max-w-[320px] sm:max-w-[400px] px-2 py-1 text-xs" : "max-w-[320px] sm:max-w-[460px] px-3 py-1.5 text-sm"} truncate rounded-md border border-[#cfc6b4] dark:border-slate-700 bg-[#fcfaf4] dark:bg-slate-900 font-medium text-stone-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a] dark:focus:ring-sky-500`,
-			children: t.map(({ tier: e, items: t }) => /* @__PURE__ */ (0, $.jsx)("optgroup", {
+			children: t.map(({ tier: e, items: t }) => /* @__PURE__ */ (0, Q.jsx)("optgroup", {
 				label: `${e.id} · ${e.rank}`,
-				children: t.map((e) => /* @__PURE__ */ (0, $.jsxs)("option", {
+				children: t.map((e) => /* @__PURE__ */ (0, Q.jsxs)("option", {
 					value: e.scenario.id,
 					children: [f.has(e.scenario.id) ? "✓ " : "", e.scenario.title]
 				}, e.scenario.id))
 			}, e.id))
 		});
-	}, On = k.scenario.brief ?? k.scenario.description, kn = Ut ? ld(On) : On, An = Ut ? kn : k.scenario.description, jn = (e = !1) => /* @__PURE__ */ (0, $.jsxs)("div", {
+	}, On = k.scenario.brief ?? k.scenario.description, kn = Ut ? hd(On) : On, An = Ut ? kn : k.scenario.description, jn = (e = !1) => /* @__PURE__ */ (0, Q.jsxs)("div", {
 		className: "space-y-3 text-xs",
 		children: [
-			!e && /* @__PURE__ */ (0, $.jsx)(ru, {
+			!e && /* @__PURE__ */ (0, Q.jsx)(lu, {
 				brief: kn,
 				description: An
 			}, k.scenario.id),
-			I.mode === "exam" && I.verdict && /* @__PURE__ */ (0, $.jsx)(td, {
+			I.mode === "exam" && I.verdict && /* @__PURE__ */ (0, Q.jsx)(sd, {
 				verdict: I.verdict,
 				onRetry: I.restartExam,
 				onReviewInLearn: () => I.switchMode("learn")
 			}),
-			dt && I.showLiveGoalStatus && /* @__PURE__ */ (0, $.jsxs)("div", {
+			dt && I.showLiveGoalStatus && /* @__PURE__ */ (0, Q.jsxs)("div", {
 				className: "flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-md bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 font-medium",
-				children: [/* @__PURE__ */ (0, $.jsxs)("span", { children: [
+				children: [/* @__PURE__ */ (0, Q.jsxs)("span", { children: [
 					k.scenario.successMessage,
 					" · ",
 					dt
-				] }), ae && /* @__PURE__ */ (0, $.jsx)("button", {
+				] }), ae && /* @__PURE__ */ (0, Q.jsx)("button", {
 					type: "button",
 					onClick: () => {
 						d("all"), s(ae.scenario.id);
@@ -53780,16 +55310,16 @@ var jd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 					children: "Следующий урок →"
 				})]
 			}),
-			!e && I.mode === "learn" && z.steps.length > 0 && /* @__PURE__ */ (0, $.jsxs)("div", {
+			!e && I.mode === "learn" && z.steps.length > 0 && /* @__PURE__ */ (0, Q.jsxs)("div", {
 				className: "space-y-2.5 pt-1",
-				children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+				children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "flex flex-wrap items-center justify-between gap-2",
-					children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+					children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 						className: "flex items-center gap-2",
-						children: [/* @__PURE__ */ (0, $.jsx)("span", {
+						children: [/* @__PURE__ */ (0, Q.jsx)("span", {
 							className: "font-semibold text-stone-800 dark:text-slate-200",
 							children: "Пошаговый маршрут"
-						}), /* @__PURE__ */ (0, $.jsxs)("span", {
+						}), /* @__PURE__ */ (0, Q.jsxs)("span", {
 							className: "font-mono tabular-nums text-[11px] text-stone-500 dark:text-slate-400",
 							children: [
 								z.completedSteps,
@@ -53798,69 +55328,69 @@ var jd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 							]
 						})]
 					}), I.mode === "learn" && bn("light")]
-				}), /* @__PURE__ */ (0, $.jsx)("ol", {
+				}), /* @__PURE__ */ (0, Q.jsx)("ol", {
 					className: "space-y-1.5",
 					children: z.steps.map((e) => {
 						let t = e.active && !z.allDone;
-						return /* @__PURE__ */ (0, $.jsx)("li", {
+						return /* @__PURE__ */ (0, Q.jsx)("li", {
 							className: t ? "p-2.5 rounded-md bg-[#eef1f8] dark:bg-sky-950/35 border border-[#c7d3ea] dark:border-sky-800/70 space-y-2" : "px-2 py-1.5 border-b border-[#ece5d7] dark:border-slate-800/70 last:border-0",
-							children: /* @__PURE__ */ (0, $.jsxs)("div", {
+							children: /* @__PURE__ */ (0, Q.jsxs)("div", {
 								className: "flex items-start gap-2",
-								children: [e.completed ? /* @__PURE__ */ (0, $.jsx)(ne, { className: "w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400 shrink-0 mt-0.5" }) : t ? /* @__PURE__ */ (0, $.jsx)(ee, { className: "w-3.5 h-3.5 text-[#1e3a8a] dark:text-sky-400 shrink-0 mt-0.5" }) : /* @__PURE__ */ (0, $.jsx)(ie, { className: "w-3.5 h-3.5 text-stone-300 dark:text-slate-600 shrink-0 mt-0.5" }), /* @__PURE__ */ (0, $.jsxs)("div", {
+								children: [e.completed ? /* @__PURE__ */ (0, Q.jsx)(ne, { className: "w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400 shrink-0 mt-0.5" }) : t ? /* @__PURE__ */ (0, Q.jsx)(ee, { className: "w-3.5 h-3.5 text-[#1e3a8a] dark:text-sky-400 shrink-0 mt-0.5" }) : /* @__PURE__ */ (0, Q.jsx)(ie, { className: "w-3.5 h-3.5 text-stone-300 dark:text-slate-600 shrink-0 mt-0.5" }), /* @__PURE__ */ (0, Q.jsxs)("div", {
 									className: "min-w-0 flex-1",
 									children: [
-										/* @__PURE__ */ (0, $.jsxs)("div", {
+										/* @__PURE__ */ (0, Q.jsxs)("div", {
 											className: e.completed ? "text-stone-400 dark:text-slate-500 line-through decoration-stone-300 dark:decoration-slate-700" : t ? "text-stone-900 dark:text-slate-100 font-medium" : "text-stone-600 dark:text-slate-400",
-											children: [/* @__PURE__ */ (0, $.jsxs)("span", {
+											children: [/* @__PURE__ */ (0, Q.jsxs)("span", {
 												className: "font-mono tabular-nums text-stone-400 dark:text-slate-500 mr-1.5",
 												children: [String(e.index + 1).padStart(2, "0"), "."]
 											}), e.instruction]
 										}),
-										t && yn && /* @__PURE__ */ (0, $.jsxs)("div", {
+										t && yn && /* @__PURE__ */ (0, Q.jsxs)("div", {
 											className: "mt-2 space-y-2",
 											children: [
-												z.lastErrorAdvice && /* @__PURE__ */ (0, $.jsxs)("div", {
+												z.lastErrorAdvice && /* @__PURE__ */ (0, Q.jsxs)("div", {
 													className: "flex items-start gap-1.5 text-[11.5px] text-amber-800 dark:text-amber-300",
-													children: [/* @__PURE__ */ (0, $.jsx)(Pe, { className: "w-3.5 h-3.5 shrink-0 mt-0.5" }), /* @__PURE__ */ (0, $.jsx)("span", { children: z.lastErrorAdvice })]
+													children: [/* @__PURE__ */ (0, Q.jsx)(Pe, { className: "w-3.5 h-3.5 shrink-0 mt-0.5" }), /* @__PURE__ */ (0, Q.jsx)("span", { children: z.lastErrorAdvice })]
 												}),
-												/* @__PURE__ */ (0, $.jsx)("p", {
+												/* @__PURE__ */ (0, Q.jsx)("p", {
 													className: "text-[11.5px] text-slate-600 dark:text-slate-300 leading-relaxed",
 													children: z.activeStepReason
 												}),
-												_n ? z.needsDeviceSwitch && z.targetDeviceId ? /* @__PURE__ */ (0, $.jsxs)("div", {
+												_n ? z.needsDeviceSwitch && z.targetDeviceId ? /* @__PURE__ */ (0, Q.jsxs)("div", {
 													className: "flex flex-wrap items-center justify-between gap-2 pt-0.5",
-													children: [/* @__PURE__ */ (0, $.jsxs)("span", {
+													children: [/* @__PURE__ */ (0, Q.jsxs)("span", {
 														className: "text-[11px] text-slate-500 dark:text-slate-400",
 														children: [
 															"Нужное устройство:",
 															" ",
-															/* @__PURE__ */ (0, $.jsx)("strong", {
+															/* @__PURE__ */ (0, Q.jsx)("strong", {
 																className: "font-mono text-slate-800 dark:text-slate-200",
 																children: z.targetDeviceHostname
 															})
 														]
-													}), /* @__PURE__ */ (0, $.jsxs)("button", {
+													}), /* @__PURE__ */ (0, Q.jsxs)("button", {
 														type: "button",
 														onClick: () => an(z.targetDeviceId),
 														className: "inline-flex items-center gap-1 px-2.5 py-1 rounded bg-sky-600 text-white text-[11px] font-medium hover:bg-sky-500 whitespace-nowrap transition-colors",
 														children: ["Перейти на ", z.targetDeviceHostname]
 													})]
-												}) : z.nextCommand ? /* @__PURE__ */ (0, $.jsxs)("div", {
+												}) : z.nextCommand ? /* @__PURE__ */ (0, Q.jsxs)("div", {
 													className: "space-y-1.5",
-													children: [/* @__PURE__ */ (0, $.jsx)("div", {
+													children: [/* @__PURE__ */ (0, Q.jsx)("div", {
 														className: "flex flex-wrap items-center justify-between gap-2 px-2.5 py-2 rounded bg-slate-950 text-slate-100 border border-slate-800",
-														children: /* @__PURE__ */ (0, $.jsxs)("div", {
+														children: /* @__PURE__ */ (0, Q.jsxs)("div", {
 															className: "font-mono text-[11.5px] min-w-0 break-all",
 															children: [
-																/* @__PURE__ */ (0, $.jsx)("span", {
+																/* @__PURE__ */ (0, Q.jsx)("span", {
 																	className: "text-sky-400 select-none mr-1.5",
 																	children: z.currentPromptContext
 																}),
-																/* @__PURE__ */ (0, $.jsx)("span", {
+																/* @__PURE__ */ (0, Q.jsx)("span", {
 																	className: "text-white font-semibold",
 																	children: z.nextCommand
 																}),
-																z.alternativeCommand && /* @__PURE__ */ (0, $.jsxs)("span", {
+																z.alternativeCommand && /* @__PURE__ */ (0, Q.jsxs)("span", {
 																	className: "text-slate-400 ml-2",
 																	children: [
 																		"(или ",
@@ -53870,20 +55400,20 @@ var jd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 																})
 															]
 														})
-													}), /* @__PURE__ */ (0, $.jsxs)("div", {
+													}), /* @__PURE__ */ (0, Q.jsxs)("div", {
 														className: "text-[11px] text-slate-500 dark:text-slate-400",
-														children: [z.nextCommandExplanation, z.upcomingNote && /* @__PURE__ */ (0, $.jsxs)("span", {
+														children: [z.nextCommandExplanation, z.upcomingNote && /* @__PURE__ */ (0, Q.jsxs)("span", {
 															className: "block mt-0.5 text-slate-500 dark:text-slate-400",
 															children: ["Далее: ", z.upcomingNote]
 														})]
 													})]
-												}) : null : e.conceptualHint && /* @__PURE__ */ (0, $.jsxs)("p", {
+												}) : null : e.conceptualHint && /* @__PURE__ */ (0, Q.jsxs)("p", {
 													className: "text-[11px] text-slate-500 dark:text-slate-400",
 													children: ["Направление: ", e.conceptualHint]
 												})
 											]
 										}),
-										t && !yn && I.mode === "learn" && /* @__PURE__ */ (0, $.jsx)("div", {
+										t && !yn && I.mode === "learn" && /* @__PURE__ */ (0, Q.jsx)("div", {
 											className: "mt-1.5 text-[11px] text-slate-500 dark:text-slate-400",
 											children: "Текущий этап · подсказки выключены — включите «Подсказки команд» выше, если застряли."
 										})
@@ -53894,14 +55424,14 @@ var jd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 					})
 				})]
 			}),
-			!e && L.length > 0 && /* @__PURE__ */ (0, $.jsxs)("div", {
+			!e && L.length > 0 && /* @__PURE__ */ (0, Q.jsxs)("div", {
 				className: "space-y-1.5 pt-1",
-				children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+				children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "flex items-center justify-between gap-2",
-					children: [/* @__PURE__ */ (0, $.jsx)("span", {
+					children: [/* @__PURE__ */ (0, Q.jsx)("span", {
 						className: "font-semibold text-stone-800 dark:text-slate-200",
 						children: I.mode === "exam" && I.examPhase === "running" ? "Критерии проверки (оцениваются после фиксации)" : I.mode === "exam" && I.verdict ? "Зафиксированные результаты проверки" : "Автоматическая проверка целей (GoalEvaluator)"
-					}), I.showLiveGoalStatus && /* @__PURE__ */ (0, $.jsxs)("span", {
+					}), I.showLiveGoalStatus && /* @__PURE__ */ (0, Q.jsxs)("span", {
 						className: "font-mono tabular-nums text-[11px] text-stone-500 dark:text-slate-400",
 						children: [
 							hn,
@@ -53909,11 +55439,11 @@ var jd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 							L.length
 						]
 					})]
-				}), /* @__PURE__ */ (0, $.jsx)("ul", {
+				}), /* @__PURE__ */ (0, Q.jsx)("ul", {
 					className: "space-y-1.5",
-					children: L.map((e) => /* @__PURE__ */ (0, $.jsxs)("li", {
+					children: L.map((e) => /* @__PURE__ */ (0, Q.jsxs)("li", {
 						className: "flex items-start gap-2",
-						children: [I.showLiveGoalStatus ? e.passed ? /* @__PURE__ */ (0, $.jsx)(ne, { className: "w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400 shrink-0 mt-0.5" }) : /* @__PURE__ */ (0, $.jsx)(ie, { className: "w-3.5 h-3.5 text-stone-300 dark:text-slate-600 shrink-0 mt-0.5" }) : /* @__PURE__ */ (0, $.jsx)(ve, { className: "w-3.5 h-3.5 text-stone-400 dark:text-slate-500 shrink-0 mt-0.5" }), /* @__PURE__ */ (0, $.jsx)("span", {
+						children: [I.showLiveGoalStatus ? e.passed ? /* @__PURE__ */ (0, Q.jsx)(ne, { className: "w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400 shrink-0 mt-0.5" }) : /* @__PURE__ */ (0, Q.jsx)(ie, { className: "w-3.5 h-3.5 text-stone-300 dark:text-slate-600 shrink-0 mt-0.5" }) : /* @__PURE__ */ (0, Q.jsx)(ve, { className: "w-3.5 h-3.5 text-stone-400 dark:text-slate-500 shrink-0 mt-0.5" }), /* @__PURE__ */ (0, Q.jsx)("span", {
 							className: I.showLiveGoalStatus ? e.passed ? "text-emerald-800 dark:text-emerald-300" : "text-stone-600 dark:text-slate-400" : "text-stone-700 dark:text-slate-300",
 							children: e.label
 						})]
@@ -53921,24 +55451,24 @@ var jd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 				})]
 			})
 		]
-	}), Mn = h.size === "compact" ? k.isSandbox ? "lg:h-[295px]" : "lg:h-[225px]" : "", Nn = (e = !1) => /* @__PURE__ */ (0, $.jsxs)("div", {
+	}), Mn = h.size === "compact" ? k.isSandbox ? "lg:h-[295px]" : "lg:h-[225px]" : "", Nn = (e = !1) => /* @__PURE__ */ (0, Q.jsxs)("div", {
 		className: "space-y-3",
 		children: [
-			/* @__PURE__ */ (0, $.jsxs)("div", {
+			/* @__PURE__ */ (0, Q.jsxs)("div", {
 				className: "flex flex-wrap items-center justify-between gap-2",
-				children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+				children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "flex items-center gap-1.5 text-xs font-medium text-stone-600 dark:text-slate-300",
 					children: [
-						/* @__PURE__ */ (0, $.jsx)(me, { className: "w-3.5 h-3.5 text-[#1e3a8a] dark:text-sky-400" }),
-						/* @__PURE__ */ (0, $.jsx)("span", { children: "Слой схемы" }),
-						/* @__PURE__ */ (0, $.jsx)("div", {
+						/* @__PURE__ */ (0, Q.jsx)(me, { className: "w-3.5 h-3.5 text-[#1e3a8a] dark:text-sky-400" }),
+						/* @__PURE__ */ (0, Q.jsx)("span", { children: "Слой схемы" }),
+						/* @__PURE__ */ (0, Q.jsx)("div", {
 							className: "flex items-center gap-1 ml-1 p-0.5 rounded-md bg-[#ede7da] dark:bg-slate-800/80 border border-[#dfd8c8] dark:border-slate-700",
 							children: [
 								["l1", "L1"],
 								["vlan", "VLAN"],
 								["stp", "STP"],
 								["l3", "L3 IP"]
-							].map(([e, t]) => /* @__PURE__ */ (0, $.jsx)("button", {
+							].map(([e, t]) => /* @__PURE__ */ (0, Q.jsx)("button", {
 								type: "button",
 								onClick: () => Be(e),
 								className: `px-2 py-1 text-xs rounded whitespace-nowrap transition-colors ${ze === e ? "bg-[#fcfaf4] dark:bg-slate-900 text-stone-900 dark:text-slate-100 shadow-xs" : "text-stone-600 dark:text-slate-400 hover:text-stone-900 dark:hover:text-slate-200"}`,
@@ -53948,12 +55478,12 @@ var jd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 					]
 				}), !Ut && rn.length >= 2 && (() => {
 					let e = rn[0], t = Object.values(e.interfaces)[0]?.ipv4?.address?.split(".").slice(0, 3).join("."), n = [...rn].reverse().find((n) => n.id !== e.id && Object.values(n.interfaces)[0]?.ipv4?.address?.startsWith(`${t}.`)) ?? rn[rn.length - 1];
-					return /* @__PURE__ */ (0, $.jsxs)("button", {
+					return /* @__PURE__ */ (0, Q.jsxs)("button", {
 						type: "button",
 						onClick: () => fn(e.id, n.id),
 						className: "inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md border border-[#cfc6b4] dark:border-slate-700 bg-[#fcfaf4] dark:bg-slate-900 text-stone-700 dark:text-slate-200 hover:bg-[#ede7da] dark:hover:bg-slate-800 whitespace-nowrap",
 						children: [
-							/* @__PURE__ */ (0, $.jsx)(Ie, { className: "w-3.5 h-3.5 text-[#1e3a8a] dark:text-sky-400" }),
+							/* @__PURE__ */ (0, Q.jsx)(Ie, { className: "w-3.5 h-3.5 text-[#1e3a8a] dark:text-sky-400" }),
 							"Трасса ",
 							e.hostname,
 							" → ",
@@ -53962,9 +55492,9 @@ var jd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 					});
 				})()]
 			}),
-			/* @__PURE__ */ (0, $.jsx)("div", {
+			/* @__PURE__ */ (0, Q.jsx)("div", {
 				className: `${e ? "h-[290px]" : k.isSandbox ? "h-[350px] md:h-[430px]" : "h-[300px] sm:h-[330px]"} ${e ? "" : Mn}`,
-				children: /* @__PURE__ */ (0, $.jsx)(Yu, {
+				children: /* @__PURE__ */ (0, Q.jsx)(td, {
 					positionKey: k.isSandbox ? k.scenario.id : void 0,
 					desktopSize: !e && !ce ? h : void 0,
 					onChangeOverlay: Be,
@@ -53985,17 +55515,17 @@ var jd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 					compact: e || m
 				}, `${k.scenario.id}:${Le}`)
 			}),
-			!Ut && Jt && R && /* @__PURE__ */ (0, $.jsxs)("div", {
+			!Ut && Jt && R && /* @__PURE__ */ (0, Q.jsxs)("div", {
 				className: "px-3.5 py-2.5 rounded-lg bg-[#fcfaf4] dark:bg-slate-900/90 border border-emerald-300/70 dark:border-emerald-800/70 text-xs space-y-2",
 				children: [
-					/* @__PURE__ */ (0, $.jsxs)("div", {
+					/* @__PURE__ */ (0, Q.jsxs)("div", {
 						className: "flex flex-wrap items-center justify-between gap-2",
-						children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+						children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 							className: "flex items-center gap-1.5 font-semibold text-stone-900 dark:text-slate-100",
 							children: [
-								/* @__PURE__ */ (0, $.jsx)(Ie, { className: "w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" }),
-								/* @__PURE__ */ (0, $.jsxs)("span", { children: ["Ping из ", R.hostname] }),
-								/* @__PURE__ */ (0, $.jsxs)("span", {
+								/* @__PURE__ */ (0, Q.jsx)(Ie, { className: "w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" }),
+								/* @__PURE__ */ (0, Q.jsxs)("span", { children: ["Ping из ", R.hostname] }),
+								/* @__PURE__ */ (0, Q.jsxs)("span", {
 									className: "font-mono font-normal text-[11px] text-stone-500 dark:text-slate-400",
 									children: [
 										"(",
@@ -54004,11 +55534,11 @@ var jd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 									]
 								})
 							]
-						}), /* @__PURE__ */ (0, $.jsx)("div", {
+						}), /* @__PURE__ */ (0, Q.jsx)("div", {
 							className: "flex flex-wrap items-center gap-1.5",
 							children: rn.filter((e) => e.id !== R.id).map((e) => {
 								let t = Object.values(e.interfaces)[0]?.ipv4?.address;
-								return /* @__PURE__ */ (0, $.jsxs)("button", {
+								return /* @__PURE__ */ (0, Q.jsxs)("button", {
 									type: "button",
 									onClick: () => fn(R.id, e.id),
 									className: "px-2 py-0.5 text-[11px] font-mono font-medium rounded border border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-200 hover:bg-emerald-100 dark:hover:bg-emerald-900/70 whitespace-nowrap",
@@ -54024,14 +55554,14 @@ var jd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 					}),
 					(() => {
 						let e = rn.find((e) => e.id !== R.id), t = `ping -c 3 ${e?.interfaces.eth0?.ipv4?.address ?? (e ? Object.values(e.interfaces).find((e) => e.ipv4)?.ipv4?.address : void 0) ?? "192.168.10.12"}`;
-						return /* @__PURE__ */ (0, $.jsxs)("form", {
+						return /* @__PURE__ */ (0, Q.jsxs)("form", {
 							onSubmit: (e) => {
 								e.preventDefault();
 								let n = v.trim() || t;
 								v.trim() || y(n), pn(R.id, n);
 							},
 							className: "flex items-center gap-1.5",
-							children: [/* @__PURE__ */ (0, $.jsx)("input", {
+							children: [/* @__PURE__ */ (0, Q.jsx)("input", {
 								type: "text",
 								value: v,
 								onChange: (e) => y(e.target.value),
@@ -54040,24 +55570,24 @@ var jd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 								autoCapitalize: "none",
 								spellCheck: !1,
 								className: "flex-1 min-w-0 px-2.5 py-1 text-[16px] md:text-[11.5px] font-mono rounded border border-[#cfc6b4] dark:border-slate-700 bg-white dark:bg-slate-950 text-stone-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-emerald-600"
-							}), /* @__PURE__ */ (0, $.jsx)("button", {
+							}), /* @__PURE__ */ (0, Q.jsx)("button", {
 								type: "submit",
 								className: "px-2.5 py-1 text-[11px] font-semibold rounded bg-emerald-700 dark:bg-emerald-600 text-white hover:bg-emerald-600 whitespace-nowrap",
 								children: "Ping"
 							})]
 						});
 					})(),
-					b && /* @__PURE__ */ (0, $.jsx)("pre", {
+					b && /* @__PURE__ */ (0, Q.jsx)("pre", {
 						className: "p-2 rounded bg-slate-950 text-slate-200 font-mono text-[10.5px] leading-relaxed whitespace-pre-wrap break-words max-h-[110px] overflow-y-auto",
 						children: b
 					})
 				]
 			}),
-			gn && Ve !== null && /* @__PURE__ */ (0, $.jsxs)("div", {
+			gn && Ve !== null && /* @__PURE__ */ (0, Q.jsxs)("div", {
 				className: "flex flex-wrap items-center justify-between gap-3 px-3.5 py-2.5 rounded-lg bg-[#fcfaf4] dark:bg-slate-900/90 border border-[#dfd8c8] dark:border-slate-800 text-xs",
-				children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+				children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "space-y-0.5",
-					children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+					children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 						className: "font-medium text-stone-900 dark:text-slate-100 font-mono",
 						children: [
 							gn.a,
@@ -54069,31 +55599,31 @@ var jd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 							gn.bIf,
 							")"
 						]
-					}), /* @__PURE__ */ (0, $.jsxs)("div", {
+					}), /* @__PURE__ */ (0, Q.jsxs)("div", {
 						className: "text-stone-500 dark:text-slate-400",
 						children: [
 							"Статус:",
 							" ",
-							/* @__PURE__ */ (0, $.jsx)("strong", {
+							/* @__PURE__ */ (0, Q.jsx)("strong", {
 								className: gn.up ? "text-emerald-700 dark:text-emerald-400" : "text-rose-700 dark:text-rose-400",
 								children: gn.up ? "UP" : "DOWN (обрыв)"
 							})
 						]
 					})]
-				}), /* @__PURE__ */ (0, $.jsxs)("button", {
+				}), /* @__PURE__ */ (0, Q.jsxs)("button", {
 					type: "button",
 					disabled: I.isExamLocked,
 					onClick: () => cn(Ve),
 					className: "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md font-medium whitespace-nowrap border border-[#cfc6b4] dark:border-slate-700 bg-[#f6f3ea] dark:bg-slate-800 text-stone-800 dark:text-slate-100 hover:bg-[#ede7da] dark:hover:bg-slate-700 disabled:opacity-40",
-					children: [/* @__PURE__ */ (0, $.jsx)(Fe, { className: "w-3.5 h-3.5" }), gn.up ? "Разорвать линк" : "Восстановить линк"]
+					children: [/* @__PURE__ */ (0, Q.jsx)(Fe, { className: "w-3.5 h-3.5" }), gn.up ? "Разорвать линк" : "Восстановить линк"]
 				})]
 			}),
-			Ue && /* @__PURE__ */ (0, $.jsxs)("div", {
+			Ue && /* @__PURE__ */ (0, Q.jsxs)("div", {
 				className: "px-3.5 py-3 rounded-lg bg-[#fcfaf4] dark:bg-slate-900/90 border border-[#dfd8c8] dark:border-slate-800 text-xs space-y-1.5",
 				children: [
-					/* @__PURE__ */ (0, $.jsxs)("div", {
+					/* @__PURE__ */ (0, Q.jsxs)("div", {
 						className: "flex items-center justify-between gap-2",
-						children: [/* @__PURE__ */ (0, $.jsxs)("span", {
+						children: [/* @__PURE__ */ (0, Q.jsxs)("span", {
 							className: "font-semibold text-stone-900 dark:text-slate-100",
 							children: [
 								"Трасса: ",
@@ -54104,20 +55634,20 @@ var jd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 								"· ",
 								Ue.reachable ? "ДОСТИЖИМ" : "СБРОС"
 							]
-						}), /* @__PURE__ */ (0, $.jsx)("button", {
+						}), /* @__PURE__ */ (0, Q.jsx)("button", {
 							type: "button",
 							onClick: () => We(null),
 							className: "text-stone-500 hover:text-stone-900 dark:hover:text-slate-100",
 							children: "Скрыть"
 						})]
 					}),
-					/* @__PURE__ */ (0, $.jsx)("p", {
+					/* @__PURE__ */ (0, Q.jsx)("p", {
 						className: "text-stone-600 dark:text-slate-300",
 						children: Ue.summary
 					}),
-					Ue.hops.length > 0 && /* @__PURE__ */ (0, $.jsx)("div", {
+					Ue.hops.length > 0 && /* @__PURE__ */ (0, Q.jsx)("div", {
 						className: "flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[11px] text-stone-500 dark:text-slate-400",
-						children: Ue.hops.map((e, t) => /* @__PURE__ */ (0, $.jsxs)("span", { children: [t > 0 && " → ", /* @__PURE__ */ (0, $.jsxs)("span", {
+						children: Ue.hops.map((e, t) => /* @__PURE__ */ (0, Q.jsxs)("span", { children: [t > 0 && " → ", /* @__PURE__ */ (0, Q.jsxs)("span", {
 							className: e.status === "blocked" ? "text-rose-600 dark:text-rose-400 font-semibold" : "text-emerald-700 dark:text-emerald-400",
 							children: [
 								e.fromId,
@@ -54134,60 +55664,60 @@ var jd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 		]
 	}), Pn = (e) => {
 		let t = Cn.filter((e) => et === "alerts" ? e.severity <= 4 : et !== "debug" || e.severity === 7 || e.source === "debug"), n = !!R?.syslogRuntime?.terminalMonitor, r = R?.syslogRuntime?.activeDebugs ?? [];
-		return /* @__PURE__ */ (0, $.jsxs)("div", {
+		return /* @__PURE__ */ (0, Q.jsxs)("div", {
 			className: "text-xs space-y-3",
 			children: [
-				e === "ports" && R && /* @__PURE__ */ (0, $.jsx)("div", {
+				e === "ports" && R && /* @__PURE__ */ (0, Q.jsx)("div", {
 					className: "overflow-x-auto",
-					children: /* @__PURE__ */ (0, $.jsxs)("table", {
+					children: /* @__PURE__ */ (0, Q.jsxs)("table", {
 						className: "w-full text-left border-collapse font-mono text-[11px]",
-						children: [/* @__PURE__ */ (0, $.jsx)("thead", { children: /* @__PURE__ */ (0, $.jsxs)("tr", {
+						children: [/* @__PURE__ */ (0, Q.jsx)("thead", { children: /* @__PURE__ */ (0, Q.jsxs)("tr", {
 							className: "border-b border-[#dfd8c8] dark:border-slate-800 text-stone-500 dark:text-slate-400",
 							children: [
-								/* @__PURE__ */ (0, $.jsx)("th", {
+								/* @__PURE__ */ (0, Q.jsx)("th", {
 									className: "py-1.5 pr-3",
 									children: "Интерфейс"
 								}),
-								/* @__PURE__ */ (0, $.jsx)("th", {
+								/* @__PURE__ */ (0, Q.jsx)("th", {
 									className: "py-1.5 pr-3",
 									children: "Admin"
 								}),
-								/* @__PURE__ */ (0, $.jsx)("th", {
+								/* @__PURE__ */ (0, Q.jsx)("th", {
 									className: "py-1.5 pr-3",
 									children: "Режим"
 								}),
-								/* @__PURE__ */ (0, $.jsx)("th", {
+								/* @__PURE__ */ (0, Q.jsx)("th", {
 									className: "py-1.5 pr-3",
 									children: "VLAN / Allowed"
 								}),
-								/* @__PURE__ */ (0, $.jsx)("th", {
+								/* @__PURE__ */ (0, Q.jsx)("th", {
 									className: "py-1.5",
 									children: "IPv4"
 								})
 							]
-						}) }), /* @__PURE__ */ (0, $.jsx)("tbody", { children: Object.values(R.interfaces).map((e) => /* @__PURE__ */ (0, $.jsxs)("tr", {
+						}) }), /* @__PURE__ */ (0, Q.jsx)("tbody", { children: Object.values(R.interfaces).map((e) => /* @__PURE__ */ (0, Q.jsxs)("tr", {
 							className: "border-b border-[#ece5d7] dark:border-slate-800/60 text-stone-800 dark:text-slate-200",
 							children: [
-								/* @__PURE__ */ (0, $.jsx)("td", {
+								/* @__PURE__ */ (0, Q.jsx)("td", {
 									className: "py-1.5 pr-3 font-medium",
 									children: O ? e.name.replace(/^GigabitEthernet/i, "gi") : e.name
 								}),
-								/* @__PURE__ */ (0, $.jsx)("td", {
+								/* @__PURE__ */ (0, Q.jsx)("td", {
 									className: "py-1.5 pr-3",
-									children: /* @__PURE__ */ (0, $.jsx)("span", {
+									children: /* @__PURE__ */ (0, Q.jsx)("span", {
 										className: e.adminUp ? "text-emerald-700 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400",
 										children: e.adminUp ? "UP" : "DOWN"
 									})
 								}),
-								/* @__PURE__ */ (0, $.jsx)("td", {
+								/* @__PURE__ */ (0, Q.jsx)("td", {
 									className: "py-1.5 pr-3",
 									children: e.switchport?.mode ?? "routed/l3"
 								}),
-								/* @__PURE__ */ (0, $.jsx)("td", {
+								/* @__PURE__ */ (0, Q.jsx)("td", {
 									className: "py-1.5 pr-3",
 									children: e.switchport?.mode === "access" ? `VLAN ${e.switchport.accessVlan ?? 1}` : O && e.switchport ? e.switchport.trunkAllowed?.join(",") || (e.switchport.trunkAllowed ? "none" : "—") : e.switchport?.mode === "trunk" ? (e.switchport.trunkAllowed ?? []).join(",") || "none" : "—"
 								}),
-								/* @__PURE__ */ (0, $.jsx)("td", {
+								/* @__PURE__ */ (0, Q.jsx)("td", {
 									className: "py-1.5 tabular-nums",
 									children: e.ipv4 ? `${e.ipv4.address}/${e.ipv4.prefix}` : "—"
 								})
@@ -54195,11 +55725,11 @@ var jd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 						}, e.name)) })]
 					})
 				}),
-				e === "stp" && /* @__PURE__ */ (0, $.jsx)("div", {
+				e === "stp" && /* @__PURE__ */ (0, Q.jsx)("div", {
 					className: "space-y-2 font-mono text-[11px]",
-					children: Object.entries(tn.bridges).map(([e, t]) => /* @__PURE__ */ (0, $.jsxs)("div", {
+					children: Object.entries(tn.bridges).map(([e, t]) => /* @__PURE__ */ (0, Q.jsxs)("div", {
 						className: "pb-2 border-b border-slate-100 dark:border-slate-800 last:border-0",
-						children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+						children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 							className: "font-semibold text-slate-900 dark:text-slate-100",
 							children: [
 								M.devices[e]?.hostname ?? e,
@@ -54210,13 +55740,13 @@ var jd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 								" ",
 								t.rootDevice === e ? "· [ROOT BRIDGE]" : `· Root=${t.rootDevice} (cost ${t.rootPathCost})`
 							]
-						}), /* @__PURE__ */ (0, $.jsx)("div", {
+						}), /* @__PURE__ */ (0, Q.jsx)("div", {
 							className: "mt-1 flex flex-wrap gap-x-4 gap-y-1 text-slate-600 dark:text-slate-400",
-							children: Object.entries(t.ports).map(([e, t]) => /* @__PURE__ */ (0, $.jsxs)("span", { children: [
+							children: Object.entries(t.ports).map(([e, t]) => /* @__PURE__ */ (0, Q.jsxs)("span", { children: [
 								e.replace("FastEthernet", "Fa"),
 								":",
 								" ",
-								/* @__PURE__ */ (0, $.jsxs)("strong", {
+								/* @__PURE__ */ (0, Q.jsxs)("strong", {
 									className: t.portState === "blocking" ? "text-amber-700 dark:text-amber-400" : "text-emerald-700 dark:text-emerald-400",
 									children: [
 										t.portRole.toUpperCase(),
@@ -54229,132 +55759,132 @@ var jd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 						})]
 					}, e))
 				}),
-				e === "config" && R && /* @__PURE__ */ (0, $.jsxs)("div", {
+				e === "config" && R && /* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "space-y-2",
-					children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+					children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 						className: "flex items-center justify-between text-slate-500 dark:text-slate-400",
-						children: [/* @__PURE__ */ (0, $.jsx)("span", { children: R.vendor === "linux-host" ? `Linux Host · ${R.hostname}` : `running-config · ${R.hostname}` }), R.vendor !== "linux-host" && /* @__PURE__ */ (0, $.jsx)("span", {
+						children: [/* @__PURE__ */ (0, Q.jsx)("span", { children: R.vendor === "linux-host" ? `Linux Host · ${R.hostname}` : `running-config · ${R.hostname}` }), R.vendor !== "linux-host" && /* @__PURE__ */ (0, Q.jsx)("span", {
 							className: jt(R) ? "text-amber-700 dark:text-amber-400 font-medium" : "text-emerald-700 dark:text-emerald-400 font-medium",
 							children: jt(R) ? O ? "Есть несохранённые изменения (write)" : "Есть несохранённые изменения (wr)" : "Синхронизировано со startup-config"
 						})]
-					}), /* @__PURE__ */ (0, $.jsx)("pre", {
+					}), /* @__PURE__ */ (0, Q.jsx)("pre", {
 						className: "p-3 rounded-md bg-slate-950 text-slate-100 font-mono text-[11px] leading-relaxed overflow-x-auto",
 						children: R.vendor === "linux-host" ? `# Linux host ${R.hostname}\n# Интерфейсы: ${Object.values(R.interfaces).map((e) => `${e.name}=${e.ipv4 ? `${e.ipv4.address}/${e.ipv4.prefix}` : "unassigned"}`).join(", ")}` : R.vendor === "eltex-mes" ? er(R) : Oc(R)
 					})]
 				}),
-				e === "logs" && O && /* @__PURE__ */ (0, $.jsx)("p", {
+				e === "logs" && O && /* @__PURE__ */ (0, Q.jsx)("p", {
 					className: "text-sm text-slate-500 dark:text-slate-400",
 					children: "В пилоте Eltex MES генерация живых логов и просмотр буфера пока не реализованы."
 				}),
-				e === "logs" && R && !O && /* @__PURE__ */ (0, $.jsxs)("div", {
+				e === "logs" && R && !O && /* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "space-y-2.5",
-					children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+					children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 						className: "flex flex-wrap items-center justify-between gap-2",
-						children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+						children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 							className: "flex flex-wrap items-center gap-1.5 text-[11px] text-slate-600 dark:text-slate-300",
 							children: [
-								/* @__PURE__ */ (0, $.jsx)(De, { className: "w-3.5 h-3.5 text-sky-600 dark:text-sky-400 shrink-0" }),
-								/* @__PURE__ */ (0, $.jsx)("span", {
+								/* @__PURE__ */ (0, Q.jsx)(De, { className: "w-3.5 h-3.5 text-sky-600 dark:text-sky-400 shrink-0" }),
+								/* @__PURE__ */ (0, Q.jsx)("span", {
 									className: "font-mono font-medium",
 									children: R.hostname
 								}),
-								/* @__PURE__ */ (0, $.jsx)("span", {
+								/* @__PURE__ */ (0, Q.jsx)("span", {
 									className: "text-slate-400",
 									children: "·"
 								}),
-								/* @__PURE__ */ (0, $.jsxs)("span", {
+								/* @__PURE__ */ (0, Q.jsxs)("span", {
 									className: Qe ? "text-emerald-700 dark:text-emerald-400 font-medium" : "text-slate-500 dark:text-slate-400",
 									children: ["Live: ", Qe ? "ВКЛ" : "ВЫКЛ"]
 								}),
-								/* @__PURE__ */ (0, $.jsx)("span", {
+								/* @__PURE__ */ (0, Q.jsx)("span", {
 									className: "text-slate-400",
 									children: "·"
 								}),
-								/* @__PURE__ */ (0, $.jsxs)("span", {
+								/* @__PURE__ */ (0, Q.jsxs)("span", {
 									className: n ? "text-cyan-700 dark:text-cyan-400 font-mono" : "text-slate-500 dark:text-slate-400 font-mono",
 									children: ["terminal monitor: ", n ? "ON" : "OFF"]
 								}),
-								r.length > 0 && /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [/* @__PURE__ */ (0, $.jsx)("span", {
+								r.length > 0 && /* @__PURE__ */ (0, Q.jsxs)(Q.Fragment, { children: [/* @__PURE__ */ (0, Q.jsx)("span", {
 									className: "text-slate-400",
 									children: "·"
-								}), /* @__PURE__ */ (0, $.jsxs)("span", {
+								}), /* @__PURE__ */ (0, Q.jsxs)("span", {
 									className: "text-violet-700 dark:text-violet-300 font-mono",
 									children: ["debug: ", r.join(", ")]
 								})] })
 							]
-						}), /* @__PURE__ */ (0, $.jsxs)("div", {
+						}), /* @__PURE__ */ (0, Q.jsxs)("div", {
 							className: "flex flex-wrap items-center gap-1.5",
 							children: [
-								/* @__PURE__ */ (0, $.jsx)("div", {
+								/* @__PURE__ */ (0, Q.jsx)("div", {
 									className: "inline-flex rounded border border-[#cfc6b4] dark:border-slate-700 overflow-hidden",
 									children: [
 										["all", `Все (${Cn.length})`],
 										["alerts", "ERR/WARN"],
 										["debug", "DEBUG"]
-									].map(([e, t]) => /* @__PURE__ */ (0, $.jsx)("button", {
+									].map(([e, t]) => /* @__PURE__ */ (0, Q.jsx)("button", {
 										type: "button",
 										onClick: () => tt(e),
 										className: `px-2 py-0.5 text-[11px] font-medium transition-colors ${et === e ? "bg-[#1e3a8a] dark:bg-sky-600 text-white" : "bg-[#fcfaf4] dark:bg-slate-900 text-stone-600 dark:text-slate-300 hover:bg-[#ede7da] dark:hover:bg-slate-800"}`,
 										children: t
 									}, e))
 								}),
-								!Qe && !Jt && /* @__PURE__ */ (0, $.jsxs)("button", {
+								!Qe && !Jt && /* @__PURE__ */ (0, Q.jsxs)("button", {
 									type: "button",
 									onClick: Xt,
 									className: "inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium rounded bg-emerald-700 text-white hover:bg-emerald-600 transition-colors",
-									children: [/* @__PURE__ */ (0, $.jsx)(Te, { className: "w-3 h-3" }), "Включить Live"]
+									children: [/* @__PURE__ */ (0, Q.jsx)(Te, { className: "w-3 h-3" }), "Включить Live"]
 								}),
-								I.mode !== "exam" && !Jt && /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [/* @__PURE__ */ (0, $.jsx)("button", {
+								I.mode !== "exam" && !Jt && /* @__PURE__ */ (0, Q.jsxs)(Q.Fragment, { children: [/* @__PURE__ */ (0, Q.jsx)("button", {
 									type: "button",
 									onClick: xn,
 									className: "px-2 py-0.5 text-[11px] font-mono rounded border border-[#cfc6b4] dark:border-slate-700 bg-[#fcfaf4] dark:bg-slate-900 text-stone-700 dark:text-slate-200 hover:bg-[#ede7da] dark:hover:bg-slate-800 transition-colors",
 									children: n ? "terminal no monitor" : "terminal monitor"
-								}), R.modeCtx.mode === "privileged" && /* @__PURE__ */ (0, $.jsxs)("button", {
+								}), R.modeCtx.mode === "privileged" && /* @__PURE__ */ (0, Q.jsxs)("button", {
 									type: "button",
 									onClick: () => un("clear logging"),
 									title: "Очистить буфер логов (clear logging)",
 									className: "inline-flex items-center gap-1 px-2 py-0.5 text-[11px] rounded border border-[#cfc6b4] dark:border-slate-700 bg-[#fcfaf4] dark:bg-slate-900 text-stone-600 dark:text-slate-300 hover:bg-[#ede7da] dark:hover:bg-slate-800 transition-colors",
-									children: [/* @__PURE__ */ (0, $.jsx)(N, { className: "w-3 h-3" }), "Очистить"]
+									children: [/* @__PURE__ */ (0, Q.jsx)(N, { className: "w-3 h-3" }), "Очистить"]
 								})] })
 							]
 						})]
-					}), /* @__PURE__ */ (0, $.jsx)("div", {
+					}), /* @__PURE__ */ (0, Q.jsx)("div", {
 						className: "p-3 rounded-md bg-slate-950 font-mono text-[11px] leading-relaxed overflow-x-auto max-h-[210px] overflow-y-auto space-y-1",
-						children: t.length === 0 ? /* @__PURE__ */ (0, $.jsx)("div", {
+						children: t.length === 0 ? /* @__PURE__ */ (0, Q.jsx)("div", {
 							className: "text-slate-400",
 							children: Cn.length === 0 ? "Буфер Syslog пока пуст. Включите «Живые логи» в шапке консоли или выполните команды конфигурации." : "Нет записей, подходящих под выбранный фильтр."
-						}) : t.slice(-60).map((e) => /* @__PURE__ */ (0, $.jsx)("div", {
+						}) : t.slice(-60).map((e) => /* @__PURE__ */ (0, Q.jsx)("div", {
 							className: e.severity <= 3 ? "text-rose-400" : e.severity === 4 ? "text-amber-300" : e.severity === 7 ? "text-violet-300" : "text-cyan-300",
 							children: e.formatted
 						}, e.id))
 					})]
 				}),
-				e === "core" && /* @__PURE__ */ (0, $.jsxs)("div", {
+				e === "core" && /* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "space-y-2 font-mono text-[11px]",
 					children: [
-						/* @__PURE__ */ (0, $.jsxs)("div", {
+						/* @__PURE__ */ (0, Q.jsxs)("div", {
 							className: "grid grid-cols-2 sm:grid-cols-3 gap-2 text-slate-700 dark:text-slate-300",
 							children: [
-								/* @__PURE__ */ (0, $.jsxs)("div", { children: [/* @__PURE__ */ (0, $.jsx)("div", {
+								/* @__PURE__ */ (0, Q.jsxs)("div", { children: [/* @__PURE__ */ (0, Q.jsx)("div", {
 									className: "text-slate-400",
 									children: "scenarioRef"
-								}), /* @__PURE__ */ (0, $.jsxs)("div", { children: [
+								}), /* @__PURE__ */ (0, Q.jsxs)("div", { children: [
 									$t.scenarioRef.id,
 									"@",
 									$t.scenarioRef.revision
 								] })] }),
-								/* @__PURE__ */ (0, $.jsxs)("div", { children: [/* @__PURE__ */ (0, $.jsx)("div", {
+								/* @__PURE__ */ (0, Q.jsxs)("div", { children: [/* @__PURE__ */ (0, Q.jsx)("div", {
 									className: "text-slate-400",
 									children: "adapterRef"
-								}), /* @__PURE__ */ (0, $.jsxs)("div", { children: [
+								}), /* @__PURE__ */ (0, Q.jsxs)("div", { children: [
 									$t.adapterRef.id,
 									"@",
 									$t.adapterRef.revision
 								] })] }),
-								/* @__PURE__ */ (0, $.jsxs)("div", { children: [/* @__PURE__ */ (0, $.jsx)("div", {
+								/* @__PURE__ */ (0, Q.jsxs)("div", { children: [/* @__PURE__ */ (0, Q.jsx)("div", {
 									className: "text-slate-400",
 									children: "JSON Budget (Core ≤ 4096)"
-								}), /* @__PURE__ */ (0, $.jsxs)("div", {
+								}), /* @__PURE__ */ (0, Q.jsxs)("div", {
 									className: en.withinCoreLimit ? "text-emerald-700 dark:text-emerald-400" : "text-rose-600",
 									children: [
 										en.nodes,
@@ -54368,18 +55898,18 @@ var jd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 								})] })
 							]
 						}),
-						/* @__PURE__ */ (0, $.jsxs)("div", {
+						/* @__PURE__ */ (0, Q.jsxs)("div", {
 							className: "text-slate-500 dark:text-slate-400 font-sans",
 							children: [
 								"Наследует исходный файл: ",
-								/* @__PURE__ */ (0, $.jsx)("code", {
+								/* @__PURE__ */ (0, Q.jsx)("code", {
 									className: "font-mono",
 									children: k.legacyFile
 								}),
 								". История терминала вынесена в эфемерный UI-канал."
 							]
 						}),
-						/* @__PURE__ */ (0, $.jsx)("pre", {
+						/* @__PURE__ */ (0, Q.jsx)("pre", {
 							className: "p-2.5 rounded bg-slate-950 text-slate-200 overflow-x-auto max-h-[160px]",
 							children: JSON.stringify(I.showLiveGoalStatus ? {
 								observation: I.mode === "exam" && I.verdict ? {
@@ -54416,7 +55946,7 @@ var jd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 		});
 	};
 	function Fn() {
-		return /* @__PURE__ */ (0, $.jsxs)("span", {
+		return /* @__PURE__ */ (0, Q.jsxs)("span", {
 			"data-console-device": ke,
 			className: `min-w-0 truncate font-mono text-[11px] font-semibold ${Jt ? "text-emerald-300" : "text-sky-300"}`,
 			children: [
@@ -54426,13 +55956,13 @@ var jd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 			]
 		});
 	}
-	let In = () => T && /* @__PURE__ */ (0, $.jsx)("div", {
+	let In = () => T && /* @__PURE__ */ (0, Q.jsx)("div", {
 		role: "group",
 		"aria-label": "Вендор оборудования",
 		className: "shrink-0 flex items-center gap-1",
 		children: ["cisco-ios", "eltex-mes"].map((e) => {
 			let t = e === (O ? "eltex-mes" : "cisco-ios");
-			return /* @__PURE__ */ (0, $.jsx)("button", {
+			return /* @__PURE__ */ (0, Q.jsx)("button", {
 				type: "button",
 				"aria-pressed": t,
 				onClick: () => {
@@ -54442,17 +55972,17 @@ var jd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 				children: e === "cisco-ios" ? "Cisco IOS" : "Eltex MES"
 			}, e);
 		})
-	}), Ln = (e, t = !1) => /* @__PURE__ */ (0, $.jsxs)("div", {
+	}), Ln = (e, t = !1) => /* @__PURE__ */ (0, Q.jsxs)("div", {
 		className: `flex flex-col bg-[#0b1220] text-slate-100 overflow-hidden ${e || t ? "flex-1 min-h-0" : "flex-1 min-h-[540px] lg:min-h-[680px] rounded-lg border border-[#cfc6b4] dark:border-slate-700 shadow-xs"}`,
 		children: [
-			!t && /* @__PURE__ */ (0, $.jsxs)("div", {
+			!t && /* @__PURE__ */ (0, Q.jsxs)("div", {
 				className: "shrink-0 flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 bg-[#10192b] border-b border-slate-800",
-				children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+				children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "flex items-center gap-2 min-w-0",
 					children: [
-						/* @__PURE__ */ (0, $.jsx)(Ne, { className: `w-4 h-4 shrink-0 ${Jt ? "text-emerald-400" : "text-sky-400"}` }),
+						/* @__PURE__ */ (0, Q.jsx)(Ne, { className: `w-4 h-4 shrink-0 ${Jt ? "text-emerald-400" : "text-sky-400"}` }),
 						Fn(),
-						!Jt && R?.modeCtx.mode && /* @__PURE__ */ (0, $.jsxs)("span", {
+						!Jt && R?.modeCtx.mode && /* @__PURE__ */ (0, Q.jsxs)("span", {
 							className: "text-[11px] text-slate-400 whitespace-nowrap",
 							children: [
 								"(",
@@ -54461,19 +55991,19 @@ var jd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 							]
 						})
 					]
-				}), /* @__PURE__ */ (0, $.jsxs)("div", {
+				}), /* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "flex items-center gap-1.5 flex-wrap min-w-0 max-w-full",
 					children: [
-						/* @__PURE__ */ (0, $.jsxs)("div", {
+						/* @__PURE__ */ (0, Q.jsxs)("div", {
 							role: "group",
 							"aria-label": "Устройства консоли",
 							className: `flex items-center gap-1.5 min-w-0 max-w-full ${nn.length + rn.length > 6 ? "basis-full overflow-x-auto pb-1" : "flex-wrap"}`,
-							children: [nn.map((e) => /* @__PURE__ */ (0, $.jsx)("button", {
+							children: [nn.map((e) => /* @__PURE__ */ (0, Q.jsx)("button", {
 								type: "button",
 								onClick: () => an(e.id),
 								className: `px-2 py-0.5 text-[11px] font-mono rounded shrink-0 whitespace-nowrap transition-colors ${ke === e.id ? "bg-sky-600 text-white" : "bg-slate-800 text-slate-300 hover:bg-slate-700"}`,
 								children: e.hostname
-							}, e.id)), rn.map((e) => /* @__PURE__ */ (0, $.jsx)("button", {
+							}, e.id)), rn.map((e) => /* @__PURE__ */ (0, Q.jsx)("button", {
 								type: "button",
 								onClick: () => an(e.id),
 								className: `px-2 py-0.5 text-[11px] font-mono rounded shrink-0 whitespace-nowrap transition-colors ${ke === e.id ? "bg-emerald-600 text-white" : "bg-slate-800/80 text-emerald-300 hover:bg-slate-700"}`,
@@ -54482,97 +56012,97 @@ var jd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 						}),
 						Sn(),
 						bn("dark"),
-						/* @__PURE__ */ (0, $.jsxs)("button", {
+						/* @__PURE__ */ (0, Q.jsxs)("button", {
 							type: "button",
 							onClick: () => {
 								Ft(), Mt.current?.focus();
 							},
 							title: "Очистить экран консоли (Ctrl+L)",
 							className: "inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium rounded border border-slate-700 bg-slate-800/90 text-slate-300 hover:bg-slate-700 hover:text-white whitespace-nowrap transition-colors",
-							children: [/* @__PURE__ */ (0, $.jsx)(le, { className: "w-3 h-3" }), /* @__PURE__ */ (0, $.jsx)("span", {
+							children: [/* @__PURE__ */ (0, Q.jsx)(le, { className: "w-3 h-3" }), /* @__PURE__ */ (0, Q.jsx)("span", {
 								className: "hidden sm:inline",
 								children: "Очистить"
 							})]
 						}),
-						!e && /* @__PURE__ */ (0, $.jsxs)("button", {
+						!e && /* @__PURE__ */ (0, Q.jsxs)("button", {
 							type: "button",
 							onClick: () => ue(!0),
 							title: "Открыть консоль на весь экран с компактным заданием и панелью",
 							className: "ml-1 inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium rounded bg-slate-800 text-sky-300 hover:bg-slate-700 hover:text-white whitespace-nowrap transition-colors",
-							children: [/* @__PURE__ */ (0, $.jsx)(ye, { className: "w-3 h-3" }), "Консоль на весь экран"]
+							children: [/* @__PURE__ */ (0, Q.jsx)(ye, { className: "w-3 h-3" }), "Консоль на весь экран"]
 						})
 					]
 				})]
 			}),
-			t && /* @__PURE__ */ (0, $.jsxs)("div", {
+			t && /* @__PURE__ */ (0, Q.jsxs)("div", {
 				className: "flex flex-wrap items-center justify-between gap-x-2 gap-y-1 shrink-0 px-2.5 py-1 bg-[#10192b] border-b border-slate-800",
 				children: [
 					Fn(),
 					bn("dark"),
-					/* @__PURE__ */ (0, $.jsxs)("button", {
+					/* @__PURE__ */ (0, Q.jsxs)("button", {
 						type: "button",
 						onClick: () => {
 							Ft(), Mt.current?.focus();
 						},
 						"aria-label": "Очистить экран консоли",
 						className: "inline-flex items-center gap-1 shrink-0 px-2 py-1 text-[11px] font-medium rounded bg-slate-800 text-slate-300 hover:text-white",
-						children: [/* @__PURE__ */ (0, $.jsx)(le, { className: "w-3 h-3" }), "Очистить"]
+						children: [/* @__PURE__ */ (0, Q.jsx)(le, { className: "w-3 h-3" }), "Очистить"]
 					})
 				]
 			}),
-			T && /* @__PURE__ */ (0, $.jsxs)("div", {
+			T && /* @__PURE__ */ (0, Q.jsxs)("div", {
 				className: "flex flex-wrap items-center gap-x-2 gap-y-1 shrink-0 px-2.5 py-1 bg-[#10192b] border-b border-slate-800",
 				children: [In(), t && O && Sn()]
 			}),
-			/* @__PURE__ */ (0, $.jsxs)("div", {
+			/* @__PURE__ */ (0, Q.jsxs)("div", {
 				ref: kt,
 				className: `font-mono overflow-y-auto cursor-text flex-1 min-h-0 ${t ? "p-2.5 text-[12px] leading-[1.38] space-y-1" : e ? "p-3.5 text-[13px] leading-relaxed space-y-1.5" : "p-3.5 text-[12.5px] leading-relaxed space-y-1.5"}`,
 				onClick: () => Mt.current?.focus(),
 				role: "log",
 				"aria-label": "Вывод терминала NetOps",
 				"aria-live": "polite",
-				children: [Ot.map((e) => /* @__PURE__ */ (0, $.jsxs)("div", {
+				children: [Ot.map((e) => /* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "whitespace-pre-wrap break-words",
 					children: [
-						e.kind === "cmd" && /* @__PURE__ */ (0, $.jsxs)("div", { children: [/* @__PURE__ */ (0, $.jsxs)("span", {
+						e.kind === "cmd" && /* @__PURE__ */ (0, Q.jsxs)("div", { children: [/* @__PURE__ */ (0, Q.jsxs)("span", {
 							className: "text-sky-400 select-none",
 							children: [e.prompt, " "]
-						}), /* @__PURE__ */ (0, $.jsx)("span", {
+						}), /* @__PURE__ */ (0, Q.jsx)("span", {
 							className: "text-white font-medium",
 							children: e.command
 						})] }),
-						e.kind === "output" && /* @__PURE__ */ (0, $.jsx)("div", {
+						e.kind === "output" && /* @__PURE__ */ (0, Q.jsx)("div", {
 							className: "text-slate-200",
 							children: e.text
 						}),
-						e.kind === "error" && /* @__PURE__ */ (0, $.jsxs)("div", {
+						e.kind === "error" && /* @__PURE__ */ (0, Q.jsxs)("div", {
 							className: "text-rose-300 flex items-start gap-1.5",
-							children: [/* @__PURE__ */ (0, $.jsx)(Pe, { className: "w-3.5 h-3.5 shrink-0 mt-0.5" }), /* @__PURE__ */ (0, $.jsx)("span", { children: e.text })]
+							children: [/* @__PURE__ */ (0, Q.jsx)(Pe, { className: "w-3.5 h-3.5 shrink-0 mt-0.5" }), /* @__PURE__ */ (0, Q.jsx)("span", { children: e.text })]
 						}),
-						e.kind === "info" && /* @__PURE__ */ (0, $.jsx)("div", {
+						e.kind === "info" && /* @__PURE__ */ (0, Q.jsx)("div", {
 							className: "text-slate-400 text-[11.5px]",
 							children: e.text
 						}),
-						e.kind === "syslog-err" && /* @__PURE__ */ (0, $.jsx)("div", {
+						e.kind === "syslog-err" && /* @__PURE__ */ (0, Q.jsx)("div", {
 							className: "text-rose-400 text-[11.5px]",
 							children: e.text
 						}),
-						e.kind === "syslog-warn" && /* @__PURE__ */ (0, $.jsx)("div", {
+						e.kind === "syslog-warn" && /* @__PURE__ */ (0, Q.jsx)("div", {
 							className: "text-amber-300 text-[11.5px]",
 							children: e.text
 						}),
-						e.kind === "syslog-info" && /* @__PURE__ */ (0, $.jsx)("div", {
+						e.kind === "syslog-info" && /* @__PURE__ */ (0, Q.jsx)("div", {
 							className: "text-cyan-300 text-[11.5px]",
 							children: Ut && e.text.startsWith("● Динамический режим Live Syslog") ? "● Динамический режим Live Syslog активен." : e.text
 						}),
-						e.kind === "syslog-debug" && /* @__PURE__ */ (0, $.jsx)("div", {
+						e.kind === "syslog-debug" && /* @__PURE__ */ (0, Q.jsx)("div", {
 							className: "text-violet-300 text-[11.5px]",
 							children: e.text
 						})
 					]
-				}, e.id)), /* @__PURE__ */ (0, $.jsx)("div", { ref: At })]
+				}, e.id)), /* @__PURE__ */ (0, Q.jsx)("div", { ref: At })]
 			}),
-			Ut && Bt && /* @__PURE__ */ (0, $.jsx)(pd, {
+			Ut && Bt && /* @__PURE__ */ (0, Q.jsx)(yd, {
 				scenarioId: k.scenario.id,
 				vendorHints: O && w.scenario.id === "cisco-trunk-basic" ? Ic : void 0,
 				finished: Wt.finished,
@@ -54580,13 +56110,13 @@ var jd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 				onRestart: sn,
 				reference: (k.scenario.steps ?? []).map((e) => e.hint ?? "")
 			}, k.scenario.id + ":" + Le),
-			!t && I.mode === "exam" && /* @__PURE__ */ (0, $.jsx)(nd, { phase: I.examPhase }),
-			t && /* @__PURE__ */ (0, $.jsx)(vd, {
+			!t && I.mode === "exam" && /* @__PURE__ */ (0, Q.jsx)(cd, { phase: I.examPhase }),
+			t && /* @__PURE__ */ (0, Q.jsx)(wd, {
 				disabled: Gt,
 				showHelpKey: !Jt,
 				onTab: () => {
 					if (Jt && Zt) {
-						let e = Jl(Zt, bt);
+						let e = $l(Zt, bt);
 						e.line === bt ? e.options.length > 1 && Pt([{
 							kind: "info",
 							text: `Варианты: ${e.options.join("  ")}`
@@ -54627,15 +56157,15 @@ var jd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 					Mt.current?.focus();
 				}
 			}),
-			_n && /* @__PURE__ */ (0, $.jsx)("aside", {
+			_n && /* @__PURE__ */ (0, Q.jsx)("aside", {
 				"aria-label": "Подсказка в консоли",
 				className: "shrink-0 min-w-0 max-h-24 overflow-y-auto border-t border-slate-800 bg-[#10192b] px-2.5 py-1.5 text-xs text-slate-200",
-				children: /* @__PURE__ */ (0, $.jsx)("div", {
+				children: /* @__PURE__ */ (0, Q.jsx)("div", {
 					"aria-live": "polite",
-					children: z.allDone ? /* @__PURE__ */ (0, $.jsx)("p", { children: "Все шаги выполнены." }) : /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [/* @__PURE__ */ (0, $.jsxs)("p", {
+					children: z.allDone ? /* @__PURE__ */ (0, Q.jsx)("p", { children: "Все шаги выполнены." }) : /* @__PURE__ */ (0, Q.jsxs)(Q.Fragment, { children: [/* @__PURE__ */ (0, Q.jsxs)("p", {
 						className: "break-words",
 						children: [
-							/* @__PURE__ */ (0, $.jsxs)("strong", {
+							/* @__PURE__ */ (0, Q.jsxs)("strong", {
 								className: "text-sky-300",
 								children: [
 									"Шаг ",
@@ -54647,30 +56177,30 @@ var jd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 							" · ",
 							z.activeStepInstruction
 						]
-					}), z.needsDeviceSwitch ? /* @__PURE__ */ (0, $.jsxs)("p", {
+					}), z.needsDeviceSwitch ? /* @__PURE__ */ (0, Q.jsxs)("p", {
 						className: "mt-0.5 break-words",
 						children: [
 							"Нужная консоль: ",
 							z.targetDeviceHostname ?? z.targetDeviceId,
 							"."
 						]
-					}) : z.nextCommand && /* @__PURE__ */ (0, $.jsx)("code", {
+					}) : z.nextCommand && /* @__PURE__ */ (0, Q.jsx)("code", {
 						className: "mt-0.5 block whitespace-pre-wrap break-words text-sky-200",
 						children: z.nextCommand
 					})] })
 				})
 			}),
-			/* @__PURE__ */ (0, $.jsxs)("form", {
+			/* @__PURE__ */ (0, Q.jsxs)("form", {
 				onSubmit: (e) => {
 					e.preventDefault(), un(bt);
 				},
 				className: `shrink-0 flex items-center gap-2 bg-[#080e1a] border-t border-slate-800 ${t ? "px-2.5 py-1.5" : "px-3.5 py-2.5"}`,
 				children: [
-					/* @__PURE__ */ (0, $.jsx)("span", {
+					/* @__PURE__ */ (0, Q.jsx)("span", {
 						className: "font-mono text-xs text-sky-400 whitespace-nowrap select-none",
 						children: Qt
 					}),
-					/* @__PURE__ */ (0, $.jsx)("input", {
+					/* @__PURE__ */ (0, Q.jsx)("input", {
 						ref: Mt,
 						type: "text",
 						value: bt,
@@ -54689,7 +56219,7 @@ var jd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 						"aria-label": "Строка ввода команды терминала",
 						className: "flex-1 min-w-0 bg-transparent text-white font-mono text-[16px] leading-tight md:text-[13px] placeholder:text-slate-500 focus:outline-none disabled:opacity-50"
 					}),
-					!t && !Jt && !Gt && /* @__PURE__ */ (0, $.jsx)("button", {
+					!t && !Jt && !Gt && /* @__PURE__ */ (0, Q.jsx)("button", {
 						type: "button",
 						onClick: () => {
 							let e = Ce.current.help(bt);
@@ -54707,26 +56237,26 @@ var jd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 						className: "px-2 py-1 text-xs font-mono rounded bg-slate-800 text-slate-300 hover:text-white hover:bg-slate-700 shrink-0",
 						children: "?"
 					}),
-					/* @__PURE__ */ (0, $.jsxs)("button", {
+					/* @__PURE__ */ (0, Q.jsxs)("button", {
 						type: "submit",
 						disabled: Gt,
 						onMouseDown: (e) => {
 							t && e.preventDefault();
 						},
 						className: "inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded bg-sky-600 text-white hover:bg-sky-500 whitespace-nowrap shrink-0 disabled:opacity-40",
-						children: [/* @__PURE__ */ (0, $.jsx)(we, { className: "w-3 h-3" }), "Enter"]
+						children: [/* @__PURE__ */ (0, Q.jsx)(we, { className: "w-3 h-3" }), "Enter"]
 					})
 				]
 			})
 		]
 	});
 	if (ce) {
-		let e = /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [
+		let e = /* @__PURE__ */ (0, Q.jsxs)(Q.Fragment, { children: [
 			pe === "tasks" && jn(),
 			pe === "topology" && Nn(!0),
-			pe === "inspector" && /* @__PURE__ */ (0, $.jsxs)("div", {
+			pe === "inspector" && /* @__PURE__ */ (0, Q.jsxs)("div", {
 				className: "space-y-3",
-				children: [/* @__PURE__ */ (0, $.jsx)("div", {
+				children: [/* @__PURE__ */ (0, Q.jsx)("div", {
 					className: "flex items-center gap-1 p-0.5 rounded-md bg-[#ede7da] dark:bg-slate-800/80 border border-[#dfd8c8] dark:border-slate-700 overflow-x-auto",
 					children: [
 						["ports", `Порты ${R?.hostname ?? ""}`],
@@ -54734,7 +56264,7 @@ var jd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 						["config", "Config"],
 						["logs", wn > 0 ? `Логи (${wn})` : "Логи"],
 						["core", "Lab Core"]
-					].map(([e, t]) => /* @__PURE__ */ (0, $.jsx)("button", {
+					].map(([e, t]) => /* @__PURE__ */ (0, Q.jsx)("button", {
 						type: "button",
 						onClick: () => A(e),
 						className: `px-2.5 py-1 text-xs font-medium rounded whitespace-nowrap transition-colors ${be === e ? "bg-[#fcfaf4] dark:bg-slate-900 text-stone-900 dark:text-slate-100 shadow-xs" : "text-stone-600 dark:text-slate-400 hover:text-stone-900 dark:hover:text-slate-200"}`,
@@ -54742,7 +56272,7 @@ var jd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 					}, e))
 				}), Pn(be)]
 			})
-		] }), { nextCommand: t, targetDeviceId: n, targetDeviceHostname: r, needsDeviceSwitch: i } = z, a = /* @__PURE__ */ (0, $.jsx)(id, {
+		] }), { nextCommand: t, targetDeviceId: n, targetDeviceHostname: r, needsDeviceSwitch: i } = z, a = /* @__PURE__ */ (0, Q.jsx)(ud, {
 			brief: kn,
 			description: An,
 			mode: I.mode,
@@ -54751,9 +56281,9 @@ var jd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 				total: z.totalSteps,
 				label: z.activeStepInstruction,
 				command: _n && !i ? t : void 0,
-				actions: _n && i && n ? /* @__PURE__ */ (0, $.jsxs)("button", {
+				actions: _n && i && n ? /* @__PURE__ */ (0, Q.jsxs)("button", {
 					type: "button",
-					className: nu,
+					className: cu,
 					onClick: () => an(n),
 					children: ["Перейти на ", r]
 				}) : void 0
@@ -54764,7 +56294,7 @@ var jd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 				d("all"), s(ae.scenario.id);
 			} : void 0
 		}, `${k.scenario.id}:${I.mode}`);
-		return /* @__PURE__ */ (0, $.jsx)(rd, {
+		return /* @__PURE__ */ (0, Q.jsx)(ld, {
 			labName: "Network CLI",
 			scenarioSelector: Dn(!0),
 			mode: I.mode,
@@ -54778,7 +56308,7 @@ var jd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 			onExit: () => ue(!1),
 			dockOpen: de,
 			onToggleDock: () => fe((e) => !e),
-			dockTabs: Cd,
+			dockTabs: kd,
 			activeDockTab: pe,
 			onSelectDockTab: (e) => he(e),
 			missionStrip: a,
@@ -54796,17 +56326,17 @@ var jd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 			id: e.id,
 			label: e.hostname,
 			isHost: !0
-		}))], t = Bt && I.showLiveGoalStatus ? `${hn}/${L.length}` : void 0, n = /* @__PURE__ */ (0, $.jsxs)("div", {
+		}))], t = Bt && I.showLiveGoalStatus ? `${hn}/${L.length}` : void 0, n = /* @__PURE__ */ (0, Q.jsxs)("div", {
 			className: "space-y-4",
 			children: [
-				/* @__PURE__ */ (0, $.jsxs)("div", {
+				/* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "space-y-1.5",
-					children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+					children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 						className: "flex items-center justify-between",
-						children: [/* @__PURE__ */ (0, $.jsx)("span", {
+						children: [/* @__PURE__ */ (0, Q.jsx)("span", {
 							className: "font-semibold text-stone-700 dark:text-slate-300",
 							children: "Ступень обучения"
-						}), /* @__PURE__ */ (0, $.jsxs)("span", {
+						}), /* @__PURE__ */ (0, Q.jsxs)("span", {
 							className: "font-mono tabular-nums text-[11px] text-stone-500 dark:text-slate-400",
 							children: [
 								En,
@@ -54814,9 +56344,9 @@ var jd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 								Tn
 							]
 						})]
-					}), /* @__PURE__ */ (0, $.jsxs)("div", {
+					}), /* @__PURE__ */ (0, Q.jsxs)("div", {
 						className: "flex flex-wrap gap-1",
-						children: [/* @__PURE__ */ (0, $.jsxs)("button", {
+						children: [/* @__PURE__ */ (0, Q.jsxs)("button", {
 							type: "button",
 							onClick: () => d("all"),
 							className: `px-2 py-1 text-[11px] font-medium rounded border ${u === "all" ? "bg-[#1e3a8a] dark:bg-sky-600 text-white border-[#1e3a8a]" : "bg-[#f3eee2] dark:bg-slate-900 text-stone-700 dark:text-slate-300 border-[#dfd8c8] dark:border-slate-800"}`,
@@ -54827,7 +56357,7 @@ var jd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 							]
 						}), lc.map((e) => {
 							let t = a.filter((t) => t.category === e.id);
-							return t.length ? /* @__PURE__ */ (0, $.jsx)("button", {
+							return t.length ? /* @__PURE__ */ (0, Q.jsx)("button", {
 								type: "button",
 								onClick: () => {
 									d(e.id), t.some((e) => e.scenario.id === o) || s(t[0].scenario.id);
@@ -54838,29 +56368,29 @@ var jd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 						})]
 					})]
 				}),
-				/* @__PURE__ */ (0, $.jsxs)("div", {
+				/* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "space-y-1.5",
-					children: [/* @__PURE__ */ (0, $.jsx)("label", {
+					children: [/* @__PURE__ */ (0, Q.jsx)("label", {
 						className: "block font-semibold text-stone-700 dark:text-slate-300",
 						children: "Сценарий"
 					}), Dn(!0)]
 				}),
-				/* @__PURE__ */ (0, $.jsxs)("div", {
+				/* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "space-y-2",
 					children: [
-						/* @__PURE__ */ (0, $.jsx)("div", {
+						/* @__PURE__ */ (0, Q.jsx)("div", {
 							className: "font-semibold text-stone-700 dark:text-slate-300",
 							children: "Режим работы"
 						}),
-						/* @__PURE__ */ (0, $.jsx)($u, {
+						/* @__PURE__ */ (0, Q.jsx)(ad, {
 							mode: I.mode,
 							hasGoals: Bt,
 							onChange: I.switchMode,
 							compact: !0
 						}),
-						I.mode === "exam" && /* @__PURE__ */ (0, $.jsx)("div", {
+						I.mode === "exam" && /* @__PURE__ */ (0, Q.jsx)("div", {
 							className: "pt-1",
-							children: /* @__PURE__ */ (0, $.jsx)(ed, {
+							children: /* @__PURE__ */ (0, Q.jsx)(od, {
 								phase: I.examPhase,
 								remainingSeconds: I.remainingSeconds,
 								onSubmit: I.finalizeExam,
@@ -54870,13 +56400,13 @@ var jd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 						})
 					]
 				}),
-				/* @__PURE__ */ (0, $.jsx)("div", {
+				/* @__PURE__ */ (0, Q.jsx)("div", {
 					className: "flex flex-wrap items-center gap-2 pt-1",
 					children: I.mode === "learn" && bn("light")
 				})
 			]
 		});
-		return /* @__PURE__ */ (0, $.jsxs)(_d, {
+		return /* @__PURE__ */ (0, Q.jsxs)(Cd, {
 			scenarioTitle: k.scenario.title,
 			deviceTabs: e,
 			activeDeviceId: ke,
@@ -54891,16 +56421,16 @@ var jd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 			onReset: sn,
 			onExpandConsole: () => ue(!0),
 			children: [
-				g === "terminal" && /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [/* @__PURE__ */ (0, $.jsxs)("section", {
+				g === "terminal" && /* @__PURE__ */ (0, Q.jsxs)(Q.Fragment, { children: [/* @__PURE__ */ (0, Q.jsxs)("section", {
 					id: "network-cli-tasks",
 					"aria-label": "Задание и цели",
 					className: "max-h-[40%] shrink-0 overflow-y-auto border-b border-[#dfd8c8] px-3 py-1.5 text-xs dark:border-slate-800",
-					children: [/* @__PURE__ */ (0, $.jsx)(ru, {
+					children: [/* @__PURE__ */ (0, Q.jsx)(lu, {
 						brief: kn,
 						description: An
-					}, k.scenario.id), Ut && L.length > 0 && /* @__PURE__ */ (0, $.jsxs)("details", {
+					}, k.scenario.id), Ut && L.length > 0 && /* @__PURE__ */ (0, Q.jsxs)("details", {
 						className: "mt-1",
-						children: [/* @__PURE__ */ (0, $.jsxs)("summary", {
+						children: [/* @__PURE__ */ (0, Q.jsxs)("summary", {
 							className: "cursor-pointer font-semibold",
 							children: [
 								"Вехи: ",
@@ -54908,9 +56438,9 @@ var jd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 								"/",
 								L.length
 							]
-						}), /* @__PURE__ */ (0, $.jsx)("ul", {
+						}), /* @__PURE__ */ (0, Q.jsx)("ul", {
 							className: "space-y-1 py-1",
-							children: L.map((e) => /* @__PURE__ */ (0, $.jsxs)("li", { children: [
+							children: L.map((e) => /* @__PURE__ */ (0, Q.jsxs)("li", { children: [
 								e.passed ? "✓" : "○",
 								" ",
 								e.label
@@ -54918,15 +56448,15 @@ var jd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 						})]
 					})]
 				}), Ln(!0, !0)] }),
-				g === "topology" && /* @__PURE__ */ (0, $.jsx)("div", {
+				g === "topology" && /* @__PURE__ */ (0, Q.jsx)("div", {
 					className: "flex-1 min-h-0 overflow-y-auto p-3 space-y-3",
 					children: Nn(!1)
 				}),
-				g === "tasks" && /* @__PURE__ */ (0, $.jsxs)("div", {
+				g === "tasks" && /* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "flex-1 min-h-0 overflow-y-auto p-3.5 space-y-3",
-					children: [I.mode === "exam" && /* @__PURE__ */ (0, $.jsx)("div", {
+					children: [I.mode === "exam" && /* @__PURE__ */ (0, Q.jsx)("div", {
 						className: "pb-2 border-b border-[#dfd8c8] dark:border-slate-800",
-						children: /* @__PURE__ */ (0, $.jsx)(ed, {
+						children: /* @__PURE__ */ (0, Q.jsx)(od, {
 							phase: I.examPhase,
 							remainingSeconds: I.remainingSeconds,
 							onSubmit: I.finalizeExam,
@@ -54935,9 +56465,9 @@ var jd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 						})
 					}), jn()]
 				}),
-				g === "inspector" && /* @__PURE__ */ (0, $.jsxs)("div", {
+				g === "inspector" && /* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "flex-1 min-h-0 flex flex-col overflow-hidden",
-					children: [/* @__PURE__ */ (0, $.jsx)("div", {
+					children: [/* @__PURE__ */ (0, Q.jsx)("div", {
 						className: "shrink-0 flex items-center gap-1 px-2.5 py-2 border-b border-[#dfd8c8] dark:border-slate-800 bg-[#fcfaf4] dark:bg-slate-900 overflow-x-auto",
 						children: [
 							["ports", `Порты ${R?.hostname ?? ""}`],
@@ -54945,13 +56475,13 @@ var jd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 							["config", "Config"],
 							["logs", wn > 0 ? `Логи (${wn})` : "Логи"],
 							["core", "Core"]
-						].map(([e, t]) => /* @__PURE__ */ (0, $.jsx)("button", {
+						].map(([e, t]) => /* @__PURE__ */ (0, Q.jsx)("button", {
 							type: "button",
 							onClick: () => A(e),
 							className: `px-2.5 py-1.5 text-xs font-medium rounded whitespace-nowrap transition-colors ${be === e ? "bg-[#1e3a8a] dark:bg-sky-600 text-white" : "bg-[#ede7da] dark:bg-slate-800 text-stone-700 dark:text-slate-300"}`,
 							children: t
 						}, e))
-					}), /* @__PURE__ */ (0, $.jsx)("div", {
+					}), /* @__PURE__ */ (0, Q.jsx)("div", {
 						className: "flex-1 min-h-0 overflow-y-auto p-3.5",
 						children: Pn(be)
 					})]
@@ -54959,51 +56489,51 @@ var jd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 			]
 		});
 	}
-	return /* @__PURE__ */ (0, $.jsxs)("div", {
+	return /* @__PURE__ */ (0, Q.jsxs)("div", {
 		className: "space-y-4",
 		children: [
-			/* @__PURE__ */ (0, $.jsxs)("div", {
+			/* @__PURE__ */ (0, Q.jsxs)("div", {
 				className: "flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#dfd8c8] dark:border-slate-800",
-				children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+				children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "flex flex-wrap items-center gap-3 min-w-0",
 					children: [
-						/* @__PURE__ */ (0, $.jsxs)("button", {
+						/* @__PURE__ */ (0, Q.jsxs)("button", {
 							type: "button",
 							"aria-expanded": c,
 							"aria-controls": "cli-track-catalog",
 							onClick: () => l((e) => !e),
-							className: nu,
+							className: cu,
 							children: [
 								"Каталог треков (",
 								a.length,
 								")",
-								/* @__PURE__ */ (0, $.jsx)(te, {
+								/* @__PURE__ */ (0, Q.jsx)(te, {
 									size: 13,
 									"aria-hidden": "true",
 									className: `motion-safe:transition-transform ${c ? "rotate-180" : ""}`
 								})
 							]
 						}),
-						/* @__PURE__ */ (0, $.jsxs)("label", {
+						/* @__PURE__ */ (0, Q.jsxs)("label", {
 							className: "flex items-center gap-2 text-sm text-stone-600 dark:text-slate-300",
-							children: [/* @__PURE__ */ (0, $.jsx)("span", {
+							children: [/* @__PURE__ */ (0, Q.jsx)("span", {
 								className: "font-medium whitespace-nowrap",
 								children: "Сценарий"
 							}), Dn(!1)]
 						}),
-						/* @__PURE__ */ (0, $.jsxs)("div", {
+						/* @__PURE__ */ (0, Q.jsxs)("div", {
 							className: "flex items-center gap-2 text-xs text-stone-500 dark:text-slate-400",
 							children: [
-								/* @__PURE__ */ (0, $.jsxs)("span", { children: [
+								/* @__PURE__ */ (0, Q.jsxs)("span", { children: [
 									"Сложность ",
 									k.scenario.difficulty,
 									"/3"
 								] }),
-								/* @__PURE__ */ (0, $.jsx)("span", {
+								/* @__PURE__ */ (0, Q.jsx)("span", {
 									"aria-hidden": "true",
 									children: "·"
 								}),
-								/* @__PURE__ */ (0, $.jsxs)("span", {
+								/* @__PURE__ */ (0, Q.jsxs)("span", {
 									className: "font-mono",
 									children: [
 										nn.length,
@@ -55015,43 +56545,43 @@ var jd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 							]
 						})
 					]
-				}), /* @__PURE__ */ (0, $.jsxs)("div", {
+				}), /* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "flex flex-wrap items-center gap-2 shrink-0",
 					children: [
-						/* @__PURE__ */ (0, $.jsx)($u, {
+						/* @__PURE__ */ (0, Q.jsx)(ad, {
 							mode: I.mode,
 							hasGoals: Bt,
 							onChange: I.switchMode
 						}),
-						I.mode === "exam" && /* @__PURE__ */ (0, $.jsx)(ed, {
+						I.mode === "exam" && /* @__PURE__ */ (0, Q.jsx)(od, {
 							phase: I.examPhase,
 							remainingSeconds: I.remainingSeconds,
 							onSubmit: I.finalizeExam,
 							onRestart: I.restartExam
 						}),
-						/* @__PURE__ */ (0, $.jsxs)("button", {
+						/* @__PURE__ */ (0, Q.jsxs)("button", {
 							type: "button",
 							onClick: sn,
 							className: "inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md border border-[#cfc6b4] dark:border-slate-700 bg-[#fcfaf4] dark:bg-slate-900 text-stone-700 dark:text-slate-200 hover:bg-[#ede7da] dark:hover:bg-slate-800 whitespace-nowrap transition-colors",
-							children: [/* @__PURE__ */ (0, $.jsx)(Ee, { className: "w-3.5 h-3.5" }), "Сброс"]
+							children: [/* @__PURE__ */ (0, Q.jsx)(Ee, { className: "w-3.5 h-3.5" }), "Сброс"]
 						})
 					]
 				})]
 			}),
-			/* @__PURE__ */ (0, $.jsx)("div", {
+			/* @__PURE__ */ (0, Q.jsx)("div", {
 				id: "cli-track-catalog",
 				"aria-hidden": !c,
 				inert: !c,
 				className: `grid -mt-4 motion-safe:transition-[grid-template-rows,opacity] motion-safe:duration-200 ${c ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`,
-				children: /* @__PURE__ */ (0, $.jsx)("div", {
+				children: /* @__PURE__ */ (0, Q.jsx)("div", {
 					className: "overflow-hidden",
-					children: /* @__PURE__ */ (0, $.jsxs)("div", {
+					children: /* @__PURE__ */ (0, Q.jsxs)("div", {
 						className: "flex flex-wrap items-center justify-between gap-2 pt-3",
-						children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+						children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 							role: "group",
 							"aria-label": "Ступени обучения Cisco IOS",
 							className: "flex flex-wrap items-center gap-1 max-w-full pb-0.5",
-							children: [/* @__PURE__ */ (0, $.jsxs)("button", {
+							children: [/* @__PURE__ */ (0, Q.jsxs)("button", {
 								type: "button",
 								onClick: () => d("all"),
 								className: `px-2.5 py-1 text-xs font-medium rounded-md border whitespace-nowrap transition-colors ${u === "all" ? "bg-[#1e3a8a] dark:bg-sky-600 text-white border-[#1e3a8a] dark:border-sky-600" : "bg-[#fcfaf4] dark:bg-slate-900 text-stone-600 dark:text-slate-300 border-[#dfd8c8] dark:border-slate-800 hover:bg-[#ede7da] dark:hover:bg-slate-800"}`,
@@ -55064,22 +56594,22 @@ var jd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 								let t = a.filter((t) => t.category === e.id);
 								if (!t.length) return null;
 								let n = t.filter((e) => f.has(e.scenario.id)).length, r = u === e.id;
-								return /* @__PURE__ */ (0, $.jsxs)("button", {
+								return /* @__PURE__ */ (0, Q.jsxs)("button", {
 									type: "button",
 									title: `${e.id} — ${e.rank}`,
 									onClick: () => {
 										d(e.id), t.some((e) => e.scenario.id === o) || s(t[0].scenario.id);
 									},
 									className: `px-2.5 py-1 text-xs font-medium rounded-md border whitespace-nowrap transition-colors ${r ? "bg-[#1e3a8a] dark:bg-sky-600 text-white border-[#1e3a8a] dark:border-sky-600" : "bg-[#fcfaf4] dark:bg-slate-900 text-stone-600 dark:text-slate-300 border-[#dfd8c8] dark:border-slate-800 hover:bg-[#ede7da] dark:hover:bg-slate-800"}`,
-									children: [e.shortLabel, /* @__PURE__ */ (0, $.jsx)("span", {
+									children: [e.shortLabel, /* @__PURE__ */ (0, Q.jsx)("span", {
 										className: "ml-1 font-mono tabular-nums text-[10.5px] opacity-75",
 										children: e.id === "Свободная практика" ? `(${t.length})` : `${n}/${t.length}`
 									})]
 								}, e.id);
 							})]
-						}), /* @__PURE__ */ (0, $.jsxs)("div", {
+						}), /* @__PURE__ */ (0, Q.jsxs)("div", {
 							className: "text-xs font-mono tabular-nums text-stone-500 dark:text-slate-400 whitespace-nowrap",
-							children: ["Путь мастера: ", /* @__PURE__ */ (0, $.jsxs)("strong", {
+							children: ["Путь мастера: ", /* @__PURE__ */ (0, Q.jsxs)("strong", {
 								className: "text-stone-900 dark:text-slate-100",
 								children: [
 									En,
@@ -55091,24 +56621,24 @@ var jd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 					})
 				})
 			}),
-			/* @__PURE__ */ (0, $.jsxs)("div", {
+			/* @__PURE__ */ (0, Q.jsxs)("div", {
 				className: `grid grid-cols-1 gap-4 items-stretch ${h.size === "compact" ? "lg:grid-cols-[minmax(0,17fr)_minmax(0,8fr)]" : "lg:grid-cols-2"}`,
-				children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+				children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "flex flex-col gap-3 min-w-0",
-					children: [/* @__PURE__ */ (0, $.jsxs)(iu, {
+					children: [/* @__PURE__ */ (0, Q.jsxs)(uu, {
 						id: "network-cli-tasks",
 						brief: kn,
 						description: An,
 						goals: L,
 						showStatus: I.showLiveGoalStatus,
 						passedCount: hn,
-						children: [I.mode === "learn" && /* @__PURE__ */ (0, $.jsx)(au, {
+						children: [I.mode === "learn" && /* @__PURE__ */ (0, Q.jsx)(du, {
 							steps: z.steps,
 							active: z.allDone ? void 0 : z.steps[z.activeStepIndex]?.id,
 							detail: _n ? z.activeStepReason : void 0,
 							note: _n ? z.lastErrorAdvice : void 0,
 							command: _n && !z.needsDeviceSwitch ? z.nextCommand ?? void 0 : void 0,
-							action: _n && z.needsDeviceSwitch && z.targetDeviceId && /* @__PURE__ */ (0, $.jsxs)("button", {
+							action: _n && z.needsDeviceSwitch && z.targetDeviceId && /* @__PURE__ */ (0, Q.jsxs)("button", {
 								type: "button",
 								className: "inline-flex shrink-0 items-center gap-1 rounded border border-[#cfc6b4] bg-[#fcfaf4] px-2 py-1 text-[11px] font-medium text-stone-700 hover:bg-[#ede7da] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800",
 								onClick: () => an(z.targetDeviceId),
@@ -55116,9 +56646,9 @@ var jd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 							})
 						}), jn(!0)]
 					}, k.scenario.id), Ln(!1, !1)]
-				}), /* @__PURE__ */ (0, $.jsxs)("div", {
+				}), /* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "flex flex-col gap-3 min-w-0",
-					children: [Nn(!1), /* @__PURE__ */ (0, $.jsx)(ou, {
+					children: [Nn(!1), /* @__PURE__ */ (0, Q.jsx)(fu, {
 						tabs: [
 							["ports", "Порты"],
 							["stp", "STP"],
@@ -55134,7 +56664,7 @@ var jd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 			})
 		]
 	});
-}, Md = {
+}, Rd = {
 	"intro-whoami": "whoami",
 	"intro-hostname": "hostname",
 	"intro-pwd": "pwd",
@@ -55234,10 +56764,26 @@ var jd = ({ customScenario: e, onReceiptSaved: t, consoleFullscreen: n, onToggle
 	"net43-fix-mask-clean": "ip addr add 10.10.30.12/24 dev eth0 && ip addr del 10.10.30.12/28 dev eth0",
 	"net43-fix-default-gw": "ip route replace default via 10.10.30.1 dev eth0",
 	"net43-verify-gw-neigh-remote": "ping -c 2 10.10.30.1 && ip neigh && ping -c 2 10.99.30.10",
+	"web61-diagnose": "ss -tulpn && cat /etc/nginx/sites-available/api.conf && curl -i -H \"Host: api.corp.local\" http://127.0.0.1/",
+	"web61-config-proxy": "printf 'server {\n    listen 80;\n    server_name api.corp.local;\n    location / {\n        proxy_pass http://127.0.0.1:8080;\n        proxy_set_header Host $host;\n        proxy_set_header X-Real-IP $remote_addr;\n        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;\n    }\n}\n' | sudo tee /etc/nginx/sites-available/api.conf",
+	"web61-test-and-reload": "sudo nginx -t && sudo systemctl reload nginx",
+	"web61-verify-curl": "curl -i -H \"Host: api.corp.local\" http://127.0.0.1/",
+	"web62-diagnose-chain": "curl -i http://127.0.0.1/api/orders && cat /var/log/nginx/error.log && ss -tulpn && journalctl -u app-backend",
+	"web62-fix-nginx-upstream-timeout": "printf 'server {\n    listen 80;\n    server_name _;\n    location / {\n        proxy_pass http://127.0.0.1:9000;\n        proxy_set_header Host $host;\n        proxy_set_header X-Real-IP $remote_addr;\n        proxy_read_timeout 30s;\n    }\n}\n' | sudo tee /etc/nginx/sites-available/prod.conf",
+	"web62-start-postgresql": "sudo systemctl start postgresql",
+	"web62-verify-both-endpoints": "curl -i http://127.0.0.1/api/orders && curl -i http://127.0.0.1/api/reports",
+	"web63-diagnose-tls": "openssl x509 -in /etc/ssl/certs/portal-expired.crt -noout -dates -subject && curl -I http://portal.corp.local",
+	"web63-attach-new-pair": "printf 'server {\n    listen 80;\n    server_name portal.corp.local;\n    return 301 https://$host$request_uri;\n}\nserver {\n    listen 443 ssl;\n    server_name portal.corp.local;\n    ssl_certificate /etc/ssl/certs/portal-new.crt;\n    ssl_certificate_key /etc/ssl/private/portal-new.key;\n    location / {\n        return 200 Portal_OK;\n    }\n}\n' | sudo tee /etc/nginx/sites-available/portal.conf",
+	"web63-http-301-redirect": "printf 'server {\n    listen 80;\n    server_name portal.corp.local;\n    return 301 https://$host$request_uri;\n}\nserver {\n    listen 443 ssl;\n    server_name portal.corp.local;\n    ssl_certificate /etc/ssl/certs/portal-new.crt;\n    ssl_certificate_key /etc/ssl/private/portal-new.key;\n    location / {\n        return 200 Portal_OK;\n    }\n}\n' | sudo tee /etc/nginx/sites-available/portal.conf",
+	"web63-verify-reload-and-tls": "sudo nginx -t && sudo systemctl reload nginx",
+	"web64-diagnose-squid": "cat /etc/squid/squid.conf && ss -tulpn && cat /var/log/squid/access.log && curl -x http://127.0.0.1:3128 http://example.org",
+	"web64-configure-acl-order": "printf 'http_port 3128\nacl SSL_ports port 443\nacl Safe_ports port 80 443\nacl CONNECT method CONNECT\nacl corp_net src 10.50.0.0/24\nacl metadata dst 169.254.169.254/32\nhttp_access deny !Safe_ports\nhttp_access deny CONNECT !SSL_ports\nhttp_access deny metadata\nhttp_access allow corp_net\nhttp_access deny all\n' | sudo tee /etc/squid/squid.conf",
+	"web64-parse-and-reload": "sudo squid -k parse && sudo systemctl reload squid",
+	"web64-verify-proxy-outcomes": "curl -x http://127.0.0.1:3128 http://example.org",
 	"bridge-verify-l2-l3-ssh": "ping -c 2 10.20.20.20"
 };
-function Nd(e, t) {
-	if (!t) return Md[e];
+function zd(e, t) {
+	if (!t) return Rd[e];
 	let n = t.flags.ranCommands ?? [];
 	if (e === "vlsm-inspect-net") return n.includes("ip-addr") ? "ip r" : "ip a";
 	if (e === "vlsm-mask-25-clean") {
@@ -55329,15 +56875,37 @@ function Nd(e, t) {
 		let r = n.find((e) => e.address !== "10.10.30.12" || e.prefix !== 24);
 		return r ? `ip addr del ${r.address}/${r.prefix} dev eth0` : "ip a";
 	}
-	return e === "net43-verify-gw-neigh-remote" ? t.flags.successfulPings.includes("10.10.30.1") ? n.includes("ip-neigh-reachable:10.10.30.1") ? "ping -c 2 10.99.30.10" : "ip neigh" : "ping -c 2 10.10.30.1" : e === "bridge-verify-l2-l3-ssh" ? t.flags.successfulPings.includes("10.20.20.20") ? n.includes("ip-neigh-reachable") ? t.flags.successfulPings.includes("10.99.20.5") ? "ssh netops@10.20.20.20" : "ping -c 2 10.99.20.5" : "ip neigh" : "ping -c 2 10.20.20.20" : Md[e];
+	if (e === "net43-verify-gw-neigh-remote") return t.flags.successfulPings.includes("10.10.30.1") ? n.includes("ip-neigh-reachable:10.10.30.1") ? "ping -c 2 10.99.30.10" : "ip neigh" : "ping -c 2 10.10.30.1";
+	if (e === "web61-diagnose") return n.includes("ss") ? t.flags.readFiles.includes("/etc/nginx/sites-available/api.conf") ? "curl -i -H \"Host: api.corp.local\" http://127.0.0.1/" : "cat /etc/nginx/sites-available/api.conf" : "ss -tulpn";
+	if (e === "web61-test-and-reload") {
+		let e = t.webProxy, n = e ? t.vfs[e.nginxConfPath]?.content ?? "" : "";
+		return e && e.testedNginxConf !== n ? "sudo nginx -t" : "sudo systemctl reload nginx";
+	}
+	if (e === "web62-diagnose-chain") return t.webProxy?.curlReproducedStart ? t.flags.readFiles.includes("/var/log/nginx/error.log") ? n.includes("ss") ? "journalctl -u app-backend" : "ss -tulpn" : "cat /var/log/nginx/error.log" : "curl -i http://127.0.0.1/api/orders";
+	if (e === "web62-fix-nginx-upstream-timeout") {
+		let e = t.webProxy, n = e ? t.vfs[e.nginxConfPath]?.content ?? "" : "";
+		return !n.includes("127.0.0.1:9000") || !/proxy_read_timeout\s+(?:1[5-9]|[2-9]\d|\d{3,})s/.test(n) ? Rd["web62-fix-nginx-upstream-timeout"] : e && e.testedNginxConf !== n ? "sudo nginx -t" : "sudo systemctl reload nginx";
+	}
+	if (e === "web62-verify-both-endpoints") return t.webProxy?.curlVerifiedOrdersOk ? "curl -i http://127.0.0.1/api/reports" : "curl -i http://127.0.0.1/api/orders";
+	if (e === "web63-diagnose-tls") return t.webProxy?.inspectedExpiredCert ? "curl -I http://portal.corp.local" : "openssl x509 -in /etc/ssl/certs/portal-expired.crt -noout -dates -subject";
+	if (e === "web63-verify-reload-and-tls") {
+		let e = t.webProxy, n = e ? t.vfs[e.nginxConfPath]?.content ?? "" : "";
+		return e && e.testedNginxConf !== n ? "sudo nginx -t" : e && (!e.nginxReloadedFresh || e.loadedNginxConf !== n) ? "sudo systemctl reload nginx" : e?.curlVerifiedHttp301 ? e?.curlVerifiedHttps200 ? "openssl x509 -in /etc/ssl/certs/portal-new.crt -noout -dates" : "curl -k -I https://portal.corp.local" : "curl -I http://portal.corp.local";
+	}
+	if (e === "web64-diagnose-squid") return t.flags.readFiles.includes("/etc/squid/squid.conf") ? n.includes("ss") ? t.flags.readFiles.includes("/var/log/squid/access.log") ? "curl -x http://127.0.0.1:3128 http://example.org" : "cat /var/log/squid/access.log" : "ss -tulpn" : "cat /etc/squid/squid.conf";
+	if (e === "web64-parse-and-reload") {
+		let e = t.squid, n = e ? t.vfs[e.confPath]?.content ?? "" : "";
+		return e && e.testedConf !== n ? "sudo squid -k parse" : "sudo systemctl reload squid";
+	}
+	return e === "web64-verify-proxy-outcomes" ? t.squid?.curlVerifiedAllowedOk ? "curl -x http://127.0.0.1:3128 http://169.254.169.254/latest/meta-data" : "curl -x http://127.0.0.1:3128 http://example.org" : e === "bridge-verify-l2-l3-ssh" ? t.flags.successfulPings.includes("10.20.20.20") ? n.includes("ip-neigh-reachable") ? t.flags.successfulPings.includes("10.99.20.5") ? "ssh netops@10.20.20.20" : "ping -c 2 10.99.20.5" : "ip neigh" : "ping -c 2 10.20.20.20" : Rd[e];
 }
-function Pd(e, t, n) {
+function Bd(e, t, n) {
 	return e.flatMap((e) => {
 		let r = {
 			id: e.id,
 			instruction: e.label,
 			completed: e.passed,
-			command: Nd(e.id, n),
+			command: zd(e.id, n),
 			console: "linux"
 		};
 		if (e.id === "bridge-diagnose-both-sides" && t && n) {
@@ -55368,7 +56936,7 @@ function Pd(e, t, n) {
 	});
 }
 // src/labs-workbench/components/LinuxLabWorkbench.tsx
-var Fd = [
+var Vd = [
 	{
 		id: "tasks",
 		label: "Задание"
@@ -55381,7 +56949,7 @@ var Fd = [
 		id: "system",
 		label: "Файлы и система"
 	}
-], Id = {
+], Hd = {
 	"linux-intro-whoami-pwd": "Определите текущего пользователя, имя хоста и рабочий каталог. Просмотрите список файлов.",
 	"linux-intro-cd-hidden": "Перейдите в workspace, просмотрите в нём скрытые файлы, прочитайте .env.hint и вернитесь в родительский каталог.",
 	"linux-intro-find-grep": "Найдите журнал инцидента в /var/log, прочитайте его и выделите строки с ERROR.",
@@ -55403,9 +56971,13 @@ var Fd = [
 	"linux-storage-lvm-extend": "На db-srv01 том БД /var/lib/postgresql (/dev/vg_data/lv_pg, ext4) заполнен на 99% (9.9G/10G). Проведите диагностику дисков и LVM, добавьте новый диск /dev/sdb в vg_data, расширьте lv_pg минимум на +5G вместе с ФС ext4 и подтвердите свободное место (<70%) в lvs и df -h.",
 	"linux-net-ro-passport": "На edge-host01 проведите безопасный read-only осмотр сети без единого изменения конфигурации: проверьте интерфейсы и IP, маршруты, таблицу соседей ARP, слушающие порты и доступность шлюза 10.10.4.1.",
 	"linux-net-up-ip-mask": "На web-node01 интерфейс eth0 выключен и не имеет IPv4. Осмотрите интерфейс, назначьте 10.10.20.15/24 (без конфликта со шлюзом 10.10.20.1 и без /32), поднимите линк и проверьте конфиг и ping 10.10.20.1.",
-	"linux-net-stack-recovery": "На app-node01 у eth0 неверная узкая маска 10.10.30.12/28 и битый шлюз 10.10.30.254. Проведите диагностику, переведите eth0 на чистую 10.10.30.12/24 без старой /28, замените default route на 10.10.30.1 и подтвердите связность со шлюзом, статус REACHABLE в ip neigh и ping 10.99.30.10."
+	"linux-net-stack-recovery": "На app-node01 у eth0 неверная узкая маска 10.10.30.12/28 и битый шлюз 10.10.30.254. Проведите диагностику, переведите eth0 на чистую 10.10.30.12/24 без старой /28, замените default route на 10.10.30.1 и подтвердите связность со шлюзом, статус REACHABLE в ip neigh и ping 10.99.30.10.",
+	"linux-web-nginx-reverse-proxy": "На web-edge01 Nginx на :80 отдаёт 404 вместо проксирования к app-api (:8080). Настройте proxy_pass с передачей Host и X-Real-IP, проверьте синтаксис nginx -t, перезагрузите службу и подтвердите 200 OK через порт 80.",
+	"linux-web-502-504-postgres": "На prod-web01 цепочка Nginx (:80) → app-backend (:9000) → PostgreSQL (:5432) отдаёт 502 и 504. Изучите error.log, порты и логи бэкенда, исправьте порт upstream и proxy_read_timeout, проверьте nginx -t + reload, поднимите postgresql и подтвердите 200 OK на /api/orders и /api/reports.",
+	"linux-web-https-tls-redirect": "На tls-gw01 у portal.corp.local просрочен TLS-сертификат, а порт 80 не редиректит на HTTPS. Подключите новую пару portal-new.crt/key в блоке 443, настройте 301-редирект на :80 (без петли в 443), проверьте nginx -t + reload и подтвердите HTTP 301, HTTPS 200 и даты нового сертификата.",
+	"linux-web-squid-forward-proxy": "На proxy-gw01 Squid (:3128) блокирует корпоративную подсеть 10.50.0.0/24 (403). Настройте ACL так, чтобы запрет облачных метаданных 169.254.169.254/32 стоял ВЫШЕ разрешения 10.50.0.0/24 и финального deny all (без allow all), проверьте squid -k parse, перезагрузите и протестируйте оба URL через curl -x."
 };
-function Ld(e, t) {
+function Ud(e, t) {
 	return new xn(B, $a, e ? structuredClone(e) : t === "linux-cisco-trunk-ssh-bridge" ? {
 		activeDeviceId: "sw1",
 		devices: { sw1: {
@@ -55495,10 +57067,10 @@ function Ld(e, t) {
 		links: []
 	});
 }
-function Rd(e) {
-	return e === "linux-cross-topology-vlan" ? "10.10.10.20" : e === "linux-storage-lvm-extend" ? "10.30.1.1" : e === "linux-net-ro-passport" ? "10.10.4.1" : e === "linux-net-up-ip-mask" ? "10.10.20.1" : e === "linux-net-stack-recovery" ? "10.99.30.10" : e === "linux-cisco-trunk-ssh-bridge" ? "10.20.20.20" : e === "linux-perm-sudoers-delegation" ? "10.20.1.1" : e === "linux-svc-cron-systemd-timers" ? "172.18.0.1" : e === "linux-net-vlsm-mask-expand" ? "10.20.4.70" : e === "linux-net-vlan-8021q" ? "192.168.10.1" : e === "linux-net-dns-tcpdump" ? "10.20.4.2" : e === "linux-sec-ssh-hardening" || e === "linux-sec-ufw-perimeter" ? "10.10.50.1" : e === "linux-sec-nat-gateway" ? "8.8.8.8" : e === "linux-net-interface-routing" ? "10.99.0.5" : e === "linux-net-readonly-inspect" || e === "linux-net-link-ip-gw" ? "10.20.0.1" : e === "linux-systemd-service-incident" || e === "linux-svc-ps-ss-start" || e === "linux-svc-log-diagnose" ? "172.18.0.1" : "127.0.0.1";
+function Wd(e) {
+	return e === "linux-cross-topology-vlan" ? "10.10.10.20" : e === "linux-storage-lvm-extend" ? "10.30.1.1" : e === "linux-net-ro-passport" ? "10.10.4.1" : e === "linux-net-up-ip-mask" ? "10.10.20.1" : e === "linux-net-stack-recovery" ? "10.99.30.10" : e === "linux-web-nginx-reverse-proxy" ? "10.60.1.1" : e === "linux-web-502-504-postgres" ? "10.60.2.1" : e === "linux-web-https-tls-redirect" ? "10.60.3.1" : e === "linux-web-squid-forward-proxy" ? "10.50.0.1" : e === "linux-cisco-trunk-ssh-bridge" ? "10.20.20.20" : e === "linux-perm-sudoers-delegation" ? "10.20.1.1" : e === "linux-svc-cron-systemd-timers" ? "172.18.0.1" : e === "linux-net-vlsm-mask-expand" ? "10.20.4.70" : e === "linux-net-vlan-8021q" ? "192.168.10.1" : e === "linux-net-dns-tcpdump" ? "10.20.4.2" : e === "linux-sec-ssh-hardening" || e === "linux-sec-ufw-perimeter" ? "10.10.50.1" : e === "linux-sec-nat-gateway" ? "8.8.8.8" : e === "linux-net-interface-routing" ? "10.99.0.5" : e === "linux-net-readonly-inspect" || e === "linux-net-link-ip-gw" ? "10.20.0.1" : e === "linux-systemd-service-incident" || e === "linux-svc-ps-ss-start" || e === "linux-svc-log-diagnose" ? "172.18.0.1" : "127.0.0.1";
 }
-function zd(e, t, n) {
+function Gd(e, t, n) {
 	return {
 		linux: [{
 			id: t(),
@@ -55515,10 +57087,10 @@ function zd(e, t, n) {
 		}]
 	};
 }
-function Bd(e, t) {
+function Kd(e, t) {
 	let n = ot(e.id);
 	if (n) {
-		let r = Ld(n.switchState, e.id);
+		let r = Ud(n.switchState, e.id);
 		return {
 			scenarioId: e.id,
 			hostState: n.hostState,
@@ -55526,10 +57098,10 @@ function Bd(e, t) {
 			switchState: r.getState(),
 			activeConsole: e.linkedSwitchScenario ? n.activeConsole : "linux",
 			restored: !0,
-			initialOutputByDevice: zd(e, t, !0)
+			initialOutputByDevice: Gd(e, t, !0)
 		};
 	}
-	let r = Ld(void 0, e.id);
+	let r = Ud(void 0, e.id);
 	return {
 		scenarioId: e.id,
 		hostState: e.initialState(),
@@ -55537,27 +57109,27 @@ function Bd(e, t) {
 		switchState: r.getState(),
 		activeConsole: "linux",
 		restored: !1,
-		initialOutputByDevice: zd(e, t, !1)
+		initialOutputByDevice: Gd(e, t, !1)
 	};
 }
-var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: n, mobileStudioProps: r }) => {
+var qd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: n, mobileStudioProps: r }) => {
 	let [i, a] = (0, C.useState)(() => {
 		try {
 			let e = new URLSearchParams(window.location.search).get("lab")?.trim();
 			if (e) {
-				let t = Ql(e);
+				let t = iu(e);
 				if (t) return t.id;
 			}
 		} catch {}
 		let e = it();
-		return e && Q.some((t) => t.id === e) ? e : Q[0].id;
+		return e && ru.some((t) => t.id === e) ? e : ru[0].id;
 	});
 	(0, C.useEffect)(() => {
 		let e = () => {
 			try {
 				let e = new URLSearchParams(window.location.search).get("lab")?.trim();
 				if (!e) return;
-				let t = Ql(e);
+				let t = iu(e);
 				t && a(t.id);
 			} catch {}
 		};
@@ -55565,11 +57137,11 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 			window.removeEventListener("popstate", e), window.removeEventListener("hashchange", e);
 		};
 	}, []);
-	let o = (0, C.useMemo)(() => Q.find((e) => e.id === i) ?? Q[0], [i]), s = hd(), c = du(), [l, u] = (0, C.useState)("terminal"), [d, f] = (0, C.useState)(!1), p = t ?? d, m = (0, C.useCallback)((e) => {
+	let o = (0, C.useMemo)(() => ru.find((e) => e.id === i) ?? ru[0], [i]), s = xd(), c = _u(), [l, u] = (0, C.useState)("terminal"), [d, f] = (0, C.useState)(!1), p = t ?? d, m = (0, C.useCallback)((e) => {
 		n ? n(e) : f(e);
 	}, [n]), [h, g] = (0, C.useState)(!1), [_, v] = (0, C.useState)("tasks"), y = (0, C.useRef)(1), b = (0, C.useRef)(null);
-	b.current ||= Bd(o, () => ++y.current);
-	let x = b.current, [S, w] = (0, C.useState)(x.hostState), [T, ee] = (0, C.useState)(x.scenarioId), [E, D] = (0, C.useState)(!0), [re, O] = (0, C.useState)(() => o.linkedSwitchScenario ? "vlan" : "l3"), [k, ae] = (0, C.useState)(null), [oe, se] = (0, C.useState)(() => Rd(o.id)), [ce, ue] = (0, C.useState)(() => _t("linux")), [de, fe] = (0, C.useState)(0), [pe, he] = (0, C.useState)(null), [ge, _e] = (0, C.useState)(!1), [ve, be] = (0, C.useState)("all"), A = (0, C.useRef)(null), [j, xe] = (0, C.useState)(!1), [Se, Ce] = (0, C.useState)(() => new Set(gt().filter((e) => e.outcome === "passed").map((e) => e.scenario.id))), [Te, De] = (0, C.useState)("vfs"), [M, Oe] = (0, C.useState)("vfs"), ke = (0, C.useCallback)(() => {
+	b.current ||= Kd(o, () => ++y.current);
+	let x = b.current, [S, w] = (0, C.useState)(x.hostState), [T, ee] = (0, C.useState)(x.scenarioId), [E, D] = (0, C.useState)(!0), [re, O] = (0, C.useState)(() => o.linkedSwitchScenario ? "vlan" : "l3"), [k, ae] = (0, C.useState)(null), [oe, se] = (0, C.useState)(() => Wd(o.id)), [ce, ue] = (0, C.useState)(() => _t("linux")), [de, fe] = (0, C.useState)(0), [pe, he] = (0, C.useState)(null), [ge, _e] = (0, C.useState)(!1), [ve, be] = (0, C.useState)("all"), A = (0, C.useRef)(null), [j, xe] = (0, C.useState)(!1), [Se, Ce] = (0, C.useState)(() => new Set(gt().filter((e) => e.outcome === "passed").map((e) => e.scenario.id))), [Te, De] = (0, C.useState)("vfs"), [M, Oe] = (0, C.useState)("vfs"), ke = (0, C.useCallback)(() => {
 		let e = A.current;
 		xe(e ? e.scrollHeight - e.scrollTop - e.clientHeight > 6 : !1);
 	}, []);
@@ -55652,8 +57224,8 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 			t && t !== "linux-lab" || e.searchParams.get("lab") === o.code || (e.searchParams.set("lab", o.code), window.history.replaceState(null, "", `${e.pathname}${e.search}${e.hash}`));
 		} catch {}
 		if (Le.current === o.id) return;
-		let e = Bd(o, () => ++y.current);
-		Le.current = e.scenarioId, Re.current = e.restored, ee(e.scenarioId), w(e.hostState), Ae.current = e.switchEngine, Me(e.switchState), Pe(e.activeConsole), Ke(e.initialOutputByDevice), D(!0), ae(null), O(o.linkedSwitchScenario ? "vlan" : "l3"), se(Rd(o.id)), ue(_t("linux")), fe(0), he(null), Be(""), He({
+		let e = Kd(o, () => ++y.current);
+		Le.current = e.scenarioId, Re.current = e.restored, ee(e.scenarioId), w(e.hostState), Ae.current = e.switchEngine, Me(e.switchState), Pe(e.activeConsole), Ke(e.initialOutputByDevice), D(!0), ae(null), O(o.linkedSwitchScenario ? "vlan" : "l3"), se(Wd(o.id)), ue(_t("linux")), fe(0), he(null), Be(""), He({
 			linux: [],
 			switch: []
 		}), We({
@@ -55693,7 +57265,7 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 	}, [N]), dt = (0, C.useCallback)((e = "Хост сброшен в начальное состояние (консоли и история команд очищены).", t = !0) => {
 		ct(o.id), Re.current = !1;
 		let n = o.initialState();
-		ee(o.id), w(n), Ae.current = Ld(void 0, o.id), Me(Ae.current.getState()), Pe("linux"), D(!0), ae(null), fe((e) => e + 1), he(null), Be(""), He({
+		ee(o.id), w(n), Ae.current = Ud(void 0, o.id), Me(Ae.current.getState()), Pe("linux"), D(!0), ae(null), fe((e) => e + 1), he(null), Be(""), He({
 			linux: [],
 			switch: []
 		}), We({
@@ -55792,18 +57364,18 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 		E
 	]), yt = (0, C.useRef)(vt);
 	yt.current = vt;
-	let { observation: bt, goalResults: xt } = (0, C.useMemo)(() => $l(o, P, ce, de, vt), [
+	let { observation: bt, goalResults: xt } = (0, C.useMemo)(() => au(o, P, ce, de, vt), [
 		o,
 		P,
 		ce,
 		de,
 		vt
-	]), St = (0, C.useMemo)(() => eu(o, P, ce, de), [
+	]), St = (0, C.useMemo)(() => ou(o, P, ce, de), [
 		o,
 		P,
 		ce,
 		de
-	]), Ct = (0, C.useMemo)(() => mt(St.state), [St]), wt = o.linkedSwitchScenario ? 3 : o.goals.length >= 3 ? 2 : 1, Tt = o.goals.length > 0, Et = (0, C.useCallback)(() => $l(o, nt.current, ce, de, yt.current).goalResults.map((e) => ({
+	]), Ct = (0, C.useMemo)(() => mt(St.state), [St]), wt = o.linkedSwitchScenario ? 3 : o.goals.length >= 3 ? 2 : 1, Tt = o.goals.length > 0, Et = (0, C.useCallback)(() => au(o, nt.current, ce, de, yt.current).goalResults.map((e) => ({
 		id: e.id,
 		label: e.label,
 		passed: e.passed
@@ -55812,7 +57384,7 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 		ce,
 		de
 	]), Dt = (0, C.useCallback)((t) => {
-		let n = $l(o, t, ce, de, yt.current);
+		let n = au(o, t, ce, de, yt.current);
 		n.observation.passed && ht(n.observation).ok && (Ce((e) => {
 			if (e.has(o.id)) return e;
 			let t = new Set(e);
@@ -55823,7 +57395,7 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 		ce,
 		de,
 		e
-	]), F = Qu({
+	]), F = id({
 		scenarioKey: o.id,
 		difficulty: wt,
 		hasGoals: Tt,
@@ -55832,7 +57404,7 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 		onModeSwitch: ft,
 		getGoalsSnapshot: Et,
 		onExamPassed: () => Dt(nt.current)
-	}), Ot = F.mode === "drill", kt = od(Ot, o.id, de, bt.passed), At = F.isExamLocked || Ot && kt.finished, jt = (e) => Ot ? ld(e) : e, Mt = Ot ? ld(Id[o.id] ?? o.brief ?? "Выполните цели сценария.") : "", Nt = (0, C.useCallback)((e, t, n) => {
+	}), Ot = F.mode === "drill", kt = fd(Ot, o.id, de, bt.passed), At = F.isExamLocked || Ot && kt.finished, jt = (e) => Ot ? hd(e) : e, Mt = Ot ? hd(Hd[o.id] ?? o.brief ?? "Выполните цели сценария.") : "", Nt = (0, C.useCallback)((e, t, n) => {
 		F.mode === "learn" && Le.current === o.id && (Re.current = !0, st(o.id, e, t, n));
 	}, [o.id, F.mode]);
 	(0, C.useEffect)(() => {
@@ -55891,7 +57463,7 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 			}), ot(f, "switch"), Be("");
 			return;
 		}
-		let i = `${nt.current.user}@${nt.current.hostname}:${nt.current.cwd}${nt.current.user === "root" ? "#" : "$"}`, { nextState: a, result: s } = Yl(nt.current, n, {
+		let i = `${nt.current.user}@${nt.current.hostname}:${nt.current.cwd}${nt.current.user === "root" ? "#" : "$"}`, { nextState: a, result: s } = eu(nt.current, n, {
 			peerTargets: o.peerTargets,
 			externalPing: o.linkedSwitchScenario ? It : void 0
 		});
@@ -55927,7 +57499,7 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 	}
 	function zt() {
 		if (Ot) return;
-		let e = oe.trim() || Rd(o.id);
+		let e = oe.trim() || Wd(o.id);
 		oe.trim() || se(e), lt("linux"), Lt(`ping -c 3 ${e}`, "linux"), s && u("terminal");
 	}
 	function Bt(e) {
@@ -55938,7 +57510,7 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 					let e = Ae.current.complete(ze);
 					e.completed && e.completed !== ze && Be(e.completed);
 				} else {
-					let e = Jl(P, ze);
+					let e = $l(P, ze);
 					e.line === ze ? e.options.length > 1 && ot([{
 						kind: "info",
 						text: `Дополнения: ${e.options.join("  ")}`
@@ -55972,22 +57544,22 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 		passed: !1
 	})) : Ot ? xt.map((e) => ({
 		...e,
-		label: dd(e.id, e.label)
-	})) : xt, I = F.mode === "exam" ? F.verdict?.passedCount ?? 0 : Vt, Ut = (0, C.useMemo)(() => Q.filter((e) => Se.has(e.id)).length, [Se]), Wt = (0, C.useMemo)(() => ve === "all" ? Al : Al.filter((e) => e.id === ve), [ve]), Gt = (e = !1) => /* @__PURE__ */ (0, $.jsx)("select", {
+		label: _d(e.id, e.label)
+	})) : xt, I = F.mode === "exam" ? F.verdict?.passedCount ?? 0 : Vt, Ut = (0, C.useMemo)(() => ru.filter((e) => Se.has(e.id)).length, [Se]), Wt = (0, C.useMemo)(() => ve === "all" ? Al : Al.filter((e) => e.id === ve), [ve]), Gt = (e = !1) => /* @__PURE__ */ (0, Q.jsx)("select", {
 		value: i,
 		onChange: (e) => {
 			let t = e.target.value;
 			a(t);
-			let n = Q.find((e) => e.id === t);
+			let n = ru.find((e) => e.id === t);
 			n && ve !== "all" && n.trackId !== ve && be(n.trackId);
 		},
 		"aria-label": "Выбор сценария Linux",
 		className: `${e ? "w-full min-w-0 max-w-full sm:max-w-[380px] px-2 py-1 text-xs" : "w-full min-w-0 max-w-full sm:w-auto sm:max-w-[440px] px-3 py-1.5 text-sm"} truncate rounded-md border border-[#cfc6b4] dark:border-slate-700 bg-[#fcfaf4] dark:bg-slate-900 font-medium text-stone-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a] dark:focus:ring-sky-500`,
 		children: Wt.map((e) => {
-			let t = Q.filter((t) => t.trackId === e.id);
-			return t.length ? /* @__PURE__ */ (0, $.jsx)("optgroup", {
+			let t = ru.filter((t) => t.trackId === e.id);
+			return t.length ? /* @__PURE__ */ (0, Q.jsx)("optgroup", {
 				label: e.title,
-				children: t.map((e) => /* @__PURE__ */ (0, $.jsx)("option", {
+				children: t.map((e) => /* @__PURE__ */ (0, Q.jsx)("option", {
 					value: e.id,
 					children: Se.has(e.id) ? `✓ ${jt(e.title)}` : jt(e.title)
 				}, e.id))
@@ -55995,22 +57567,22 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 		})
 	}), Kt = (e) => {
 		let t = k === null ? null : rt.links[k] ?? null, n = k === 0;
-		return /* @__PURE__ */ (0, $.jsxs)("div", {
+		return /* @__PURE__ */ (0, Q.jsxs)("div", {
 			className: "rounded-lg bg-[#fcfaf4] dark:bg-slate-900 border border-[#dfd8c8] dark:border-slate-800 p-3 space-y-2.5",
 			children: [
-				/* @__PURE__ */ (0, $.jsxs)("div", {
+				/* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "flex flex-wrap items-center justify-between gap-2",
-					children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+					children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 						className: "flex items-center gap-1.5 text-xs font-semibold text-stone-800 dark:text-slate-200",
-						children: [/* @__PURE__ */ (0, $.jsx)(me, { className: "w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" }), /* @__PURE__ */ (0, $.jsx)("span", { children: "Интерактивная топология" })]
-					}), /* @__PURE__ */ (0, $.jsx)("div", {
+						children: [/* @__PURE__ */ (0, Q.jsx)(me, { className: "w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" }), /* @__PURE__ */ (0, Q.jsx)("span", { children: "Интерактивная топология" })]
+					}), /* @__PURE__ */ (0, Q.jsx)("div", {
 						className: "flex items-center gap-1 p-0.5 rounded-md bg-[#ede7da] dark:bg-slate-800 border border-[#dfd8c8] dark:border-slate-700",
 						children: [
 							["l1", "L1"],
 							["vlan", "VLAN"],
 							["stp", "STP"],
 							["l3", "L3"]
-						].map(([e, t]) => /* @__PURE__ */ (0, $.jsx)("button", {
+						].map(([e, t]) => /* @__PURE__ */ (0, Q.jsx)("button", {
 							type: "button",
 							onClick: () => O(e),
 							className: `px-2 py-0.5 text-[11px] font-medium rounded transition-colors ${re === e ? "bg-[#fcfaf4] dark:bg-slate-900 text-stone-900 dark:text-slate-100 shadow-xs" : "text-stone-600 dark:text-slate-400 hover:text-stone-900 dark:hover:text-slate-200"}`,
@@ -56018,9 +57590,9 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 						}, e))
 					})]
 				}),
-				/* @__PURE__ */ (0, $.jsx)("div", {
+				/* @__PURE__ */ (0, Q.jsx)("div", {
 					className: `contents ${!e && !p ? "lg:block" : ""} ${!e && !p && c.size === "compact" ? "lg:h-[225px]" : ""}`,
-					children: /* @__PURE__ */ (0, $.jsx)(Yu, {
+					children: /* @__PURE__ */ (0, Q.jsx)(td, {
 						desktopSize: !e && !p ? c : void 0,
 						onChangeOverlay: O,
 						onGoToConsole: () => {
@@ -56039,13 +57611,13 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 						compact: e
 					}, `${o.id}:${de}`)
 				}),
-				!Ot && /* @__PURE__ */ (0, $.jsxs)("div", {
+				!Ot && /* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#ece5d7] dark:border-slate-800 text-xs",
-					children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+					children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 						className: "flex items-center gap-1.5 min-w-0",
 						children: [
-							/* @__PURE__ */ (0, $.jsx)(Ie, { className: "w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400 shrink-0" }),
-							/* @__PURE__ */ (0, $.jsxs)("span", {
+							/* @__PURE__ */ (0, Q.jsx)(Ie, { className: "w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400 shrink-0" }),
+							/* @__PURE__ */ (0, Q.jsxs)("span", {
 								className: "font-mono text-[11px] font-semibold text-stone-800 dark:text-slate-200 whitespace-nowrap",
 								children: [
 									"Ping из ",
@@ -56053,7 +57625,7 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 									":"
 								]
 							}),
-							/* @__PURE__ */ (0, $.jsx)("input", {
+							/* @__PURE__ */ (0, Q.jsx)("input", {
 								type: "text",
 								value: oe,
 								onChange: (e) => se(e.target.value),
@@ -56064,23 +57636,23 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 								className: "w-[140px] md:w-[122px] px-2 py-1 text-[16px] md:text-[11px] font-mono rounded border border-[#cfc6b4] dark:border-slate-700 bg-white dark:bg-slate-950 text-stone-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-emerald-600"
 							})
 						]
-					}), /* @__PURE__ */ (0, $.jsx)("div", {
+					}), /* @__PURE__ */ (0, Q.jsx)("div", {
 						className: "flex items-center gap-1.5",
-						children: /* @__PURE__ */ (0, $.jsxs)("button", {
+						children: /* @__PURE__ */ (0, Q.jsxs)("button", {
 							type: "button",
 							disabled: F.isExamLocked,
 							onClick: zt,
 							className: "inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium rounded bg-emerald-700 hover:bg-emerald-600 text-white whitespace-nowrap transition-colors disabled:opacity-40",
-							children: [/* @__PURE__ */ (0, $.jsx)(we, { className: "w-3 h-3" }), "Ping из PC"]
+							children: [/* @__PURE__ */ (0, Q.jsx)(we, { className: "w-3 h-3" }), "Ping из PC"]
 						})
 					})]
 				}),
-				t && /* @__PURE__ */ (0, $.jsxs)("div", {
+				t && /* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-md bg-[#f3eee2] dark:bg-slate-800/80 border border-[#dfd8c8] dark:border-slate-700 text-xs",
-					children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+					children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 						className: "font-mono text-[11px] text-stone-800 dark:text-slate-200",
 						children: [
-							/* @__PURE__ */ (0, $.jsxs)("span", {
+							/* @__PURE__ */ (0, Q.jsxs)("span", {
 								className: "font-semibold",
 								children: [
 									rt.devices[t.a]?.hostname ?? t.a,
@@ -56089,11 +57661,11 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 									")"
 								]
 							}),
-							/* @__PURE__ */ (0, $.jsx)("span", {
+							/* @__PURE__ */ (0, Q.jsx)("span", {
 								className: "mx-1.5 text-stone-400",
 								children: "↔"
 							}),
-							/* @__PURE__ */ (0, $.jsxs)("span", {
+							/* @__PURE__ */ (0, Q.jsxs)("span", {
 								className: "font-semibold",
 								children: [
 									rt.devices[t.b]?.hostname ?? t.b,
@@ -56102,12 +57674,12 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 									")"
 								]
 							}),
-							/* @__PURE__ */ (0, $.jsx)("span", {
+							/* @__PURE__ */ (0, Q.jsx)("span", {
 								className: `ml-2 font-semibold ${t.up ? "text-emerald-700 dark:text-emerald-400" : "text-rose-700 dark:text-rose-400"}`,
 								children: t.up ? "PHY UP" : "PHY DOWN"
 							})
 						]
-					}), n && /* @__PURE__ */ (0, $.jsxs)("button", {
+					}), n && /* @__PURE__ */ (0, Q.jsxs)("button", {
 						type: "button",
 						disabled: At,
 						onClick: () => {
@@ -56118,50 +57690,50 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 							}]);
 						},
 						className: `inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium rounded border whitespace-nowrap transition-colors disabled:opacity-40 ${E ? "border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/50 text-rose-800 dark:text-rose-200 hover:bg-rose-100" : "border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-200 hover:bg-emerald-100"}`,
-						children: [/* @__PURE__ */ (0, $.jsx)(Fe, { className: "w-3 h-3" }), E ? "Разорвать кабель (L1)" : "Восстановить кабель"]
+						children: [/* @__PURE__ */ (0, Q.jsx)(Fe, { className: "w-3 h-3" }), E ? "Разорвать кабель (L1)" : "Восстановить кабель"]
 					})]
 				})
 			]
 		});
-	}, qt = (e = !1) => /* @__PURE__ */ (0, $.jsxs)("div", {
+	}, qt = (e = !1) => /* @__PURE__ */ (0, Q.jsxs)("div", {
 		className: "space-y-3 text-xs",
 		children: [
-			!e && /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [/* @__PURE__ */ (0, $.jsx)("div", {
+			!e && /* @__PURE__ */ (0, Q.jsxs)(Q.Fragment, { children: [/* @__PURE__ */ (0, Q.jsx)("div", {
 				className: "font-semibold text-sm text-stone-900 dark:text-slate-100",
 				children: jt(o.title)
-			}), /* @__PURE__ */ (0, $.jsx)("p", {
+			}), /* @__PURE__ */ (0, Q.jsx)("p", {
 				className: "text-stone-600 dark:text-slate-300 leading-relaxed",
 				children: Ot ? Mt : o.description
 			})] }),
-			!e && !Ot && o.compatNote && /* @__PURE__ */ (0, $.jsx)("p", {
+			!e && !Ot && o.compatNote && /* @__PURE__ */ (0, Q.jsx)("p", {
 				className: "text-[11px] text-stone-500 dark:text-slate-400",
 				children: o.compatNote
 			}),
-			F.mode === "exam" && F.verdict && /* @__PURE__ */ (0, $.jsx)(td, {
+			F.mode === "exam" && F.verdict && /* @__PURE__ */ (0, Q.jsx)(sd, {
 				verdict: F.verdict,
 				onRetry: F.restartExam,
 				onReviewInLearn: () => F.switchMode("learn"),
 				hideTimer: !0
 			}),
-			!Ot && F.showStepHints && !e && /* @__PURE__ */ (0, $.jsxs)("div", {
+			!Ot && F.showStepHints && !e && /* @__PURE__ */ (0, Q.jsxs)("div", {
 				className: "text-[11px] text-stone-500 dark:text-slate-400 pt-2 border-t border-[#ece5d7] dark:border-slate-800",
-				children: ["Подсказка: ", /* @__PURE__ */ (0, $.jsx)("span", {
+				children: ["Подсказка: ", /* @__PURE__ */ (0, Q.jsx)("span", {
 					className: "font-mono text-stone-700 dark:text-slate-300",
 					children: o.hint
 				})]
 			}),
-			pe && F.showLiveGoalStatus && /* @__PURE__ */ (0, $.jsx)("div", {
+			pe && F.showLiveGoalStatus && /* @__PURE__ */ (0, Q.jsx)("div", {
 				className: "px-3 py-2 rounded-md bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 font-medium",
 				children: pe
 			}),
-			!e && /* @__PURE__ */ (0, $.jsxs)("div", {
+			!e && /* @__PURE__ */ (0, Q.jsxs)("div", {
 				className: "space-y-1.5 pt-1",
-				children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+				children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "flex items-center justify-between gap-2",
-					children: [/* @__PURE__ */ (0, $.jsx)("span", {
+					children: [/* @__PURE__ */ (0, Q.jsx)("span", {
 						className: "font-semibold text-stone-800 dark:text-slate-200",
 						children: F.mode === "exam" && F.examPhase === "running" ? "Критерии проверки (оцениваются после фиксации)" : F.mode === "exam" && F.verdict ? "Зафиксированные результаты проверки" : "Цели задания"
-					}), F.showLiveGoalStatus && /* @__PURE__ */ (0, $.jsxs)("span", {
+					}), F.showLiveGoalStatus && /* @__PURE__ */ (0, Q.jsxs)("span", {
 						className: "font-mono tabular-nums text-[11px] text-stone-500 dark:text-slate-400",
 						children: [
 							I,
@@ -56169,16 +57741,16 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 							Ht.length
 						]
 					})]
-				}), /* @__PURE__ */ (0, $.jsx)("ul", {
+				}), /* @__PURE__ */ (0, Q.jsx)("ul", {
 					className: "space-y-1.5",
-					children: Ht.map((e) => /* @__PURE__ */ (0, $.jsxs)("li", {
+					children: Ht.map((e) => /* @__PURE__ */ (0, Q.jsxs)("li", {
 						className: "flex items-start gap-2",
-						children: [F.showLiveGoalStatus && e.passed ? /* @__PURE__ */ (0, $.jsx)(ne, { className: "w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0 mt-0.5" }) : /* @__PURE__ */ (0, $.jsx)(ie, { className: "w-4 h-4 text-stone-300 dark:text-slate-600 shrink-0 mt-0.5" }), /* @__PURE__ */ (0, $.jsxs)("div", {
+						children: [F.showLiveGoalStatus && e.passed ? /* @__PURE__ */ (0, Q.jsx)(ne, { className: "w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0 mt-0.5" }) : /* @__PURE__ */ (0, Q.jsx)(ie, { className: "w-4 h-4 text-stone-300 dark:text-slate-600 shrink-0 mt-0.5" }), /* @__PURE__ */ (0, Q.jsxs)("div", {
 							className: "min-w-0",
-							children: [/* @__PURE__ */ (0, $.jsx)("span", {
+							children: [/* @__PURE__ */ (0, Q.jsx)("span", {
 								className: F.showLiveGoalStatus ? e.passed ? "text-emerald-800 dark:text-emerald-300 font-medium" : "text-stone-600 dark:text-slate-300" : "text-stone-700 dark:text-slate-300",
 								children: e.label
-							}), F.showLiveGoalStatus && !e.passed && "failHint" in e && typeof e.failHint == "string" && e.failHint && /* @__PURE__ */ (0, $.jsx)("div", {
+							}), F.showLiveGoalStatus && !e.passed && "failHint" in e && typeof e.failHint == "string" && e.failHint && /* @__PURE__ */ (0, Q.jsx)("div", {
 								className: "mt-0.5 text-[11px] text-amber-800 dark:text-amber-300",
 								children: e.failHint
 							})]
@@ -56188,46 +57760,46 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 			})
 		]
 	}), L = (e) => {
-		if (e === "vfs") return /* @__PURE__ */ (0, $.jsx)("div", {
+		if (e === "vfs") return /* @__PURE__ */ (0, Q.jsx)("div", {
 			className: "w-full overflow-x-auto",
-			children: /* @__PURE__ */ (0, $.jsxs)("table", {
+			children: /* @__PURE__ */ (0, Q.jsxs)("table", {
 				className: "w-full text-left border-collapse font-mono text-[11px]",
-				children: [/* @__PURE__ */ (0, $.jsx)("thead", { children: /* @__PURE__ */ (0, $.jsxs)("tr", {
+				children: [/* @__PURE__ */ (0, Q.jsx)("thead", { children: /* @__PURE__ */ (0, Q.jsxs)("tr", {
 					className: "border-b border-[#dfd8c8] dark:border-slate-800 text-stone-500",
 					children: [
-						/* @__PURE__ */ (0, $.jsx)("th", {
+						/* @__PURE__ */ (0, Q.jsx)("th", {
 							className: "py-1 pr-2 text-left",
 							children: "Путь"
 						}),
-						/* @__PURE__ */ (0, $.jsx)("th", {
+						/* @__PURE__ */ (0, Q.jsx)("th", {
 							className: "py-1 pr-2 whitespace-nowrap text-left",
 							children: "Права"
 						}),
-						/* @__PURE__ */ (0, $.jsx)("th", {
+						/* @__PURE__ */ (0, Q.jsx)("th", {
 							className: "py-1 pr-2 whitespace-nowrap text-left",
 							children: "Octal"
 						}),
-						/* @__PURE__ */ (0, $.jsx)("th", {
+						/* @__PURE__ */ (0, Q.jsx)("th", {
 							className: "py-1 whitespace-nowrap text-right",
 							children: "Владелец"
 						})
 					]
-				}) }), /* @__PURE__ */ (0, $.jsx)("tbody", { children: Object.entries(P.vfs).sort(([e], [t]) => e.localeCompare(t)).map(([e, t]) => /* @__PURE__ */ (0, $.jsxs)("tr", {
+				}) }), /* @__PURE__ */ (0, Q.jsx)("tbody", { children: Object.entries(P.vfs).sort(([e], [t]) => e.localeCompare(t)).map(([e, t]) => /* @__PURE__ */ (0, Q.jsxs)("tr", {
 					className: "border-b border-[#ece5d7] dark:border-slate-800/60 align-top",
 					children: [
-						/* @__PURE__ */ (0, $.jsx)("td", {
+						/* @__PURE__ */ (0, Q.jsx)("td", {
 							className: "py-1.5 pr-2 font-medium text-stone-900 dark:text-slate-100 break-all",
 							children: e
 						}),
-						/* @__PURE__ */ (0, $.jsx)("td", {
+						/* @__PURE__ */ (0, Q.jsx)("td", {
 							className: "py-1.5 pr-2 whitespace-nowrap text-sky-700 dark:text-sky-400",
 							children: Il(t)
 						}),
-						/* @__PURE__ */ (0, $.jsx)("td", {
+						/* @__PURE__ */ (0, Q.jsx)("td", {
 							className: "py-1.5 pr-2 whitespace-nowrap tabular-nums text-slate-700 dark:text-slate-300",
 							children: t.mode
 						}),
-						/* @__PURE__ */ (0, $.jsxs)("td", {
+						/* @__PURE__ */ (0, Q.jsxs)("td", {
 							className: "py-1.5 whitespace-nowrap text-right text-slate-500 dark:text-slate-400",
 							children: [
 								t.owner,
@@ -56241,23 +57813,23 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 		});
 		if (e === "net") {
 			let e = P.firewall;
-			return /* @__PURE__ */ (0, $.jsxs)("div", {
+			return /* @__PURE__ */ (0, Q.jsxs)("div", {
 				className: "space-y-3 font-mono text-[11px]",
 				children: [
-					/* @__PURE__ */ (0, $.jsxs)("div", { children: [/* @__PURE__ */ (0, $.jsx)("div", {
+					/* @__PURE__ */ (0, Q.jsxs)("div", { children: [/* @__PURE__ */ (0, Q.jsx)("div", {
 						className: "text-slate-500 mb-1",
 						children: "Интерфейсы"
 					}), P.interfaces.map((e) => {
 						let t = gl(e, P.interfaces), n = e.adminUp && !t, r = hl(e);
-						return /* @__PURE__ */ (0, $.jsxs)("div", {
+						return /* @__PURE__ */ (0, Q.jsxs)("div", {
 							className: "flex items-start justify-between gap-2 py-1 border-b border-slate-100 dark:border-slate-800/60",
 							children: [
-								/* @__PURE__ */ (0, $.jsxs)("div", {
+								/* @__PURE__ */ (0, Q.jsxs)("div", {
 									className: "min-w-0",
-									children: [/* @__PURE__ */ (0, $.jsx)("span", {
+									children: [/* @__PURE__ */ (0, Q.jsx)("span", {
 										className: "font-semibold text-slate-900 dark:text-slate-100",
 										children: e.name
-									}), e.vlanId !== void 0 && /* @__PURE__ */ (0, $.jsxs)("span", {
+									}), e.vlanId !== void 0 && /* @__PURE__ */ (0, Q.jsxs)("span", {
 										className: "ml-1.5 text-[10px] text-sky-700 dark:text-sky-400",
 										children: [
 											"@",
@@ -56267,45 +57839,45 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 										]
 									})]
 								}),
-								/* @__PURE__ */ (0, $.jsx)("span", {
+								/* @__PURE__ */ (0, Q.jsx)("span", {
 									className: `shrink-0 ${t ? "text-emerald-700 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`,
 									children: t ? "UP" : n ? "NO-CARRIER (DOWN)" : "DOWN"
 								}),
-								/* @__PURE__ */ (0, $.jsx)("span", {
+								/* @__PURE__ */ (0, Q.jsx)("span", {
 									className: "tabular-nums text-right text-slate-700 dark:text-slate-300",
 									children: r.length ? r.map((e) => `${e.address}/${e.prefix}`).join(", ") : "no ip"
 								})
 							]
 						}, e.name);
 					})] }),
-					/* @__PURE__ */ (0, $.jsxs)("div", { children: [/* @__PURE__ */ (0, $.jsx)("div", {
+					/* @__PURE__ */ (0, Q.jsxs)("div", { children: [/* @__PURE__ */ (0, Q.jsx)("div", {
 						className: "text-slate-500 mb-1",
 						children: "Таблица маршрутизации"
-					}), P.routes.length === 0 ? /* @__PURE__ */ (0, $.jsx)("div", {
+					}), P.routes.length === 0 ? /* @__PURE__ */ (0, Q.jsx)("div", {
 						className: "py-0.5 text-slate-400",
 						children: "(маршруты не заданы)"
-					}) : P.routes.map((e, t) => /* @__PURE__ */ (0, $.jsx)("div", {
+					}) : P.routes.map((e, t) => /* @__PURE__ */ (0, Q.jsx)("div", {
 						className: "py-0.5 text-slate-700 dark:text-slate-300",
 						children: e.destination === "default" ? `default via ${e.gateway} dev ${e.dev}` : `${e.destination} dev ${e.dev}`
 					}, t))] }),
-					P.sshHardening && /* @__PURE__ */ (0, $.jsxs)("div", {
+					P.sshHardening && /* @__PURE__ */ (0, Q.jsxs)("div", {
 						className: "pt-2 border-t border-slate-200 dark:border-slate-800 space-y-1.5",
 						children: [
-							/* @__PURE__ */ (0, $.jsxs)("div", {
+							/* @__PURE__ */ (0, Q.jsxs)("div", {
 								className: "flex items-center justify-between gap-2",
-								children: [/* @__PURE__ */ (0, $.jsx)("span", {
+								children: [/* @__PURE__ */ (0, Q.jsx)("span", {
 									className: "text-slate-500",
 									children: "SSH (sshd)"
-								}), /* @__PURE__ */ (0, $.jsx)("span", {
+								}), /* @__PURE__ */ (0, Q.jsx)("span", {
 									className: P.sshHardening.lockedOut ? "font-semibold text-rose-600 dark:text-rose-400" : "font-semibold text-emerald-700 dark:text-emerald-400",
 									children: P.sshHardening.lockedOut ? "SSH LOCKOUT" : `PORT ${P.sshHardening.runningPort}`
 								})]
 							}),
-							P.sshHardening.lockedOut && /* @__PURE__ */ (0, $.jsx)("div", {
+							P.sshHardening.lockedOut && /* @__PURE__ */ (0, Q.jsx)("div", {
 								className: "rounded border border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/50 px-2 py-1 text-rose-700 dark:text-rose-300 font-sans",
 								children: "SSH lockout: ключ отклонён (StrictModes), вход по паролю отключён. Нажмите «Сбросить хост»."
 							}),
-							/* @__PURE__ */ (0, $.jsxs)("div", {
+							/* @__PURE__ */ (0, Q.jsxs)("div", {
 								className: "text-slate-600 dark:text-slate-400",
 								children: [
 									"root: ",
@@ -56318,31 +57890,31 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 							})
 						]
 					}),
-					P.nat && /* @__PURE__ */ (0, $.jsxs)("div", {
+					P.nat && /* @__PURE__ */ (0, Q.jsxs)("div", {
 						className: "pt-2 border-t border-slate-200 dark:border-slate-800 space-y-1.5",
-						children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+						children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 							className: "flex items-center justify-between gap-2",
-							children: [/* @__PURE__ */ (0, $.jsx)("span", {
+							children: [/* @__PURE__ */ (0, Q.jsx)("span", {
 								className: "text-slate-500",
 								children: "ip_forward / NAT"
-							}), /* @__PURE__ */ (0, $.jsxs)("span", {
+							}), /* @__PURE__ */ (0, Q.jsxs)("span", {
 								className: P.nat.ipForward === 1 ? "font-semibold text-emerald-700 dark:text-emerald-400" : "text-amber-700 dark:text-amber-400",
 								children: ["ip_forward=", P.nat.ipForward]
 							})]
-						}), P.nat.natRules.length === 0 ? /* @__PURE__ */ (0, $.jsx)("div", {
+						}), P.nat.natRules.length === 0 ? /* @__PURE__ */ (0, Q.jsx)("div", {
 							className: "text-slate-400",
 							children: "(таблица nat пуста)"
-						}) : /* @__PURE__ */ (0, $.jsx)("div", {
+						}) : /* @__PURE__ */ (0, Q.jsx)("div", {
 							className: "space-y-0.5",
-							children: P.nat.natRules.map((e, t) => /* @__PURE__ */ (0, $.jsxs)("div", {
+							children: P.nat.natRules.map((e, t) => /* @__PURE__ */ (0, Q.jsxs)("div", {
 								className: "flex items-center justify-between gap-2 text-slate-700 dark:text-slate-300",
-								children: [/* @__PURE__ */ (0, $.jsxs)("span", { children: [
+								children: [/* @__PURE__ */ (0, Q.jsxs)("span", { children: [
 									e.chain,
 									" ",
 									e.source ?? "any",
 									" → ",
 									e.outInterface ?? "*"
-								] }), /* @__PURE__ */ (0, $.jsxs)("span", {
+								] }), /* @__PURE__ */ (0, Q.jsxs)("span", {
 									className: "font-semibold text-emerald-700 dark:text-emerald-400",
 									children: [
 										e.target,
@@ -56354,24 +57926,24 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 							}, t))
 						})]
 					}),
-					e && /* @__PURE__ */ (0, $.jsxs)("div", {
+					e && /* @__PURE__ */ (0, Q.jsxs)("div", {
 						className: "pt-2 border-t border-slate-200 dark:border-slate-800 space-y-1.5",
 						children: [
-							/* @__PURE__ */ (0, $.jsxs)("div", {
+							/* @__PURE__ */ (0, Q.jsxs)("div", {
 								className: "flex items-center justify-between gap-2",
-								children: [/* @__PURE__ */ (0, $.jsx)("span", {
+								children: [/* @__PURE__ */ (0, Q.jsx)("span", {
 									className: "text-slate-500",
 									children: "Файрвол (UFW)"
-								}), /* @__PURE__ */ (0, $.jsx)("span", {
+								}), /* @__PURE__ */ (0, Q.jsx)("span", {
 									className: e.lockedOut ? "font-semibold text-rose-600 dark:text-rose-400" : e.active ? "font-semibold text-emerald-700 dark:text-emerald-400" : "text-slate-500",
 									children: e.lockedOut ? "SSH LOCKOUT" : e.active ? "ACTIVE" : "INACTIVE"
 								})]
 							}),
-							e.lockedOut && /* @__PURE__ */ (0, $.jsx)("div", {
+							e.lockedOut && /* @__PURE__ */ (0, Q.jsx)("div", {
 								className: "rounded border border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/50 px-2 py-1 text-rose-700 dark:text-rose-300 font-sans",
 								children: "SSH-сессия разорвана (порт 22 заблокирован). Нажмите «Сбросить хост»."
 							}),
-							/* @__PURE__ */ (0, $.jsxs)("div", {
+							/* @__PURE__ */ (0, Q.jsxs)("div", {
 								className: "text-slate-600 dark:text-slate-400",
 								children: [
 									"default: ",
@@ -56381,15 +57953,15 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 									" (out)"
 								]
 							}),
-							e.rules.length === 0 ? /* @__PURE__ */ (0, $.jsx)("div", {
+							e.rules.length === 0 ? /* @__PURE__ */ (0, Q.jsx)("div", {
 								className: "text-slate-400",
 								children: "(правил нет)"
-							}) : /* @__PURE__ */ (0, $.jsx)("div", {
+							}) : /* @__PURE__ */ (0, Q.jsx)("div", {
 								className: "space-y-0.5",
-								children: e.rules.map((e, t) => /* @__PURE__ */ (0, $.jsxs)("div", {
+								children: e.rules.map((e, t) => /* @__PURE__ */ (0, Q.jsxs)("div", {
 									className: "flex items-center justify-between gap-2 text-slate-700 dark:text-slate-300",
 									children: [
-										/* @__PURE__ */ (0, $.jsxs)("span", { children: [
+										/* @__PURE__ */ (0, Q.jsxs)("span", { children: [
 											"[",
 											t + 1,
 											"] ",
@@ -56397,7 +57969,7 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 											"/",
 											e.proto
 										] }),
-										/* @__PURE__ */ (0, $.jsxs)("span", {
+										/* @__PURE__ */ (0, Q.jsxs)("span", {
 											className: e.action === "ALLOW" ? "text-emerald-700 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400",
 											children: [
 												e.action,
@@ -56405,7 +57977,7 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 												e.direction
 											]
 										}),
-										/* @__PURE__ */ (0, $.jsx)("span", {
+										/* @__PURE__ */ (0, Q.jsx)("span", {
 											className: "text-slate-500 dark:text-slate-400",
 											children: e.from
 										})
@@ -56417,22 +57989,22 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 				]
 			});
 		}
-		return e === "services" ? /* @__PURE__ */ (0, $.jsx)("div", {
+		return e === "services" ? /* @__PURE__ */ (0, Q.jsx)("div", {
 			className: "space-y-2 font-mono text-[11px]",
-			children: P.services.map((e) => /* @__PURE__ */ (0, $.jsxs)("div", {
+			children: P.services.map((e) => /* @__PURE__ */ (0, Q.jsxs)("div", {
 				className: "flex items-center justify-between py-1.5 border-b border-slate-100 dark:border-slate-800/60",
-				children: [/* @__PURE__ */ (0, $.jsxs)("div", { children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+				children: [/* @__PURE__ */ (0, Q.jsxs)("div", { children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "font-semibold text-slate-900 dark:text-slate-100",
 					children: [e.name, ".service"]
-				}), /* @__PURE__ */ (0, $.jsx)("div", {
+				}), /* @__PURE__ */ (0, Q.jsx)("div", {
 					className: "text-slate-500 font-sans",
 					children: e.description
-				})] }), /* @__PURE__ */ (0, $.jsxs)("div", {
+				})] }), /* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "text-right",
-					children: [/* @__PURE__ */ (0, $.jsx)("div", {
+					children: [/* @__PURE__ */ (0, Q.jsx)("div", {
 						className: e.status === "active" ? "text-emerald-700 dark:text-emerald-400 font-semibold" : "text-rose-600 dark:text-rose-400 font-semibold",
 						children: e.status.toUpperCase()
-					}), e.port && /* @__PURE__ */ (0, $.jsxs)("div", {
+					}), e.port && /* @__PURE__ */ (0, Q.jsxs)("div", {
 						className: "text-slate-500",
 						children: [
 							":",
@@ -56443,22 +58015,22 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 					})]
 				})]
 			}, e.name))
-		}) : /* @__PURE__ */ (0, $.jsxs)("div", {
+		}) : /* @__PURE__ */ (0, Q.jsxs)("div", {
 			className: "space-y-2 font-mono text-[11px] text-slate-700 dark:text-slate-300",
 			children: [
-				/* @__PURE__ */ (0, $.jsxs)("div", { children: [
+				/* @__PURE__ */ (0, Q.jsxs)("div", { children: [
 					"scenarioRef: ",
 					St.scenarioRef.id,
 					"@",
 					St.scenarioRef.revision
 				] }),
-				/* @__PURE__ */ (0, $.jsxs)("div", { children: [
+				/* @__PURE__ */ (0, Q.jsxs)("div", { children: [
 					"adapterRef: ",
 					St.adapterRef.id,
 					"@",
 					St.adapterRef.revision
 				] }),
-				/* @__PURE__ */ (0, $.jsxs)("div", { children: [
+				/* @__PURE__ */ (0, Q.jsxs)("div", { children: [
 					"JSON state budget: ",
 					Ct.nodes,
 					"/4096 · depth ",
@@ -56469,7 +58041,7 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 					" ",
 					Ct.withinCoreLimit ? "OK" : "LIMIT"
 				] }),
-				/* @__PURE__ */ (0, $.jsxs)("div", { children: [
+				/* @__PURE__ */ (0, Q.jsxs)("div", { children: [
 					"attempt: ",
 					bt.attemptId,
 					" · reset #",
@@ -56477,40 +58049,40 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 					" · credit: ",
 					bt.credit
 				] }),
-				/* @__PURE__ */ (0, $.jsx)("div", { children: F.showLiveGoalStatus ? `passed: ${String(F.mode === "exam" && F.verdict ? F.verdict.passed : bt.passed)}` : "exam: in-progress (результат скрыт до фиксации)" })
+				/* @__PURE__ */ (0, Q.jsx)("div", { children: F.showLiveGoalStatus ? `passed: ${String(F.mode === "exam" && F.verdict ? F.verdict.passed : bt.passed)}` : "exam: in-progress (результат скрыт до фиксации)" })
 			]
 		});
-	}, R = (e, t = !1) => /* @__PURE__ */ (0, $.jsxs)("div", {
+	}, R = (e, t = !1) => /* @__PURE__ */ (0, Q.jsxs)("div", {
 		className: `flex flex-col bg-[#0b1220] text-slate-100 overflow-hidden ${e ? "flex-1 min-h-0" : "flex-1 min-h-[540px] lg:min-h-[640px] rounded-lg border border-[#cfc6b4] dark:border-slate-700"}`,
 		children: [
-			!t && /* @__PURE__ */ (0, $.jsxs)("div", {
+			!t && /* @__PURE__ */ (0, Q.jsxs)("div", {
 				className: `shrink-0 flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 border-b transition-colors ${N === "switch" ? "bg-[#0c1a30] border-sky-500/35" : "bg-[#10192b] border-emerald-500/25"}`,
-				children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+				children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "flex items-center gap-2 text-xs font-mono min-w-0",
 					children: [
-						/* @__PURE__ */ (0, $.jsx)(Ne, { className: `w-4 h-4 shrink-0 ${N === "switch" ? "text-sky-400" : "text-emerald-400"}` }),
-						/* @__PURE__ */ (0, $.jsx)("span", {
+						/* @__PURE__ */ (0, Q.jsx)(Ne, { className: `w-4 h-4 shrink-0 ${N === "switch" ? "text-sky-400" : "text-emerald-400"}` }),
+						/* @__PURE__ */ (0, Q.jsx)("span", {
 							className: `px-2 py-0.5 rounded text-[11px] font-semibold border whitespace-nowrap ${N === "switch" ? "bg-sky-500/15 text-sky-300 border-sky-500/40" : "bg-emerald-500/15 text-emerald-300 border-emerald-500/35"}`,
 							children: N === "switch" ? `Cisco IOS · ${je.devices.sw1?.hostname ?? "SW1"}` : `Linux · ${P.hostname}`
 						}),
-						/* @__PURE__ */ (0, $.jsx)("span", {
+						/* @__PURE__ */ (0, Q.jsx)("span", {
 							className: "text-slate-400 truncate",
 							children: N === "switch" ? "switchport / vlan" : `${P.user} · cwd: ${P.cwd}`
 						})
 					]
-				}), /* @__PURE__ */ (0, $.jsxs)("div", {
+				}), /* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "flex items-center gap-2 flex-wrap",
 					children: [
-						o.linkedSwitchScenario && /* @__PURE__ */ (0, $.jsxs)("div", {
+						o.linkedSwitchScenario && /* @__PURE__ */ (0, Q.jsxs)("div", {
 							className: "flex items-center gap-1",
-							children: [/* @__PURE__ */ (0, $.jsx)("button", {
+							children: [/* @__PURE__ */ (0, Q.jsx)("button", {
 								type: "button",
 								onClick: () => {
 									lt("linux"), Qe.current?.focus();
 								},
 								className: `px-2 py-0.5 rounded text-[11px] font-mono transition-colors ${N === "linux" ? "bg-emerald-600 text-white" : "bg-slate-800 text-slate-300 hover:bg-slate-700"}`,
 								children: P.hostname
-							}), /* @__PURE__ */ (0, $.jsx)("button", {
+							}), /* @__PURE__ */ (0, Q.jsx)("button", {
 								type: "button",
 								onClick: () => {
 									lt("switch"), Qe.current?.focus();
@@ -56519,34 +58091,34 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 								children: je.devices.sw1?.hostname ?? "SW1"
 							})]
 						}),
-						/* @__PURE__ */ (0, $.jsxs)("button", {
+						/* @__PURE__ */ (0, Q.jsxs)("button", {
 							type: "button",
 							onClick: () => {
 								ut(), Qe.current?.focus();
 							},
 							title: `Очистить консоль ${N === "switch" ? je.devices.sw1?.hostname ?? "SW1" : P.hostname} (Ctrl+L)`,
 							className: "inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium rounded border border-slate-700 bg-slate-800/90 text-slate-300 hover:bg-slate-700 hover:text-white whitespace-nowrap transition-colors",
-							children: [/* @__PURE__ */ (0, $.jsx)(le, { className: "w-3 h-3" }), /* @__PURE__ */ (0, $.jsx)("span", {
+							children: [/* @__PURE__ */ (0, Q.jsx)(le, { className: "w-3 h-3" }), /* @__PURE__ */ (0, Q.jsx)("span", {
 								className: "hidden sm:inline",
 								children: "Очистить"
 							})]
 						}),
-						!e && /* @__PURE__ */ (0, $.jsxs)("button", {
+						!e && /* @__PURE__ */ (0, Q.jsxs)("button", {
 							type: "button",
 							onClick: () => m(!0),
 							title: "Открыть Linux-консоль на весь экран с компактным заданием",
 							className: "inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium rounded bg-slate-800 text-emerald-300 hover:bg-slate-700 hover:text-white whitespace-nowrap transition-colors",
-							children: [/* @__PURE__ */ (0, $.jsx)(ye, { className: "w-3 h-3" }), "Консоль на весь экран"]
+							children: [/* @__PURE__ */ (0, Q.jsx)(ye, { className: "w-3 h-3" }), "Консоль на весь экран"]
 						})
 					]
 				})]
 			}),
-			t && o.linkedSwitchScenario && /* @__PURE__ */ (0, $.jsxs)("div", {
+			t && o.linkedSwitchScenario && /* @__PURE__ */ (0, Q.jsxs)("div", {
 				className: `shrink-0 flex items-center justify-between gap-2 px-2.5 py-1 border-b text-[11px] font-mono ${N === "switch" ? "bg-[#0c1a30] border-sky-500/35 text-sky-300" : "bg-[#10192b] border-emerald-500/25 text-emerald-300"}`,
-				children: [/* @__PURE__ */ (0, $.jsx)("span", {
+				children: [/* @__PURE__ */ (0, Q.jsx)("span", {
 					className: "font-semibold",
 					children: N === "switch" ? `Cisco IOS · ${je.devices.sw1?.hostname ?? "SW1"}` : `Linux · ${P.hostname}`
-				}), /* @__PURE__ */ (0, $.jsx)("button", {
+				}), /* @__PURE__ */ (0, Q.jsx)("button", {
 					type: "button",
 					onClick: () => {
 						ut(), Qe.current?.focus();
@@ -56555,49 +58127,49 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 					children: "Очистить"
 				})]
 			}),
-			/* @__PURE__ */ (0, $.jsxs)("div", {
+			/* @__PURE__ */ (0, Q.jsxs)("div", {
 				ref: Xe,
 				className: `font-mono overflow-y-auto cursor-text flex-1 min-h-0 ${t ? "p-2.5 text-[12px] leading-[1.38] space-y-1" : e ? "p-3.5 text-[13px] leading-relaxed space-y-1.5" : "p-3.5 text-[12.5px] leading-relaxed space-y-1.5"}`,
 				onClick: () => Qe.current?.focus(),
 				role: "log",
 				"aria-label": N === "switch" ? `Вывод консоли Cisco IOS ${je.devices.sw1?.hostname ?? "SW1"}` : `Вывод Linux терминала ${P.hostname}`,
-				children: [qe.map((e) => /* @__PURE__ */ (0, $.jsxs)("div", {
+				children: [qe.map((e) => /* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "whitespace-pre-wrap break-words",
 					children: [
-						e.kind === "cmd" && /* @__PURE__ */ (0, $.jsxs)("div", { children: [/* @__PURE__ */ (0, $.jsxs)("span", {
+						e.kind === "cmd" && /* @__PURE__ */ (0, Q.jsxs)("div", { children: [/* @__PURE__ */ (0, Q.jsxs)("span", {
 							className: N === "switch" ? "text-sky-400" : "text-emerald-400",
 							children: [e.prompt, " "]
-						}), /* @__PURE__ */ (0, $.jsx)("span", {
+						}), /* @__PURE__ */ (0, Q.jsx)("span", {
 							className: "text-white font-medium",
 							children: e.cmd
 						})] }),
-						e.kind === "stdout" && /* @__PURE__ */ (0, $.jsx)("div", {
+						e.kind === "stdout" && /* @__PURE__ */ (0, Q.jsx)("div", {
 							className: "text-slate-200",
 							children: e.text
 						}),
-						e.kind === "stderr" && /* @__PURE__ */ (0, $.jsx)("div", {
+						e.kind === "stderr" && /* @__PURE__ */ (0, Q.jsx)("div", {
 							className: "text-rose-300",
 							children: e.text
 						}),
-						e.kind === "info" && /* @__PURE__ */ (0, $.jsx)("div", {
+						e.kind === "info" && /* @__PURE__ */ (0, Q.jsx)("div", {
 							className: "text-slate-400 text-[11.5px]",
 							children: Ot ? e.text.replace(o.title, jt(o.title)).replace(/ · Введите help для списка команд, Tab для дополнения\.$| Введите (?:enable, conf t или|enable или) \? для справки\.$/u, "") : e.text
 						})
 					]
-				}, e.id)), /* @__PURE__ */ (0, $.jsx)("div", { ref: Ze })]
+				}, e.id)), /* @__PURE__ */ (0, Q.jsx)("div", { ref: Ze })]
 			}),
-			Ot && /* @__PURE__ */ (0, $.jsx)(pd, {
+			Ot && /* @__PURE__ */ (0, Q.jsx)(yd, {
 				scenarioId: o.id,
 				finished: kt.finished,
 				onFinish: kt.finish,
 				onRestart: Ft,
 				reference: o.referenceSolution ?? [o.hint]
 			}, `${o.id}:${de}`),
-			!t && F.mode === "exam" && /* @__PURE__ */ (0, $.jsx)(nd, {
+			!t && F.mode === "exam" && /* @__PURE__ */ (0, Q.jsx)(cd, {
 				phase: F.examPhase,
 				hideLockIcon: !0
 			}),
-			t && /* @__PURE__ */ (0, $.jsx)(vd, {
+			t && /* @__PURE__ */ (0, Q.jsx)(wd, {
 				disabled: At,
 				showHelpKey: N === "switch",
 				onTab: () => {
@@ -56605,7 +58177,7 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 						let e = Ae.current.complete(ze);
 						e.completed && e.completed !== ze && Be(e.completed);
 					} else {
-						let e = Jl(P, ze);
+						let e = $l(P, ze);
 						e.line === ze ? e.options.length > 1 && ot([{
 							kind: "info",
 							text: `Дополнения: ${e.options.join("  ")}`
@@ -56649,17 +58221,17 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 					Qe.current?.focus();
 				}
 			}),
-			/* @__PURE__ */ (0, $.jsxs)("form", {
+			/* @__PURE__ */ (0, Q.jsxs)("form", {
 				onSubmit: (e) => {
 					e.preventDefault(), Lt(ze);
 				},
 				className: `shrink-0 flex items-center gap-2 border-t transition-colors ${N === "switch" ? "bg-[#071122] border-sky-500/30" : "bg-[#080e1a] border-slate-800"} ${t ? "px-2.5 py-1.5" : "px-3.5 py-2.5"}`,
 				children: [
-					/* @__PURE__ */ (0, $.jsx)("span", {
+					/* @__PURE__ */ (0, Q.jsx)("span", {
 						className: `font-mono text-xs whitespace-nowrap select-none ${N === "switch" ? "text-sky-400" : "text-emerald-400"}`,
 						children: Pt
 					}),
-					/* @__PURE__ */ (0, $.jsx)("input", {
+					/* @__PURE__ */ (0, Q.jsx)("input", {
 						ref: Qe,
 						type: "text",
 						value: ze,
@@ -56678,33 +58250,33 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 						"aria-label": N === "switch" ? `Команда консоли Cisco IOS ${je.devices.sw1?.hostname ?? "SW1"}` : `Команда Linux терминала ${P.hostname}`,
 						className: "flex-1 min-w-0 bg-transparent text-white font-mono text-[16px] leading-tight md:text-[13px] placeholder:text-slate-500 focus:outline-none disabled:opacity-50"
 					}),
-					/* @__PURE__ */ (0, $.jsxs)("button", {
+					/* @__PURE__ */ (0, Q.jsxs)("button", {
 						type: "submit",
 						disabled: At,
 						onMouseDown: (e) => {
 							t && e.preventDefault();
 						},
 						className: `inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded text-white whitespace-nowrap shrink-0 disabled:opacity-40 transition-colors ${N === "switch" ? "bg-sky-600 hover:bg-sky-500" : "bg-emerald-600 hover:bg-emerald-500"}`,
-						children: [/* @__PURE__ */ (0, $.jsx)(we, { className: "w-3 h-3" }), "Enter"]
+						children: [/* @__PURE__ */ (0, Q.jsx)(we, { className: "w-3 h-3" }), "Enter"]
 					})
 				]
 			})
 		]
 	});
 	if (p) {
-		let e = /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [
+		let e = /* @__PURE__ */ (0, Q.jsxs)(Q.Fragment, { children: [
 			_ === "tasks" && qt(),
 			_ === "topology" && Kt(!0),
-			_ === "system" && /* @__PURE__ */ (0, $.jsxs)("div", {
+			_ === "system" && /* @__PURE__ */ (0, Q.jsxs)("div", {
 				className: "space-y-3",
-				children: [/* @__PURE__ */ (0, $.jsx)("div", {
+				children: [/* @__PURE__ */ (0, Q.jsx)("div", {
 					className: "flex items-center gap-1 p-0.5 rounded-md bg-[#ede7da] dark:bg-slate-800/80 border border-[#dfd8c8] dark:border-slate-700 overflow-x-auto",
 					children: [
 						["vfs", "Файлы"],
 						["net", "Сеть"],
 						["services", "Сервисы"],
 						["core", "Lab Core"]
-					].map(([e, t]) => /* @__PURE__ */ (0, $.jsx)("button", {
+					].map(([e, t]) => /* @__PURE__ */ (0, Q.jsx)("button", {
 						type: "button",
 						onClick: () => Oe(e),
 						className: `px-2.5 py-1 text-xs font-medium rounded whitespace-nowrap transition-colors ${M === e ? "bg-[#fcfaf4] dark:bg-slate-900 text-stone-900 dark:text-slate-100 shadow-xs" : "text-stone-600 dark:text-slate-400 hover:text-stone-900 dark:hover:text-slate-200"}`,
@@ -56712,7 +58284,7 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 					}, e))
 				}), L(M)]
 			})
-		] }), t = Q.findIndex((e) => e.id === o.id) + 1, n = t > 0 && t < Q.length ? Q[t] : null, r = F.mode === "learn" ? Pd(xt, o.linkedSwitchScenario ? je.devices.sw1 : void 0, P) : [], i = r.find((e) => !e.completed), s = i?.command, c = /* @__PURE__ */ (0, $.jsx)(id, {
+		] }), t = ru.findIndex((e) => e.id === o.id) + 1, n = t > 0 && t < ru.length ? ru[t] : null, r = F.mode === "learn" ? Bd(xt, o.linkedSwitchScenario ? je.devices.sw1 : void 0, P) : [], i = r.find((e) => !e.completed), s = i?.command, c = /* @__PURE__ */ (0, Q.jsx)(ud, {
 			description: Ot ? Mt : o.description,
 			brief: Ot ? Mt : void 0,
 			mode: F.mode,
@@ -56726,7 +58298,7 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 			goals: F.mode === "exam" ? [] : Ht,
 			onNextScenario: n ? () => a(n.id) : void 0
 		}, `${o.id}:${F.mode}`);
-		return /* @__PURE__ */ (0, $.jsx)(rd, {
+		return /* @__PURE__ */ (0, Q.jsx)(ld, {
 			labName: "Linux Lab",
 			scenarioSelector: Gt(!0),
 			mode: F.mode,
@@ -56740,7 +58312,7 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 			onExit: () => m(!1),
 			dockOpen: h,
 			onToggleDock: () => g((e) => !e),
-			dockTabs: Fd,
+			dockTabs: Vd,
 			activeDockTab: _,
 			onSelectDockTab: (e) => v(e),
 			missionStrip: c,
@@ -56763,38 +58335,38 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 			id: "linux",
 			label: P.hostname,
 			isHost: !0
-		}], t = Tt && F.showLiveGoalStatus ? `${I}/${Ht.length}` : void 0, n = /* @__PURE__ */ (0, $.jsxs)("div", {
+		}], t = Tt && F.showLiveGoalStatus ? `${I}/${Ht.length}` : void 0, n = /* @__PURE__ */ (0, Q.jsxs)("div", {
 			className: "space-y-4",
 			children: [
-				/* @__PURE__ */ (0, $.jsxs)("div", {
+				/* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "space-y-1.5",
-					children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+					children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 						className: "flex items-center justify-between gap-2",
-						children: [/* @__PURE__ */ (0, $.jsx)("span", {
+						children: [/* @__PURE__ */ (0, Q.jsx)("span", {
 							className: "font-semibold text-stone-700 dark:text-slate-300",
 							children: "Треки Linux"
-						}), /* @__PURE__ */ (0, $.jsxs)("span", {
+						}), /* @__PURE__ */ (0, Q.jsxs)("span", {
 							className: "font-mono tabular-nums text-[11px] text-stone-500 dark:text-slate-400",
 							children: [
 								Ut,
 								"/",
-								Q.length
+								ru.length
 							]
 						})]
-					}), /* @__PURE__ */ (0, $.jsxs)("div", {
+					}), /* @__PURE__ */ (0, Q.jsxs)("div", {
 						className: "flex flex-wrap gap-1",
-						children: [/* @__PURE__ */ (0, $.jsxs)("button", {
+						children: [/* @__PURE__ */ (0, Q.jsxs)("button", {
 							type: "button",
 							onClick: () => be("all"),
 							className: `px-2 py-1 text-[11px] font-medium rounded border ${ve === "all" ? "bg-[#1e3a8a] dark:bg-sky-600 text-white border-[#1e3a8a]" : "bg-[#f3eee2] dark:bg-slate-900 text-stone-700 dark:text-slate-300 border-[#dfd8c8] dark:border-slate-800"}`,
 							children: [
 								"Все (",
-								Q.length,
+								ru.length,
 								")"
 							]
 						}), Al.map((e) => {
-							let t = Q.filter((t) => t.trackId === e.id);
-							return t.length ? /* @__PURE__ */ (0, $.jsx)("button", {
+							let t = ru.filter((t) => t.trackId === e.id);
+							return t.length ? /* @__PURE__ */ (0, Q.jsx)("button", {
 								type: "button",
 								onClick: () => {
 									be(e.id), t.some((e) => e.id === i) || a(t[0].id);
@@ -56805,29 +58377,29 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 						})]
 					})]
 				}),
-				/* @__PURE__ */ (0, $.jsxs)("div", {
+				/* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "space-y-1.5",
-					children: [/* @__PURE__ */ (0, $.jsx)("label", {
+					children: [/* @__PURE__ */ (0, Q.jsx)("label", {
 						className: "block font-semibold text-stone-700 dark:text-slate-300",
 						children: "Сценарий Linux"
 					}), Gt(!0)]
 				}),
-				/* @__PURE__ */ (0, $.jsxs)("div", {
+				/* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "space-y-2",
 					children: [
-						/* @__PURE__ */ (0, $.jsx)("div", {
+						/* @__PURE__ */ (0, Q.jsx)("div", {
 							className: "font-semibold text-stone-700 dark:text-slate-300",
 							children: "Режим работы"
 						}),
-						/* @__PURE__ */ (0, $.jsx)($u, {
+						/* @__PURE__ */ (0, Q.jsx)(ad, {
 							mode: F.mode,
 							hasGoals: Tt,
 							onChange: F.switchMode,
 							compact: !0
 						}),
-						F.mode === "exam" && /* @__PURE__ */ (0, $.jsx)("div", {
+						F.mode === "exam" && /* @__PURE__ */ (0, Q.jsx)("div", {
 							className: "pt-1",
-							children: /* @__PURE__ */ (0, $.jsx)(ed, {
+							children: /* @__PURE__ */ (0, Q.jsx)(od, {
 								phase: F.examPhase,
 								remainingSeconds: F.remainingSeconds,
 								onSubmit: F.finalizeExam,
@@ -56840,7 +58412,7 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 				})
 			]
 		});
-		return /* @__PURE__ */ (0, $.jsxs)(_d, {
+		return /* @__PURE__ */ (0, Q.jsxs)(Cd, {
 			scenarioTitle: jt(o.title),
 			deviceTabs: e,
 			activeDeviceId: N,
@@ -56856,15 +58428,15 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 			onExpandConsole: () => m(!0),
 			children: [
 				l === "terminal" && R(!0, !0),
-				l === "topology" && /* @__PURE__ */ (0, $.jsx)("div", {
+				l === "topology" && /* @__PURE__ */ (0, Q.jsx)("div", {
 					className: "flex-1 min-h-0 overflow-y-auto p-3 space-y-3",
 					children: Kt(!1)
 				}),
-				l === "tasks" && /* @__PURE__ */ (0, $.jsxs)("div", {
+				l === "tasks" && /* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "flex-1 min-h-0 overflow-y-auto p-3.5 space-y-3",
-					children: [F.mode === "exam" && /* @__PURE__ */ (0, $.jsx)("div", {
+					children: [F.mode === "exam" && /* @__PURE__ */ (0, Q.jsx)("div", {
 						className: "pb-2 border-b border-[#dfd8c8] dark:border-slate-800",
-						children: /* @__PURE__ */ (0, $.jsx)(ed, {
+						children: /* @__PURE__ */ (0, Q.jsx)(od, {
 							phase: F.examPhase,
 							remainingSeconds: F.remainingSeconds,
 							onSubmit: F.finalizeExam,
@@ -56874,22 +58446,22 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 						})
 					}), qt()]
 				}),
-				l === "inspector" && /* @__PURE__ */ (0, $.jsxs)("div", {
+				l === "inspector" && /* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "flex-1 min-h-0 flex flex-col overflow-hidden",
-					children: [/* @__PURE__ */ (0, $.jsx)("div", {
+					children: [/* @__PURE__ */ (0, Q.jsx)("div", {
 						className: "shrink-0 flex items-center gap-1 px-2.5 py-2 border-b border-[#dfd8c8] dark:border-slate-800 bg-[#fcfaf4] dark:bg-slate-900 overflow-x-auto",
 						children: [
 							["vfs", "Файлы"],
 							["net", "Сеть"],
 							["services", "Сервисы"],
 							["core", "Core"]
-						].map(([e, t]) => /* @__PURE__ */ (0, $.jsx)("button", {
+						].map(([e, t]) => /* @__PURE__ */ (0, Q.jsx)("button", {
 							type: "button",
 							onClick: () => Oe(e),
 							className: `px-2.5 py-1.5 text-xs font-medium rounded whitespace-nowrap transition-colors ${M === e ? "bg-[#1e3a8a] dark:bg-sky-600 text-white" : "bg-[#ede7da] dark:bg-slate-800 text-stone-700 dark:text-slate-300"}`,
 							children: t
 						}, e))
-					}), /* @__PURE__ */ (0, $.jsx)("div", {
+					}), /* @__PURE__ */ (0, Q.jsx)("div", {
 						className: "flex-1 min-h-0 overflow-y-auto p-3.5",
 						children: L(M)
 					})]
@@ -56897,116 +58469,116 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 			]
 		});
 	}
-	let Jt = F.mode === "learn" ? Pd(Ht, o.linkedSwitchScenario ? je.devices.sw1 : void 0, P) : [], Yt = Jt.find((e) => !e.completed), Xt = Yt?.command;
-	return /* @__PURE__ */ (0, $.jsxs)("div", {
+	let Jt = F.mode === "learn" ? Bd(Ht, o.linkedSwitchScenario ? je.devices.sw1 : void 0, P) : [], Yt = Jt.find((e) => !e.completed), Xt = Yt?.command;
+	return /* @__PURE__ */ (0, Q.jsxs)("div", {
 		className: "space-y-4",
 		children: [
-			/* @__PURE__ */ (0, $.jsxs)("div", {
+			/* @__PURE__ */ (0, Q.jsxs)("div", {
 				className: "flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#dfd8c8] dark:border-slate-800",
-				children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+				children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "flex flex-wrap items-center gap-3 min-w-0 w-full sm:w-auto",
 					children: [
-						/* @__PURE__ */ (0, $.jsxs)("button", {
+						/* @__PURE__ */ (0, Q.jsxs)("button", {
 							type: "button",
 							"aria-expanded": ge,
 							"aria-controls": "linux-track-catalog",
 							onClick: () => _e((e) => !e),
-							className: nu,
+							className: cu,
 							children: [
 								"Каталог треков (",
-								Q.length,
+								ru.length,
 								")",
-								/* @__PURE__ */ (0, $.jsx)(te, {
+								/* @__PURE__ */ (0, Q.jsx)(te, {
 									size: 13,
 									"aria-hidden": "true",
 									className: `motion-safe:transition-transform ${ge ? "rotate-180" : ""}`
 								})
 							]
 						}),
-						/* @__PURE__ */ (0, $.jsxs)("label", {
+						/* @__PURE__ */ (0, Q.jsxs)("label", {
 							className: "flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2 text-sm text-stone-600 dark:text-slate-300 w-full sm:w-auto min-w-0",
-							children: [/* @__PURE__ */ (0, $.jsx)("span", {
+							children: [/* @__PURE__ */ (0, Q.jsx)("span", {
 								className: "font-medium whitespace-nowrap",
 								children: "Сценарий"
 							}), Gt(!1)]
 						}),
-						/* @__PURE__ */ (0, $.jsxs)("div", {
+						/* @__PURE__ */ (0, Q.jsxs)("div", {
 							className: "flex items-center gap-2 text-xs text-stone-500 dark:text-slate-400",
 							children: [
-								/* @__PURE__ */ (0, $.jsxs)("span", { children: [
+								/* @__PURE__ */ (0, Q.jsxs)("span", { children: [
 									"Сложность ",
 									o.difficulty,
 									"/3"
 								] }),
-								/* @__PURE__ */ (0, $.jsx)("span", {
+								/* @__PURE__ */ (0, Q.jsx)("span", {
 									"aria-hidden": "true",
 									children: "·"
 								}),
-								!Ot && /* @__PURE__ */ (0, $.jsx)("span", { children: o.subtitle })
+								!Ot && /* @__PURE__ */ (0, Q.jsx)("span", { children: o.subtitle })
 							]
 						})
 					]
-				}), /* @__PURE__ */ (0, $.jsxs)("div", {
+				}), /* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "flex flex-wrap items-center gap-2 shrink-0",
 					children: [
-						/* @__PURE__ */ (0, $.jsx)($u, {
+						/* @__PURE__ */ (0, Q.jsx)(ad, {
 							mode: F.mode,
 							hasGoals: Tt,
 							onChange: F.switchMode
 						}),
-						F.mode === "exam" && /* @__PURE__ */ (0, $.jsx)(ed, {
+						F.mode === "exam" && /* @__PURE__ */ (0, Q.jsx)(od, {
 							phase: F.examPhase,
 							remainingSeconds: F.remainingSeconds,
 							onSubmit: F.finalizeExam,
 							onRestart: F.restartExam,
 							hideTimer: !0
 						}),
-						/* @__PURE__ */ (0, $.jsxs)("button", {
+						/* @__PURE__ */ (0, Q.jsxs)("button", {
 							type: "button",
 							onClick: Ft,
 							className: "inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md border border-[#cfc6b4] dark:border-slate-700 bg-[#fcfaf4] dark:bg-slate-900 text-stone-700 dark:text-slate-200 hover:bg-[#ede7da] dark:hover:bg-slate-800 whitespace-nowrap",
-							children: [/* @__PURE__ */ (0, $.jsx)(Ee, { className: "w-3.5 h-3.5" }), "Сбросить хост"]
+							children: [/* @__PURE__ */ (0, Q.jsx)(Ee, { className: "w-3.5 h-3.5" }), "Сбросить хост"]
 						})
 					]
 				})]
 			}),
-			/* @__PURE__ */ (0, $.jsx)("div", {
+			/* @__PURE__ */ (0, Q.jsx)("div", {
 				id: "linux-track-catalog",
 				"aria-hidden": !ge,
 				inert: !ge,
 				className: `grid -mt-4 motion-safe:transition-[grid-template-rows,opacity] motion-safe:duration-200 ${ge ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`,
-				children: /* @__PURE__ */ (0, $.jsx)("div", {
+				children: /* @__PURE__ */ (0, Q.jsx)("div", {
 					className: "overflow-hidden",
-					children: /* @__PURE__ */ (0, $.jsxs)("div", {
+					children: /* @__PURE__ */ (0, Q.jsxs)("div", {
 						className: "pt-3 space-y-3",
 						children: [
-							/* @__PURE__ */ (0, $.jsxs)("div", {
+							/* @__PURE__ */ (0, Q.jsxs)("div", {
 								className: "flex flex-wrap items-center justify-between gap-2",
-								children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+								children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 									role: "group",
 									"aria-label": "Треки обучения Linux Lab",
 									className: "flex flex-wrap items-center gap-1 max-w-full pb-0.5",
-									children: [/* @__PURE__ */ (0, $.jsxs)("button", {
+									children: [/* @__PURE__ */ (0, Q.jsxs)("button", {
 										type: "button",
 										onClick: () => be("all"),
 										className: `px-2.5 py-1 text-xs font-medium rounded-md border whitespace-nowrap transition-colors ${ve === "all" ? "bg-[#1e3a8a] dark:bg-sky-600 text-white border-[#1e3a8a] dark:border-sky-600" : "bg-[#fcfaf4] dark:bg-slate-900 text-stone-600 dark:text-slate-300 border-[#dfd8c8] dark:border-slate-800 hover:bg-[#ede7da] dark:hover:bg-slate-800"}`,
 										children: [
 											"Все (",
-											Q.length,
+											ru.length,
 											")"
 										]
 									}), Al.map((e) => {
-										let t = Q.filter((t) => t.trackId === e.id);
+										let t = ru.filter((t) => t.trackId === e.id);
 										if (!t.length) return null;
 										let n = t.filter((e) => Se.has(e.id)).length, r = ve === e.id;
-										return /* @__PURE__ */ (0, $.jsxs)("button", {
+										return /* @__PURE__ */ (0, Q.jsxs)("button", {
 											type: "button",
 											title: Ot ? void 0 : e.description,
 											onClick: () => {
 												be(e.id), t.some((e) => e.id === i) || a(t[0].id);
 											},
 											className: `px-2.5 py-1 text-xs font-medium rounded-md border whitespace-nowrap transition-colors ${r ? "bg-[#1e3a8a] dark:bg-sky-600 text-white border-[#1e3a8a] dark:border-sky-600" : "bg-[#fcfaf4] dark:bg-slate-900 text-stone-600 dark:text-slate-300 border-[#dfd8c8] dark:border-slate-800 hover:bg-[#ede7da] dark:hover:bg-slate-800"}`,
-											children: [e.shortLabel, /* @__PURE__ */ (0, $.jsxs)("span", {
+											children: [e.shortLabel, /* @__PURE__ */ (0, Q.jsxs)("span", {
 												className: "ml-1 font-mono tabular-nums text-[10.5px] opacity-75",
 												children: [
 													n,
@@ -57016,38 +58588,38 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 											})]
 										}, e.id);
 									})]
-								}), /* @__PURE__ */ (0, $.jsxs)("div", {
+								}), /* @__PURE__ */ (0, Q.jsxs)("div", {
 									className: "text-xs font-mono tabular-nums text-stone-500 dark:text-slate-400 whitespace-nowrap",
 									children: [
 										"Прогресс Linux Lab:",
 										" ",
-										/* @__PURE__ */ (0, $.jsxs)("strong", {
+										/* @__PURE__ */ (0, Q.jsxs)("strong", {
 											className: "text-stone-900 dark:text-slate-100",
 											children: [
 												Ut,
 												"/",
-												Q.length
+												ru.length
 											]
 										})
 									]
 								})]
 							}),
-							/* @__PURE__ */ (0, $.jsxs)("div", {
+							/* @__PURE__ */ (0, Q.jsxs)("div", {
 								className: "relative",
-								children: [/* @__PURE__ */ (0, $.jsx)("div", {
+								children: [/* @__PURE__ */ (0, Q.jsx)("div", {
 									ref: A,
 									onScroll: ke,
 									className: "grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2 max-h-[min(64vh,520px)] overflow-y-auto pr-1 pb-2",
 									children: Wt.map((e) => {
-										let t = Q.filter((t) => t.trackId === e.id);
-										return t.length ? /* @__PURE__ */ (0, $.jsxs)("div", {
+										let t = ru.filter((t) => t.trackId === e.id);
+										return t.length ? /* @__PURE__ */ (0, Q.jsxs)("div", {
 											className: "rounded-md border border-[#dfd8c8] dark:border-slate-800 bg-[#fcfaf4] dark:bg-slate-900/80 p-2.5 space-y-1.5",
-											children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+											children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 												className: "flex items-center justify-between gap-2",
-												children: [/* @__PURE__ */ (0, $.jsx)("span", {
+												children: [/* @__PURE__ */ (0, Q.jsx)("span", {
 													className: "text-xs font-semibold text-stone-900 dark:text-slate-100",
 													children: e.title
-												}), /* @__PURE__ */ (0, $.jsxs)("span", {
+												}), /* @__PURE__ */ (0, Q.jsxs)("span", {
 													className: "font-mono tabular-nums text-[11px] text-stone-500 dark:text-slate-400",
 													children: [
 														t.filter((e) => Se.has(e.id)).length,
@@ -57055,20 +58627,20 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 														t.length
 													]
 												})]
-											}), /* @__PURE__ */ (0, $.jsx)("div", {
+											}), /* @__PURE__ */ (0, Q.jsx)("div", {
 												className: "space-y-0.5",
 												children: t.map((e) => {
 													let t = e.id === i, n = Se.has(e.id);
-													return /* @__PURE__ */ (0, $.jsxs)("button", {
+													return /* @__PURE__ */ (0, Q.jsxs)("button", {
 														type: "button",
 														onClick: () => {
 															a(e.id), _e(!1);
 														},
 														className: `w-full flex items-center justify-between gap-2 px-2 py-1 rounded text-left text-xs transition-colors ${t ? "bg-[#1e3a8a] dark:bg-sky-600 text-white font-medium" : "hover:bg-[#ede7da] dark:hover:bg-slate-800 text-stone-700 dark:text-slate-200"}`,
-														children: [/* @__PURE__ */ (0, $.jsx)("span", {
+														children: [/* @__PURE__ */ (0, Q.jsx)("span", {
 															className: "truncate",
 															children: jt(e.title)
-														}), n ? /* @__PURE__ */ (0, $.jsx)(ne, { className: `w-3.5 h-3.5 shrink-0 ${t ? "text-emerald-200" : "text-emerald-600 dark:text-emerald-400"}` }) : /* @__PURE__ */ (0, $.jsxs)("span", {
+														}), n ? /* @__PURE__ */ (0, Q.jsx)(ne, { className: `w-3.5 h-3.5 shrink-0 ${t ? "text-emerald-200" : "text-emerald-600 dark:text-emerald-400"}` }) : /* @__PURE__ */ (0, Q.jsxs)("span", {
 															className: `font-mono text-[10px] shrink-0 ${t ? "text-sky-100" : "text-stone-400 dark:text-slate-500"}`,
 															children: [e.goals.length, " ц."]
 														})]
@@ -57077,51 +58649,51 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 											})]
 										}, e.id) : null;
 									})
-								}), j && /* @__PURE__ */ (0, $.jsx)("div", {
+								}), j && /* @__PURE__ */ (0, Q.jsx)("div", {
 									"aria-hidden": "true",
 									className: "pointer-events-none absolute inset-x-0 bottom-0 pt-6 pb-1.5 bg-gradient-to-t from-[#f6f1e6] via-[#f6f1e6]/95 to-transparent dark:from-slate-950 dark:via-slate-950/95 text-center text-[11px] font-medium text-stone-700 dark:text-slate-200",
 									children: "↓ Прокрутите каталог вниз — ниже остальные треки"
 								})]
 							}),
-							/* @__PURE__ */ (0, $.jsxs)("div", {
+							/* @__PURE__ */ (0, Q.jsxs)("div", {
 								className: "flex items-center justify-between gap-2 pt-1 pb-2 border-b border-[#dfd8c8] dark:border-slate-800 text-[11px] text-stone-500 dark:text-slate-400",
-								children: [/* @__PURE__ */ (0, $.jsxs)("span", { children: [
+								children: [/* @__PURE__ */ (0, Q.jsxs)("span", { children: [
 									"Показано треков: ",
 									Wt.length,
 									" из ",
 									Al.length
-								] }), /* @__PURE__ */ (0, $.jsxs)("span", {
+								] }), /* @__PURE__ */ (0, Q.jsxs)("span", {
 									className: "font-mono tabular-nums",
-									children: ["Всего сценариев: ", Q.length]
+									children: ["Всего сценариев: ", ru.length]
 								})]
 							})
 						]
 					})
 				})
 			}),
-			/* @__PURE__ */ (0, $.jsxs)("div", {
+			/* @__PURE__ */ (0, Q.jsxs)("div", {
 				className: `grid grid-cols-1 gap-4 items-stretch ${c.size === "compact" ? "lg:grid-cols-[minmax(0,17fr)_minmax(0,8fr)]" : "lg:grid-cols-2"}`,
-				children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+				children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "flex flex-col gap-3 min-w-0",
 					children: [(() => {
 						let e = Ot ? Mt : o.compatNote ? `${o.description} ${o.compatNote}` : o.description, t = Ot ? Mt : o.brief ?? e;
-						return /* @__PURE__ */ (0, $.jsxs)(iu, {
+						return /* @__PURE__ */ (0, Q.jsxs)(uu, {
 							id: "linux-lab-tasks",
 							brief: t,
 							description: e,
 							goals: Ht,
 							showStatus: F.showLiveGoalStatus,
 							passedCount: I,
-							children: [F.mode === "learn" && /* @__PURE__ */ (0, $.jsx)(au, {
+							children: [F.mode === "learn" && /* @__PURE__ */ (0, Q.jsx)(du, {
 								steps: Jt,
 								active: Yt?.id,
 								command: Xt
 							}), qt(!0)]
 						}, o.id);
 					})(), R(!1, !1)]
-				}), /* @__PURE__ */ (0, $.jsxs)("div", {
+				}), /* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "flex flex-col gap-3 min-w-0",
-					children: [Kt(!1), /* @__PURE__ */ (0, $.jsx)(ou, {
+					children: [Kt(!1), /* @__PURE__ */ (0, Q.jsx)(fu, {
 						tabs: [
 							["vfs", "Файлы"],
 							["net", "Сеть"],
@@ -57136,7 +58708,7 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 			})
 		]
 	});
-}, Hd = class extends C.Component {
+}, Jd = class extends C.Component {
 	constructor(...e) {
 		super(...e), this.state = { error: null }, this.handleRetry = () => {
 			this.setState({ error: null });
@@ -57166,39 +58738,39 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 		e.resetKey !== this.props.resetKey && this.state.error && this.setState({ error: null });
 	}
 	render() {
-		return this.state.error ? /* @__PURE__ */ (0, $.jsxs)("div", {
+		return this.state.error ? /* @__PURE__ */ (0, Q.jsxs)("div", {
 			role: "alert",
 			className: "rounded-lg border border-rose-300 dark:border-rose-800/80 bg-[#fffdf9] dark:bg-[#1b1916] p-5 sm:p-6 space-y-3 text-[#1c1917] dark:text-[#f5f0e6]",
 			children: [
-				/* @__PURE__ */ (0, $.jsxs)("div", {
+				/* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "space-y-1",
 					children: [
-						/* @__PURE__ */ (0, $.jsxs)("div", {
+						/* @__PURE__ */ (0, Q.jsxs)("div", {
 							className: "text-xs font-mono uppercase tracking-wider text-rose-700 dark:text-rose-400",
 							children: ["Защитный контур стенда · ", this.props.labLabel]
 						}),
-						/* @__PURE__ */ (0, $.jsx)("h2", {
+						/* @__PURE__ */ (0, Q.jsx)("h2", {
 							className: "text-lg font-semibold",
 							children: "Не удалось отобразить текущий сценарий"
 						}),
-						/* @__PURE__ */ (0, $.jsx)("p", {
+						/* @__PURE__ */ (0, Q.jsx)("p", {
 							className: "text-sm text-[#57534e] dark:text-[#bfb7a9]",
 							children: "Сбой изолирован внутри рабочей области — остальные разделы и стенды остались доступны."
 						})
 					]
 				}),
-				/* @__PURE__ */ (0, $.jsx)("pre", {
+				/* @__PURE__ */ (0, Q.jsx)("pre", {
 					className: "text-xs font-mono p-3 rounded border border-[#dcd4c6] dark:border-[#35312b] bg-[#f6f3ea] dark:bg-[#131210] text-rose-800 dark:text-rose-300 overflow-x-auto",
 					children: this.state.error.message || String(this.state.error)
 				}),
-				/* @__PURE__ */ (0, $.jsxs)("div", {
+				/* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "flex flex-wrap items-center gap-2 pt-1",
-					children: [/* @__PURE__ */ (0, $.jsx)("button", {
+					children: [/* @__PURE__ */ (0, Q.jsx)("button", {
 						type: "button",
 						onClick: this.handleRetry,
 						className: "px-3 py-1.5 text-xs font-medium rounded-md border border-[#1e3a8a] dark:border-sky-500 bg-[#1e3a8a] dark:bg-sky-600 text-white hover:opacity-90 cursor-pointer",
 						children: "Повторить отображение"
-					}), this.props.resetKey === "linux-lab" && /* @__PURE__ */ (0, $.jsx)("button", {
+					}), this.props.resetKey === "linux-lab" && /* @__PURE__ */ (0, Q.jsx)("button", {
 						type: "button",
 						onClick: this.handleResetSavedState,
 						className: "px-3 py-1.5 text-xs font-medium rounded-md border border-[#cfc6b4] dark:border-slate-700 bg-[#fcfaf4] dark:bg-slate-900 text-stone-800 dark:text-slate-100 hover:bg-[#ede7da] dark:hover:bg-slate-800 cursor-pointer",
@@ -57208,35 +58780,35 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 			]
 		}) : this.props.children;
 	}
-}, Ud = () => {
-	let [e, t] = (0, C.useState)(Du[0].id), n = (0, C.useMemo)(() => Du.find((t) => t.id === e) ?? Du[0], [e]), [r, i] = (0, C.useState)(""), [a, o] = (0, C.useState)(n.frames[0].id), [s, c] = (0, C.useState)(null), l = (0, C.useMemo)(() => Ou(n.frames, r), [n.frames, r]), u = l.find((e) => e.id === a) ?? l[0] ?? n.frames[0];
+}, Yd = () => {
+	let [e, t] = (0, C.useState)(Nu[0].id), n = (0, C.useMemo)(() => Nu.find((t) => t.id === e) ?? Nu[0], [e]), [r, i] = (0, C.useState)(""), [a, o] = (0, C.useState)(n.frames[0].id), [s, c] = (0, C.useState)(null), l = (0, C.useMemo)(() => Pu(n.frames, r), [n.frames, r]), u = l.find((e) => e.id === a) ?? l[0] ?? n.frames[0];
 	function d(e) {
 		t(e);
-		let n = Du.find((t) => t.id === e) ?? Du[0];
+		let n = Nu.find((t) => t.id === e) ?? Nu[0];
 		o(n.frames[0].id), i(""), c(null);
 	}
-	return /* @__PURE__ */ (0, $.jsxs)("div", {
+	return /* @__PURE__ */ (0, Q.jsxs)("div", {
 		className: "space-y-4",
 		children: [
-			/* @__PURE__ */ (0, $.jsxs)("div", {
+			/* @__PURE__ */ (0, Q.jsxs)("div", {
 				className: "flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#dfd8c8] dark:border-slate-800",
-				children: [/* @__PURE__ */ (0, $.jsxs)("label", {
+				children: [/* @__PURE__ */ (0, Q.jsxs)("label", {
 					className: "flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2 text-sm text-stone-600 dark:text-slate-300 w-full sm:w-auto min-w-0",
-					children: [/* @__PURE__ */ (0, $.jsx)("span", {
+					children: [/* @__PURE__ */ (0, Q.jsx)("span", {
 						className: "font-medium whitespace-nowrap",
 						children: "Захват трафика"
-					}), /* @__PURE__ */ (0, $.jsx)("select", {
+					}), /* @__PURE__ */ (0, Q.jsx)("select", {
 						value: e,
 						onChange: (e) => d(e.target.value),
 						className: "w-full min-w-0 max-w-full sm:w-auto sm:max-w-[440px] truncate rounded-md border border-[#cfc6b4] dark:border-slate-700 bg-[#fcfaf4] dark:bg-slate-900 px-3 py-1.5 text-sm font-medium text-stone-900 dark:text-slate-100",
-						children: Du.map((e) => /* @__PURE__ */ (0, $.jsx)("option", {
+						children: Nu.map((e) => /* @__PURE__ */ (0, Q.jsx)("option", {
 							value: e.id,
 							children: e.title
 						}, e.id))
 					})]
-				}), /* @__PURE__ */ (0, $.jsx)("div", {
+				}), /* @__PURE__ */ (0, Q.jsx)("div", {
 					className: "flex items-center gap-1.5 text-xs text-stone-500 dark:text-slate-400",
-					children: /* @__PURE__ */ (0, $.jsxs)("span", {
+					children: /* @__PURE__ */ (0, Q.jsxs)("span", {
 						className: "font-mono tabular-nums",
 						children: [
 							"Кадров: ",
@@ -57247,19 +58819,19 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 					})
 				})]
 			}),
-			/* @__PURE__ */ (0, $.jsxs)("div", {
+			/* @__PURE__ */ (0, Q.jsxs)("div", {
 				className: "p-4 rounded-lg bg-[#fcfaf4] dark:bg-slate-900 border border-[#dfd8c8] dark:border-slate-800 space-y-3",
-				children: [/* @__PURE__ */ (0, $.jsx)("p", {
+				children: [/* @__PURE__ */ (0, Q.jsx)("p", {
 					className: "text-xs text-stone-600 dark:text-slate-300",
 					children: n.summary
-				}), /* @__PURE__ */ (0, $.jsx)("div", {
+				}), /* @__PURE__ */ (0, Q.jsx)("div", {
 					className: "grid grid-cols-2 md:grid-cols-4 gap-2",
 					children: n.hops.map((e, t) => {
 						let n = u?.hopNode === e.id, r = n && u?.verdict === "dropped";
-						return /* @__PURE__ */ (0, $.jsxs)("div", {
+						return /* @__PURE__ */ (0, Q.jsxs)("div", {
 							className: `p-3 rounded-md border transition-colors ${r ? "border-rose-500 bg-rose-50/70 dark:bg-rose-950/40" : n ? "border-[#1e3a8a] dark:border-sky-400 bg-[#eef1f8] dark:bg-sky-950/40" : "border-[#dfd8c8] dark:border-slate-800 bg-[#f3eee2] dark:bg-slate-950/40"}`,
 							children: [
-								/* @__PURE__ */ (0, $.jsxs)("div", {
+								/* @__PURE__ */ (0, Q.jsxs)("div", {
 									className: "text-[11px] font-mono text-stone-500 dark:text-slate-400",
 									children: [
 										"Hop 0",
@@ -57268,11 +58840,11 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 										n ? r ? "· DROP" : "· ACTIVE" : ""
 									]
 								}),
-								/* @__PURE__ */ (0, $.jsx)("div", {
+								/* @__PURE__ */ (0, Q.jsx)("div", {
 									className: "text-xs font-semibold text-stone-900 dark:text-slate-100 mt-0.5",
 									children: e.label
 								}),
-								/* @__PURE__ */ (0, $.jsx)("div", {
+								/* @__PURE__ */ (0, Q.jsx)("div", {
 									className: "text-[11px] font-mono text-stone-500 dark:text-slate-400 mt-0.5",
 									children: e.role
 								})
@@ -57281,34 +58853,34 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 					})
 				})]
 			}),
-			/* @__PURE__ */ (0, $.jsxs)("div", {
+			/* @__PURE__ */ (0, Q.jsxs)("div", {
 				className: "flex flex-wrap items-center gap-2",
-				children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+				children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "flex-1 min-w-[240px] flex items-center gap-2 px-3 py-1.5 rounded-md border border-[#cfc6b4] dark:border-slate-700 bg-[#fcfaf4] dark:bg-slate-900",
 					children: [
-						/* @__PURE__ */ (0, $.jsx)(de, { className: "w-3.5 h-3.5 text-stone-400 shrink-0" }),
-						/* @__PURE__ */ (0, $.jsx)("input", {
+						/* @__PURE__ */ (0, Q.jsx)(de, { className: "w-3.5 h-3.5 text-stone-400 shrink-0" }),
+						/* @__PURE__ */ (0, Q.jsx)("input", {
 							type: "text",
 							value: r,
 							onChange: (e) => i(e.target.value),
 							placeholder: "Фильтр захвата: vlan == 10, vlan == 20, proto == arp, ip.dst == 10.10.20.20, drop...",
 							className: "w-full bg-transparent text-xs font-mono text-stone-900 dark:text-slate-100 placeholder:text-stone-400 focus:outline-none"
 						}),
-						r && /* @__PURE__ */ (0, $.jsx)("button", {
+						r && /* @__PURE__ */ (0, Q.jsx)("button", {
 							type: "button",
 							onClick: () => i(""),
 							className: "text-xs text-stone-500 hover:text-stone-900 dark:hover:text-slate-100",
 							children: "Сброс"
 						})
 					]
-				}), /* @__PURE__ */ (0, $.jsx)("div", {
+				}), /* @__PURE__ */ (0, Q.jsx)("div", {
 					className: "flex items-center gap-1.5 flex-wrap",
 					children: [
 						"vlan == 10",
 						"vlan == 20",
 						"proto == arp",
 						"drop"
-					].map((e) => /* @__PURE__ */ (0, $.jsx)("button", {
+					].map((e) => /* @__PURE__ */ (0, Q.jsx)("button", {
 						type: "button",
 						onClick: () => i(e),
 						className: "px-2.5 py-1.5 text-[11px] font-mono rounded-md border border-[#dfd8c8] dark:border-slate-700 bg-[#fcfaf4] dark:bg-slate-800 text-stone-700 dark:text-slate-200 hover:bg-[#ede7da] dark:hover:bg-slate-700",
@@ -57316,76 +58888,76 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 					}, e))
 				})]
 			}),
-			/* @__PURE__ */ (0, $.jsxs)("div", {
+			/* @__PURE__ */ (0, Q.jsxs)("div", {
 				className: "grid grid-cols-1 xl:grid-cols-12 gap-4 items-start",
-				children: [/* @__PURE__ */ (0, $.jsx)("div", {
+				children: [/* @__PURE__ */ (0, Q.jsx)("div", {
 					className: "xl:col-span-7 rounded-lg bg-[#fcfaf4] dark:bg-slate-900 border border-[#dfd8c8] dark:border-slate-800 overflow-x-auto",
-					children: /* @__PURE__ */ (0, $.jsxs)("table", {
+					children: /* @__PURE__ */ (0, Q.jsxs)("table", {
 						className: "w-full text-left border-collapse font-mono text-[11.5px]",
-						children: [/* @__PURE__ */ (0, $.jsx)("thead", { children: /* @__PURE__ */ (0, $.jsxs)("tr", {
+						children: [/* @__PURE__ */ (0, Q.jsx)("thead", { children: /* @__PURE__ */ (0, Q.jsxs)("tr", {
 							className: "border-b border-[#dfd8c8] dark:border-slate-800 text-stone-500 dark:text-slate-400 bg-[#f3eee2] dark:bg-slate-950/60",
 							children: [
-								/* @__PURE__ */ (0, $.jsx)("th", {
+								/* @__PURE__ */ (0, Q.jsx)("th", {
 									className: "py-2 px-3",
 									children: "#"
 								}),
-								/* @__PURE__ */ (0, $.jsx)("th", {
+								/* @__PURE__ */ (0, Q.jsx)("th", {
 									className: "py-2 px-2",
 									children: "Точка"
 								}),
-								/* @__PURE__ */ (0, $.jsx)("th", {
+								/* @__PURE__ */ (0, Q.jsx)("th", {
 									className: "py-2 px-2",
 									children: "Прот."
 								}),
-								/* @__PURE__ */ (0, $.jsx)("th", {
+								/* @__PURE__ */ (0, Q.jsx)("th", {
 									className: "py-2 px-2",
 									children: "VLAN"
 								}),
-								/* @__PURE__ */ (0, $.jsx)("th", {
+								/* @__PURE__ */ (0, Q.jsx)("th", {
 									className: "py-2 px-2",
 									children: "Состояние"
 								}),
-								/* @__PURE__ */ (0, $.jsx)("th", {
+								/* @__PURE__ */ (0, Q.jsx)("th", {
 									className: "py-2 px-3",
 									children: "Описание"
 								})
 							]
-						}) }), /* @__PURE__ */ (0, $.jsxs)("tbody", { children: [l.map((e) => {
+						}) }), /* @__PURE__ */ (0, Q.jsxs)("tbody", { children: [l.map((e) => {
 							let t = u?.id === e.id;
-							return /* @__PURE__ */ (0, $.jsxs)("tr", {
+							return /* @__PURE__ */ (0, Q.jsxs)("tr", {
 								onClick: () => o(e.id),
 								className: `cursor-pointer border-b border-[#ece5d7] dark:border-slate-800/70 transition-colors ${t ? "bg-[#eef1f8] dark:bg-sky-950/50 text-stone-950 dark:text-white" : "text-stone-700 dark:text-slate-300 hover:bg-[#f3eee2] dark:hover:bg-slate-800/40"}`,
 								children: [
-									/* @__PURE__ */ (0, $.jsx)("td", {
+									/* @__PURE__ */ (0, Q.jsx)("td", {
 										className: "py-2 px-3 tabular-nums",
 										children: e.id
 									}),
-									/* @__PURE__ */ (0, $.jsx)("td", {
+									/* @__PURE__ */ (0, Q.jsx)("td", {
 										className: "py-2 px-2 whitespace-nowrap",
 										children: e.observationPoint
 									}),
-									/* @__PURE__ */ (0, $.jsx)("td", {
+									/* @__PURE__ */ (0, Q.jsx)("td", {
 										className: "py-2 px-2 font-semibold",
 										children: e.proto
 									}),
-									/* @__PURE__ */ (0, $.jsx)("td", {
+									/* @__PURE__ */ (0, Q.jsx)("td", {
 										className: "py-2 px-2 tabular-nums",
 										children: e.vlanTag ?? "untagged"
 									}),
-									/* @__PURE__ */ (0, $.jsx)("td", {
+									/* @__PURE__ */ (0, Q.jsx)("td", {
 										className: "py-2 px-2",
-										children: /* @__PURE__ */ (0, $.jsx)("span", {
+										children: /* @__PURE__ */ (0, Q.jsx)("span", {
 											className: e.verdict === "dropped" ? "text-rose-600 dark:text-rose-400 font-semibold" : e.verdict === "rewritten" ? "text-amber-700 dark:text-amber-400 font-semibold" : "text-emerald-700 dark:text-emerald-400",
 											children: e.verdict === "dropped" ? "DROP" : e.verdict === "rewritten" ? "L3 REWRITE" : "FWD"
 										})
 									}),
-									/* @__PURE__ */ (0, $.jsx)("td", {
+									/* @__PURE__ */ (0, Q.jsx)("td", {
 										className: "py-2 px-3 font-sans text-xs",
 										children: e.info
 									})
 								]
 							}, e.id);
-						}), !l.length && /* @__PURE__ */ (0, $.jsx)("tr", { children: /* @__PURE__ */ (0, $.jsxs)("td", {
+						}), !l.length && /* @__PURE__ */ (0, Q.jsx)("tr", { children: /* @__PURE__ */ (0, Q.jsxs)("td", {
 							colSpan: 6,
 							className: "py-6 text-center font-sans text-stone-500",
 							children: [
@@ -57395,14 +58967,14 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 							]
 						}) })] })]
 					})
-				}), /* @__PURE__ */ (0, $.jsxs)("div", {
+				}), /* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "xl:col-span-5 space-y-4",
-					children: [u && /* @__PURE__ */ (0, $.jsxs)("div", {
+					children: [u && /* @__PURE__ */ (0, Q.jsxs)("div", {
 						className: "p-4 rounded-lg bg-[#fcfaf4] dark:bg-slate-900 border border-[#dfd8c8] dark:border-slate-800 space-y-3 text-xs",
 						children: [
-							/* @__PURE__ */ (0, $.jsxs)("div", {
+							/* @__PURE__ */ (0, Q.jsxs)("div", {
 								className: "flex items-center justify-between border-b border-[#ece5d7] dark:border-slate-800 pb-2",
-								children: [/* @__PURE__ */ (0, $.jsxs)("span", {
+								children: [/* @__PURE__ */ (0, Q.jsxs)("span", {
 									className: "font-semibold text-stone-900 dark:text-slate-100",
 									children: [
 										"Декодер кадра #",
@@ -57410,58 +58982,58 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 										" · ",
 										u.observationPoint
 									]
-								}), /* @__PURE__ */ (0, $.jsxs)("span", {
+								}), /* @__PURE__ */ (0, Q.jsxs)("span", {
 									className: "font-mono text-stone-500 tabular-nums",
 									children: [u.timeMs, " ms"]
 								})]
 							}),
-							/* @__PURE__ */ (0, $.jsxs)("div", {
+							/* @__PURE__ */ (0, Q.jsxs)("div", {
 								className: "space-y-2 font-mono text-[11.5px]",
-								children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+								children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 									className: "p-2.5 rounded bg-[#f3eee2] dark:bg-slate-950 border border-[#dfd8c8] dark:border-slate-800",
 									children: [
-										/* @__PURE__ */ (0, $.jsxs)("div", {
+										/* @__PURE__ */ (0, Q.jsxs)("div", {
 											className: "text-stone-500 mb-1",
 											children: ["L2 · Ethernet II ", u.vlanTag ? "+ IEEE 802.1Q" : ""]
 										}),
-										/* @__PURE__ */ (0, $.jsxs)("div", { children: ["Src MAC: ", u.ethSrc] }),
-										/* @__PURE__ */ (0, $.jsxs)("div", { children: ["Dst MAC: ", u.ethDst] }),
-										/* @__PURE__ */ (0, $.jsxs)("div", { children: ["EtherType: ", u.ethType] }),
-										u.vlanTag !== void 0 && /* @__PURE__ */ (0, $.jsxs)("div", {
+										/* @__PURE__ */ (0, Q.jsxs)("div", { children: ["Src MAC: ", u.ethSrc] }),
+										/* @__PURE__ */ (0, Q.jsxs)("div", { children: ["Dst MAC: ", u.ethDst] }),
+										/* @__PURE__ */ (0, Q.jsxs)("div", { children: ["EtherType: ", u.ethType] }),
+										u.vlanTag !== void 0 && /* @__PURE__ */ (0, Q.jsxs)("div", {
 											className: "text-[#1e3a8a] dark:text-sky-400 font-semibold",
 											children: ["802.1Q Tag: VID ", u.vlanTag]
 										})
 									]
-								}), u.ipSrc && /* @__PURE__ */ (0, $.jsxs)("div", {
+								}), u.ipSrc && /* @__PURE__ */ (0, Q.jsxs)("div", {
 									className: "p-2.5 rounded bg-[#f3eee2] dark:bg-slate-950 border border-[#dfd8c8] dark:border-slate-800",
 									children: [
-										/* @__PURE__ */ (0, $.jsx)("div", {
+										/* @__PURE__ */ (0, Q.jsx)("div", {
 											className: "text-stone-500 mb-1",
 											children: "L3 · IPv4 Header"
 										}),
-										/* @__PURE__ */ (0, $.jsxs)("div", { children: ["Src IP: ", u.ipSrc] }),
-										/* @__PURE__ */ (0, $.jsxs)("div", { children: ["Dst IP: ", u.ipDst] }),
-										/* @__PURE__ */ (0, $.jsxs)("div", { children: ["TTL: ", u.ttl] })
+										/* @__PURE__ */ (0, Q.jsxs)("div", { children: ["Src IP: ", u.ipSrc] }),
+										/* @__PURE__ */ (0, Q.jsxs)("div", { children: ["Dst IP: ", u.ipDst] }),
+										/* @__PURE__ */ (0, Q.jsxs)("div", { children: ["TTL: ", u.ttl] })
 									]
 								})]
 							}),
-							/* @__PURE__ */ (0, $.jsx)("p", {
+							/* @__PURE__ */ (0, Q.jsx)("p", {
 								className: "text-stone-600 dark:text-slate-300 leading-relaxed",
 								children: u.explanation
 							})
 						]
-					}), /* @__PURE__ */ (0, $.jsxs)("div", {
+					}), /* @__PURE__ */ (0, Q.jsxs)("div", {
 						className: "p-4 rounded-lg bg-[#fcfaf4] dark:bg-slate-900 border border-[#dfd8c8] dark:border-slate-800 space-y-2.5 text-xs",
 						children: [
-							/* @__PURE__ */ (0, $.jsx)("div", {
+							/* @__PURE__ */ (0, Q.jsx)("div", {
 								className: "font-semibold text-stone-900 dark:text-slate-100",
 								children: n.question
 							}),
-							/* @__PURE__ */ (0, $.jsx)("div", {
+							/* @__PURE__ */ (0, Q.jsx)("div", {
 								className: "space-y-1.5",
 								children: n.options.map((e) => {
 									let t = s === e.id, r = e.id === n.correctOptionId;
-									return /* @__PURE__ */ (0, $.jsx)("button", {
+									return /* @__PURE__ */ (0, Q.jsx)("button", {
 										type: "button",
 										onClick: () => c(e.id),
 										className: `w-full text-left px-3 py-2 rounded-md border transition-colors ${t ? r ? "border-emerald-600 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-900 dark:text-emerald-200" : "border-rose-500 bg-rose-50 dark:bg-rose-950/50 text-rose-900 dark:text-rose-200" : "border-[#dfd8c8] dark:border-slate-800 hover:border-[#b5ab96] text-stone-700 dark:text-slate-300"}`,
@@ -57469,7 +59041,7 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 									}, e.id);
 								})
 							}),
-							s && /* @__PURE__ */ (0, $.jsx)("div", {
+							s && /* @__PURE__ */ (0, Q.jsx)("div", {
 								className: "text-xs pt-1 text-stone-600 dark:text-slate-300",
 								children: s === n.correctOptionId ? n.solutionNote : "Проверьте заголовки кадра в декодере выше и попробуйте снова."
 							})
@@ -57479,12 +59051,12 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 			})
 		]
 	});
-}, Wd = ({ onOpenInCli: e }) => {
+}, Xd = ({ onOpenInCli: e }) => {
 	let [t, n] = (0, C.useState)(() => Qe() ?? {
-		state: Au(ku()),
+		state: Iu(Fu()),
 		revision: 1
-	}), [r, i] = (0, C.useState)(t.state.activeDeviceId), [a, o] = (0, C.useState)(null), [s, c] = (0, C.useState)("stp"), [l, u] = (0, C.useState)(0), d = t.state, f = (0, C.useMemo)(() => Mu(d), [d]), p = (0, C.useMemo)(() => {
-		let e = Object.fromEntries(ku().nodes.map((e) => [e.id, {
+	}), [r, i] = (0, C.useState)(t.state.activeDeviceId), [a, o] = (0, C.useState)(null), [s, c] = (0, C.useState)("stp"), [l, u] = (0, C.useState)(0), d = t.state, f = (0, C.useMemo)(() => Ru(d), [d]), p = (0, C.useMemo)(() => {
+		let e = Object.fromEntries(Fu().nodes.map((e) => [e.id, {
 			x: e.x,
 			y: e.y
 		}]));
@@ -57503,57 +59075,57 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 		}), o(null), r && i(r), $e(e, a);
 	}
 	function h(e) {
-		let t = Nu(d, e);
+		let t = zu(d, e);
 		t.state !== d && m(t.state, t.selectedNode);
 	}
 	function g() {
-		e(ju({
+		e(Lu({
 			...d,
 			activeDeviceId: r
 		}, t.revision));
 	}
-	return /* @__PURE__ */ (0, $.jsxs)("div", {
+	return /* @__PURE__ */ (0, Q.jsxs)("div", {
 		className: "space-y-4",
-		children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+		children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 			className: "flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#dfd8c8] dark:border-slate-800",
-			children: [/* @__PURE__ */ (0, $.jsx)("div", {
+			children: [/* @__PURE__ */ (0, Q.jsx)("div", {
 				className: "flex flex-wrap items-center gap-2",
-				children: /* @__PURE__ */ (0, $.jsxs)("button", {
+				children: /* @__PURE__ */ (0, Q.jsxs)("button", {
 					type: "button",
 					onClick: () => {
-						let e = Au(ku());
+						let e = Iu(Fu());
 						m(e, e.activeDeviceId), Je("network-builder", {}), u((e) => e + 1);
 					},
 					className: "inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md border border-[#cfc6b4] dark:border-slate-700 bg-[#fcfaf4] dark:bg-slate-900 text-stone-600 dark:text-slate-300 hover:bg-[#ede7da] dark:hover:bg-slate-800",
-					children: [/* @__PURE__ */ (0, $.jsx)(Ee, { className: "w-3.5 h-3.5" }), "Сброс"]
+					children: [/* @__PURE__ */ (0, Q.jsx)(Ee, { className: "w-3.5 h-3.5" }), "Сброс"]
 				})
-			}), /* @__PURE__ */ (0, $.jsxs)("button", {
+			}), /* @__PURE__ */ (0, Q.jsxs)("button", {
 				type: "button",
 				onClick: g,
 				className: "inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-md bg-[#1e3a8a] dark:bg-sky-600 text-white hover:bg-[#1e40af] dark:hover:bg-sky-500 whitespace-nowrap",
-				children: ["Открыть схему в Network CLI", /* @__PURE__ */ (0, $.jsx)(ee, { className: "w-3.5 h-3.5" })]
+				children: ["Открыть схему в Network CLI", /* @__PURE__ */ (0, Q.jsx)(ee, { className: "w-3.5 h-3.5" })]
 			})]
-		}), /* @__PURE__ */ (0, $.jsxs)("div", {
+		}), /* @__PURE__ */ (0, Q.jsxs)("div", {
 			className: "grid grid-cols-1 xl:grid-cols-12 gap-4 items-start",
-			children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+			children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 				className: "xl:col-span-8 space-y-2",
-				children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+				children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "text-xs text-stone-600 dark:text-slate-300 flex flex-wrap items-center justify-between gap-2",
-					children: [/* @__PURE__ */ (0, $.jsx)("span", { children: "Выберите устройство или кабель на схеме." }), /* @__PURE__ */ (0, $.jsxs)("span", {
+					children: [/* @__PURE__ */ (0, Q.jsx)("span", { children: "Выберите устройство или кабель на схеме." }), /* @__PURE__ */ (0, Q.jsxs)("span", {
 						className: "font-mono text-stone-500",
 						children: [
 							"rev.",
 							t.revision,
 							" · CST Root: ",
-							/* @__PURE__ */ (0, $.jsx)("strong", {
+							/* @__PURE__ */ (0, Q.jsx)("strong", {
 								className: "text-stone-900 dark:text-slate-100",
 								children: f.rootDevice.toUpperCase()
 							})
 						]
 					})]
-				}), /* @__PURE__ */ (0, $.jsx)("div", {
+				}), /* @__PURE__ */ (0, Q.jsx)("div", {
 					className: "h-[400px]",
-					children: /* @__PURE__ */ (0, $.jsx)(Yu, {
+					children: /* @__PURE__ */ (0, Q.jsx)(td, {
 						state: d,
 						activeDeviceId: r,
 						overlay: s,
@@ -57569,11 +59141,11 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 						onGoToTasks: () => document.getElementById("builder-links")?.scrollIntoView({ block: "nearest" }),
 						positionKey: "network-builder",
 						initialPositions: p,
-						renderGraph: (e, t, n, r) => /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [d.links.map((t, n) => {
+						renderGraph: (e, t, n, r) => /* @__PURE__ */ (0, Q.jsxs)(Q.Fragment, { children: [d.links.map((t, n) => {
 							let i = e.nodeMap[t.a], o = e.nodeMap[t.b];
 							if (!i || !o) return null;
-							let c = t.up && !!(d.devices[t.a]?.interfaces[t.aIf]?.adminUp && d.devices[t.b]?.interfaces[t.bIf]?.adminUp), l = c && f.blockedLinks.has(n), u = `${pu(t.aIf)} ↔ ${pu(t.bIf)}`, p = c ? l ? "(•) STP BLK" : s === "l1" ? u : "FWD" : "(×) DOWN";
-							return /* @__PURE__ */ (0, $.jsxs)("g", {
+							let c = t.up && !!(d.devices[t.a]?.interfaces[t.aIf]?.adminUp && d.devices[t.b]?.interfaces[t.bIf]?.adminUp), l = c && f.blockedLinks.has(n), u = `${yu(t.aIf)} ↔ ${yu(t.bIf)}`, p = c ? l ? "(•) STP BLK" : s === "l1" ? u : "FWD" : "(×) DOWN";
+							return /* @__PURE__ */ (0, Q.jsxs)("g", {
 								"data-topology-link": n,
 								role: "button",
 								tabIndex: 0,
@@ -57583,7 +59155,7 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 								},
 								className: "cursor-pointer",
 								children: [
-									/* @__PURE__ */ (0, $.jsx)("line", {
+									/* @__PURE__ */ (0, Q.jsx)("line", {
 										x1: i.x,
 										y1: i.y,
 										x2: o.x,
@@ -57591,7 +59163,7 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 										stroke: "transparent",
 										strokeWidth: 16
 									}),
-									/* @__PURE__ */ (0, $.jsx)("line", {
+									/* @__PURE__ */ (0, Q.jsx)("line", {
 										x1: i.x,
 										y1: i.y,
 										x2: o.x,
@@ -57600,16 +59172,16 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 										strokeDasharray: !c || l ? "6 4" : void 0,
 										className: c ? l ? "stroke-amber-500" : "stroke-emerald-600 dark:stroke-emerald-400" : "stroke-rose-500"
 									}),
-									/* @__PURE__ */ (0, $.jsxs)("g", {
+									/* @__PURE__ */ (0, Q.jsxs)("g", {
 										transform: `translate(${(i.x + o.x) / 2}, ${(i.y + o.y) / 2})`,
-										children: [/* @__PURE__ */ (0, $.jsx)("rect", {
+										children: [/* @__PURE__ */ (0, Q.jsx)("rect", {
 											x: -34,
 											y: -9,
 											width: 68,
 											height: 18,
 											rx: 4,
 											className: "fill-[#fcfaf4] dark:fill-slate-900 stroke-[#cfc6b4] dark:stroke-slate-700"
-										}), /* @__PURE__ */ (0, $.jsx)("text", {
+										}), /* @__PURE__ */ (0, Q.jsx)("text", {
 											y: 3,
 											textAnchor: "middle",
 											className: "text-[9px] font-mono fill-stone-700 dark:fill-slate-200",
@@ -57620,7 +59192,7 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 							}, `${t.a}:${t.aIf}-${t.b}:${t.bIf}`);
 						}), e.nodes.map((e) => {
 							let r = d.devices[e.id], i = t === e.id, a = f.rootDevice === e.id, o = Object.values(r.interfaces).find((e) => e.ipv4)?.ipv4, c = s === "l3" && o ? `${o.address}/${o.prefix}` : s === "vlan" && e.kind === "switch" ? `VLAN ${Object.keys(r.vlans).join(",")}` : e.kind === "host" ? "LINUX HOST" : e.kind === "router" ? "CISCO ROUTER" : `CISCO${a ? " · ROOT" : ""}`;
-							return /* @__PURE__ */ (0, $.jsxs)("g", {
+							return /* @__PURE__ */ (0, Q.jsxs)("g", {
 								"data-topology-node": e.id,
 								transform: `translate(${e.x - 54}, ${e.y - 24})`,
 								className: "cursor-pointer",
@@ -57631,20 +59203,20 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 									(t.key === "Enter" || t.key === " ") && (t.preventDefault(), n(e.id));
 								},
 								children: [
-									/* @__PURE__ */ (0, $.jsx)("rect", {
+									/* @__PURE__ */ (0, Q.jsx)("rect", {
 										width: 108,
 										height: 48,
 										rx: e.kind === "host" ? 8 : 5,
 										className: i ? "fill-[#eef1f8] dark:fill-sky-950 stroke-[#1e3a8a] dark:stroke-sky-400" : "fill-[#fcfaf4] dark:fill-slate-900 stroke-[#cfc6b4] dark:stroke-slate-700 hover:stroke-[#1e3a8a] dark:hover:stroke-sky-500",
 										strokeWidth: i ? 2.4 : 1.3
 									}),
-									/* @__PURE__ */ (0, $.jsx)("text", {
+									/* @__PURE__ */ (0, Q.jsx)("text", {
 										x: 10,
 										y: 16,
 										className: "text-[9px] font-mono fill-stone-500 dark:fill-slate-300",
 										children: c
 									}),
-									/* @__PURE__ */ (0, $.jsx)("text", {
+									/* @__PURE__ */ (0, Q.jsx)("text", {
 										x: 10,
 										y: 34,
 										className: "text-[12.5px] font-semibold fill-stone-900 dark:fill-slate-100",
@@ -57655,16 +59227,16 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 						})] })
 					}, l)
 				})]
-			}), /* @__PURE__ */ (0, $.jsxs)("div", {
+			}), /* @__PURE__ */ (0, Q.jsxs)("div", {
 				className: "xl:col-span-4 space-y-3 text-xs",
-				children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+				children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "p-4 rounded-lg bg-[#fcfaf4] dark:bg-slate-900 border border-[#dfd8c8] dark:border-slate-800 space-y-2",
-					children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+					children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 						className: "font-semibold text-stone-900 dark:text-slate-100 flex items-center gap-1.5",
-						children: [/* @__PURE__ */ (0, $.jsx)(fe, { className: "w-3.5 h-3.5 text-[#1e3a8a] dark:text-sky-400" }), "Выбор CST Root Bridge"]
-					}), /* @__PURE__ */ (0, $.jsx)("div", {
+						children: [/* @__PURE__ */ (0, Q.jsx)(fe, { className: "w-3.5 h-3.5 text-[#1e3a8a] dark:text-sky-400" }), "Выбор CST Root Bridge"]
+					}), /* @__PURE__ */ (0, Q.jsx)("div", {
 						className: "flex flex-wrap gap-1.5",
-						children: Object.values(d.devices).filter((e) => mu(e) === "switch").map((e) => /* @__PURE__ */ (0, $.jsxs)("button", {
+						children: Object.values(d.devices).filter((e) => bu(e) === "switch").map((e) => /* @__PURE__ */ (0, Q.jsxs)("button", {
 							type: "button",
 							onClick: () => h({
 								type: "root",
@@ -57679,19 +59251,19 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 							]
 						}, e.id))
 					})]
-				}), /* @__PURE__ */ (0, $.jsxs)("div", {
+				}), /* @__PURE__ */ (0, Q.jsxs)("div", {
 					id: "builder-links",
 					className: "p-4 rounded-lg bg-[#fcfaf4] dark:bg-slate-900 border border-[#dfd8c8] dark:border-slate-800 space-y-2 max-h-[250px] overflow-y-auto",
-					children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+					children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 						className: "font-semibold text-stone-900 dark:text-slate-100",
 						children: [
 							"Связи (",
 							d.links.length,
 							")"
 						]
-					}), d.links.map((e, t) => /* @__PURE__ */ (0, $.jsxs)("div", {
+					}), d.links.map((e, t) => /* @__PURE__ */ (0, Q.jsxs)("div", {
 						className: "flex items-center justify-between gap-2 py-1.5 border-b border-[#ece5d7] dark:border-slate-800/70 last:border-0 font-mono text-[11px]",
-						children: [/* @__PURE__ */ (0, $.jsxs)("span", {
+						children: [/* @__PURE__ */ (0, Q.jsxs)("span", {
 							className: "truncate text-stone-700 dark:text-slate-300",
 							children: [
 								e.a.toUpperCase(),
@@ -57701,9 +59273,9 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 								e.up ? f.blockedLinks.has(t) ? "BLK" : "FWD" : "DOWN",
 								")"
 							]
-						}), /* @__PURE__ */ (0, $.jsxs)("div", {
+						}), /* @__PURE__ */ (0, Q.jsxs)("div", {
 							className: "flex items-center gap-1 shrink-0",
-							children: [/* @__PURE__ */ (0, $.jsx)("button", {
+							children: [/* @__PURE__ */ (0, Q.jsx)("button", {
 								type: "button",
 								onClick: () => h({
 									type: "toggle-link",
@@ -57711,8 +59283,8 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 								}),
 								title: "Включить/разорвать линк",
 								className: "p-1 rounded hover:bg-[#ede7da] dark:hover:bg-slate-800 text-stone-600 dark:text-slate-400",
-								children: /* @__PURE__ */ (0, $.jsx)(Fe, { className: "w-3.5 h-3.5" })
-							}), /* @__PURE__ */ (0, $.jsx)("button", {
+								children: /* @__PURE__ */ (0, Q.jsx)(Fe, { className: "w-3.5 h-3.5" })
+							}), /* @__PURE__ */ (0, Q.jsx)("button", {
 								type: "button",
 								onClick: () => h({
 									type: "remove-link",
@@ -57720,7 +59292,7 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 								}),
 								title: "Удалить связь",
 								className: "p-1 rounded hover:bg-rose-50 dark:hover:bg-rose-950 text-rose-600",
-								children: /* @__PURE__ */ (0, $.jsx)(N, { className: "w-3.5 h-3.5" })
+								children: /* @__PURE__ */ (0, Q.jsx)(N, { className: "w-3.5 h-3.5" })
 							})]
 						})]
 					}, `${e.a}:${e.aIf}-${e.b}:${e.bIf}`))]
@@ -57728,8 +59300,8 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 			})]
 		})]
 	});
-}, Gd = () => {
-	let [e, t] = (0, C.useState)(Pu), [n, r] = (0, C.useState)(!0), [i, a] = (0, C.useState)(!0), o = (0, C.useMemo)(() => Fu(e, n, i), [
+}, Zd = () => {
+	let [e, t] = (0, C.useState)(Bu), [n, r] = (0, C.useState)(!0), [i, a] = (0, C.useState)(!0), o = (0, C.useMemo)(() => Vu(e, n, i), [
 		e,
 		n,
 		i
@@ -57770,80 +59342,80 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 			]
 		}, null, 2));
 	}
-	return /* @__PURE__ */ (0, $.jsxs)("div", {
+	return /* @__PURE__ */ (0, Q.jsxs)("div", {
 		className: "space-y-4",
-		children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+		children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 			className: "flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#dfd8c8] dark:border-slate-800",
-			children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+			children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 				className: "space-y-0.5",
-				children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+				children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "text-sm font-semibold text-stone-900 dark:text-slate-100 flex items-center gap-2",
-					children: [/* @__PURE__ */ (0, $.jsx)(oe, { className: "w-4 h-4 text-[#1e3a8a] dark:text-sky-400" }), "Декларативная инвентаризация и генерация Cisco IOS (без исполнения кода на хосте)"]
-				}), /* @__PURE__ */ (0, $.jsxs)("p", {
+					children: [/* @__PURE__ */ (0, Q.jsx)(oe, { className: "w-4 h-4 text-[#1e3a8a] dark:text-sky-400" }), "Декларативная инвентаризация и генерация Cisco IOS (без исполнения кода на хосте)"]
+				}), /* @__PURE__ */ (0, Q.jsxs)("p", {
 					className: "text-xs text-stone-500 dark:text-slate-400",
 					children: [
 						"Исправьте строковый тип ",
-						/* @__PURE__ */ (0, $.jsx)("code", {
+						/* @__PURE__ */ (0, Q.jsx)("code", {
 							className: "font-mono",
 							children: "\"false\""
 						}),
 						" и недостающую VLAN 20 на ",
-						/* @__PURE__ */ (0, $.jsx)("code", {
+						/* @__PURE__ */ (0, Q.jsx)("code", {
 							className: "font-mono",
 							children: "SW2 Fa0/24"
 						}),
 						" в JSON-инвентаре, чтобы dry-run прошёл аудит."
 					]
 				})]
-			}), /* @__PURE__ */ (0, $.jsxs)("div", {
+			}), /* @__PURE__ */ (0, Q.jsxs)("div", {
 				className: "flex items-center gap-2",
-				children: [/* @__PURE__ */ (0, $.jsx)("button", {
+				children: [/* @__PURE__ */ (0, Q.jsx)("button", {
 					type: "button",
-					onClick: () => t(Pu),
+					onClick: () => t(Bu),
 					className: "px-3 py-1.5 text-xs font-medium rounded-md border border-[#cfc6b4] dark:border-slate-700 bg-[#fcfaf4] dark:bg-slate-900 text-stone-700 dark:text-slate-200 hover:bg-[#ede7da] dark:hover:bg-slate-800",
 					children: "Исходный JSON"
-				}), /* @__PURE__ */ (0, $.jsx)("button", {
+				}), /* @__PURE__ */ (0, Q.jsx)("button", {
 					type: "button",
 					onClick: s,
 					className: "px-3 py-1.5 text-xs font-medium rounded-md border border-[#1e3a8a] dark:border-sky-600 bg-[#fcfaf4] dark:bg-slate-900 text-[#1e3a8a] dark:text-sky-300 hover:bg-[#eef1f8] dark:hover:bg-sky-950/50",
 					children: "Применить эталонное исправление"
 				})]
 			})]
-		}), /* @__PURE__ */ (0, $.jsxs)("div", {
+		}), /* @__PURE__ */ (0, Q.jsxs)("div", {
 			className: "grid grid-cols-1 xl:grid-cols-12 gap-4 items-start",
-			children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+			children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 				className: "xl:col-span-6 space-y-2",
-				children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+				children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "flex flex-wrap items-center justify-between gap-2 text-xs",
-					children: [/* @__PURE__ */ (0, $.jsx)("span", {
+					children: [/* @__PURE__ */ (0, Q.jsx)("span", {
 						className: "font-medium text-stone-700 dark:text-slate-300",
 						children: "inventory.json (Source of Truth)"
-					}), /* @__PURE__ */ (0, $.jsxs)("div", {
+					}), /* @__PURE__ */ (0, Q.jsxs)("div", {
 						className: "flex items-center gap-4",
-						children: [/* @__PURE__ */ (0, $.jsxs)("label", {
+						children: [/* @__PURE__ */ (0, Q.jsxs)("label", {
 							className: "inline-flex items-center gap-1.5 text-stone-600 dark:text-slate-300 cursor-pointer",
 							children: [
-								/* @__PURE__ */ (0, $.jsx)("input", {
+								/* @__PURE__ */ (0, Q.jsx)("input", {
 									type: "checkbox",
 									checked: n,
 									onChange: (e) => r(e.target.checked)
 								}),
 								"Строгий ",
-								/* @__PURE__ */ (0, $.jsx)("code", {
+								/* @__PURE__ */ (0, Q.jsx)("code", {
 									className: "font-mono",
 									children: "enabled === true"
 								})
 							]
-						}), /* @__PURE__ */ (0, $.jsxs)("label", {
+						}), /* @__PURE__ */ (0, Q.jsxs)("label", {
 							className: "inline-flex items-center gap-1.5 text-stone-600 dark:text-slate-300 cursor-pointer",
-							children: [/* @__PURE__ */ (0, $.jsx)("input", {
+							children: [/* @__PURE__ */ (0, Q.jsx)("input", {
 								type: "checkbox",
 								checked: i,
 								onChange: (e) => a(e.target.checked)
 							}), "Аудит VLAN на trunk"]
 						})]
 					})]
-				}), /* @__PURE__ */ (0, $.jsx)("textarea", {
+				}), /* @__PURE__ */ (0, Q.jsx)("textarea", {
 					value: e,
 					onChange: (e) => t(e.target.value),
 					rows: 15,
@@ -57851,35 +59423,35 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 					"aria-label": "Редактор JSON инвентаря сети",
 					className: "w-full p-3.5 rounded-lg bg-[#0b1220] text-slate-100 font-mono text-xs leading-relaxed border border-slate-700 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a] dark:focus:ring-sky-500"
 				})]
-			}), /* @__PURE__ */ (0, $.jsxs)("div", {
+			}), /* @__PURE__ */ (0, Q.jsxs)("div", {
 				className: "xl:col-span-6 space-y-3",
-				children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+				children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "p-4 rounded-lg bg-[#fcfaf4] dark:bg-slate-900 border border-[#dfd8c8] dark:border-slate-800 space-y-2 text-xs",
-					children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+					children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 						className: "flex items-center justify-between",
-						children: [/* @__PURE__ */ (0, $.jsx)("span", {
+						children: [/* @__PURE__ */ (0, Q.jsx)("span", {
 							className: "font-semibold text-stone-900 dark:text-slate-100",
 							children: "Результат статического аудита (zero-eval)"
-						}), /* @__PURE__ */ (0, $.jsx)("span", {
+						}), /* @__PURE__ */ (0, Q.jsx)("span", {
 							className: `font-mono font-semibold ${o.passed ? "text-emerald-700 dark:text-emerald-400" : "text-amber-700 dark:text-amber-400"}`,
 							children: o.passed ? "PASS · ГОТОВО К ВЫКАТКЕ" : `ПРЕДУПРЕЖДЕНИЙ: ${o.warnings.length}`
 						})]
-					}), o.warnings.length ? /* @__PURE__ */ (0, $.jsx)("ul", {
+					}), o.warnings.length ? /* @__PURE__ */ (0, Q.jsx)("ul", {
 						className: "space-y-1 text-amber-800 dark:text-amber-300",
-						children: o.warnings.map((e, t) => /* @__PURE__ */ (0, $.jsxs)("li", { children: ["• ", e] }, t))
-					}) : /* @__PURE__ */ (0, $.jsxs)("div", {
+						children: o.warnings.map((e, t) => /* @__PURE__ */ (0, Q.jsxs)("li", { children: ["• ", e] }, t))
+					}) : /* @__PURE__ */ (0, Q.jsxs)("div", {
 						className: "text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5",
-						children: [/* @__PURE__ */ (0, $.jsx)(ne, { className: "w-4 h-4" }), "Ошибок типов и рассинхронизации trunk VLAN не обнаружено."]
+						children: [/* @__PURE__ */ (0, Q.jsx)(ne, { className: "w-4 h-4" }), "Ошибок типов и рассинхронизации trunk VLAN не обнаружено."]
 					})]
-				}), /* @__PURE__ */ (0, $.jsxs)("div", {
+				}), /* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "rounded-lg bg-[#0b1220] border border-slate-700 overflow-hidden",
-					children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+					children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 						className: "px-3.5 py-2 bg-[#10192b] border-b border-slate-800 text-xs font-mono text-slate-300 flex justify-between",
-						children: [/* @__PURE__ */ (0, $.jsx)("span", { children: "Dry-run сгенерированного Cisco IOS CLI" }), /* @__PURE__ */ (0, $.jsxs)("span", {
+						children: [/* @__PURE__ */ (0, Q.jsx)("span", { children: "Dry-run сгенерированного Cisco IOS CLI" }), /* @__PURE__ */ (0, Q.jsxs)("span", {
 							className: "text-slate-400",
 							children: ["Активных портов: ", o.activePortsCount]
 						})]
-					}), /* @__PURE__ */ (0, $.jsx)("pre", {
+					}), /* @__PURE__ */ (0, Q.jsx)("pre", {
 						className: "p-3.5 font-mono text-xs text-slate-200 leading-relaxed max-h-[260px] overflow-y-auto",
 						children: o.generatedCli.join("\n") || "! Нет сгенерированной конфигурации"
 					})]
@@ -57887,7 +59459,7 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 			})]
 		})]
 	});
-}, Kd = [
+}, Qd = [
 	{
 		id: "edge",
 		title: "Ingress Edge",
@@ -57906,8 +59478,8 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 		cidr: "10.40.20.0/24",
 		role: "БД и диагностика (без прямого входа с Edge)"
 	}
-], qd = () => {
-	let [e, t] = (0, C.useState)(() => Iu()), n = (0, C.useMemo)(() => Lu(e), [e]);
+], $d = () => {
+	let [e, t] = (0, C.useState)(() => Hu()), n = (0, C.useMemo)(() => Uu(e), [e]);
 	function r(e, n) {
 		t((t) => ({
 			...t,
@@ -57926,77 +59498,77 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 			} : t)
 		}));
 	}
-	return /* @__PURE__ */ (0, $.jsxs)("div", {
+	return /* @__PURE__ */ (0, Q.jsxs)("div", {
 		className: "space-y-4",
 		children: [
-			/* @__PURE__ */ (0, $.jsxs)("div", {
+			/* @__PURE__ */ (0, Q.jsxs)("div", {
 				className: "flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#dfd8c8] dark:border-slate-800",
-				children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+				children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "space-y-0.5",
-					children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+					children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 						className: "text-sm font-semibold text-stone-900 dark:text-slate-100 flex items-center gap-2",
-						children: [/* @__PURE__ */ (0, $.jsx)(ae, { className: "w-4 h-4 text-[#1e3a8a] dark:text-sky-400" }), "Сегментация VPC и направленные правила Security Groups"]
-					}), /* @__PURE__ */ (0, $.jsx)("p", {
+						children: [/* @__PURE__ */ (0, Q.jsx)(ae, { className: "w-4 h-4 text-[#1e3a8a] dark:text-sky-400" }), "Сегментация VPC и направленные правила Security Groups"]
+					}), /* @__PURE__ */ (0, Q.jsx)("p", {
 						className: "text-xs text-stone-500 dark:text-slate-400",
 						children: "Разместите Orders API в Application Tier, Postgres DB в Private Data, разрешите цепочку Edge→App→Data и закройте прямой доступ Edge→Data."
 					})]
-				}), /* @__PURE__ */ (0, $.jsxs)("button", {
+				}), /* @__PURE__ */ (0, Q.jsxs)("button", {
 					type: "button",
-					onClick: () => t(Iu()),
+					onClick: () => t(Hu()),
 					className: "inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md border border-[#cfc6b4] dark:border-slate-700 bg-[#fcfaf4] dark:bg-slate-900 text-stone-700 dark:text-slate-200 hover:bg-[#ede7da] dark:hover:bg-slate-800",
-					children: [/* @__PURE__ */ (0, $.jsx)(Ee, { className: "w-3.5 h-3.5" }), "Сброс"]
+					children: [/* @__PURE__ */ (0, Q.jsx)(Ee, { className: "w-3.5 h-3.5" }), "Сброс"]
 				})]
 			}),
-			/* @__PURE__ */ (0, $.jsx)("div", {
+			/* @__PURE__ */ (0, Q.jsx)("div", {
 				className: "grid grid-cols-1 md:grid-cols-3 gap-4",
-				children: Kd.map((t) => {
+				children: Qd.map((t) => {
 					let n = e.workloads.filter((e) => e.segment === t.id);
-					return /* @__PURE__ */ (0, $.jsxs)("div", {
+					return /* @__PURE__ */ (0, Q.jsxs)("div", {
 						className: "p-4 rounded-lg bg-[#fcfaf4] dark:bg-slate-900 border border-[#dfd8c8] dark:border-slate-800 space-y-3",
-						children: [/* @__PURE__ */ (0, $.jsxs)("div", { children: [
-							/* @__PURE__ */ (0, $.jsx)("div", {
+						children: [/* @__PURE__ */ (0, Q.jsxs)("div", { children: [
+							/* @__PURE__ */ (0, Q.jsx)("div", {
 								className: "text-xs font-mono text-stone-500",
 								children: t.cidr
 							}),
-							/* @__PURE__ */ (0, $.jsx)("div", {
+							/* @__PURE__ */ (0, Q.jsx)("div", {
 								className: "text-sm font-semibold text-stone-900 dark:text-slate-100",
 								children: t.title
 							}),
-							/* @__PURE__ */ (0, $.jsx)("div", {
+							/* @__PURE__ */ (0, Q.jsx)("div", {
 								className: "text-xs text-stone-500 dark:text-slate-400",
 								children: t.role
 							})
-						] }), /* @__PURE__ */ (0, $.jsx)("div", {
+						] }), /* @__PURE__ */ (0, Q.jsx)("div", {
 							className: "space-y-2 pt-2 border-t border-[#ece5d7] dark:border-slate-800",
-							children: n.length ? n.map((e) => /* @__PURE__ */ (0, $.jsxs)("div", {
+							children: n.length ? n.map((e) => /* @__PURE__ */ (0, Q.jsxs)("div", {
 								className: "p-2.5 rounded-md bg-[#f3eee2] dark:bg-slate-950 border border-[#dfd8c8] dark:border-slate-800 flex items-center justify-between gap-2 text-xs",
-								children: [/* @__PURE__ */ (0, $.jsxs)("div", { children: [/* @__PURE__ */ (0, $.jsx)("div", {
+								children: [/* @__PURE__ */ (0, Q.jsxs)("div", { children: [/* @__PURE__ */ (0, Q.jsx)("div", {
 									className: "font-semibold text-stone-900 dark:text-slate-100",
 									children: e.name
-								}), /* @__PURE__ */ (0, $.jsxs)("div", {
+								}), /* @__PURE__ */ (0, Q.jsxs)("div", {
 									className: "font-mono text-[11px] text-stone-500",
 									children: ["TCP :", e.port]
-								})] }), /* @__PURE__ */ (0, $.jsxs)("select", {
+								})] }), /* @__PURE__ */ (0, Q.jsxs)("select", {
 									value: e.segment,
 									"aria-label": `Сегмент для ${e.name}`,
 									onChange: (t) => r(e.id, t.target.value),
 									className: "rounded border border-[#cfc6b4] dark:border-slate-700 bg-[#fcfaf4] dark:bg-slate-900 px-2 py-1 text-[11px]",
 									children: [
-										/* @__PURE__ */ (0, $.jsx)("option", {
+										/* @__PURE__ */ (0, Q.jsx)("option", {
 											value: "edge",
 											children: "Edge"
 										}),
-										/* @__PURE__ */ (0, $.jsx)("option", {
+										/* @__PURE__ */ (0, Q.jsx)("option", {
 											value: "app",
 											children: "App"
 										}),
-										/* @__PURE__ */ (0, $.jsx)("option", {
+										/* @__PURE__ */ (0, Q.jsx)("option", {
 											value: "data",
 											children: "Data"
 										})
 									]
 								})]
-							}, e.id)) : /* @__PURE__ */ (0, $.jsx)("div", {
+							}, e.id)) : /* @__PURE__ */ (0, Q.jsx)("div", {
 								className: "text-xs text-stone-400 py-3",
 								children: "Нет размещённых сервисов"
 							})
@@ -58004,19 +59576,19 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 					}, t.id);
 				})
 			}),
-			/* @__PURE__ */ (0, $.jsxs)("div", {
+			/* @__PURE__ */ (0, Q.jsxs)("div", {
 				className: "grid grid-cols-1 xl:grid-cols-12 gap-4 items-start",
-				children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+				children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "xl:col-span-6 p-4 rounded-lg bg-[#fcfaf4] dark:bg-slate-900 border border-[#dfd8c8] dark:border-slate-800 space-y-2.5 text-xs",
-					children: [/* @__PURE__ */ (0, $.jsx)("div", {
+					children: [/* @__PURE__ */ (0, Q.jsx)("div", {
 						className: "font-semibold text-stone-900 dark:text-slate-100",
 						children: "Направленные правила Security Groups"
-					}), e.rules.map((e) => /* @__PURE__ */ (0, $.jsxs)("div", {
+					}), e.rules.map((e) => /* @__PURE__ */ (0, Q.jsxs)("div", {
 						className: "flex items-center justify-between gap-3 py-2 border-b border-[#ece5d7] dark:border-slate-800/70 last:border-0",
-						children: [/* @__PURE__ */ (0, $.jsxs)("div", { children: [/* @__PURE__ */ (0, $.jsx)("div", {
+						children: [/* @__PURE__ */ (0, Q.jsxs)("div", { children: [/* @__PURE__ */ (0, Q.jsx)("div", {
 							className: "font-medium text-stone-800 dark:text-slate-200",
 							children: e.label
-						}), /* @__PURE__ */ (0, $.jsxs)("div", {
+						}), /* @__PURE__ */ (0, Q.jsxs)("div", {
 							className: "font-mono text-[11px] text-stone-500",
 							children: [
 								e.from,
@@ -58025,40 +59597,40 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 								" · tcp/",
 								e.port
 							]
-						})] }), /* @__PURE__ */ (0, $.jsx)("button", {
+						})] }), /* @__PURE__ */ (0, Q.jsx)("button", {
 							type: "button",
 							onClick: () => i(e.id),
 							className: `px-3 py-1 rounded font-mono text-[11px] font-semibold border transition-colors ${e.action === "allow" ? "border-emerald-600 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300" : "border-rose-500 bg-rose-50 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300"}`,
 							children: e.action.toUpperCase()
 						})]
 					}, e.id))]
-				}), /* @__PURE__ */ (0, $.jsxs)("div", {
+				}), /* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "xl:col-span-6 p-4 rounded-lg bg-[#fcfaf4] dark:bg-slate-900 border border-[#dfd8c8] dark:border-slate-800 space-y-3 text-xs",
-					children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+					children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 						className: "flex items-center justify-between",
-						children: [/* @__PURE__ */ (0, $.jsx)("span", {
+						children: [/* @__PURE__ */ (0, Q.jsx)("span", {
 							className: "font-semibold text-stone-900 dark:text-slate-100",
 							children: "Проверка сетевых потоков"
-						}), /* @__PURE__ */ (0, $.jsx)("span", {
+						}), /* @__PURE__ */ (0, Q.jsx)("span", {
 							className: `font-mono font-semibold ${n.allPassed ? "text-emerald-700 dark:text-emerald-400" : "text-amber-700 dark:text-amber-400"}`,
 							children: n.allPassed ? "АРХИТЕКТУРА КОРРЕКТНА" : "ТРЕБУЕТСЯ НАСТРОЙКА"
 						})]
-					}), /* @__PURE__ */ (0, $.jsx)("div", {
+					}), /* @__PURE__ */ (0, Q.jsx)("div", {
 						className: "space-y-2",
 						children: n.flows.map((e, t) => {
 							let n = e.allowed === e.expectedAllowed;
-							return /* @__PURE__ */ (0, $.jsxs)("div", {
+							return /* @__PURE__ */ (0, Q.jsxs)("div", {
 								className: "p-3 rounded-md border border-[#dfd8c8] dark:border-slate-800 bg-[#f3eee2] dark:bg-slate-950/50 space-y-1",
-								children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+								children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 									className: "flex items-center justify-between gap-2",
-									children: [/* @__PURE__ */ (0, $.jsx)("span", {
+									children: [/* @__PURE__ */ (0, Q.jsx)("span", {
 										className: "font-medium text-stone-900 dark:text-slate-100",
 										children: e.label
-									}), /* @__PURE__ */ (0, $.jsxs)("span", {
+									}), /* @__PURE__ */ (0, Q.jsxs)("span", {
 										className: `inline-flex items-center gap-1 font-mono font-semibold ${n ? "text-emerald-700 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`,
-										children: [n ? /* @__PURE__ */ (0, $.jsx)(Oe, { className: "w-3.5 h-3.5" }) : /* @__PURE__ */ (0, $.jsx)(M, { className: "w-3.5 h-3.5" }), e.allowed ? "ALLOW" : "DENY"]
+										children: [n ? /* @__PURE__ */ (0, Q.jsx)(Oe, { className: "w-3.5 h-3.5" }) : /* @__PURE__ */ (0, Q.jsx)(M, { className: "w-3.5 h-3.5" }), e.allowed ? "ALLOW" : "DENY"]
 									})]
-								}), /* @__PURE__ */ (0, $.jsx)("div", {
+								}), /* @__PURE__ */ (0, Q.jsx)("div", {
 									className: "text-stone-500 dark:text-slate-400",
 									children: e.reason
 								})]
@@ -58069,7 +59641,7 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 			})
 		]
 	});
-}, Jd = [
+}, ef = [
 	{
 		source: "my-gemini-mirror-site/src/cli-lab/engine/*",
 		loc: "1 317 LOC",
@@ -58106,30 +59678,30 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 		verdict: "Заменить на адаптер legacy Cisco + POSIX VFS/Net Linux Engine",
 		reason: "Ограничены 2-свичовым trunk и 3 жёстко зашитыми файлами; сценарий linux-lab-report-console сохраняется по точному ID поверх нового VFS-движка."
 	}
-], Yd = () => /* @__PURE__ */ (0, $.jsxs)("div", {
+], tf = () => /* @__PURE__ */ (0, Q.jsxs)("div", {
 	className: "space-y-8 max-w-5xl",
 	children: [
-		/* @__PURE__ */ (0, $.jsxs)("div", {
+		/* @__PURE__ */ (0, Q.jsxs)("div", {
 			className: "space-y-2 pb-5 border-b border-[#dfd8c8] dark:border-slate-800",
 			children: [
-				/* @__PURE__ */ (0, $.jsx)("div", {
+				/* @__PURE__ */ (0, Q.jsx)("div", {
 					className: "text-xs font-mono text-stone-500 dark:text-slate-400",
 					children: "Сверка репозиториев · my-gemini-mirror-site@6fb4b3b1 · netops-academy PR #19@a93a04c0 · develop@2e9ed0d6"
 				}),
-				/* @__PURE__ */ (0, $.jsx)("h2", {
+				/* @__PURE__ */ (0, Q.jsx)("h2", {
 					className: "text-2xl font-bold tracking-tight text-stone-900 dark:text-slate-100",
 					children: "Архитектура инженерной среды лабораторий NetOps Academy"
 				}),
-				/* @__PURE__ */ (0, $.jsxs)("p", {
+				/* @__PURE__ */ (0, Q.jsxs)("p", {
 					className: "text-sm text-stone-600 dark:text-slate-300 leading-relaxed max-w-3xl",
 					children: [
 						"Главный принцип: ",
-						/* @__PURE__ */ (0, $.jsx)("strong", {
+						/* @__PURE__ */ (0, Q.jsx)("strong", {
 							className: "text-stone-900 dark:text-slate-100",
 							children: "Lab Core остаётся тонким контрактом жизненного цикла"
 						}),
 						" (версии, capabilities, валидация снимков, квитанции, границы безопасности), а моделирование технологий выполняют независимые специализированные движки, объединённые общей топологической шиной ",
-						/* @__PURE__ */ (0, $.jsx)("code", {
+						/* @__PURE__ */ (0, Q.jsx)("code", {
 							className: "font-mono",
 							children: "UnifiedTopologyGraph"
 						}),
@@ -58138,24 +59710,24 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 				})
 			]
 		}),
-		/* @__PURE__ */ (0, $.jsxs)("div", {
+		/* @__PURE__ */ (0, Q.jsxs)("div", {
 			className: "grid grid-cols-1 md:grid-cols-3 gap-5",
 			children: [
-				/* @__PURE__ */ (0, $.jsxs)("div", {
+				/* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "p-5 rounded-lg bg-[#fcfaf4] dark:bg-slate-900 border border-[#dfd8c8] dark:border-slate-800 space-y-2",
-					children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+					children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 						className: "flex items-center gap-2 text-sm font-semibold text-stone-900 dark:text-slate-100",
-						children: [/* @__PURE__ */ (0, $.jsx)(me, { className: "w-4 h-4 text-[#1e3a8a] dark:text-sky-400" }), "1. Разделение State и UI-буфера"]
-					}), /* @__PURE__ */ (0, $.jsxs)("p", {
+						children: [/* @__PURE__ */ (0, Q.jsx)(me, { className: "w-4 h-4 text-[#1e3a8a] dark:text-sky-400" }), "1. Разделение State и UI-буфера"]
+					}), /* @__PURE__ */ (0, Q.jsxs)("p", {
 						className: "text-xs text-stone-600 dark:text-slate-300 leading-relaxed",
 						children: [
 							"В PR #19 ",
-							/* @__PURE__ */ (0, $.jsx)("code", {
+							/* @__PURE__ */ (0, Q.jsx)("code", {
 								className: "font-mono",
 								children: "isJsonState()"
 							}),
 							" ограничивает снимок 4096 узлами и глубиной 12. Поэтому в ",
-							/* @__PURE__ */ (0, $.jsx)("code", {
+							/* @__PURE__ */ (0, Q.jsx)("code", {
 								className: "font-mono",
 								children: "LabSnapshot.state"
 							}),
@@ -58163,26 +59735,26 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 						]
 					})]
 				}),
-				/* @__PURE__ */ (0, $.jsxs)("div", {
+				/* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "p-5 rounded-lg bg-[#fcfaf4] dark:bg-slate-900 border border-[#dfd8c8] dark:border-slate-800 space-y-2",
-					children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+					children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 						className: "flex items-center gap-2 text-sm font-semibold text-stone-900 dark:text-slate-100",
-						children: [/* @__PURE__ */ (0, $.jsx)(pe, { className: "w-4 h-4 text-emerald-700 dark:text-emerald-400" }), "2. Единая топология 6 лабораторий"]
-					}), /* @__PURE__ */ (0, $.jsxs)("p", {
+						children: [/* @__PURE__ */ (0, Q.jsx)(pe, { className: "w-4 h-4 text-emerald-700 dark:text-emerald-400" }), "2. Единая топология 6 лабораторий"]
+					}), /* @__PURE__ */ (0, Q.jsxs)("p", {
 						className: "text-xs text-stone-600 dark:text-slate-300 leading-relaxed",
 						children: [
 							"Один и тот же граф узлов (",
-							/* @__PURE__ */ (0, $.jsx)("code", {
+							/* @__PURE__ */ (0, Q.jsx)("code", {
 								className: "font-mono",
 								children: "cisco-ios"
 							}),
 							", ",
-							/* @__PURE__ */ (0, $.jsx)("code", {
+							/* @__PURE__ */ (0, Q.jsx)("code", {
 								className: "font-mono",
 								children: "linux-host"
 							}),
 							", ",
-							/* @__PURE__ */ (0, $.jsx)("code", {
+							/* @__PURE__ */ (0, Q.jsx)("code", {
 								className: "font-mono",
 								children: "segment"
 							}),
@@ -58190,31 +59762,31 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 						]
 					})]
 				}),
-				/* @__PURE__ */ (0, $.jsxs)("div", {
+				/* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "p-5 rounded-lg bg-[#fcfaf4] dark:bg-slate-900 border border-[#dfd8c8] dark:border-slate-800 space-y-2",
-					children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+					children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 						className: "flex items-center gap-2 text-sm font-semibold text-stone-900 dark:text-slate-100",
-						children: [/* @__PURE__ */ (0, $.jsx)(ke, { className: "w-4 h-4 text-stone-700 dark:text-slate-300" }), "3. Границы безопасности и R1-совместимость"]
-					}), /* @__PURE__ */ (0, $.jsxs)("p", {
+						children: [/* @__PURE__ */ (0, Q.jsx)(ke, { className: "w-4 h-4 text-stone-700 dark:text-slate-300" }), "3. Границы безопасности и R1-совместимость"]
+					}), /* @__PURE__ */ (0, Q.jsxs)("p", {
 						className: "text-xs text-stone-600 dark:text-slate-300 leading-relaxed",
 						children: [
 							"Ноль host shell, ноль ",
-							/* @__PURE__ */ (0, $.jsx)("code", {
+							/* @__PURE__ */ (0, Q.jsx)("code", {
 								className: "font-mono",
 								children: "eval"
 							}),
 							", ноль сетевых запросов к облакам. Квитанции пишутся строго в ",
-							/* @__PURE__ */ (0, $.jsx)("code", {
+							/* @__PURE__ */ (0, Q.jsx)("code", {
 								className: "font-mono",
 								children: "netops-academy-practice-receipts-v1:"
 							}),
 							" с ",
-							/* @__PURE__ */ (0, $.jsx)("code", {
+							/* @__PURE__ */ (0, Q.jsx)("code", {
 								className: "font-mono",
 								children: "credit: none"
 							}),
 							" и не касаются ",
-							/* @__PURE__ */ (0, $.jsx)("code", {
+							/* @__PURE__ */ (0, Q.jsx)("code", {
 								className: "font-mono",
 								children: "ModuleProgress"
 							}),
@@ -58224,51 +59796,51 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 				})
 			]
 		}),
-		/* @__PURE__ */ (0, $.jsxs)("div", {
+		/* @__PURE__ */ (0, Q.jsxs)("div", {
 			className: "space-y-3",
-			children: [/* @__PURE__ */ (0, $.jsx)("h3", {
+			children: [/* @__PURE__ */ (0, Q.jsx)("h3", {
 				className: "text-base font-semibold text-stone-900 dark:text-slate-100",
 				children: "Карта переиспользования конкретных файлов"
-			}), /* @__PURE__ */ (0, $.jsx)("div", {
+			}), /* @__PURE__ */ (0, Q.jsx)("div", {
 				className: "rounded-lg bg-[#fcfaf4] dark:bg-slate-900 border border-[#dfd8c8] dark:border-slate-800 overflow-x-auto",
-				children: /* @__PURE__ */ (0, $.jsxs)("table", {
+				children: /* @__PURE__ */ (0, Q.jsxs)("table", {
 					className: "w-full text-left border-collapse text-xs",
-					children: [/* @__PURE__ */ (0, $.jsx)("thead", { children: /* @__PURE__ */ (0, $.jsxs)("tr", {
+					children: [/* @__PURE__ */ (0, Q.jsx)("thead", { children: /* @__PURE__ */ (0, Q.jsxs)("tr", {
 						className: "border-b border-[#dfd8c8] dark:border-slate-800 bg-[#f3eee2] dark:bg-slate-950/60 text-stone-500",
 						children: [
-							/* @__PURE__ */ (0, $.jsx)("th", {
+							/* @__PURE__ */ (0, Q.jsx)("th", {
 								className: "py-2.5 px-4",
 								children: "Модуль / Файлы"
 							}),
-							/* @__PURE__ */ (0, $.jsx)("th", {
+							/* @__PURE__ */ (0, Q.jsx)("th", {
 								className: "py-2.5 px-3",
 								children: "Объём"
 							}),
-							/* @__PURE__ */ (0, $.jsx)("th", {
+							/* @__PURE__ */ (0, Q.jsx)("th", {
 								className: "py-2.5 px-3",
 								children: "Решение"
 							}),
-							/* @__PURE__ */ (0, $.jsx)("th", {
+							/* @__PURE__ */ (0, Q.jsx)("th", {
 								className: "py-2.5 px-4",
 								children: "Инженерное обоснование"
 							})
 						]
-					}) }), /* @__PURE__ */ (0, $.jsx)("tbody", { children: Jd.map((e) => /* @__PURE__ */ (0, $.jsxs)("tr", {
+					}) }), /* @__PURE__ */ (0, Q.jsx)("tbody", { children: ef.map((e) => /* @__PURE__ */ (0, Q.jsxs)("tr", {
 						className: "border-b border-[#ece5d7] dark:border-slate-800/70 align-top",
 						children: [
-							/* @__PURE__ */ (0, $.jsx)("td", {
+							/* @__PURE__ */ (0, Q.jsx)("td", {
 								className: "py-3 px-4 font-mono text-[11px] text-stone-900 dark:text-slate-100",
 								children: e.source
 							}),
-							/* @__PURE__ */ (0, $.jsx)("td", {
+							/* @__PURE__ */ (0, Q.jsx)("td", {
 								className: "py-3 px-3 font-mono tabular-nums text-stone-500 whitespace-nowrap",
 								children: e.loc
 							}),
-							/* @__PURE__ */ (0, $.jsx)("td", {
+							/* @__PURE__ */ (0, Q.jsx)("td", {
 								className: "py-3 px-3 font-medium text-[#1e3a8a] dark:text-sky-300",
 								children: e.verdict
 							}),
-							/* @__PURE__ */ (0, $.jsx)("td", {
+							/* @__PURE__ */ (0, Q.jsx)("td", {
 								className: "py-3 px-4 text-stone-600 dark:text-slate-300 leading-relaxed",
 								children: e.reason
 							})
@@ -58277,50 +59849,50 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 				})
 			})]
 		}),
-		/* @__PURE__ */ (0, $.jsxs)("div", {
+		/* @__PURE__ */ (0, Q.jsxs)("div", {
 			className: "grid grid-cols-1 md:grid-cols-2 gap-5 text-xs",
-			children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+			children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 				className: "p-5 rounded-lg bg-[#fcfaf4] dark:bg-slate-900 border border-[#dfd8c8] dark:border-slate-800 space-y-2",
-				children: [/* @__PURE__ */ (0, $.jsx)("div", {
+				children: [/* @__PURE__ */ (0, Q.jsx)("div", {
 					className: "font-semibold text-sm text-stone-900 dark:text-slate-100",
 					children: "Версионирование и миграция без потерь"
-				}), /* @__PURE__ */ (0, $.jsxs)("ul", {
+				}), /* @__PURE__ */ (0, Q.jsxs)("ul", {
 					className: "space-y-1.5 text-stone-600 dark:text-slate-300 leading-relaxed",
 					children: [
-						/* @__PURE__ */ (0, $.jsxs)("li", { children: [
+						/* @__PURE__ */ (0, Q.jsxs)("li", { children: [
 							"• Сохраняем ",
-							/* @__PURE__ */ (0, $.jsx)("code", {
+							/* @__PURE__ */ (0, Q.jsx)("code", {
 								className: "font-mono",
 								children: "LabSnapshot.schema = 1"
 							}),
 							" для совместимости с тестами PR #19; расширенный адаптер получает ",
-							/* @__PURE__ */ (0, $.jsx)("code", {
+							/* @__PURE__ */ (0, Q.jsx)("code", {
 								className: "font-mono",
 								children: "adapterRef.revision = 2"
 							}),
 							"."
 						] }),
-						/* @__PURE__ */ (0, $.jsxs)("li", { children: [
+						/* @__PURE__ */ (0, Q.jsxs)("li", { children: [
 							"• Все 11 legacy-сценариев переносятся под исходными ID (",
-							/* @__PURE__ */ (0, $.jsx)("code", {
+							/* @__PURE__ */ (0, Q.jsx)("code", {
 								className: "font-mono",
 								children: "cisco-four-switch-host-ring"
 							}),
 							" и др.), а сценарий PR #19 ",
-							/* @__PURE__ */ (0, $.jsx)("code", {
+							/* @__PURE__ */ (0, Q.jsx)("code", {
 								className: "font-mono",
 								children: "linux-lab-report-console"
 							}),
 							" сохраняет ID и цели поверх нового VFS-движка."
 						] }),
-						/* @__PURE__ */ (0, $.jsxs)("li", { children: [
+						/* @__PURE__ */ (0, Q.jsxs)("li", { children: [
 							"• Поэтапная интеграция с Федотом: (1) PR с переносом ",
-							/* @__PURE__ */ (0, $.jsx)("code", {
+							/* @__PURE__ */ (0, Q.jsx)("code", {
 								className: "font-mono",
 								children: "cli-lab/engine"
 							}),
 							" + адаптера в ",
-							/* @__PURE__ */ (0, $.jsx)("code", {
+							/* @__PURE__ */ (0, Q.jsx)("code", {
 								className: "font-mono",
 								children: "engines/network-cli"
 							}),
@@ -58328,20 +59900,20 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 						] })
 					]
 				})]
-			}), /* @__PURE__ */ (0, $.jsxs)("div", {
+			}), /* @__PURE__ */ (0, Q.jsxs)("div", {
 				className: "p-5 rounded-lg bg-[#fcfaf4] dark:bg-slate-900 border border-[#dfd8c8] dark:border-slate-800 space-y-2",
-				children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+				children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "font-semibold text-sm text-stone-900 dark:text-slate-100 flex items-center gap-1.5",
-					children: [/* @__PURE__ */ (0, $.jsx)(D, { className: "w-4 h-4 text-amber-700 dark:text-amber-500" }), "Честные ограничения текущего прототипа"]
-				}), /* @__PURE__ */ (0, $.jsxs)("ul", {
+					children: [/* @__PURE__ */ (0, Q.jsx)(D, { className: "w-4 h-4 text-amber-700 dark:text-amber-500" }), "Честные ограничения текущего прототипа"]
+				}), /* @__PURE__ */ (0, Q.jsxs)("ul", {
 					className: "space-y-1.5 text-stone-600 dark:text-slate-300 leading-relaxed",
 					children: [
-						/* @__PURE__ */ (0, $.jsx)("li", { children: "• L2/L3 связность в Cisco-движке — конфигурационно-форвардинговая модель CST STP + VLAN + SVI (реальные ICMP/ARP-пакеты, динамический OSPF/BGP и MAC learning пока не эмулируются)." }),
-						/* @__PURE__ */ (0, $.jsx)("li", { children: "• Linux Lab — детерминированный клиентский POSIX-симулятор без реального ядра/контейнера и без запуска произвольных бинарников." }),
-						/* @__PURE__ */ (0, $.jsx)("li", { children: "• Code Lab выполняет статический разбор JSON и шаблонизацию без выполнения пользовательского JS/Python." }),
-						/* @__PURE__ */ (0, $.jsxs)("li", { children: [
+						/* @__PURE__ */ (0, Q.jsx)("li", { children: "• L2/L3 связность в Cisco-движке — конфигурационно-форвардинговая модель CST STP + VLAN + SVI (реальные ICMP/ARP-пакеты, динамический OSPF/BGP и MAC learning пока не эмулируются)." }),
+						/* @__PURE__ */ (0, Q.jsx)("li", { children: "• Linux Lab — детерминированный клиентский POSIX-симулятор без реального ядра/контейнера и без запуска произвольных бинарников." }),
+						/* @__PURE__ */ (0, Q.jsx)("li", { children: "• Code Lab выполняет статический разбор JSON и шаблонизацию без выполнения пользовательского JS/Python." }),
+						/* @__PURE__ */ (0, Q.jsxs)("li", { children: [
 							"• Квитанции имеют статус ",
-							/* @__PURE__ */ (0, $.jsx)("code", {
+							/* @__PURE__ */ (0, Q.jsx)("code", {
 								className: "font-mono",
 								children: "credit: none"
 							}),
@@ -58354,7 +59926,7 @@ var Vd = ({ onReceiptSaved: e, consoleFullscreen: t, onToggleConsoleFullscreen: 
 	]
 });
 // src/labs-workbench/engines/vlsmEngine.ts
-function Xd(e) {
+function nf(e) {
 	let t = e.trim().split(".");
 	if (t.length !== 4) return null;
 	let n = 0;
@@ -58366,28 +59938,28 @@ function Xd(e) {
 	}
 	return n;
 }
-function Zd(e) {
+function rf(e) {
 	let t = Math.floor(e) >>> 0;
 	return `${t >>> 24 & 255}.${t >>> 16 & 255}.${t >>> 8 & 255}.${t & 255}`;
 }
-function Qd(e) {
+function af(e) {
 	return 2 ** (32 - e);
 }
-function $d(e) {
-	return e === 32 ? 1 : e === 31 ? 2 : Math.max(0, Qd(e) - 2);
+function of(e) {
+	return e === 32 ? 1 : e === 31 ? 2 : Math.max(0, af(e) - 2);
 }
-function ef(e) {
-	for (let t = 30; t >= 16; t--) if ($d(t) >= e) return t;
+function sf(e) {
+	for (let t = 30; t >= 16; t--) if (of(t) >= e) return t;
 	return 16;
 }
-function tf(e) {
+function cf(e) {
 	let t = e.trim(), n = /^(\d{1,3}(?:\.\d{1,3}){3})\s*\/\s*(\d{1,2})$/.exec(t);
 	if (!n) return null;
 	let r = n[1], i = Number(n[2]);
 	if (!Number.isInteger(i) || i < 0 || i > 32) return null;
-	let a = Xd(r);
+	let a = nf(r);
 	if (a === null) return null;
-	let o = Qd(i), s = a % o === 0, c = Math.floor(a / o) * o, l = c + o - 1, u = Zd(c);
+	let o = af(i), s = a % o === 0, c = Math.floor(a / o) * o, l = c + o - 1, u = rf(c);
 	return {
 		raw: t,
 		ip: r,
@@ -58397,24 +59969,24 @@ function tf(e) {
 		networkInt: c,
 		networkIp: u,
 		broadcastInt: l,
-		broadcastIp: Zd(l),
-		usableHosts: $d(i),
+		broadcastIp: rf(l),
+		usableHosts: of(i),
 		aligned: s,
 		hostBits: 32 - i,
 		canonical: `${u}/${i}`
 	};
 }
-function nf(e) {
+function lf(e) {
 	let t = e.trim(), n = /^\/?(\d{1,2})$/.exec(t);
 	if (!n) return null;
 	let r = Number(n[1]);
 	return !Number.isInteger(r) || r < 16 || r > 32 ? null : r;
 }
-function rf(e) {
+function uf(e) {
 	return (e & 255).toString(2).padStart(8, "0");
 }
-function af(e, t, n) {
-	let r = tf(n);
+function df(e, t, n) {
+	let r = cf(n);
 	if (!r) throw Error(`Invalid reserved CIDR: ${n}`);
 	return {
 		id: e,
@@ -58425,16 +59997,16 @@ function af(e, t, n) {
 		prefix: r.prefix
 	};
 }
-function of(e, t, n, r = !1) {
+function $(e, t, n, r = !1) {
 	return {
 		id: e,
 		name: t,
 		hosts: n,
-		requiredPrefix: ef(n),
+		requiredPrefix: sf(n),
 		allowRfc3021: r
 	};
 }
-var sf = [
+var ff = [
 	{
 		id: "l1-office-45",
 		segmentName: "Офисный VLAN (этаж 2)",
@@ -58508,8 +60080,8 @@ var sf = [
 		contextNote: "Соединение точка-точка между двумя роутерами. Подойдёт /30 или RFC 3021 (/31)."
 	}
 ];
-function cf(e) {
-	let t = sf[(e % sf.length + sf.length) % sf.length], n = t.reservePercent > 0 ? Math.ceil(t.baseHosts * (1 + t.reservePercent / 100)) : t.baseHosts, r = ef(n), i = t.isP2P ? [30, 31] : [r], a = t.isP2P ? "Для стыка точка-точка нужно ровно 2 адреса. Проверьте формулу 2ⁿ − 2 для минимального блока, а также исключение RFC 3021 для P2P-линков." : t.reservePercent > 0 ? `Сначала посчитайте итоговую потребность с запасом: ${t.baseHosts} × ${(1 + t.reservePercent / 100).toFixed(2)} = ${n} хостов. Затем найдите наименьшую степень двойки, где 2ⁿ − 2 ≥ ${n}.` : `Подберите наименьшее число хостовых битов n, при котором 2ⁿ − 2 ≥ ${n}, затем вычтите n из 32.`;
+function pf(e) {
+	let t = ff[(e % ff.length + ff.length) % ff.length], n = t.reservePercent > 0 ? Math.ceil(t.baseHosts * (1 + t.reservePercent / 100)) : t.baseHosts, r = sf(n), i = t.isP2P ? [30, 31] : [r], a = t.isP2P ? "Для стыка точка-точка нужно ровно 2 адреса. Проверьте формулу 2ⁿ − 2 для минимального блока, а также исключение RFC 3021 для P2P-линков." : t.reservePercent > 0 ? `Сначала посчитайте итоговую потребность с запасом: ${t.baseHosts} × ${(1 + t.reservePercent / 100).toFixed(2)} = ${n} хостов. Затем найдите наименьшую степень двойки, где 2ⁿ − 2 ≥ ${n}.` : `Подберите наименьшее число хостовых битов n, при котором 2ⁿ − 2 ≥ ${n}, затем вычтите n из 32.`;
 	return {
 		kind: "mask-pick",
 		id: t.id,
@@ -58524,8 +60096,8 @@ function cf(e) {
 		hint: a
 	};
 }
-function lf(e, t) {
-	let n = 32 - t, r = Qd(t), i = $d(t), a = i - e.effectiveHosts, o = t === 31 ? "RFC 3021 (/31): 2¹ = 2 адреса точка-точка (без network и broadcast)" : `2^${n} − 2 = ${r} − 2 = ${i} хостов`;
+function mf(e, t) {
+	let n = 32 - t, r = af(t), i = of(t), a = i - e.effectiveHosts, o = t === 31 ? "RFC 3021 (/31): 2¹ = 2 адреса точка-точка (без network и broadcast)" : `2^${n} − 2 = ${r} − 2 = ${i} хостов`;
 	if (e.acceptedPrefixes.includes(t)) {
 		let s = t === 31 ? "RFC 3021 экономит 50% адресного пространства на транзитных линках." : `В блоке остаётся ${a} свободных хост-адресов сверху от целевых ${e.effectiveHosts}.`;
 		return {
@@ -58562,9 +60134,9 @@ function lf(e, t) {
 		detail: `${o}. Блок даёт ${i} хостов (избыток +${a}), хотя для ${e.effectiveHosts} хостов можно подобрать более компактный префикс.`
 	};
 }
-var uf = [
+var hf = [
 	(() => {
-		let e = tf("192.168.10.0/24");
+		let e = cf("192.168.10.0/24");
 		return {
 			kind: "allocation",
 			level: 2,
@@ -58578,10 +60150,10 @@ var uf = [
 			poolPrefix: e.prefix,
 			reserved: [],
 			segments: [
-				of("cam", "Камеры", 20),
-				of("office", "Офис", 80),
-				of("p2p", "P2P-линк", 2, !0),
-				of("srv", "Серверная", 40)
+				$("cam", "Камеры", 20),
+				$("office", "Офис", 80),
+				$("p2p", "P2P-линк", 2, !0),
+				$("srv", "Серверная", 40)
 			],
 			hint: "Правило VLSM: начните с крупнейшего сегмента (80 хостов → шаг 128), затем 40 (шаг 64), 20 (шаг 32) и P2P (шаг 4). Каждый адрес сети должен делиться на свой шаг без остатка.",
 			referencePlan: [
@@ -58605,7 +60177,7 @@ var uf = [
 		};
 	})(),
 	(() => {
-		let e = tf("10.10.40.0/24");
+		let e = cf("10.10.40.0/24");
 		return {
 			kind: "allocation",
 			level: 2,
@@ -58619,10 +60191,10 @@ var uf = [
 			poolPrefix: e.prefix,
 			reserved: [],
 			segments: [
-				of("p2p", "Стык с ядром (P2P)", 2, !0),
-				of("scanners", "ТСД и сканеры", 50),
-				of("mgmt", "Управление свитчами", 10),
-				of("wifi", "Wi-Fi склада", 100)
+				$("p2p", "Стык с ядром (P2P)", 2, !0),
+				$("scanners", "ТСД и сканеры", 50),
+				$("mgmt", "Управление свитчами", 10),
+				$("wifi", "Wi-Fi склада", 100)
 			],
 			hint: "Отсортируйте по убыванию: 100 → блок 128, 50 → блок 64, 10 → блок 16, P2P → блок 4. Проверьте кратность последнего октета шагу каждой маски.",
 			referencePlan: [
@@ -58646,7 +60218,7 @@ var uf = [
 		};
 	})(),
 	(() => {
-		let e = tf("172.16.20.0/24");
+		let e = cf("172.16.20.0/24");
 		return {
 			kind: "allocation",
 			level: 2,
@@ -58660,10 +60232,10 @@ var uf = [
 			poolPrefix: e.prefix,
 			reserved: [],
 			segments: [
-				of("voip", "IP-телефония", 26),
-				of("printers", "Принтеры и МФУ", 12),
-				of("users", "Сотрудники", 58),
-				of("guests", "Гостевой Wi-Fi", 44)
+				$("voip", "IP-телефония", 26),
+				$("printers", "Принтеры и МФУ", 12),
+				$("users", "Сотрудники", 58),
+				$("guests", "Гостевой Wi-Fi", 44)
 			],
 			hint: "Сразу два сегмента требуют блок по 64 адреса (58 и 44 хоста), затем 26 → блок 32, и 12 → блок 16. Границы /26 кратны 64 (.0, .64, .128, .192).",
 			referencePlan: [
@@ -58686,9 +60258,9 @@ var uf = [
 			]
 		};
 	})()
-], df = [
+], gf = [
 	(() => {
-		let e = tf("10.20.8.0/24");
+		let e = cf("10.20.8.0/24");
 		return {
 			kind: "allocation",
 			level: 3,
@@ -58700,11 +60272,11 @@ var uf = [
 			poolEndInt: e.broadcastInt,
 			poolSize: e.blockSize,
 			poolPrefix: e.prefix,
-			reserved: [af("res-prod", "Продакшн (занято)", "10.20.8.64/26"), af("res-mgmt", "Управление (занято)", "10.20.8.192/27")],
+			reserved: [df("res-prod", "Продакшн (занято)", "10.20.8.64/26"), df("res-mgmt", "Управление (занято)", "10.20.8.192/27")],
 			segments: [
-				of("s-cam", "Видеонаблюдение", 12),
-				of("s-office", "Новый офис", 50),
-				of("s-wh", "Склад", 25)
+				$("s-cam", "Видеонаблюдение", 12),
+				$("s-office", "Новый офис", 50),
+				$("s-wh", "Склад", 25)
 			],
 			hint: "Свободные «окна»: .0–.63 (64 адреса), .128–.191 (64 адреса) и .224–.255 (32 адреса). Сегмент на 50 хостов (шаг 64) поместится только в .0/26 или .128/26.",
 			referencePlan: [
@@ -58724,7 +60296,7 @@ var uf = [
 		};
 	})(),
 	(() => {
-		let e = tf("192.168.88.0/24");
+		let e = cf("192.168.88.0/24");
 		return {
 			kind: "allocation",
 			level: 3,
@@ -58736,11 +60308,11 @@ var uf = [
 			poolEndInt: e.broadcastInt,
 			poolSize: e.blockSize,
 			poolPrefix: e.prefix,
-			reserved: [af("res-dmz", "DMZ (занято)", "192.168.88.0/27"), af("res-legacy", "Старый офис (занято)", "192.168.88.128/25")],
+			reserved: [df("res-dmz", "DMZ (занято)", "192.168.88.0/27"), df("res-legacy", "Старый офис (занято)", "192.168.88.128/25")],
 			segments: [
-				of("s-p2p", "P2P-шлюз", 2, !0),
-				of("s-dept", "Разработка", 48),
-				of("s-term", "Терминалы", 12)
+				$("s-p2p", "P2P-шлюз", 2, !0),
+				$("s-dept", "Разработка", 48),
+				$("s-term", "Терминалы", 12)
 			],
 			hint: "Свободен участок .32–.127 (96 адресов). Для /26 (шаг 64) адрес .32 не кратен 64 — его нужно поставить на .64/26, а меньшие блоки положить в окно .32–.63.",
 			referencePlan: [
@@ -58760,7 +60332,7 @@ var uf = [
 		};
 	})(),
 	(() => {
-		let e = tf("172.16.44.0/24");
+		let e = cf("172.16.44.0/24");
 		return {
 			kind: "allocation",
 			level: 3,
@@ -58772,11 +60344,11 @@ var uf = [
 			poolEndInt: e.broadcastInt,
 			poolSize: e.blockSize,
 			poolPrefix: e.prefix,
-			reserved: [af("res-core", "Ядро (занято)", "172.16.44.0/26"), af("res-db", "Базы данных (занято)", "172.16.44.128/26")],
+			reserved: [df("res-core", "Ядро (занято)", "172.16.44.0/26"), df("res-db", "Базы данных (занято)", "172.16.44.128/26")],
 			segments: [
-				of("s-wifi", "Гостевой Wi-Fi", 24),
-				of("s-branch", "Отдел поддержки", 45),
-				of("s-iot", "Датчики СКУД", 10)
+				$("s-wifi", "Гостевой Wi-Fi", 24),
+				$("s-branch", "Отдел поддержки", 45),
+				$("s-iot", "Датчики СКУД", 10)
 			],
 			hint: "В кармане .64–.127 (шаг 64) идеально встанет блок на 45 хостов (/26), а в .192–.255 легко поместятся /27 (24 хоста) и /28 (10 хостов).",
 			referencePlan: [
@@ -58795,9 +60367,9 @@ var uf = [
 			]
 		};
 	})()
-], ff = [
+], _f = [
 	(() => {
-		let e = tf("10.40.0.0/21");
+		let e = cf("10.40.0.0/21");
 		return {
 			kind: "allocation",
 			level: 4,
@@ -58811,10 +60383,10 @@ var uf = [
 			poolPrefix: e.prefix,
 			reserved: [],
 			segments: [
-				of("m-dc", "Серверный ЦОД", 200),
-				of("m-south", "Филиал Юг", 900),
-				of("m-mgmt", "Управление", 50),
-				of("m-north", "Филиал Север", 400)
+				$("m-dc", "Серверный ЦОД", 200),
+				$("m-south", "Филиал Юг", 900),
+				$("m-mgmt", "Управление", 50),
+				$("m-north", "Филиал Север", 400)
 			],
 			hint: "Шаг в 3-м октете: для 900 хостов (/22) шаг = 4 (.0.0 или .4.0), для 400 хостов (/23) шаг = 2 (.0.0, .2.0, .4.0, .6.0), для 200 хостов (/24) шаг = 1. Начинайте с /22!",
 			referencePlan: [
@@ -58838,7 +60410,7 @@ var uf = [
 		};
 	})(),
 	(() => {
-		let e = tf("172.20.16.0/20");
+		let e = cf("172.20.16.0/20");
 		return {
 			kind: "allocation",
 			level: 4,
@@ -58852,10 +60424,10 @@ var uf = [
 			poolPrefix: e.prefix,
 			reserved: [],
 			segments: [
-				of("m-wh", "Склад и логистика", 350),
-				of("m-campus-a", "Кампус А", 1800),
-				of("m-p2p", "Магистраль P2P", 2, !0),
-				of("m-campus-b", "Кампус Б", 800)
+				$("m-wh", "Склад и логистика", 350),
+				$("m-campus-a", "Кампус А", 1800),
+				$("m-p2p", "Магистраль P2P", 2, !0),
+				$("m-campus-b", "Кампус Б", 800)
 			],
 			hint: "1800 хостов требуют /21 (шаг 8 в 3-м октете: .16.0 или .24.0), 800 хостов — /22 (шаг 4: кратно 4), 350 хостов — /23 (шаг 2: чётный 3-й октет), P2P — /30 или /31.",
 			referencePlan: [
@@ -58879,7 +60451,7 @@ var uf = [
 		};
 	})(),
 	(() => {
-		let e = tf("10.120.8.0/22");
+		let e = cf("10.120.8.0/22");
 		return {
 			kind: "allocation",
 			level: 4,
@@ -58893,10 +60465,10 @@ var uf = [
 			poolPrefix: e.prefix,
 			reserved: [],
 			segments: [
-				of("m-cam", "Камеры", 50),
-				of("m-hq", "Главный офис", 420),
-				of("m-wifi", "Корпоративный Wi-Fi", 100),
-				of("m-srv", "Серверная", 180)
+				$("m-cam", "Камеры", 50),
+				$("m-hq", "Главный офис", 420),
+				$("m-wifi", "Корпоративный Wi-Fi", 100),
+				$("m-srv", "Серверная", 180)
 			],
 			hint: "420 хостов → /23 (шаг 2 в 3-м октете: .8.0 или .10.0), 180 хостов → /24 (шаг 1), 100 хостов → /25, 50 хостов → /26.",
 			referencePlan: [
@@ -58920,14 +60492,14 @@ var uf = [
 		};
 	})()
 ];
-function pf(e, t) {
+function vf(e, t) {
 	return t.map((t) => ({
 		cidr: `${e}.${t}.0/24`,
 		octet3: t,
-		binary: rf(t)
+		binary: uf(t)
 	}));
 }
-var mf = [
+var yf = [
 	{
 		kind: "summarization",
 		level: 4,
@@ -58945,7 +60517,7 @@ var mf = [
 		trapExampleCidr: "10.20.6.0/22",
 		hint: "Проверьте делимость начального 3-го октета (6) на шаг /22 (4) и посмотрите на двоичную границу между .7 (00000111) и .8 (00001000). Меняется 4-й бит — значит, одним /22 их объединить нельзя!",
 		explanation: "6 не кратно 4: маршрут 10.20.6.0/22 некорректен (роутер сбросит биты в 10.20.4.0/22 и захватит чужие .4 и .5, потеряв .8 и .9). Точная суммаризация без лишних сетей — два /23: 10.20.6.0/23 (.6–.7) и 10.20.8.0/23 (.8–.9).",
-		binaryRows: pf("10.20", [
+		binaryRows: vf("10.20", [
 			6,
 			7,
 			8,
@@ -58968,7 +60540,7 @@ var mf = [
 		isUnalignedTrap: !1,
 		hint: "Сравните двоичную запись 3-го октета для 4, 5, 6 и 7. Сколько старших битов совпадает у всех четырёх чисел? Проверьте, делится ли 4 на 4.",
 		explanation: "Третий октет 4..7 (00000100..00000111) имеет 6 общих старших битов (8 + 8 + 6 = /22), а начало 4 кратно шагу 4. Все 4 сети идеально сворачиваются в один маршрут 10.30.4.0/22.",
-		binaryRows: pf("10.30", [
+		binaryRows: vf("10.30", [
 			4,
 			5,
 			6,
@@ -58992,7 +60564,7 @@ var mf = [
 		trapExampleCidr: "172.16.10.0/22",
 		hint: "Для /22 первый октет блока (3-й октет адреса) обязан делиться на 4. Проверьте 10 mod 4 и найдите, на каких чётных границах можно собрать пары /23.",
 		explanation: "10 не делится на 4, поэтому /22 невозможен без захвата чужих .8–.9 и .14–.15. Минимальное точное покрытие — два /23: 172.16.10.0/23 (.10–.11) и 172.16.12.0/23 (.12–.13).",
-		binaryRows: pf("172.16", [
+		binaryRows: vf("172.16", [
 			10,
 			11,
 			12,
@@ -59015,7 +60587,7 @@ var mf = [
 		isUnalignedTrap: !1,
 		hint: "Проверьте кратность 12 шагу 4 и посчитайте общие старшие биты у 12, 13, 14, 15.",
 		explanation: "12 кратно 4 (00001100₂), все 4 сети занимают диапазон .12–.15 с 22 общими битами. Один точный суммарный маршрут: 192.168.12.0/22.",
-		binaryRows: pf("192.168", [
+		binaryRows: vf("192.168", [
 			12,
 			13,
 			14,
@@ -59023,10 +60595,10 @@ var mf = [
 		])
 	}
 ];
-function hf(e, t, n = "multi-octet") {
-	return e === 1 ? cf(t) : e === 2 ? uf[(t % uf.length + uf.length) % uf.length] : e === 3 ? df[(t % df.length + df.length) % df.length] : n === "summarization" ? mf[(t % mf.length + mf.length) % mf.length] : ff[(t % ff.length + ff.length) % ff.length];
+function bf(e, t, n = "multi-octet") {
+	return e === 1 ? pf(t) : e === 2 ? hf[(t % hf.length + hf.length) % hf.length] : e === 3 ? gf[(t % gf.length + gf.length) % gf.length] : n === "summarization" ? yf[(t % yf.length + yf.length) % yf.length] : _f[(t % _f.length + _f.length) % _f.length];
 }
-function gf(e, t) {
+function xf(e, t) {
 	let n = e.blockSize;
 	if (e.prefix >= 24) {
 		let t = e.ipInt & 255, r = [];
@@ -59038,7 +60610,7 @@ function gf(e, t) {
 	let o = Math.floor(e.networkInt >>> 8 & 255);
 	return `Адрес ${e.ip} не кратен шагу /${e.prefix} (${r} в 3-м октете): 3-й октет .${i} должен делиться на ${r} (например, .${o}.0)`;
 }
-function _f(e, t) {
+function Sf(e, t) {
 	let n = [], r = [];
 	for (let t of e.reserved) n.push({
 		id: t.id,
@@ -59057,7 +60629,7 @@ function _f(e, t) {
 	e.segments.forEach((i, a) => {
 		let o = (t[i.id] ?? "").trim();
 		if (!o) return;
-		let s = tf(o);
+		let s = cf(o);
 		if (!s) return;
 		let c = s.aligned ? s.networkInt : s.ipInt, l = c + s.blockSize - 1;
 		if (l < e.poolStartInt || c > e.poolEndInt) return;
@@ -59095,7 +60667,7 @@ function _f(e, t) {
 		hasOverlap: i.length > 0
 	};
 }
-function vf(e, t) {
+function Cf(e, t) {
 	let n = [], r = [];
 	for (let i of e.segments) {
 		let a = (t[i.id] ?? "").trim();
@@ -59109,7 +60681,7 @@ function vf(e, t) {
 			});
 			continue;
 		}
-		let o = tf(a);
+		let o = cf(a);
 		if (!o) {
 			n.push({
 				segmentId: i.id,
@@ -59127,7 +60699,7 @@ function vf(e, t) {
 				segmentName: i.name,
 				status: "error",
 				parsed: o,
-				message: gf(o, e.poolPrefix)
+				message: xf(o, e.poolPrefix)
 			});
 			continue;
 		}
@@ -59137,7 +60709,7 @@ function vf(e, t) {
 				segmentName: i.name,
 				status: "error",
 				parsed: o,
-				message: `Подсеть ${o.canonical} выходит за границы выделенного пула ${e.poolCidr} (${Zd(e.poolStartInt)}–${Zd(e.poolEndInt)}).`
+				message: `Подсеть ${o.canonical} выходит за границы выделенного пула ${e.poolCidr} (${rf(e.poolStartInt)}–${rf(e.poolEndInt)}).`
 			});
 			continue;
 		}
@@ -59166,7 +60738,7 @@ function vf(e, t) {
 			segmentName: i.name,
 			status: "error",
 			parsed: o,
-			message: `Избыточная маска /${o.prefix} (${o.usableHosts} хостов): для ${i.hosts} хостов оптимален префикс /${i.requiredPrefix} (${$d(i.requiredPrefix)} хостов).`
+			message: `Избыточная маска /${o.prefix} (${o.usableHosts} хостов): для ${i.hosts} хостов оптимален префикс /${i.requiredPrefix} (${of(i.requiredPrefix)} хостов).`
 		});
 	}
 	let i = [], a = /* @__PURE__ */ new Set();
@@ -59188,7 +60760,7 @@ function vf(e, t) {
 		summaryDetail: s ? `Все ${e.segments.length} сегментов размещены в пуле ${e.poolCidr} с оптимальными масками и чистыми границами.` : i.length > 0 ? i[0] : "Исправьте выделенные сегменты и нажмите «Проверить план» ещё раз."
 	};
 }
-function yf(e, t) {
+function wf(e, t) {
 	let n = t.split(/[\s,;]+/).map((e) => e.trim()).filter(Boolean);
 	if (n.length === 0) return {
 		ok: !1,
@@ -59198,7 +60770,7 @@ function yf(e, t) {
 	};
 	let r = [];
 	for (let e of n) {
-		let t = tf(e);
+		let t = cf(e);
 		if (!t) return {
 			ok: !1,
 			isTrapHit: !1,
@@ -59214,23 +60786,23 @@ function yf(e, t) {
 			ok: !1,
 			isTrapHit: t,
 			headline: t ? `Ловушка границы! ${i.raw} нельзя свернуть в один /22` : `Невыровненная граница маршрута: ${i.raw}`,
-			detail: t ? `Адрес ${i.ip} не кратен шагу /22 (${n} в 3-м октете): роутер сбросит биты в ${i.canonical}, захватит лишние сети и потеряет часть целевых. Разбейте диапазон на два точных /23.` : `${gf(i, i.prefix)}. Выровненный адрес для этой маски — ${i.canonical}.`
+			detail: t ? `Адрес ${i.ip} не кратен шагу /22 (${n} в 3-м октете): роутер сбросит биты в ${i.canonical}, захватит лишние сети и потеряет часть целевых. Разбейте диапазон на два точных /23.` : `${xf(i, i.prefix)}. Выровненный адрес для этой маски — ${i.canonical}.`
 		};
 	}
-	let a = new Set(e.expectedRoutes.map((e) => tf(e).canonical)), o = new Set(r.map((e) => e.canonical));
+	let a = new Set(e.expectedRoutes.map((e) => cf(e).canonical)), o = new Set(r.map((e) => e.canonical));
 	if (r.length === a.size && o.size === a.size && [...a].every((e) => o.has(e))) return {
 		ok: !0,
 		isTrapHit: !1,
 		headline: e.isUnalignedTrap ? "Точно! Вы обошли ловушку границы и дали минимальное точное покрытие." : "Верно! Все 4 подсети точно свёрнуты в один маршрут.",
 		detail: e.explanation
 	};
-	let s = e.inputNetworks.map((e) => tf(e)), c = Math.min(...s.map((e) => e.networkInt)), l = Math.max(...s.map((e) => e.broadcastInt));
+	let s = e.inputNetworks.map((e) => cf(e)), c = Math.min(...s.map((e) => e.networkInt)), l = Math.max(...s.map((e) => e.broadcastInt));
 	if (s.every((e) => r.some((t) => t.networkInt <= e.networkInt && t.broadcastInt >= e.broadcastInt))) {
 		if (r.reduce((e, t) => e + t.blockSize, 0) > s.reduce((e, t) => e + t.blockSize, 0)) return {
 			ok: !1,
 			isTrapHit: e.isUnalignedTrap,
 			headline: "Слишком широкий маршрут — захвачены чужие подсети!",
-			detail: `Ваш вариант (${[...o].join(", ")}) покрывает больше адресов, чем исходные 4 сети (${Zd(c)}–${Zd(l)}). ${e.isUnalignedTrap ? "В этой задаче один общий префикс неизбежно захватывает чужие сети — используйте два точных /23." : "Подберите точную маску без захвата соседних блоков."}`
+			detail: `Ваш вариант (${[...o].join(", ")}) покрывает больше адресов, чем исходные 4 сети (${rf(c)}–${rf(l)}). ${e.isUnalignedTrap ? "В этой задаче один общий префикс неизбежно захватывает чужие сети — используйте два точных /23." : "Подберите точную маску без захвата соседних блоков."}`
 		};
 		if (r.length > a.size) return {
 			ok: !1,
@@ -59247,7 +60819,7 @@ function yf(e, t) {
 	};
 }
 // src/labs-workbench/components/VlsmTrainerPanel.tsx
-var bf = [
+var Tf = [
 	{
 		id: 1,
 		short: "1 · База",
@@ -59268,7 +60840,7 @@ var bf = [
 		short: "4 · Инженерный",
 		caption: "Мультиоктет и суммаризация"
 	}
-], xf = [
+], Ef = [
 	24,
 	25,
 	26,
@@ -59277,13 +60849,13 @@ var bf = [
 	29,
 	30,
 	31
-], Sf = [
+], Df = [
 	"bg-[#1e3a8a]/85 dark:bg-[#3b82f6]/80 text-white border-[#1e3a8a] dark:border-[#60a5fa]",
 	"bg-[#1f5135]/85 dark:bg-[#10b981]/75 text-white border-[#1f5135] dark:border-[#34d399]",
 	"bg-[#92400e]/85 dark:bg-[#d97706]/80 text-white border-[#92400e] dark:border-[#f59e0b]",
 	"bg-[#475569]/85 dark:bg-[#64748b]/85 text-white border-[#334155] dark:border-[#94a3b8]"
 ];
-function Cf(e) {
+function Of(e) {
 	if (e.poolPrefix === 24) return [
 		{
 			pos: 0,
@@ -59330,7 +60902,7 @@ function Cf(e) {
 		}
 	];
 }
-var wf = ({ onSolved: e }) => {
+var kf = ({ onSolved: e }) => {
 	let [t, n] = (0, C.useState)(1), [r, i] = (0, C.useState)("multi-octet"), [a, o] = (0, C.useState)(0), [s, c] = (0, C.useState)(!1), [l, u] = (0, C.useState)(() => {
 		try {
 			let e = localStorage.getItem("netops_iplab_vlsm_v2");
@@ -59350,7 +60922,7 @@ var wf = ({ onSolved: e }) => {
 			3: 0,
 			4: 0
 		};
-	}), d = l[1] + l[2] + l[3] + l[4], [f, p] = (0, C.useState)(null), [m, h] = (0, C.useState)(!1), [g, _] = (0, C.useState)(""), [v, y] = (0, C.useState)(null), [b, x] = (0, C.useState)({}), [S, w] = (0, C.useState)(null), [T, E] = (0, C.useState)(""), [te, D] = (0, C.useState)(null), O = (0, C.useMemo)(() => hf(t, a, r), [
+	}), d = l[1] + l[2] + l[3] + l[4], [f, p] = (0, C.useState)(null), [m, h] = (0, C.useState)(!1), [g, _] = (0, C.useState)(""), [v, y] = (0, C.useState)(null), [b, x] = (0, C.useState)({}), [S, w] = (0, C.useState)(null), [T, E] = (0, C.useState)(""), [te, D] = (0, C.useState)(null), O = (0, C.useMemo)(() => bf(t, a, r), [
 		t,
 		a,
 		r
@@ -59384,7 +60956,7 @@ var wf = ({ onSolved: e }) => {
 	}
 	function le() {
 		if (O.kind === "mask-pick") {
-			let e = nf(g);
+			let e = lf(g);
 			if (e === null) {
 				y({
 					ok: !1,
@@ -59399,55 +60971,55 @@ var wf = ({ onSolved: e }) => {
 				});
 				return;
 			}
-			let t = lf(O, e);
+			let t = mf(O, e);
 			y(t), t.ok && ce(1, O.id);
 			return;
 		}
 		if (O.kind === "allocation") {
-			let e = vf(O, b);
+			let e = Cf(O, b);
 			w(e), e.ok && ce(O.level, O.id);
 			return;
 		}
-		let e = yf(O, T);
+		let e = wf(O, T);
 		D(e), e.ok && ce(4, O.id);
 	}
-	let ue = (0, C.useMemo)(() => O.kind === "allocation" ? _f(O, b) : null, [O, b]);
-	return /* @__PURE__ */ (0, $.jsxs)("div", {
+	let ue = (0, C.useMemo)(() => O.kind === "allocation" ? Sf(O, b) : null, [O, b]);
+	return /* @__PURE__ */ (0, Q.jsxs)("div", {
 		className: "space-y-5",
 		"data-vlsm-trainer": "true",
 		"data-vlsm-level": String(t),
-		children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+		children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 			className: "rounded-[10px] border border-[#dfd8ca] dark:border-[#253349] bg-[#fffdf9] dark:bg-[#141d2c] p-4 sm:p-5 space-y-4",
 			children: [
-				/* @__PURE__ */ (0, $.jsxs)("div", {
+				/* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#dfd8ca] dark:border-[#253349]",
-					children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+					children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 						className: "min-w-0",
-						children: [/* @__PURE__ */ (0, $.jsx)("p", {
+						children: [/* @__PURE__ */ (0, Q.jsx)("p", {
 							className: "font-mono text-[11px] uppercase tracking-wider text-[#726b64] dark:text-[#78869c]",
 							children: "Нарезка VLSM · От простого к сложному"
-						}), /* @__PURE__ */ (0, $.jsx)("h2", {
+						}), /* @__PURE__ */ (0, Q.jsx)("h2", {
 							className: "text-base sm:text-lg font-semibold text-[#1c1917] dark:text-[#ede9e0] mt-0.5",
 							children: "4-уровневый тренажёр адресного планирования"
 						})]
-					}), /* @__PURE__ */ (0, $.jsxs)("div", {
+					}), /* @__PURE__ */ (0, Q.jsxs)("div", {
 						className: "flex flex-wrap items-center gap-3 text-xs font-mono tabular-nums text-[#57534e] dark:text-[#a5b1c4]",
 						children: [
-							/* @__PURE__ */ (0, $.jsxs)("span", { children: [
+							/* @__PURE__ */ (0, Q.jsxs)("span", { children: [
 								"Решено:",
 								" ",
-								/* @__PURE__ */ (0, $.jsx)("strong", {
+								/* @__PURE__ */ (0, Q.jsx)("strong", {
 									className: "text-[#1f5135] dark:text-[#8fd1a8]",
 									"data-vlsm-score": "true",
 									children: d
 								})
 							] }),
-							/* @__PURE__ */ (0, $.jsx)("span", {
+							/* @__PURE__ */ (0, Q.jsx)("span", {
 								"aria-hidden": "true",
 								className: "text-[#a8a29e] dark:text-[#475569]",
 								children: "·"
 							}),
-							/* @__PURE__ */ (0, $.jsxs)("span", { children: [
+							/* @__PURE__ */ (0, Q.jsxs)("span", { children: [
 								"Уровень ",
 								t,
 								": ",
@@ -59456,52 +61028,52 @@ var wf = ({ onSolved: e }) => {
 						]
 					})]
 				}),
-				/* @__PURE__ */ (0, $.jsx)("div", {
+				/* @__PURE__ */ (0, Q.jsx)("div", {
 					role: "tablist",
 					"aria-label": "Уровни сложности VLSM",
 					className: "grid grid-cols-2 lg:grid-cols-4 gap-2",
-					children: bf.map((e) => {
+					children: Tf.map((e) => {
 						let n = t === e.id;
-						return /* @__PURE__ */ (0, $.jsxs)("button", {
+						return /* @__PURE__ */ (0, Q.jsxs)("button", {
 							type: "button",
 							role: "tab",
 							"aria-selected": n,
 							"data-vlsm-level-tab": String(e.id),
 							onClick: () => ae(e.id),
 							className: `text-left px-3 py-2.5 rounded-md border transition-colors ${n ? "bg-[#ecf0fa] dark:bg-[#19263c] border-[#1e3a8a] dark:border-[#60a5fa] text-[#1e3a8a] dark:text-[#8cb4f0]" : "bg-[#faf8f4] dark:bg-[#0d131d] border-[#dfd8ca] dark:border-[#253349] text-[#292524] dark:text-[#dad5cb] hover:border-[#c7d4ec] dark:hover:border-[#344662]"}`,
-							children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+							children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 								className: "flex items-center justify-between gap-1",
-								children: [/* @__PURE__ */ (0, $.jsx)("span", {
+								children: [/* @__PURE__ */ (0, Q.jsx)("span", {
 									className: "text-xs font-semibold",
 									children: e.short
-								}), l[e.id] > 0 && /* @__PURE__ */ (0, $.jsxs)("span", {
+								}), l[e.id] > 0 && /* @__PURE__ */ (0, Q.jsxs)("span", {
 									className: "font-mono text-[11px] tabular-nums text-[#1f5135] dark:text-[#8fd1a8]",
 									children: ["✓ ", l[e.id]]
 								})]
-							}), /* @__PURE__ */ (0, $.jsx)("p", {
+							}), /* @__PURE__ */ (0, Q.jsx)("p", {
 								className: "text-[11px] text-[#726b64] dark:text-[#8b98ad] mt-0.5 leading-snug",
 								children: e.caption
 							})]
 						}, e.id);
 					})
 				}),
-				t === 4 && /* @__PURE__ */ (0, $.jsxs)("div", {
+				t === 4 && /* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "flex flex-wrap items-center gap-2 pt-1",
-					children: [/* @__PURE__ */ (0, $.jsx)("span", {
+					children: [/* @__PURE__ */ (0, Q.jsx)("span", {
 						className: "text-xs text-[#726b64] dark:text-[#78869c] font-mono",
 						children: "Режим уровня 4:"
-					}), /* @__PURE__ */ (0, $.jsxs)("div", {
+					}), /* @__PURE__ */ (0, Q.jsxs)("div", {
 						role: "group",
 						"aria-label": "Режим 4-го уровня",
 						className: "inline-flex flex-wrap items-center gap-1.5",
-						children: [/* @__PURE__ */ (0, $.jsx)("button", {
+						children: [/* @__PURE__ */ (0, Q.jsx)("button", {
 							type: "button",
 							"data-vlsm-l4-mode": "multi-octet",
 							"aria-pressed": r === "multi-octet",
 							onClick: () => oe("multi-octet"),
 							className: `px-3 py-1.5 rounded-md border text-xs font-medium transition-colors ${r === "multi-octet" ? "bg-[#ecf0fa] dark:bg-[#19263c] border-[#c7d4ec] dark:border-[#2f466b] text-[#1e3a8a] dark:text-[#8cb4f0] font-semibold" : "bg-[#faf8f4] dark:bg-[#0d131d] border-[#dfd8ca] dark:border-[#253349] text-[#57534e] dark:text-[#a5b1c4] hover:text-[#1c1917] dark:hover:text-[#ede9e0]"}`,
 							children: "Мультиоктетный VLSM (/20–/22)"
-						}), /* @__PURE__ */ (0, $.jsx)("button", {
+						}), /* @__PURE__ */ (0, Q.jsx)("button", {
 							type: "button",
 							"data-vlsm-l4-mode": "summarization",
 							"aria-pressed": r === "summarization",
@@ -59512,10 +61084,10 @@ var wf = ({ onSolved: e }) => {
 					})]
 				})
 			]
-		}), /* @__PURE__ */ (0, $.jsxs)("div", {
+		}), /* @__PURE__ */ (0, Q.jsxs)("div", {
 			className: "rounded-[10px] border border-[#dfd8ca] dark:border-[#253349] bg-[#fffdf9] dark:bg-[#141d2c] p-4 sm:p-6 space-y-5",
 			children: [
-				O.kind === "mask-pick" && /* @__PURE__ */ (0, $.jsx)(Tf, {
+				O.kind === "mask-pick" && /* @__PURE__ */ (0, Q.jsx)(Af, {
 					task: O,
 					input: g,
 					onChangeInput: (e) => {
@@ -59524,7 +61096,7 @@ var wf = ({ onSolved: e }) => {
 					result: v,
 					onSubmit: le
 				}),
-				O.kind === "allocation" && ue && /* @__PURE__ */ (0, $.jsx)(Ef, {
+				O.kind === "allocation" && ue && /* @__PURE__ */ (0, Q.jsx)(jf, {
 					task: O,
 					inputs: b,
 					onChangeInput: (e, t) => {
@@ -59536,7 +61108,7 @@ var wf = ({ onSolved: e }) => {
 					poolBar: ue,
 					result: S
 				}),
-				O.kind === "summarization" && /* @__PURE__ */ (0, $.jsx)(Df, {
+				O.kind === "summarization" && /* @__PURE__ */ (0, Q.jsx)(Mf, {
 					task: O,
 					input: T,
 					onChangeInput: (e) => {
@@ -59545,11 +61117,11 @@ var wf = ({ onSolved: e }) => {
 					result: te,
 					onSubmit: le
 				}),
-				s && /* @__PURE__ */ (0, $.jsxs)("div", {
+				s && /* @__PURE__ */ (0, Q.jsxs)("div", {
 					"data-vlsm-hint-box": "true",
 					className: "rounded-md border border-[#c7d4ec] dark:border-[#2f466b] bg-[#ecf0fa]/70 dark:bg-[#19263c]/70 px-4 py-3 text-xs sm:text-sm text-[#1e3a8a] dark:text-[#bfdbfe] leading-relaxed",
 					children: [
-						/* @__PURE__ */ (0, $.jsx)("strong", {
+						/* @__PURE__ */ (0, Q.jsx)("strong", {
 							className: "font-semibold",
 							children: "Подсказка:"
 						}),
@@ -59557,64 +61129,64 @@ var wf = ({ onSolved: e }) => {
 						O.hint
 					]
 				}),
-				f && /* @__PURE__ */ (0, $.jsxs)("div", {
+				f && /* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "flex items-center gap-2 text-xs font-mono text-[#1f5135] dark:text-[#8fd1a8]",
-					children: [/* @__PURE__ */ (0, $.jsx)(ne, { className: "w-4 h-4 shrink-0" }), /* @__PURE__ */ (0, $.jsx)("span", { children: f })]
+					children: [/* @__PURE__ */ (0, Q.jsx)(ne, { className: "w-4 h-4 shrink-0" }), /* @__PURE__ */ (0, Q.jsx)("span", { children: f })]
 				}),
-				/* @__PURE__ */ (0, $.jsxs)("div", {
+				/* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "flex flex-wrap items-center justify-between gap-2.5 pt-3 border-t border-[#dfd8ca] dark:border-[#253349]",
-					children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+					children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 						className: "flex flex-wrap items-center gap-2",
 						children: [
-							/* @__PURE__ */ (0, $.jsx)("button", {
+							/* @__PURE__ */ (0, Q.jsx)("button", {
 								type: "button",
 								"data-vlsm-check": "true",
 								onClick: le,
 								className: "inline-flex items-center gap-1.5 px-4 py-2 rounded-md text-xs sm:text-sm border border-[#bfb29b] dark:border-[#6f624f] bg-[#e8dfd0] dark:bg-[#363027] text-[#1c1917] dark:text-[#f5efe4] font-semibold hover:bg-[#ddd1bc] dark:hover:bg-[#443c31] hover:border-[#a8997f] dark:hover:border-[#8a7a63] disabled:bg-[#f4f0e7] dark:disabled:bg-[#1a2230] disabled:border-[#dfd8ca] dark:disabled:border-[#263245] disabled:text-[#9a9287] dark:disabled:text-[#667388] disabled:opacity-80 shadow-xs disabled:shadow-none transition-colors cursor-pointer disabled:cursor-default",
 								children: "Проверить план"
 							}),
-							/* @__PURE__ */ (0, $.jsxs)("button", {
+							/* @__PURE__ */ (0, Q.jsxs)("button", {
 								type: "button",
 								"data-vlsm-next": "true",
 								onClick: se,
 								className: "inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md border border-[#dfd8ca] dark:border-[#253349] bg-[#faf8f4] dark:bg-[#0d131d] text-[#1c1917] dark:text-[#ede9e0] hover:border-[#1e3a8a] dark:hover:border-[#60a5fa] text-xs sm:text-sm font-medium transition-colors",
-								children: [/* @__PURE__ */ (0, $.jsx)("span", { children: "Новое задание" }), /* @__PURE__ */ (0, $.jsx)(ee, { className: "w-3.5 h-3.5" })]
+								children: [/* @__PURE__ */ (0, Q.jsx)("span", { children: "Новое задание" }), /* @__PURE__ */ (0, Q.jsx)(ee, { className: "w-3.5 h-3.5" })]
 							}),
-							/* @__PURE__ */ (0, $.jsxs)("button", {
+							/* @__PURE__ */ (0, Q.jsxs)("button", {
 								type: "button",
 								"data-vlsm-reset": "true",
 								onClick: ie,
 								className: "inline-flex items-center gap-1.5 px-3 py-2 rounded-md border border-[#dfd8ca] dark:border-[#253349] bg-transparent text-[#57534e] dark:text-[#a5b1c4] hover:text-[#1c1917] dark:hover:text-[#ede9e0] text-xs sm:text-sm font-medium transition-colors",
-								children: [/* @__PURE__ */ (0, $.jsx)(Ee, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ (0, $.jsx)("span", { children: "Сбросить поля" })]
+								children: [/* @__PURE__ */ (0, Q.jsx)(Ee, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ (0, Q.jsx)("span", { children: "Сбросить поля" })]
 							})
 						]
-					}), /* @__PURE__ */ (0, $.jsxs)("button", {
+					}), /* @__PURE__ */ (0, Q.jsxs)("button", {
 						type: "button",
 						"data-vlsm-hint-toggle": "true",
 						onClick: () => c((e) => !e),
 						className: "inline-flex items-center gap-1.5 px-3 py-2 rounded-md border border-[#dfd8ca] dark:border-[#253349] bg-transparent text-[#57534e] dark:text-[#a5b1c4] hover:text-[#1e3a8a] dark:hover:text-[#8cb4f0] hover:border-[#c7d4ec] dark:hover:border-[#2f466b] text-xs font-medium transition-colors",
-						children: [/* @__PURE__ */ (0, $.jsx)(re, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ (0, $.jsx)("span", { children: s ? "Скрыть подсказку" : "Показать подсказку" })]
+						children: [/* @__PURE__ */ (0, Q.jsx)(re, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ (0, Q.jsx)("span", { children: s ? "Скрыть подсказку" : "Показать подсказку" })]
 					})]
 				})
 			]
 		})]
 	});
-}, Tf = ({ task: e, input: t, onChangeInput: n, result: r, onSubmit: i }) => {
-	let a = nf(t);
-	return /* @__PURE__ */ (0, $.jsxs)("div", {
+}, Af = ({ task: e, input: t, onChangeInput: n, result: r, onSubmit: i }) => {
+	let a = lf(t);
+	return /* @__PURE__ */ (0, Q.jsxs)("div", {
 		className: "space-y-4",
 		children: [
-			/* @__PURE__ */ (0, $.jsxs)("div", {
+			/* @__PURE__ */ (0, Q.jsxs)("div", {
 				className: "space-y-1.5",
 				children: [
-					/* @__PURE__ */ (0, $.jsxs)("div", {
+					/* @__PURE__ */ (0, Q.jsxs)("div", {
 						className: "flex flex-wrap items-center gap-2 text-xs font-mono text-[#726b64] dark:text-[#78869c]",
 						children: [
-							/* @__PURE__ */ (0, $.jsx)("span", { children: "Уровень 1 · Подбор маски" }),
-							e.reservePercent > 0 && /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [/* @__PURE__ */ (0, $.jsx)("span", {
+							/* @__PURE__ */ (0, Q.jsx)("span", { children: "Уровень 1 · Подбор маски" }),
+							e.reservePercent > 0 && /* @__PURE__ */ (0, Q.jsxs)(Q.Fragment, { children: [/* @__PURE__ */ (0, Q.jsx)("span", {
 								"aria-hidden": "true",
 								children: "·"
-							}), /* @__PURE__ */ (0, $.jsxs)("span", {
+							}), /* @__PURE__ */ (0, Q.jsxs)("span", {
 								className: "text-[#92400e] dark:text-[#fbbf24]",
 								children: [
 									"Запас роста +",
@@ -59622,72 +61194,72 @@ var wf = ({ onSolved: e }) => {
 									"%"
 								]
 							})] }),
-							e.isP2P && /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [/* @__PURE__ */ (0, $.jsx)("span", {
+							e.isP2P && /* @__PURE__ */ (0, Q.jsxs)(Q.Fragment, { children: [/* @__PURE__ */ (0, Q.jsx)("span", {
 								"aria-hidden": "true",
 								children: "·"
-							}), /* @__PURE__ */ (0, $.jsx)("span", {
+							}), /* @__PURE__ */ (0, Q.jsx)("span", {
 								className: "text-[#1e3a8a] dark:text-[#8cb4f0]",
 								children: "P2P (/30 или /31 RFC 3021)"
 							})] })
 						]
 					}),
-					/* @__PURE__ */ (0, $.jsx)("h3", {
+					/* @__PURE__ */ (0, Q.jsx)("h3", {
 						className: "text-lg font-semibold text-[#1c1917] dark:text-[#ede9e0]",
 						children: e.segmentName
 					}),
-					/* @__PURE__ */ (0, $.jsx)("p", {
+					/* @__PURE__ */ (0, Q.jsx)("p", {
 						className: "text-sm text-[#57534e] dark:text-[#a5b1c4] leading-relaxed",
 						children: e.contextNote
 					})
 				]
 			}),
-			/* @__PURE__ */ (0, $.jsxs)("div", {
+			/* @__PURE__ */ (0, Q.jsxs)("div", {
 				className: "grid grid-cols-1 sm:grid-cols-3 gap-2.5",
 				children: [
-					/* @__PURE__ */ (0, $.jsxs)("div", {
+					/* @__PURE__ */ (0, Q.jsxs)("div", {
 						className: "rounded-md border border-[#dfd8ca] dark:border-[#253349] bg-[#faf8f4] dark:bg-[#0d131d] px-3.5 py-2.5",
-						children: [/* @__PURE__ */ (0, $.jsx)("p", {
+						children: [/* @__PURE__ */ (0, Q.jsx)("p", {
 							className: "text-[11px] font-mono text-[#726b64] dark:text-[#78869c]",
 							children: "Базовая потребность"
-						}), /* @__PURE__ */ (0, $.jsxs)("p", {
+						}), /* @__PURE__ */ (0, Q.jsxs)("p", {
 							className: "text-base font-mono font-semibold tabular-nums text-[#1c1917] dark:text-[#ede9e0]",
 							children: [e.baseHosts, " хостов"]
 						})]
 					}),
-					/* @__PURE__ */ (0, $.jsxs)("div", {
+					/* @__PURE__ */ (0, Q.jsxs)("div", {
 						className: "rounded-md border border-[#dfd8ca] dark:border-[#253349] bg-[#faf8f4] dark:bg-[#0d131d] px-3.5 py-2.5",
-						children: [/* @__PURE__ */ (0, $.jsx)("p", {
+						children: [/* @__PURE__ */ (0, Q.jsx)("p", {
 							className: "text-[11px] font-mono text-[#726b64] dark:text-[#78869c]",
 							children: "Запас на рост"
-						}), /* @__PURE__ */ (0, $.jsx)("p", {
+						}), /* @__PURE__ */ (0, Q.jsx)("p", {
 							className: "text-base font-mono font-semibold tabular-nums text-[#1c1917] dark:text-[#ede9e0]",
 							children: e.reservePercent > 0 ? `+${e.reservePercent}%` : "Без запаса"
 						})]
 					}),
-					/* @__PURE__ */ (0, $.jsxs)("div", {
+					/* @__PURE__ */ (0, Q.jsxs)("div", {
 						className: "rounded-md border border-[#dfd8ca] dark:border-[#253349] bg-[#faf8f4] dark:bg-[#0d131d] px-3.5 py-2.5",
-						children: [/* @__PURE__ */ (0, $.jsx)("p", {
+						children: [/* @__PURE__ */ (0, Q.jsx)("p", {
 							className: "text-[11px] font-mono text-[#726b64] dark:text-[#78869c]",
 							children: e.reservePercent > 0 ? "Посчитайте цель с запасом" : "Цель сегмента"
-						}), /* @__PURE__ */ (0, $.jsx)("p", {
+						}), /* @__PURE__ */ (0, Q.jsx)("p", {
 							className: "text-base font-mono font-semibold tabular-nums text-[#1e3a8a] dark:text-[#8cb4f0]",
 							children: e.reservePercent > 0 ? `${e.baseHosts} × ${(1 + e.reservePercent / 100).toFixed(2)}` : `${e.effectiveHosts} хостов`
 						})]
 					})
 				]
 			}),
-			/* @__PURE__ */ (0, $.jsxs)("div", {
+			/* @__PURE__ */ (0, Q.jsxs)("div", {
 				className: "space-y-2.5",
 				children: [
-					/* @__PURE__ */ (0, $.jsx)("p", {
+					/* @__PURE__ */ (0, Q.jsx)("p", {
 						className: "text-xs font-medium text-[#57534e] dark:text-[#a5b1c4]",
 						children: "Выберите минимально достаточный префикс (или введите вручную):"
 					}),
-					/* @__PURE__ */ (0, $.jsx)("div", {
+					/* @__PURE__ */ (0, Q.jsx)("div", {
 						className: "grid grid-cols-4 sm:grid-cols-8 gap-1.5",
-						children: xf.map((e) => {
+						children: Ef.map((e) => {
 							let t = a === e;
-							return /* @__PURE__ */ (0, $.jsxs)("button", {
+							return /* @__PURE__ */ (0, Q.jsxs)("button", {
 								type: "button",
 								"data-vlsm-prefix-btn": `/${e}`,
 								"aria-pressed": t,
@@ -59697,13 +61269,13 @@ var wf = ({ onSolved: e }) => {
 							}, e);
 						})
 					}),
-					/* @__PURE__ */ (0, $.jsxs)("div", {
+					/* @__PURE__ */ (0, Q.jsxs)("div", {
 						className: "flex items-center gap-2 max-w-xs",
-						children: [/* @__PURE__ */ (0, $.jsx)("label", {
+						children: [/* @__PURE__ */ (0, Q.jsx)("label", {
 							htmlFor: "vlsm-l1-prefix",
 							className: "text-xs font-mono text-[#726b64] dark:text-[#78869c] shrink-0",
 							children: "Префикс:"
-						}), /* @__PURE__ */ (0, $.jsx)("input", {
+						}), /* @__PURE__ */ (0, Q.jsx)("input", {
 							id: "vlsm-l1-prefix",
 							"data-vlsm-l1-input": "true",
 							type: "text",
@@ -59718,23 +61290,23 @@ var wf = ({ onSolved: e }) => {
 					})
 				]
 			}),
-			r && /* @__PURE__ */ (0, $.jsx)("div", {
+			r && /* @__PURE__ */ (0, Q.jsx)("div", {
 				"data-vlsm-feedback": r.ok ? "ok" : "error",
 				className: `rounded-md border p-4 space-y-2 ${r.ok ? "bg-[#eef5f0] dark:bg-[#13251d] border-[#c6dacb] dark:border-[#264837]" : "bg-[#fef2f2] dark:bg-[#2a1417] border-[#fecaca] dark:border-[#5c2329]"}`,
-				children: /* @__PURE__ */ (0, $.jsxs)("div", {
+				children: /* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "flex items-start gap-2",
-					children: [r.ok ? /* @__PURE__ */ (0, $.jsx)(ne, { className: "w-4 h-4 text-[#1f5135] dark:text-[#8fd1a8] shrink-0 mt-0.5" }) : /* @__PURE__ */ (0, $.jsx)(O, { className: "w-4 h-4 text-[#991b1b] dark:text-[#f87171] shrink-0 mt-0.5" }), /* @__PURE__ */ (0, $.jsxs)("div", {
+					children: [r.ok ? /* @__PURE__ */ (0, Q.jsx)(ne, { className: "w-4 h-4 text-[#1f5135] dark:text-[#8fd1a8] shrink-0 mt-0.5" }) : /* @__PURE__ */ (0, Q.jsx)(O, { className: "w-4 h-4 text-[#991b1b] dark:text-[#f87171] shrink-0 mt-0.5" }), /* @__PURE__ */ (0, Q.jsxs)("div", {
 						className: "space-y-1 min-w-0",
 						children: [
-							/* @__PURE__ */ (0, $.jsx)("p", {
+							/* @__PURE__ */ (0, Q.jsx)("p", {
 								className: `text-sm font-semibold ${r.ok ? "text-[#1f5135] dark:text-[#8fd1a8]" : "text-[#991b1b] dark:text-[#f87171]"}`,
 								children: r.headline
 							}),
-							/* @__PURE__ */ (0, $.jsxs)("p", {
+							/* @__PURE__ */ (0, Q.jsxs)("p", {
 								className: "text-xs font-mono text-[#1c1917] dark:text-[#ede9e0]",
 								children: ["Формула: ", r.formula]
 							}),
-							/* @__PURE__ */ (0, $.jsx)("p", {
+							/* @__PURE__ */ (0, Q.jsx)("p", {
 								className: "text-xs text-[#57534e] dark:text-[#a5b1c4] leading-relaxed",
 								children: r.detail
 							})
@@ -59744,126 +61316,126 @@ var wf = ({ onSolved: e }) => {
 			})
 		]
 	});
-}, Ef = ({ task: e, inputs: t, onChangeInput: n, poolBar: r, result: i }) => {
-	let a = (0, C.useMemo)(() => Cf(e), [e]), o = (0, C.useMemo)(() => {
+}, jf = ({ task: e, inputs: t, onChangeInput: n, poolBar: r, result: i }) => {
+	let a = (0, C.useMemo)(() => Of(e), [e]), o = (0, C.useMemo)(() => {
 		let e = /* @__PURE__ */ new Map();
 		if (i) for (let t of i.rows) e.set(t.segmentId, t);
 		return e;
 	}, [i]);
-	return /* @__PURE__ */ (0, $.jsxs)("div", {
+	return /* @__PURE__ */ (0, Q.jsxs)("div", {
 		className: "space-y-5",
 		children: [
-			/* @__PURE__ */ (0, $.jsxs)("div", {
+			/* @__PURE__ */ (0, Q.jsxs)("div", {
 				className: "flex flex-wrap items-start justify-between gap-3",
-				children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+				children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "space-y-1 min-w-0",
 					children: [
-						/* @__PURE__ */ (0, $.jsxs)("div", {
+						/* @__PURE__ */ (0, Q.jsxs)("div", {
 							className: "flex flex-wrap items-center gap-2 text-xs font-mono text-[#726b64] dark:text-[#78869c]",
 							children: [
-								/* @__PURE__ */ (0, $.jsxs)("span", { children: ["Уровень ", e.level] }),
-								/* @__PURE__ */ (0, $.jsx)("span", {
+								/* @__PURE__ */ (0, Q.jsxs)("span", { children: ["Уровень ", e.level] }),
+								/* @__PURE__ */ (0, Q.jsx)("span", {
 									"aria-hidden": "true",
 									children: "·"
 								}),
-								/* @__PURE__ */ (0, $.jsx)("span", { children: "Выделенный пул:" }),
-								/* @__PURE__ */ (0, $.jsx)("strong", {
+								/* @__PURE__ */ (0, Q.jsx)("span", { children: "Выделенный пул:" }),
+								/* @__PURE__ */ (0, Q.jsx)("strong", {
 									className: "text-[#1e3a8a] dark:text-[#8cb4f0]",
 									"data-vlsm-pool-cidr": "true",
 									children: e.poolCidr
 								})
 							]
 						}),
-						/* @__PURE__ */ (0, $.jsx)("h3", {
+						/* @__PURE__ */ (0, Q.jsx)("h3", {
 							className: "text-lg font-semibold text-[#1c1917] dark:text-[#ede9e0]",
 							children: e.title
 						}),
-						/* @__PURE__ */ (0, $.jsx)("p", {
+						/* @__PURE__ */ (0, Q.jsx)("p", {
 							className: "text-xs sm:text-sm text-[#57534e] dark:text-[#a5b1c4] leading-relaxed",
 							children: e.subtitle
 						})
 					]
-				}), /* @__PURE__ */ (0, $.jsxs)("div", {
+				}), /* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "rounded-md border border-[#dfd8ca] dark:border-[#253349] bg-[#faf8f4] dark:bg-[#0d131d] px-3 py-2 text-xs font-mono tabular-nums shrink-0",
-					children: [/* @__PURE__ */ (0, $.jsx)("div", {
+					children: [/* @__PURE__ */ (0, Q.jsx)("div", {
 						className: "text-[#726b64] dark:text-[#78869c]",
 						children: "Диапазон пула"
-					}), /* @__PURE__ */ (0, $.jsxs)("div", {
+					}), /* @__PURE__ */ (0, Q.jsxs)("div", {
 						className: "text-[#1c1917] dark:text-[#ede9e0] font-semibold mt-0.5",
 						children: [
-							Zd(e.poolStartInt),
+							rf(e.poolStartInt),
 							" — ",
-							Zd(e.poolEndInt)
+							rf(e.poolEndInt)
 						]
 					})]
 				})]
 			}),
-			e.reserved.length > 0 && /* @__PURE__ */ (0, $.jsxs)("div", {
+			e.reserved.length > 0 && /* @__PURE__ */ (0, Q.jsxs)("div", {
 				className: "rounded-md border border-[#dfd8ca] dark:border-[#253349] bg-[#f2ede3]/70 dark:bg-[#0f1724] px-3.5 py-2.5 space-y-1.5",
-				children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+				children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "flex items-center gap-1.5 text-xs font-semibold text-[#57534e] dark:text-[#cbd5e1]",
-					children: [/* @__PURE__ */ (0, $.jsx)(ve, { className: "w-3.5 h-3.5 text-[#726b64] dark:text-[#94a3b8]" }), /* @__PURE__ */ (0, $.jsx)("span", { children: "Уже занятые подсети (менять и перекрывать нельзя):" })]
-				}), /* @__PURE__ */ (0, $.jsx)("div", {
+					children: [/* @__PURE__ */ (0, Q.jsx)(ve, { className: "w-3.5 h-3.5 text-[#726b64] dark:text-[#94a3b8]" }), /* @__PURE__ */ (0, Q.jsx)("span", { children: "Уже занятые подсети (менять и перекрывать нельзя):" })]
+				}), /* @__PURE__ */ (0, Q.jsx)("div", {
 					className: "flex flex-wrap items-center gap-2",
-					children: e.reserved.map((e) => /* @__PURE__ */ (0, $.jsxs)("span", {
+					children: e.reserved.map((e) => /* @__PURE__ */ (0, Q.jsxs)("span", {
 						"data-vlsm-reserved": e.cidr,
 						className: "inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-[#cfc6b4] dark:border-[#334155] bg-[#fffdf9] dark:bg-[#1e293b] font-mono text-xs text-[#292524] dark:text-[#e2e8f0]",
-						children: [/* @__PURE__ */ (0, $.jsx)("strong", { children: e.cidr }), /* @__PURE__ */ (0, $.jsxs)("span", {
+						children: [/* @__PURE__ */ (0, Q.jsx)("strong", { children: e.cidr }), /* @__PURE__ */ (0, Q.jsxs)("span", {
 							className: "text-[#726b64] dark:text-[#94a3b8]",
 							children: ["· ", e.label]
 						})]
 					}, e.id))
 				})]
 			}),
-			/* @__PURE__ */ (0, $.jsxs)("div", {
+			/* @__PURE__ */ (0, Q.jsxs)("div", {
 				className: "space-y-2",
 				"data-vlsm-pool-bar": "true",
 				children: [
-					/* @__PURE__ */ (0, $.jsxs)("div", {
+					/* @__PURE__ */ (0, Q.jsxs)("div", {
 						className: "flex flex-wrap items-center justify-between gap-2 text-xs",
-						children: [/* @__PURE__ */ (0, $.jsxs)("span", {
+						children: [/* @__PURE__ */ (0, Q.jsxs)("span", {
 							className: "font-mono font-semibold text-[#57534e] dark:text-[#a5b1c4]",
 							children: [
 								"Карта заполнения пула (",
 								e.poolPrefix === 24 ? "0..255" : e.poolCidr,
 								")"
 							]
-						}), /* @__PURE__ */ (0, $.jsxs)("div", {
+						}), /* @__PURE__ */ (0, Q.jsxs)("div", {
 							className: "flex flex-wrap items-center gap-3 font-mono tabular-nums text-[11px]",
-							children: [/* @__PURE__ */ (0, $.jsxs)("span", {
+							children: [/* @__PURE__ */ (0, Q.jsxs)("span", {
 								className: "text-[#57534e] dark:text-[#a5b1c4]",
 								children: [
 									"Свободно: ",
-									/* @__PURE__ */ (0, $.jsx)("strong", { children: r.freeAddresses }),
+									/* @__PURE__ */ (0, Q.jsx)("strong", { children: r.freeAddresses }),
 									" из ",
 									e.poolSize,
 									" адресов"
 								]
-							}), r.hasOverlap && /* @__PURE__ */ (0, $.jsxs)("span", {
+							}), r.hasOverlap && /* @__PURE__ */ (0, Q.jsxs)("span", {
 								"data-vlsm-overlap-indicator": "true",
 								className: "inline-flex items-center gap-1 font-semibold text-[#dc2626] dark:text-[#f87171]",
-								children: [/* @__PURE__ */ (0, $.jsx)(Pe, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ (0, $.jsx)("span", { children: "Есть перекрытие!" })]
+								children: [/* @__PURE__ */ (0, Q.jsx)(Pe, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ (0, Q.jsx)("span", { children: "Есть перекрытие!" })]
 							})]
 						})]
 					}),
-					/* @__PURE__ */ (0, $.jsxs)("div", {
+					/* @__PURE__ */ (0, Q.jsxs)("div", {
 						className: "relative w-full h-11 rounded-md border border-[#cdc4b2] dark:border-[#334155] bg-[#f4efe6] dark:bg-[#0d131d] overflow-hidden",
 						role: "img",
 						"aria-label": `Полоса распределения адресного пула ${e.poolCidr}`,
 						children: [
-							/* @__PURE__ */ (0, $.jsx)("div", { className: "absolute inset-y-0 left-1/4 w-px bg-[#dfd8ca] dark:bg-[#1f2c40] pointer-events-none" }),
-							/* @__PURE__ */ (0, $.jsx)("div", { className: "absolute inset-y-0 left-1/2 w-px bg-[#dfd8ca] dark:bg-[#1f2c40] pointer-events-none" }),
-							/* @__PURE__ */ (0, $.jsx)("div", { className: "absolute inset-y-0 left-3/4 w-px bg-[#dfd8ca] dark:bg-[#1f2c40] pointer-events-none" }),
+							/* @__PURE__ */ (0, Q.jsx)("div", { className: "absolute inset-y-0 left-1/4 w-px bg-[#dfd8ca] dark:bg-[#1f2c40] pointer-events-none" }),
+							/* @__PURE__ */ (0, Q.jsx)("div", { className: "absolute inset-y-0 left-1/2 w-px bg-[#dfd8ca] dark:bg-[#1f2c40] pointer-events-none" }),
+							/* @__PURE__ */ (0, Q.jsx)("div", { className: "absolute inset-y-0 left-3/4 w-px bg-[#dfd8ca] dark:bg-[#1f2c40] pointer-events-none" }),
 							r.blocks.map((t) => {
-								let n = t.startOffset / e.poolSize * 100, r = Math.max(1.2, t.length / e.poolSize * 100), i = t.kind === "reserved" ? "bg-[#78716c]/30 dark:bg-[#475569]/55 text-[#292524] dark:text-[#e2e8f0] border-[#78716c]/70 dark:border-[#64748b]" : t.kind === "misaligned" ? "bg-[#d97706]/30 dark:bg-[#d97706]/35 text-[#92400e] dark:text-[#fde68a] border-dashed border-[#dc2626] dark:border-[#f87171]" : Sf[(t.colorIndex ?? 0) % Sf.length];
-								return /* @__PURE__ */ (0, $.jsx)("div", {
+								let n = t.startOffset / e.poolSize * 100, r = Math.max(1.2, t.length / e.poolSize * 100), i = t.kind === "reserved" ? "bg-[#78716c]/30 dark:bg-[#475569]/55 text-[#292524] dark:text-[#e2e8f0] border-[#78716c]/70 dark:border-[#64748b]" : t.kind === "misaligned" ? "bg-[#d97706]/30 dark:bg-[#d97706]/35 text-[#92400e] dark:text-[#fde68a] border-dashed border-[#dc2626] dark:border-[#f87171]" : Df[(t.colorIndex ?? 0) % Df.length];
+								return /* @__PURE__ */ (0, Q.jsx)("div", {
 									title: `${t.label}: ${t.cidr}`,
 									style: {
 										left: `${n}%`,
 										width: `${r}%`
 									},
 									className: `absolute inset-y-0.5 rounded-[3px] border px-1.5 flex items-center justify-center overflow-hidden text-[10px] font-mono font-semibold whitespace-nowrap ${i}`,
-									children: r >= 10 ? /* @__PURE__ */ (0, $.jsx)("span", {
+									children: r >= 10 ? /* @__PURE__ */ (0, Q.jsx)("span", {
 										className: "truncate",
 										children: t.kind === "reserved" ? `Занято ${t.cidr.split("/")[1] ? "/" + t.cidr.split("/")[1] : ""}` : t.label
 									}) : null
@@ -59871,7 +61443,7 @@ var wf = ({ onSolved: e }) => {
 							}),
 							r.overlapRanges.map((t, n) => {
 								let r = t.startOffset / e.poolSize * 100, i = Math.max(1.5, t.length / e.poolSize * 100);
-								return /* @__PURE__ */ (0, $.jsx)("div", {
+								return /* @__PURE__ */ (0, Q.jsx)("div", {
 									"data-vlsm-overlap-zone": "true",
 									style: {
 										left: `${r}%`,
@@ -59882,50 +61454,50 @@ var wf = ({ onSolved: e }) => {
 							})
 						]
 					}),
-					/* @__PURE__ */ (0, $.jsx)("div", {
+					/* @__PURE__ */ (0, Q.jsx)("div", {
 						className: "flex items-center justify-between text-[10px] font-mono tabular-nums text-[#726b64] dark:text-[#78869c] px-0.5",
-						children: a.map((e) => /* @__PURE__ */ (0, $.jsx)("span", { children: e.label }, e.label))
+						children: a.map((e) => /* @__PURE__ */ (0, Q.jsx)("span", { children: e.label }, e.label))
 					})
 				]
 			}),
-			/* @__PURE__ */ (0, $.jsxs)("div", {
+			/* @__PURE__ */ (0, Q.jsxs)("div", {
 				className: "space-y-2.5",
-				children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+				children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "hidden sm:grid sm:grid-cols-12 gap-3 px-2 text-[11px] font-mono uppercase tracking-wider text-[#726b64] dark:text-[#78869c]",
 					children: [
-						/* @__PURE__ */ (0, $.jsx)("span", {
+						/* @__PURE__ */ (0, Q.jsx)("span", {
 							className: "col-span-4",
 							children: "Сегмент"
 						}),
-						/* @__PURE__ */ (0, $.jsx)("span", {
+						/* @__PURE__ */ (0, Q.jsx)("span", {
 							className: "col-span-2",
 							children: "Хостов"
 						}),
-						/* @__PURE__ */ (0, $.jsx)("span", {
+						/* @__PURE__ */ (0, Q.jsx)("span", {
 							className: "col-span-6",
 							children: "Подсеть (A.B.C.D/prefix)"
 						})
 					]
 				}), e.segments.map((r, i) => {
 					let a = o.get(r.id), s = a ? a.status === "ok" ? "border-[#1f5135]/60 dark:border-[#34d399]/60" : "border-[#dc2626]/70 dark:border-[#f87171]/70" : "border-[#dfd8ca] dark:border-[#253349]";
-					return /* @__PURE__ */ (0, $.jsxs)("div", {
+					return /* @__PURE__ */ (0, Q.jsxs)("div", {
 						"data-vlsm-seg-row": r.id,
 						className: `rounded-md border ${s} bg-[#faf8f4] dark:bg-[#0d131d] p-3 space-y-1.5 transition-colors`,
-						children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+						children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 							className: "grid grid-cols-1 sm:grid-cols-12 gap-2 sm:gap-3 sm:items-center",
 							children: [
-								/* @__PURE__ */ (0, $.jsxs)("div", {
+								/* @__PURE__ */ (0, Q.jsxs)("div", {
 									className: "sm:col-span-4 flex items-center gap-2 min-w-0",
-									children: [/* @__PURE__ */ (0, $.jsx)("span", {
+									children: [/* @__PURE__ */ (0, Q.jsx)("span", {
 										className: `w-2.5 h-2.5 rounded-xs shrink-0 ${i === 0 ? "bg-[#1e3a8a] dark:bg-[#3b82f6]" : i === 1 ? "bg-[#1f5135] dark:bg-[#10b981]" : i === 2 ? "bg-[#92400e] dark:bg-[#d97706]" : "bg-[#475569] dark:bg-[#94a3b8]"}`,
 										"aria-hidden": "true"
-									}), /* @__PURE__ */ (0, $.jsx)("label", {
+									}), /* @__PURE__ */ (0, Q.jsx)("label", {
 										htmlFor: `vlsm-input-${r.id}`,
 										className: "text-sm font-semibold text-[#1c1917] dark:text-[#ede9e0] truncate",
 										children: r.name
 									})]
 								}),
-								/* @__PURE__ */ (0, $.jsxs)("div", {
+								/* @__PURE__ */ (0, Q.jsxs)("div", {
 									className: "sm:col-span-2 font-mono text-xs tabular-nums text-[#57534e] dark:text-[#a5b1c4]",
 									children: [
 										r.hosts,
@@ -59933,9 +61505,9 @@ var wf = ({ onSolved: e }) => {
 										r.hosts === 2 ? "а (P2P)" : "ов"
 									]
 								}),
-								/* @__PURE__ */ (0, $.jsx)("div", {
+								/* @__PURE__ */ (0, Q.jsx)("div", {
 									className: "sm:col-span-6",
-									children: /* @__PURE__ */ (0, $.jsx)("input", {
+									children: /* @__PURE__ */ (0, Q.jsx)("input", {
 										id: `vlsm-input-${r.id}`,
 										"data-vlsm-input": r.id,
 										type: "text",
@@ -59948,7 +61520,7 @@ var wf = ({ onSolved: e }) => {
 									})
 								})
 							]
-						}), a && /* @__PURE__ */ (0, $.jsx)("p", {
+						}), a && /* @__PURE__ */ (0, Q.jsx)("p", {
 							"data-vlsm-row-status": a.status,
 							className: `text-xs leading-relaxed ${a.status === "ok" ? "text-[#1f5135] dark:text-[#8fd1a8]" : "text-[#991b1b] dark:text-[#f87171]"}`,
 							children: a.message
@@ -59956,25 +61528,25 @@ var wf = ({ onSolved: e }) => {
 					}, r.id);
 				})]
 			}),
-			i && /* @__PURE__ */ (0, $.jsx)("div", {
+			i && /* @__PURE__ */ (0, Q.jsx)("div", {
 				"data-vlsm-feedback": i.ok ? "ok" : "error",
 				className: `rounded-md border p-4 space-y-2 ${i.ok ? "bg-[#eef5f0] dark:bg-[#13251d] border-[#c6dacb] dark:border-[#264837]" : "bg-[#fef2f2] dark:bg-[#2a1417] border-[#fecaca] dark:border-[#5c2329]"}`,
-				children: /* @__PURE__ */ (0, $.jsxs)("div", {
+				children: /* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "flex items-start gap-2",
-					children: [i.ok ? /* @__PURE__ */ (0, $.jsx)(ne, { className: "w-4 h-4 text-[#1f5135] dark:text-[#8fd1a8] shrink-0 mt-0.5" }) : /* @__PURE__ */ (0, $.jsx)(O, { className: "w-4 h-4 text-[#991b1b] dark:text-[#f87171] shrink-0 mt-0.5" }), /* @__PURE__ */ (0, $.jsxs)("div", {
+					children: [i.ok ? /* @__PURE__ */ (0, Q.jsx)(ne, { className: "w-4 h-4 text-[#1f5135] dark:text-[#8fd1a8] shrink-0 mt-0.5" }) : /* @__PURE__ */ (0, Q.jsx)(O, { className: "w-4 h-4 text-[#991b1b] dark:text-[#f87171] shrink-0 mt-0.5" }), /* @__PURE__ */ (0, Q.jsxs)("div", {
 						className: "space-y-1 min-w-0",
 						children: [
-							/* @__PURE__ */ (0, $.jsx)("p", {
+							/* @__PURE__ */ (0, Q.jsx)("p", {
 								className: `text-sm font-semibold ${i.ok ? "text-[#1f5135] dark:text-[#8fd1a8]" : "text-[#991b1b] dark:text-[#f87171]"}`,
 								children: i.summaryHeadline
 							}),
-							/* @__PURE__ */ (0, $.jsx)("p", {
+							/* @__PURE__ */ (0, Q.jsx)("p", {
 								className: "text-xs text-[#57534e] dark:text-[#a5b1c4] leading-relaxed",
 								children: i.summaryDetail
 							}),
-							i.overlapMessages.length > 1 && /* @__PURE__ */ (0, $.jsx)("ul", {
+							i.overlapMessages.length > 1 && /* @__PURE__ */ (0, Q.jsx)("ul", {
 								className: "list-disc pl-4 space-y-0.5 text-xs text-[#991b1b] dark:text-[#f87171]",
-								children: i.overlapMessages.slice(1).map((e, t) => /* @__PURE__ */ (0, $.jsx)("li", { children: e }, t))
+								children: i.overlapMessages.slice(1).map((e, t) => /* @__PURE__ */ (0, Q.jsx)("li", { children: e }, t))
 							})
 						]
 					})]
@@ -59982,52 +61554,52 @@ var wf = ({ onSolved: e }) => {
 			})
 		]
 	});
-}, Df = ({ task: e, input: t, onChangeInput: n, result: r, onSubmit: i }) => /* @__PURE__ */ (0, $.jsxs)("div", {
+}, Mf = ({ task: e, input: t, onChangeInput: n, result: r, onSubmit: i }) => /* @__PURE__ */ (0, Q.jsxs)("div", {
 	className: "space-y-4",
 	children: [
-		/* @__PURE__ */ (0, $.jsxs)("div", {
+		/* @__PURE__ */ (0, Q.jsxs)("div", {
 			className: "space-y-1.5",
 			children: [
-				/* @__PURE__ */ (0, $.jsxs)("div", {
+				/* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "flex flex-wrap items-center gap-2 text-xs font-mono text-[#726b64] dark:text-[#78869c]",
-					children: [/* @__PURE__ */ (0, $.jsx)("span", { children: "Уровень 4 · Суммаризация маршрутов" }), e.isUnalignedTrap && /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [/* @__PURE__ */ (0, $.jsx)("span", {
+					children: [/* @__PURE__ */ (0, Q.jsx)("span", { children: "Уровень 4 · Суммаризация маршрутов" }), e.isUnalignedTrap && /* @__PURE__ */ (0, Q.jsxs)(Q.Fragment, { children: [/* @__PURE__ */ (0, Q.jsx)("span", {
 						"aria-hidden": "true",
 						children: "·"
-					}), /* @__PURE__ */ (0, $.jsx)("span", {
+					}), /* @__PURE__ */ (0, Q.jsx)("span", {
 						className: "text-[#92400e] dark:text-[#fbbf24]",
 						children: "Проверка выравнивания границы"
 					})] })]
 				}),
-				/* @__PURE__ */ (0, $.jsx)("h3", {
+				/* @__PURE__ */ (0, Q.jsx)("h3", {
 					className: "text-lg font-semibold text-[#1c1917] dark:text-[#ede9e0]",
 					children: e.title
 				}),
-				/* @__PURE__ */ (0, $.jsx)("p", {
+				/* @__PURE__ */ (0, Q.jsx)("p", {
 					className: "text-xs sm:text-sm text-[#57534e] dark:text-[#a5b1c4] leading-relaxed",
 					children: e.subtitle
 				})
 			]
 		}),
-		/* @__PURE__ */ (0, $.jsx)("div", {
+		/* @__PURE__ */ (0, Q.jsx)("div", {
 			className: "grid grid-cols-1 sm:grid-cols-2 gap-2",
-			children: e.binaryRows.map((e) => /* @__PURE__ */ (0, $.jsxs)("div", {
+			children: e.binaryRows.map((e) => /* @__PURE__ */ (0, Q.jsxs)("div", {
 				className: "flex items-center justify-between gap-2 rounded-md border border-[#dfd8ca] dark:border-[#253349] bg-[#faf8f4] dark:bg-[#0d131d] px-3 py-2 font-mono text-xs",
-				children: [/* @__PURE__ */ (0, $.jsx)("strong", {
+				children: [/* @__PURE__ */ (0, Q.jsx)("strong", {
 					className: "text-[#1c1917] dark:text-[#ede9e0]",
 					children: e.cidr
-				}), /* @__PURE__ */ (0, $.jsxs)("span", {
+				}), /* @__PURE__ */ (0, Q.jsxs)("span", {
 					className: "text-[#726b64] dark:text-[#8b98ad] tabular-nums",
 					children: ["3-й октет: ", e.binary]
 				})]
 			}, e.cidr))
 		}),
-		/* @__PURE__ */ (0, $.jsxs)("div", {
+		/* @__PURE__ */ (0, Q.jsxs)("div", {
 			className: "space-y-1.5",
-			children: [/* @__PURE__ */ (0, $.jsx)("label", {
+			children: [/* @__PURE__ */ (0, Q.jsx)("label", {
 				htmlFor: "vlsm-sum-input",
 				className: "block text-xs font-medium text-[#57534e] dark:text-[#a5b1c4]",
 				children: "Суммарный маршрут (или два маршрута через запятую, если один /22 невыровнен):"
-			}), /* @__PURE__ */ (0, $.jsx)("input", {
+			}), /* @__PURE__ */ (0, Q.jsx)("input", {
 				id: "vlsm-sum-input",
 				"data-vlsm-sum-input": "true",
 				type: "text",
@@ -60042,18 +61614,18 @@ var wf = ({ onSolved: e }) => {
 				className: "w-full px-3.5 py-2 rounded-md border border-[#dfd8ca] dark:border-[#253349] bg-[#faf8f4] dark:bg-[#0d131d] font-mono text-sm text-[#1c1917] dark:text-[#ede9e0] placeholder:text-[#a8a29e] dark:placeholder:text-[#475569] focus:outline-none focus:border-[#1e3a8a] dark:focus:border-[#60a5fa]"
 			})]
 		}),
-		r && /* @__PURE__ */ (0, $.jsx)("div", {
+		r && /* @__PURE__ */ (0, Q.jsx)("div", {
 			"data-vlsm-feedback": r.ok ? "ok" : "error",
 			"data-vlsm-trap-hit": r.isTrapHit ? "true" : "false",
 			className: `rounded-md border p-4 space-y-2 ${r.ok ? "bg-[#eef5f0] dark:bg-[#13251d] border-[#c6dacb] dark:border-[#264837]" : "bg-[#fef2f2] dark:bg-[#2a1417] border-[#fecaca] dark:border-[#5c2329]"}`,
-			children: /* @__PURE__ */ (0, $.jsxs)("div", {
+			children: /* @__PURE__ */ (0, Q.jsxs)("div", {
 				className: "flex items-start gap-2",
-				children: [r.ok ? /* @__PURE__ */ (0, $.jsx)(ne, { className: "w-4 h-4 text-[#1f5135] dark:text-[#8fd1a8] shrink-0 mt-0.5" }) : /* @__PURE__ */ (0, $.jsx)(O, { className: "w-4 h-4 text-[#991b1b] dark:text-[#f87171] shrink-0 mt-0.5" }), /* @__PURE__ */ (0, $.jsxs)("div", {
+				children: [r.ok ? /* @__PURE__ */ (0, Q.jsx)(ne, { className: "w-4 h-4 text-[#1f5135] dark:text-[#8fd1a8] shrink-0 mt-0.5" }) : /* @__PURE__ */ (0, Q.jsx)(O, { className: "w-4 h-4 text-[#991b1b] dark:text-[#f87171] shrink-0 mt-0.5" }), /* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "space-y-1 min-w-0",
-					children: [/* @__PURE__ */ (0, $.jsx)("p", {
+					children: [/* @__PURE__ */ (0, Q.jsx)("p", {
 						className: `text-sm font-semibold ${r.ok ? "text-[#1f5135] dark:text-[#8fd1a8]" : "text-[#991b1b] dark:text-[#f87171]"}`,
 						children: r.headline
-					}), /* @__PURE__ */ (0, $.jsx)("p", {
+					}), /* @__PURE__ */ (0, Q.jsx)("p", {
 						className: "text-xs text-[#57534e] dark:text-[#a5b1c4] leading-relaxed",
 						children: r.detail
 					})]
@@ -60063,7 +61635,7 @@ var wf = ({ onSolved: e }) => {
 	]
 });
 // src/labs-workbench/engines/ipLabEngine.ts
-function Of(e) {
+function Nf(e) {
 	let t = [...e];
 	for (let e = t.length - 1; e > 0; e--) {
 		let n = Math.floor(Math.random() * (e + 1));
@@ -60071,7 +61643,7 @@ function Of(e) {
 	}
 	return t;
 }
-function kf(e) {
+function Pf(e) {
 	let t = e.trim().split(".");
 	if (t.length !== 4) return null;
 	let n = [];
@@ -60088,18 +61660,18 @@ function kf(e) {
 		n[3]
 	];
 }
-function Af(e) {
+function Ff(e) {
 	let t = e.trim();
 	if (!t) return null;
 	let n = t.indexOf("/");
 	if (n === -1) {
-		let e = kf(t);
+		let e = Pf(t);
 		return e ? {
 			ip: e.join("."),
 			prefix: null
 		} : null;
 	}
-	let r = t.slice(0, n).trim(), i = t.slice(n + 1).trim(), a = kf(r);
+	let r = t.slice(0, n).trim(), i = t.slice(n + 1).trim(), a = Pf(r);
 	if (!a || !/^\d{1,2}$/.test(i)) return null;
 	let o = Number(i);
 	return o < 0 || o > 32 ? null : {
@@ -60107,10 +61679,10 @@ function Af(e) {
 		prefix: o
 	};
 }
-function jf(e) {
+function If(e) {
 	return e <= 0 ? 0 : e >= 32 ? 4294967295 : 4294967295 << 32 - e >>> 0;
 }
-function Mf(e) {
+function Lf(e) {
 	let t = e >>> 0;
 	return [
 		t >>> 24 & 255,
@@ -60119,17 +61691,17 @@ function Mf(e) {
 		t & 255
 	].join(".");
 }
-function Nf(e) {
-	let t = kf(e);
+function Rf(e) {
+	let t = Pf(e);
 	return t ? (t[0] << 24 >>> 0 | t[1] << 16 | t[2] << 8 | t[3]) >>> 0 : 0;
 }
-function Pf(e) {
-	return Mf(jf(e));
+function zf(e) {
+	return Lf(If(e));
 }
-function Ff(e) {
-	return Mf(~jf(e) >>> 0);
+function Bf(e) {
+	return Lf(~If(e) >>> 0);
 }
-function If(e) {
+function Vf(e) {
 	if (e === 32) return {
 		octet: 4,
 		mask: 255,
@@ -60157,7 +61729,7 @@ function If(e) {
 		isFullBoundary: !1
 	};
 }
-var Lf = [
+var Hf = [
 	[
 		"0.0.0.0/32",
 		"Неопределённый адрес хоста",
@@ -60297,7 +61869,7 @@ var Lf = [
 	let [s, c] = e.split("/");
 	return {
 		prefix: e,
-		baseInt: Nf(s),
+		baseInt: Rf(s),
 		size: 2 ** (32 - Number(c)),
 		category: t,
 		shortLabel: n,
@@ -60307,8 +61879,8 @@ var Lf = [
 		tone: o
 	};
 });
-function Rf(e) {
-	let t = kf(e);
+function Uf(e) {
+	let t = Pf(e);
 	if (!t) return {
 		category: "Некорректный IPv4",
 		shortLabel: "Ошибка",
@@ -60318,8 +61890,8 @@ function Rf(e) {
 		note: "Проверьте четыре октета 0..255.",
 		tone: "err"
 	};
-	let n = Nf(t.join("."));
-	for (let e of Lf) if (n >= e.baseInt && n < e.baseInt + e.size) return {
+	let n = Rf(t.join("."));
+	for (let e of Hf) if (n >= e.baseInt && n < e.baseInt + e.size) return {
 		category: e.category,
 		shortLabel: e.shortLabel,
 		prefix: e.prefix,
@@ -60338,19 +61910,19 @@ function Rf(e) {
 		tone: "ok"
 	};
 }
-function zf(e, t) {
-	let n = kf(e);
+function Wf(e, t) {
+	let n = Pf(e);
 	if (!n) return null;
-	let r = Math.max(8, Math.min(32, Math.round(t))), i = Nf(e), a = jf(r), o = (i & a) >>> 0, s = (o | ~a >>> 0) >>> 0, c = 2 ** (32 - r), l = r === 31, u = r === 32, d = u ? 1 : l ? 2 : Math.max(0, c - 2), f = r >= 31 ? o : o + 1 >>> 0, p = r >= 31 ? s : s - 1 >>> 0, m = Mf(~a >>> 0), h = If(r), g = n.map((e) => e.toString(2).padStart(8, "0")).join(""), _ = "1".repeat(r) + "0".repeat(32 - r), v = "0".repeat(r) + "1".repeat(32 - r);
+	let r = Math.max(8, Math.min(32, Math.round(t))), i = Rf(e), a = If(r), o = (i & a) >>> 0, s = (o | ~a >>> 0) >>> 0, c = 2 ** (32 - r), l = r === 31, u = r === 32, d = u ? 1 : l ? 2 : Math.max(0, c - 2), f = r >= 31 ? o : o + 1 >>> 0, p = r >= 31 ? s : s - 1 >>> 0, m = Lf(~a >>> 0), h = Vf(r), g = n.map((e) => e.toString(2).padStart(8, "0")).join(""), _ = "1".repeat(r) + "0".repeat(32 - r), v = "0".repeat(r) + "1".repeat(32 - r);
 	return {
 		ip: n.join("."),
 		prefix: r,
-		mask: Pf(r),
+		mask: zf(r),
 		wildcard: m,
-		network: Mf(o),
-		broadcast: Mf(s),
-		first: Mf(f),
-		last: Mf(p),
+		network: Lf(o),
+		broadcast: Lf(s),
+		first: Lf(f),
+		last: Lf(p),
 		total: c,
 		usable: d,
 		isRfc3021: l,
@@ -60361,18 +61933,18 @@ function zf(e, t) {
 		ipBits: g,
 		maskBits: _,
 		wildcardBits: v,
-		special: Rf(n.join("."))
+		special: Uf(n.join("."))
 	};
 }
-function Bf(e, t, n = 4) {
+function Gf(e, t, n = 4) {
 	let r = /* @__PURE__ */ new Set([e]);
 	for (let i of t) {
 		if (r.size >= n) break;
 		i && i !== e && r.add(i);
 	}
-	return Of(Array.from(r));
+	return Nf(Array.from(r));
 }
-var Vf = [
+var Kf = [
 	{
 		id: "cidr-to-mask",
 		label: "CIDR → Маска",
@@ -60428,7 +62000,7 @@ var Vf = [
 		label: "Спецдиапазон IPv4 (§ 5.4)",
 		group: "ops"
 	}
-], Hf = [
+], qf = [
 	{
 		ip: "172.15.42.10",
 		correct: "Публичный",
@@ -60507,7 +62079,7 @@ var Vf = [
 		explanation: "Весь блок 10.0.0.0/8 относится к частному пространству RFC 1918.",
 		formula: "10.0.0.0/8 · 16 777 216 адресов"
 	}
-], Uf = [
+], Jf = [
 	"Частный (RFC 1918)",
 	"CGNAT (100.64/10)",
 	"Link-Local",
@@ -60516,15 +62088,15 @@ var Vf = [
 	"Multicast (224/4)",
 	"Публичный"
 ];
-function Wf(e) {
+function Yf(e) {
 	if (e === "special-range") {
-		let t = Hf[Math.floor(Math.random() * Hf.length)], n = Of(Uf.filter((e) => e !== t.correct));
+		let t = qf[Math.floor(Math.random() * qf.length)], n = Nf(Jf.filter((e) => e !== t.correct));
 		return {
 			mode: e,
 			question: `К какой категории IANA / RFC относится адрес ${t.ip}?`,
 			hint: "Проверьте первый октет, а для 172.x, 100.x и 192.x — точную границу второго октета.",
 			correctAnswer: t.correct,
-			options: Bf(t.correct, n, 4),
+			options: Gf(t.correct, n, 4),
 			explanation: t.explanation,
 			stepFormula: t.formula,
 			isMonoOptions: !1,
@@ -60548,20 +62120,20 @@ function Wf(e) {
 			28,
 			29,
 			30
-		], n = t[Math.floor(Math.random() * t.length)], r = Ff(n), i = [
-			Ff(Math.max(8, n - 1)),
-			Ff(Math.min(30, n + 1)),
-			Ff(Math.min(30, n + 2)),
-			Pf(n)
+		], n = t[Math.floor(Math.random() * t.length)], r = Bf(n), i = [
+			Bf(Math.max(8, n - 1)),
+			Bf(Math.min(30, n + 1)),
+			Bf(Math.min(30, n + 2)),
+			zf(n)
 		];
 		return {
 			mode: e,
-			question: `Какая обратная маска (Wildcard) соответствует префиксу /${n} (${Pf(n)})?`,
-			hint: `Вычтите каждый октет маски ${Pf(n)} из 255 (255.255.255.255 − маска).`,
+			question: `Какая обратная маска (Wildcard) соответствует префиксу /${n} (${zf(n)})?`,
+			hint: `Вычтите каждый октет маски ${zf(n)} из 255 (255.255.255.255 − маска).`,
 			correctAnswer: r,
-			options: Bf(r, i, 4),
-			explanation: `Wildcard инвертирует биты маски: 255.255.255.255 − ${Pf(n)} = ${r}. В ACL и OSPF нули означают «проверять бит», единицы — «любой бит».`,
-			stepFormula: `255.255.255.255 − ${Pf(n)} = ${r}`,
+			options: Gf(r, i, 4),
+			explanation: `Wildcard инвертирует биты маски: 255.255.255.255 − ${zf(n)} = ${r}. В ACL и OSPF нули означают «проверять бит», единицы — «любой бит».`,
+			stepFormula: `255.255.255.255 − ${zf(n)} = ${r}`,
 			isMonoOptions: !0,
 			supportsManualInput: !0,
 			manualPlaceholder: "Например, 0.0.0.63"
@@ -60601,21 +62173,21 @@ function Wf(e) {
 		10,
 		172,
 		192
-	][Math.floor(Math.random() * 3)], i = `${r}.${r === 10 ? 1 + Math.floor(Math.random() * 240) : r === 172 ? 16 + Math.floor(Math.random() * 14) : 168}.${1 + Math.floor(Math.random() * 230)}.${2 + Math.floor(Math.random() * 240)}`, a = zf(i, n), o = a.total, s = Nf(a.network), c = Nf(a.broadcast);
+	][Math.floor(Math.random() * 3)], i = `${r}.${r === 10 ? 1 + Math.floor(Math.random() * 240) : r === 172 ? 16 + Math.floor(Math.random() * 14) : 168}.${1 + Math.floor(Math.random() * 230)}.${2 + Math.floor(Math.random() * 240)}`, a = Wf(i, n), o = a.total, s = Rf(a.network), c = Rf(a.broadcast);
 	switch (e) {
 		case "cidr-to-mask": {
-			let t = Pf(n), r = [
-				Pf(Math.max(8, n - 1)),
-				Pf(Math.min(30, n + 1)),
-				Pf(Math.min(30, n + 2)),
-				Pf(Math.max(8, n - 2))
+			let t = zf(n), r = [
+				zf(Math.max(8, n - 1)),
+				zf(Math.min(30, n + 1)),
+				zf(Math.min(30, n + 2)),
+				zf(Math.max(8, n - 2))
 			];
 			return {
 				mode: e,
 				question: `Какая маска подсети соответствует префиксу /${n}?`,
 				hint: `Слева подряд стоят ${n} единичных битов, остальные ${32 - n} — нули.`,
 				correctAnswer: t,
-				options: Bf(t, r, 4),
+				options: Gf(t, r, 4),
 				explanation: `Префикс /${n} задаёт ${n} единиц слева. В десятичной записи это ${t}.`,
 				stepFormula: n % 8 == 0 ? `Граница ровного октета (${n} = ${n / 8} × 8 бит)` : `Рабочий октет №${a.stepOctet}: 256 − ${a.stepMaskOctet} = ${a.stepSize}`,
 				isMonoOptions: !0,
@@ -60624,7 +62196,7 @@ function Wf(e) {
 			};
 		}
 		case "mask-to-cidr": {
-			let t = Pf(n), r = `/${n}`, i = [
+			let t = zf(n), r = `/${n}`, i = [
 				`/${Math.max(8, n - 1)}`,
 				`/${Math.min(30, n + 1)}`,
 				`/${Math.min(30, n + 2)}`,
@@ -60635,7 +62207,7 @@ function Wf(e) {
 				question: `Какой префикс CIDR соответствует маске ${t}?`,
 				hint: `Каждое 255 даёт 8 единичных бит, остаток — из рабочего октета (${a.stepMaskOctet}).`,
 				correctAnswer: r,
-				options: Bf(r, i, 4),
+				options: Gf(r, i, 4),
 				explanation: `Маска ${t} содержит ровно ${n} единичных битов подряд слева, поэтому префикс — /${n}.`,
 				isMonoOptions: !0,
 				supportsManualInput: !0,
@@ -60643,7 +62215,7 @@ function Wf(e) {
 			};
 		}
 		case "step": {
-			let t = String(a.stepSize), r = Of([
+			let t = String(a.stepSize), r = Nf([
 				2,
 				4,
 				8,
@@ -60654,10 +62226,10 @@ function Wf(e) {
 			].filter((e) => String(e) !== t)).map(String);
 			return {
 				mode: e,
-				question: `Чему равен шаг сети в ${a.stepOctet}-м октете для префикса /${n} (${Pf(n)})?`,
+				question: `Чему равен шаг сети в ${a.stepOctet}-м октете для префикса /${n} (${zf(n)})?`,
 				hint: `Рабочий октет №${a.stepOctet}, значение маски в нём — ${a.stepMaskOctet}. Формула: 256 − маска.`,
 				correctAnswer: t,
-				options: Bf(t, r, 4),
+				options: Gf(t, r, 4),
 				explanation: `Формула шага: 256 − значение маски в рабочем октете. Для /${n} (${a.stepOctet}-й октет = ${a.stepMaskOctet}) шаг равен 256 − ${a.stepMaskOctet} = ${a.stepSize}.`,
 				stepFormula: `Шаг = 256 − ${a.stepMaskOctet} = ${a.stepSize}`,
 				isMonoOptions: !0,
@@ -60667,8 +62239,8 @@ function Wf(e) {
 		}
 		case "network": {
 			let t = a.network, r = [
-				Mf(s + o >>> 0),
-				Mf(s - o >>> 0),
+				Lf(s + o >>> 0),
+				Lf(s - o >>> 0),
 				a.broadcast,
 				a.first
 			], c = n % 8 == 0 ? `Маска /${n} проходит ровно по границе октета: обнулите октеты правее ${n / 8}-го.` : `Рабочий октет №${a.stepOctet}, шаг сети = ${a.stepSize}. Ищите ближайшее кратное снизу.`;
@@ -60677,7 +62249,7 @@ function Wf(e) {
 				question: `Определите адрес сети для хоста ${i}/${n}:`,
 				hint: c,
 				correctAnswer: t,
-				options: Bf(t, r, 4),
+				options: Gf(t, r, 4),
 				explanation: n % 8 == 0 ? `Маска /${n} фиксирует первые ${n / 8} октета и обнуляет остальные → адрес сети ${a.network}.` : `В ${a.stepOctet}-м октете шаг равен ${a.stepSize}. Ближайшая граница снизу, кратная ${a.stepSize}, даёт адрес сети ${a.network}.`,
 				stepFormula: n % 8 == 0 ? `Сеть: ${a.network}/${n} (ровная граница октета)` : `Сеть: ${a.network}/${n} · Шаг: ${a.stepSize} в ${a.stepOctet}-м октете`,
 				isMonoOptions: !0,
@@ -60686,18 +62258,18 @@ function Wf(e) {
 			};
 		}
 		case "broadcast": {
-			let t = a.broadcast, r = Mf(s + o >>> 0), l = [
+			let t = a.broadcast, r = Lf(s + o >>> 0), l = [
 				a.network,
 				a.last,
 				r,
-				Mf(c + o >>> 0)
+				Lf(c + o >>> 0)
 			];
 			return {
 				mode: e,
 				question: `Какой broadcast-адрес у подсети, в которую входит ${i}/${n}?`,
 				hint: "Broadcast равен адресу следующей подсети минус 1 (все биты хоста равны 1).",
 				correctAnswer: t,
-				options: Bf(t, l, 4),
+				options: Gf(t, l, 4),
 				explanation: `Сеть начинается с ${a.network}, следующая — с ${r}. Последний (широковещательный) адрес этой подсети — ${a.broadcast}.`,
 				stepFormula: `Следующая сеть ${r} − 1 = ${a.broadcast}`,
 				isMonoOptions: !0,
@@ -60710,14 +62282,14 @@ function Wf(e) {
 				a.network,
 				a.last,
 				a.broadcast,
-				Mf(Nf(a.first) + 1 >>> 0)
+				Lf(Rf(a.first) + 1 >>> 0)
 			];
 			return {
 				mode: e,
 				question: `Укажите первый рабочий IP-адрес хоста в подсети ${i}/${n}:`,
 				hint: "Первый рабочий адрес = адрес сети + 1.",
 				correctAnswer: t,
-				options: Bf(t, r, 4),
+				options: Gf(t, r, 4),
 				explanation: `Адрес сети ${a.network} служебный. Первый адрес, который можно назначить узлу или шлюзу, — ${a.first}.`,
 				stepFormula: `${a.network} + 1 = ${a.first}`,
 				isMonoOptions: !0,
@@ -60730,14 +62302,14 @@ function Wf(e) {
 				a.broadcast,
 				a.first,
 				a.network,
-				Mf(Nf(a.last) - 1 >>> 0)
+				Lf(Rf(a.last) - 1 >>> 0)
 			];
 			return {
 				mode: e,
 				question: `Укажите последний рабочий IP-адрес хоста в подсети ${i}/${n}:`,
 				hint: "Последний рабочий адрес = broadcast − 1.",
 				correctAnswer: t,
-				options: Bf(t, r, 4),
+				options: Gf(t, r, 4),
 				explanation: `Адрес ${a.broadcast} зарезервирован под broadcast. Последний рабочий адрес для хоста — ${a.last}.`,
 				stepFormula: `${a.broadcast} − 1 = ${a.last}`,
 				isMonoOptions: !0,
@@ -60746,21 +62318,21 @@ function Wf(e) {
 			};
 		}
 		case "same-subnet": {
-			let t = Math.random() > .5, r = Nf(i), o = Nf(a.first), s = Nf(a.last), l = Mf(t ? r === o ? s : o : c + 2 >>> 0), u = t ? "Да, в одной подсети" : "Нет, в разных подсетях";
+			let t = Math.random() > .5, r = Rf(i), o = Rf(a.first), s = Rf(a.last), l = Lf(t ? r === o ? s : o : c + 2 >>> 0), u = t ? "Да, в одной подсети" : "Нет, в разных подсетях";
 			return {
 				mode: e,
 				question: `Находятся ли адреса ${i} и ${l} в одной подсети с маской /${n}?`,
 				hint: n % 8 == 0 ? `Сверьте первые ${n / 8} октета у обоих адресов.` : `Сравните границы подсети (октет №${a.stepOctet}, шаг ${a.stepSize}) для обоих адресов.`,
 				correctAnswer: u,
 				options: ["Да, в одной подсети", "Нет, в разных подсетях"],
-				explanation: t ? `Оба адреса попадают в блок ${a.network}/${n} (рабочие адреса ${a.first} – ${a.last}).` : `Адрес ${i} принадлежит ${a.network}/${n}, а ${l} лежит уже в другой подсети (${zf(l, n).network}/${n}).`,
+				explanation: t ? `Оба адреса попадают в блок ${a.network}/${n} (рабочие адреса ${a.first} – ${a.last}).` : `Адрес ${i} принадлежит ${a.network}/${n}, а ${l} лежит уже в другой подсети (${Wf(l, n).network}/${n}).`,
 				stepFormula: `Блок отправителя: ${a.network} – ${a.broadcast}`,
 				isMonoOptions: !1,
 				supportsManualInput: !1
 			};
 		}
 		case "gateway-or-direct": {
-			let t = Math.random() > .5, r = Nf(i), o = Nf(a.first), s = Nf(a.last), l = Mf(t ? r === o ? s : o : c + 3 >>> 0), u = t ? "Напрямую через коммутатор (L2, без шлюза)" : "Через шлюз по умолчанию (L3)";
+			let t = Math.random() > .5, r = Rf(i), o = Rf(a.first), s = Rf(a.last), l = Lf(t ? r === o ? s : o : c + 3 >>> 0), u = t ? "Напрямую через коммутатор (L2, без шлюза)" : "Через шлюз по умолчанию (L3)";
 			return {
 				mode: e,
 				question: `Хост ${i}/${n} отправляет пакет на ${l}. Как пойдёт доставка?`,
@@ -60775,19 +62347,19 @@ function Wf(e) {
 		}
 	}
 }
-function Gf(e, t) {
+function Xf(e, t) {
 	for (let n = 0; n < 12; n++) {
-		let n = Wf(e);
+		let n = Yf(e);
 		if (!t || n.question !== t) return n;
 	}
-	return Wf(e);
+	return Yf(e);
 }
-function Kf(e, t) {
+function Zf(e, t) {
 	let n = t.trim().replace(/\s+/g, "");
 	return n ? e.mode === "mask-to-cidr" ? (n.startsWith("/") ? n : `/${n}`) === e.correctAnswer : e.mode === "step" ? n === e.correctAnswer : n.split("/")[0] === e.correctAnswer : !1;
 }
-function qf(e, t, n) {
-	let r = kf(e), i = kf(t), a = kf(n);
+function Qf(e, t, n) {
+	let r = Pf(e), i = Pf(t), a = Pf(n);
 	if (!r || !i || !a) return {
 		valid: !1,
 		error: "Укажите три корректных IPv4-адреса: базовый адрес правила, Wildcard-маску и адрес пакета.",
@@ -60799,8 +62371,8 @@ function qf(e, t, n) {
 		ospfLine: "",
 		summary: ""
 	};
-	let o = Nf(r.join(".")), s = Nf(i.join(".")), c = Nf(a.join(".")), l = ~s >>> 0, u = null;
-	for (let e = 0; e <= 32; e++) if (jf(e) === l) {
+	let o = Rf(r.join(".")), s = Rf(i.join(".")), c = Rf(a.join(".")), l = ~s >>> 0, u = null;
+	for (let e = 0; e <= 32; e++) if (If(e) === l) {
 		u = e;
 		break;
 	}
@@ -60835,7 +62407,7 @@ function qf(e, t, n) {
 		summary: v
 	};
 }
-var Jf = [
+var $f = [
 	{
 		prefix: 8,
 		label: "RFC 1918 /8 (10.0.0.0/8)"
@@ -60892,7 +62464,7 @@ var Jf = [
 		prefix: 30,
 		label: "P2P-линк /30"
 	}
-], Yf = [
+], ep = [
 	{
 		net: "172.16.0.0",
 		wc: "0.15.255.255",
@@ -60949,7 +62521,7 @@ var Jf = [
 		context: "ACL серверного сегмента 10.20.4.64/26",
 		explanation: "129 = 10000001, а 64 = 01000000 — два старших контролируемых бита 4-го октета не совпали → NO MATCH."
 	}
-], Xf = [
+], tp = [
 	{
 		net: "10.20.0.1",
 		wc: "0.0.255.0",
@@ -61000,11 +62572,11 @@ var Jf = [
 		explanation: "252 = 11111100 требует 00 в двух младших битах 3-го октета. 10 = 00001010 не кратно 4 → NO MATCH."
 	}
 ];
-function Zf(e, t) {
+function np(e, t) {
 	for (let n = 0; n < 12; n++) {
 		let n;
 		if (e === 1) {
-			let e = Jf[Math.floor(Math.random() * Jf.length)], t = Pf(e.prefix), r = Ff(e.prefix);
+			let e = $f[Math.floor(Math.random() * $f.length)], t = zf(e.prefix), r = Bf(e.prefix);
 			n = {
 				level: 1,
 				kind: "to-wildcard",
@@ -61015,7 +62587,7 @@ function Zf(e, t) {
 				formula: `/${e.prefix} → маска ${t} → wildcard ${r}`
 			};
 		} else {
-			let t = e === 2 ? Yf : Xf, r = t[Math.floor(Math.random() * t.length)], i = qf(r.net, r.wc, r.pkt);
+			let t = e === 2 ? ep : tp, r = t[Math.floor(Math.random() * t.length)], i = Qf(r.net, r.wc, r.pkt);
 			n = {
 				level: e,
 				kind: "match-check",
@@ -61031,9 +62603,9 @@ function Zf(e, t) {
 		}
 		if (!t || n.question !== t) return n;
 	}
-	return Zf(e);
+	return np(e);
 }
-var Qf = [
+var rp = [
 	{
 		id: "lpm-docker-vpn",
 		title: "Коллизия Docker и корпоративного VPN (§ 5.4)",
@@ -61325,20 +62897,20 @@ var Qf = [
 		explanation: "Даже несмотря на AD 0 у Connected /16, при разных длинах префикса маршрутизатор ВСЕГДА выбирает более длинную маску — 172.20.14.0/24 через eth1."
 	}
 ];
-function $f(e) {
-	let t = Nf(e.targetIp), n = e.routes.map((t, n) => {
+function ip(e) {
+	let t = Rf(e.targetIp), n = e.routes.map((t, n) => {
 		let [r, i] = t.cidr.split("/"), a = Number(i);
 		return {
 			id: `${e.id}-r${n}`,
 			cidr: t.cidr,
-			networkInt: (Nf(r) & jf(a)) >>> 0,
+			networkInt: (Rf(r) & If(a)) >>> 0,
 			prefix: a,
 			nextHop: t.nextHop,
 			iface: t.iface,
 			proto: t.proto,
 			note: t.note
 		};
-	}), r = n.filter((e) => (t & jf(e.prefix)) >>> 0 === e.networkInt);
+	}), r = n.filter((e) => (t & If(e.prefix)) >>> 0 === e.networkInt);
 	r.sort((e, t) => t.prefix - e.prefix);
 	let i = r[0];
 	return {
@@ -61353,10 +62925,10 @@ function $f(e) {
 		hint: e.hint
 	};
 }
-function ep() {
-	return Of(Qf).map($f);
+function ap() {
+	return Nf(rp).map(ip);
 }
-function tp(e) {
+function op(e) {
 	let t = e.trim().toLowerCase().split("/")[0];
 	if (!t || !/^[0-9a-f:]+$/.test(t) || t.split("::").length > 2) return null;
 	let n = t.split("::"), r = n[0] ? n[0].split(":") : [], i = n.length === 2 && n[1] ? n[1].split(":") : [];
@@ -61368,8 +62940,8 @@ function tp(e) {
 		...i
 	].map((e) => e.padStart(4, "0")).join(":");
 }
-function np(e) {
-	let t = tp(e);
+function sp(e) {
+	let t = op(e);
 	if (!t) return null;
 	let n = t.split(":").map((e) => e.replace(/^0+(?=[0-9a-f])/, "")), r = -1, i = 0, a = -1;
 	for (let e = 0; e <= n.length; e++) if (e < n.length && n[e] === "0") a < 0 && (a = e);
@@ -61379,37 +62951,37 @@ function np(e) {
 	}
 	return r >= 0 ? `${n.slice(0, r).join(":")}::${n.slice(r + i).join(":")}` : n.join(":");
 }
-function rp(e) {
-	let t = tp(e);
+function cp(e) {
+	let t = op(e);
 	return t ? BigInt("0x" + t.replace(/:/g, "")) : null;
 }
-function ip(e) {
+function lp(e) {
 	let t = e.toString(16).padStart(32, "0"), n = [];
 	for (let e = 0; e < 32; e += 4) n.push(t.slice(e, e + 4));
 	return n.join(":");
 }
-function ap(e, t) {
-	let n = rp(e);
+function up(e, t) {
+	let n = cp(e);
 	if (n === null) return null;
-	let r = Math.max(0, Math.min(128, Math.round(t))), i = BigInt(128 - r), a = np(ip(r === 0 ? 0n : n >> i << i));
+	let r = Math.max(0, Math.min(128, Math.round(t))), i = BigInt(128 - r), a = sp(lp(r === 0 ? 0n : n >> i << i));
 	return a ? `${a}/${r}` : null;
 }
-function op(e) {
-	return ap(e, 64);
+function dp(e) {
+	return up(e, 64);
 }
-function sp(e, t) {
+function fp(e, t) {
 	let n = e.trim().split("/"), r = t.trim().split("/");
 	if (n.length !== 2 || r.length !== 2 || n[1] !== r[1]) return !1;
-	let i = tp(n[0]), a = tp(r[0]);
+	let i = op(n[0]), a = op(r[0]);
 	return i !== null && a !== null && i === a;
 }
-function cp(e, t) {
+function pp(e, t) {
 	let n = e.trim(), r = n.split("/"), i = t ?? 64;
 	if (r.length === 2 && /^\d{1,3}$/.test(r[1].trim())) {
 		let e = Number(r[1].trim());
 		e >= 0 && e <= 128 && (i = e);
 	}
-	let a = tp(n);
+	let a = op(n);
 	if (!a) return {
 		valid: !1,
 		error: "Введите корректный IPv6-адрес (до 8 hex-групп по 16 бит, допускается один :: и опциональный /префикс).",
@@ -61425,7 +62997,7 @@ function cp(e, t) {
 		typeNote: "",
 		prefixNote: ""
 	};
-	let o = a.split(":"), s = np(a), c = op(a), l = ap(a, i), u = parseInt(o[0], 16), d = "Специальный / зарезервированный", f = "—", p = "Диапазон вне основных рабочих пространств IPv6.";
+	let o = a.split(":"), s = sp(a), c = dp(a), l = up(a, i), u = parseInt(o[0], 16), d = "Специальный / зарезервированный", f = "—", p = "Диапазон вне основных рабочих пространств IPv6.";
 	a === "0000:0000:0000:0000:0000:0000:0000:0001" ? (d = "Loopback", f = "::1/128", p = "Адрес петли обратной связи внутри хоста, прямой аналог 127.0.0.1 в IPv4.") : a === "0000:0000:0000:0000:0000:0000:0000:0000" ? (d = "Unspecified", f = "::/128", p = "Неопределённый адрес (аналог 0.0.0.0), используется как источник при DAD до назначения адреса.") : o[0] === "2001" && o[1] === "0db8" ? (d = "Documentation (Global Unicast)", f = "2001:db8::/32", p = "Официальный документационный блок RFC 3849 внутри 2000::/3 — для примеров и стендов, в Интернете не маршрутизируется.") : (u & 57344) == 8192 ? (d = "Global Unicast (GUA)", f = "2000::/3", p = "Публичный маршрутизируемый в Интернете IPv6-адрес.") : (u & 65472) == 65152 ? (d = "Link-Local", f = "fe80::/10", p = "Обязательный адрес на каждом IPv6-интерфейсе. Действует только в пределах одного L2-канала.") : (u & 65024) == 64512 ? (d = "Unique Local (ULA)", f = "fc00::/7 (обычно fd00::/8)", p = "Внутренний локальный адрес организации, аналог частных сетей RFC 1918 в IPv4.") : (u & 65280) == 65280 && (d = "Multicast", f = "ff00::/8", p = "Групповой адрес (ff02::1 — все узлы канала, ff02::2 — все маршрутизаторы). Broadcast в IPv6 отсутствует.");
 	let m = i === 48 ? "Стандартный корпоративный сайт (/48): 65 536 подсетей /64 или 256 площадок /56." : i === 56 ? "Филиал или домашнее подключение (/56): ровно 256 стандартных подсетей /64." : i === 64 ? "Стандартная локальная подсеть (VLAN / SLAAC): 64 бита сети + 64 бита Interface ID." : i === 127 ? "Межмаршрутизаторный P2P-линк по RFC 6164 (/127): 2 адреса, защита от Neighbor Cache exhaustion." : i === 128 ? "Одиночный host-маршрут / loopback (/128), аналог /32 в IPv4." : `Произвольная граница префикса /${i}: обнуляются младшие ${128 - i} бит.`;
 	return {
@@ -61443,7 +63015,7 @@ function cp(e, t) {
 		prefixNote: m
 	};
 }
-function lp(e, t) {
+function mp(e, t) {
 	let n = e.trim().toLowerCase().replace(/[^0-9a-f]/g, "");
 	if (n.length !== 12) return {
 		valid: !1,
@@ -61485,10 +63057,10 @@ function lp(e, t) {
 		f,
 		p,
 		m
-	].map((e) => e.replace(/^0+(?=[0-9a-f])/, "")).join(":"), g = np(`fe80:0000:0000:0000:${d}:${f}:${p}:${m}`), _ = null;
+	].map((e) => e.replace(/^0+(?=[0-9a-f])/, "")).join(":"), g = sp(`fe80:0000:0000:0000:${d}:${f}:${p}:${m}`), _ = null;
 	if (t && t.trim()) {
-		let e = tp(t.trim());
-		e && (_ = np(`${e.split(":").slice(0, 4).join(":")}:${d}:${f}:${p}:${m}`));
+		let e = op(t.trim());
+		e && (_ = sp(`${e.split(":").slice(0, 4).join(":")}:${d}:${f}:${p}:${m}`));
 	}
 	return {
 		valid: !0,
@@ -61505,8 +63077,8 @@ function lp(e, t) {
 		globalAddress: _
 	};
 }
-function up(e, t, n) {
-	let r = rp(e);
+function hp(e, t, n) {
+	let r = cp(e);
 	if (r === null || n <= t || n > 128 || t < 16) return {
 		valid: !1,
 		error: "Введите корректный базовый префикс IPv6 и выберите целевую длину больше базовой.",
@@ -61521,12 +63093,12 @@ function up(e, t, n) {
 	let i = BigInt(128 - t), a = r >> i << i, o = n - t, s = 1n << BigInt(o), c = 1n << BigInt(128 - n), l = s < 8n ? Number(s) : 8, u = [];
 	for (let e = 0; e < l; e++) {
 		let t = a + c * BigInt(e);
-		u.push(`${np(ip(t))}/${n}`);
+		u.push(`${sp(lp(t))}/${n}`);
 	}
-	let d = `${np(ip(a + c * (s - 1n)))}/${n}`;
+	let d = `${sp(lp(a + c * (s - 1n)))}/${n}`;
 	return {
 		valid: !0,
-		baseNetwork: `${np(ip(a))}/${t}`,
+		baseNetwork: `${sp(lp(a))}/${t}`,
 		basePrefix: t,
 		targetPrefix: n,
 		borrowedBits: o,
@@ -61535,7 +63107,7 @@ function up(e, t, n) {
 		lastSubnet: d
 	};
 }
-var dp = [
+var gp = [
 	{
 		id: "compress",
 		label: "Сжатие (::)"
@@ -61564,7 +63136,7 @@ var dp = [
 		id: "concept",
 		label: "NDP · RA · SLAAC"
 	}
-], fp = [
+], _p = [
 	["2001:0db8:0000:0000:0000:0000:0000:0042", "2001:db8::42"],
 	["2001:0db8:1234:0000:0000:0000:0000:0001", "2001:db8:1234::1"],
 	["fe80:0000:0000:0000:021c:7eff:fe12:3456", "fe80::21c:7eff:fe12:3456"],
@@ -61577,7 +63149,7 @@ var dp = [
 	["fd00:0010:0000:0000:0000:0000:0000:0001", "fd00:10::1"],
 	["2001:0db8:0000:0000:0000:00ff:0000:0001", "2001:db8::ff:0:1"],
 	["fe80:0000:0000:0000:0000:0000:0000:0001", "fe80::1"]
-], pp = [
+], vp = [
 	["2001:db8:1234::10", "Global Unicast"],
 	["2606:4700:4700::1111", "Global Unicast"],
 	["2a02:6b8::feed:0ff", "Global Unicast"],
@@ -61590,7 +63162,7 @@ var dp = [
 	["ff02::2", "Multicast"],
 	["ff05::1:3", "Multicast"],
 	["::1", "Loopback"]
-], mp = [
+], yp = [
 	"2001:db8:1234:5678:abcd:ef01:2345:6789",
 	"fd12:3456:789a:10::25",
 	"2001:db8:aa:bb:1:2:3:4",
@@ -61601,7 +63173,7 @@ var dp = [
 	"fe80::21c:7eff:fe12:3456",
 	"2001:db8:abcd:0012:1111:2222:3333:4444",
 	"fd42:10:20:30::77"
-], hp = [
+], bp = [
 	"00:1a:2b:3c:4d:5e",
 	"02:1c:7e:12:34:56",
 	"52:54:00:ab:cd:ef",
@@ -61612,7 +63184,7 @@ var dp = [
 	"00:50:56:9a:bc:de",
 	"12:34:56:78:9a:bc",
 	"de:ad:be:ef:00:01"
-], gp = [
+], xp = [
 	{
 		q: "Сколько стандартных подсетей /64 помещается в корпоративном префиксе /48?",
 		a: "65 536",
@@ -61723,7 +63295,7 @@ var dp = [
 		],
 		e: "Разница 52 − 48 = 4 бита (один hex-символ 0..f) → ровно 16 регионов /52."
 	}
-], _p = [
+], Sp = [
 	{
 		q: "Что в IPv6 решает задачи поиска канального (MAC) адреса соседа, аналогичные ARP?",
 		a: "NDP (ICMPv6)",
@@ -61835,27 +63407,27 @@ var dp = [
 		e: "ICMPv6 — критическая часть работы IPv6 (NDP заменяет ARP, Packet Too Big отвечает за PMTUD). Полная блокировка ICMPv6 ломает связность."
 	}
 ];
-function vp(e, t = 10) {
-	return e === "compress" ? Of(fp).slice(0, t).map(([t, n]) => ({
+function Cp(e, t = 10) {
+	return e === "compress" ? Nf(_p).slice(0, t).map(([t, n]) => ({
 		mode: e,
 		question: `Запишите адрес в канонической сокращённой форме (RFC 5952): ${t}`,
 		answer: n,
 		input: !0,
 		placeholder: "Например, 2001:db8::42",
 		explanation: "Уберите ведущие нули в каждой группе, а самую длинную цепочку из 2+ нулевых групп замените на :: (при равной длине — первую слева; одиночный 0 не сжимается)."
-	})) : e === "expand" ? Of(fp).slice(0, t).map(([t, n]) => ({
+	})) : e === "expand" ? Nf(_p).slice(0, t).map(([t, n]) => ({
 		mode: e,
 		question: `Разверните адрес до полных 8 групп по 4 hex-цифры: ${n}`,
 		answer: t,
 		input: !0,
 		placeholder: "8 групп по 4 hex-цифры через :",
 		explanation: "Восстановите недостающие группы 0000 на месте :: так, чтобы всего получилось 8 групп, и дополните каждую ведущими нулями до 4 символов."
-	})) : e === "type" ? Of(pp).slice(0, t).map(([t, n]) => ({
+	})) : e === "type" ? Nf(vp).slice(0, t).map(([t, n]) => ({
 		mode: e,
 		question: `К какому типу относится IPv6-адрес ${t}?`,
 		answer: n,
 		input: !1,
-		options: Of([
+		options: Nf([
 			"Global Unicast",
 			"Link-Local",
 			"Unique Local",
@@ -61863,15 +63435,15 @@ function vp(e, t = 10) {
 			"Loopback"
 		]),
 		explanation: "2000::/3 — Global Unicast (включая 2001:db8::/32), fe80::/10 — Link-Local, fc00::/7 — Unique Local, ff00::/8 — Multicast, ::1 — Loopback."
-	})) : e === "prefix" ? Of(mp).slice(0, t).map((t) => ({
+	})) : e === "prefix" ? Nf(yp).slice(0, t).map((t) => ({
 		mode: e,
 		question: `Укажите сетевой префикс /64 для адреса ${t}/64:`,
-		answer: op(t),
+		answer: dp(t),
 		input: !0,
 		placeholder: "Например, 2001:db8:1234:5678::/64",
 		explanation: "При /64 сетевую часть образуют первые 4 хекстета (64 бита), а оставшиеся 4 хекстета обнуляются и сворачиваются в ::/64."
-	})) : e === "eui64" ? Of(hp).slice(0, t).map((t) => {
-		let n = lp(t);
+	})) : e === "eui64" ? Nf(bp).slice(0, t).map((t) => {
+		let n = mp(t);
 		return {
 			mode: e,
 			question: `Вычислите Link-Local адрес IPv6 (EUI-64) для интерфейса с MAC ${t}:`,
@@ -61880,24 +63452,24 @@ function vp(e, t = 10) {
 			placeholder: "Например, fe80::21a:2bff:fe3c:4d5e",
 			explanation: `1) Делим MAC: ${n.oui} | ${n.nic}. 2) Вставляем ff:fe → ${n.inserted}. 3) Инвертируем 7-й бит первого байта (${n.firstByteHexBefore} → ${n.firstByteHexAfter}) → ${n.linkLocal}.`
 		};
-	}) : e === "subnet6" ? Of(gp).slice(0, t).map((t) => ({
+	}) : e === "subnet6" ? Nf(xp).slice(0, t).map((t) => ({
 		mode: e,
 		question: t.q,
 		answer: t.a,
 		input: !1,
-		options: Of(t.opts),
+		options: Nf(t.opts),
 		explanation: t.e
-	})) : Of(_p).slice(0, t).map((t) => ({
+	})) : Nf(Sp).slice(0, t).map((t) => ({
 		mode: e,
 		question: t.q,
 		answer: t.a,
 		input: !1,
-		options: Of(t.opts),
+		options: Nf(t.opts),
 		explanation: t.e
 	}));
 }
 // src/labs-workbench/components/WildcardAclPanel.tsx
-var yp = "netops_iplab_wildcard_v2", bp = [
+var wp = "netops_iplab_wildcard_v2", Tp = [
 	{
 		id: 1,
 		label: "Ур. 1 · Маска → Wildcard",
@@ -61913,7 +63485,7 @@ var yp = "netops_iplab_wildcard_v2", bp = [
 		label: "Ур. 3 · Несмежные Wildcard",
 		desc: "Шлюзы .1 и чётные/нечётные /24"
 	}
-], xp = [
+], Ep = [
 	{
 		label: "RFC 1918 /12",
 		net: "172.16.0.0",
@@ -61939,9 +63511,9 @@ var yp = "netops_iplab_wildcard_v2", bp = [
 		pkt: "192.168.14.8"
 	}
 ];
-function Sp() {
+function Dp() {
 	try {
-		let e = localStorage.getItem(yp);
+		let e = localStorage.getItem(wp);
 		if (e) {
 			let t = JSON.parse(e);
 			return {
@@ -61957,22 +63529,22 @@ function Sp() {
 		3: 0
 	};
 }
-var Cp = ({ ev: e }) => e.valid ? /* @__PURE__ */ (0, $.jsxs)("div", {
+var Op = ({ ev: e }) => e.valid ? /* @__PURE__ */ (0, Q.jsxs)("div", {
 	className: "space-y-2.5",
-	children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+	children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 		className: "flex flex-wrap items-center justify-between gap-2 text-xs text-[#726b64] dark:text-[#78869c]",
-		children: [/* @__PURE__ */ (0, $.jsx)("span", { children: "Побитовая сверка (в Wildcard: 0 = проверять бит, 1 = любой бит)" }), /* @__PURE__ */ (0, $.jsx)("span", {
+		children: [/* @__PURE__ */ (0, Q.jsx)("span", { children: "Побитовая сверка (в Wildcard: 0 = проверять бит, 1 = любой бит)" }), /* @__PURE__ */ (0, Q.jsx)("span", {
 			className: "font-mono tabular-nums",
 			children: e.isContiguous ? `Смежная маска · эквивалент /${e.contiguousPrefix}` : "Несмежная (non-contiguous) маска"
 		})]
-	}), /* @__PURE__ */ (0, $.jsx)("div", {
+	}), /* @__PURE__ */ (0, Q.jsx)("div", {
 		className: "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2",
-		children: e.octets.map((e) => /* @__PURE__ */ (0, $.jsxs)("div", {
+		children: e.octets.map((e) => /* @__PURE__ */ (0, Q.jsxs)("div", {
 			className: `p-2.5 rounded-lg border ${e.matched ? "border-[#dfd8ca] dark:border-[#253349] bg-[#faf8f4] dark:bg-[#0d131d]" : "border-[#e3c8c8] dark:border-[#512c30] bg-[#f8efef]/60 dark:bg-[#2a181a]/50"}`,
 			children: [
-				/* @__PURE__ */ (0, $.jsxs)("div", {
+				/* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "flex items-center justify-between text-[11px] text-[#726b64] dark:text-[#78869c] mb-1.5",
-					children: [/* @__PURE__ */ (0, $.jsxs)("span", { children: ["Октет ", e.octetIndex] }), /* @__PURE__ */ (0, $.jsxs)("span", {
+					children: [/* @__PURE__ */ (0, Q.jsxs)("span", { children: ["Октет ", e.octetIndex] }), /* @__PURE__ */ (0, Q.jsxs)("span", {
 						className: "font-mono tabular-nums text-[#1c1917] dark:text-[#ede9e0]",
 						children: [
 							e.netDec,
@@ -61983,30 +63555,30 @@ var Cp = ({ ev: e }) => e.valid ? /* @__PURE__ */ (0, $.jsxs)("div", {
 						]
 					})]
 				}),
-				/* @__PURE__ */ (0, $.jsxs)("div", {
+				/* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "space-y-1 font-mono text-[11px] text-center tabular-nums",
 					children: [
-						/* @__PURE__ */ (0, $.jsx)("div", {
+						/* @__PURE__ */ (0, Q.jsx)("div", {
 							className: "grid grid-cols-8 gap-0.5",
-							children: e.netBits.split("").map((e, t) => /* @__PURE__ */ (0, $.jsx)("span", {
+							children: e.netBits.split("").map((e, t) => /* @__PURE__ */ (0, Q.jsx)("span", {
 								title: "Бит правила",
 								className: "py-0.5 rounded-[2px] bg-[#f1ece3] dark:bg-[#1b2535] text-[#57534e] dark:text-[#a5b1c4]",
 								children: e
 							}, `n-${t}`))
 						}),
-						/* @__PURE__ */ (0, $.jsx)("div", {
+						/* @__PURE__ */ (0, Q.jsx)("div", {
 							className: "grid grid-cols-8 gap-0.5",
-							children: e.wcBits.split("").map((e, t) => /* @__PURE__ */ (0, $.jsx)("span", {
+							children: e.wcBits.split("").map((e, t) => /* @__PURE__ */ (0, Q.jsx)("span", {
 								title: e === "0" ? "Wildcard 0: обязательное совпадение" : "Wildcard 1: игнорировать",
 								className: `py-0.5 rounded-[2px] ${e === "0" ? "bg-[#ecf0fa] dark:bg-[#19263c] text-[#1e3a8a] dark:text-[#8cb4f0] font-semibold" : "bg-[#faf8f4] dark:bg-[#101723] text-[#a8a29e] dark:text-[#64748b]"}`,
 								children: e
 							}, `w-${t}`))
 						}),
-						/* @__PURE__ */ (0, $.jsx)("div", {
+						/* @__PURE__ */ (0, Q.jsx)("div", {
 							className: "grid grid-cols-8 gap-0.5",
 							children: e.pktBits.split("").map((t, n) => {
 								let r = e.bitStates[n];
-								return /* @__PURE__ */ (0, $.jsx)("span", {
+								return /* @__PURE__ */ (0, Q.jsx)("span", {
 									className: `py-0.5 rounded-[2px] ${r === "mismatch" ? "bg-[#f8efef] dark:bg-[#3a1f22] text-[#8a2c2c] dark:text-[#f2a6a6] font-bold ring-1 ring-[#8a2c2c]/40" : r === "match" ? "bg-[#eef5f0] dark:bg-[#13251d] text-[#1f5135] dark:text-[#8fd1a8] font-semibold" : "bg-[#faf8f4] dark:bg-[#101723] text-[#a8a29e] dark:text-[#64748b]"}`,
 									children: t
 								}, `p-${n}`);
@@ -62014,9 +63586,9 @@ var Cp = ({ ev: e }) => e.valid ? /* @__PURE__ */ (0, $.jsxs)("div", {
 						})
 					]
 				}),
-				/* @__PURE__ */ (0, $.jsxs)("div", {
+				/* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "mt-1.5 flex items-center justify-between text-[10px] text-[#726b64] dark:text-[#78869c]",
-					children: [/* @__PURE__ */ (0, $.jsx)("span", { children: "Правило · WC · Пакет" }), /* @__PURE__ */ (0, $.jsx)("span", {
+					children: [/* @__PURE__ */ (0, Q.jsx)("span", { children: "Правило · WC · Пакет" }), /* @__PURE__ */ (0, Q.jsx)("span", {
 						className: e.matched ? "text-[#1f5135] dark:text-[#8fd1a8]" : "text-[#8a2c2c] dark:text-[#e59898] font-semibold",
 						children: e.matched ? "OK" : "Мимо"
 					})]
@@ -62024,14 +63596,14 @@ var Cp = ({ ev: e }) => e.valid ? /* @__PURE__ */ (0, $.jsxs)("div", {
 			]
 		}, e.octetIndex))
 	})]
-}) : null, wp = ({ onSolved: e }) => {
-	let [t, n] = (0, C.useState)("trainer"), [r, i] = (0, C.useState)(1), [a, o] = (0, C.useState)(() => Zf(1)), [s, c] = (0, C.useState)(""), [l, u] = (0, C.useState)(""), [d, f] = (0, C.useState)(!1), [p, m] = (0, C.useState)(!1), [h, g] = (0, C.useState)(!1), [_, v] = (0, C.useState)(Sp), [y, b] = (0, C.useState)("172.16.0.0"), [x, S] = (0, C.useState)("0.15.255.255"), [w, T] = (0, C.useState)("172.31.12.5"), [te, D] = (0, C.useState)(""), re = (0, C.useMemo)(() => qf(y, x, w), [
+}) : null, kp = ({ onSolved: e }) => {
+	let [t, n] = (0, C.useState)("trainer"), [r, i] = (0, C.useState)(1), [a, o] = (0, C.useState)(() => np(1)), [s, c] = (0, C.useState)(""), [l, u] = (0, C.useState)(""), [d, f] = (0, C.useState)(!1), [p, m] = (0, C.useState)(!1), [h, g] = (0, C.useState)(!1), [_, v] = (0, C.useState)(Dp), [y, b] = (0, C.useState)("172.16.0.0"), [x, S] = (0, C.useState)("0.15.255.255"), [w, T] = (0, C.useState)("172.31.12.5"), [te, D] = (0, C.useState)(""), re = (0, C.useMemo)(() => Qf(y, x, w), [
 		y,
 		x,
 		w
-	]), ie = (0, C.useMemo)(() => a.kind !== "match-check" || !a.networkIp || !a.wildcardIp || !a.packetIp ? null : qf(a.networkIp, a.wildcardIp, a.packetIp), [a]);
+	]), ie = (0, C.useMemo)(() => a.kind !== "match-check" || !a.networkIp || !a.wildcardIp || !a.packetIp ? null : Qf(a.networkIp, a.wildcardIp, a.packetIp), [a]);
 	function k(e) {
-		i(e), o(Zf(e)), c(""), u(""), f(!1), m(!1), g(!1);
+		i(e), o(np(e)), c(""), u(""), f(!1), m(!1), g(!1);
 	}
 	function ae() {
 		if (d) return;
@@ -62044,13 +63616,13 @@ var Cp = ({ ev: e }) => e.valid ? /* @__PURE__ */ (0, $.jsxs)("div", {
 				[r]: (e[r] || 0) + 1
 			};
 			try {
-				localStorage.setItem(yp, JSON.stringify(t));
+				localStorage.setItem(wp, JSON.stringify(t));
 			} catch {}
 			return t;
 		}), e?.(r));
 	}
 	function oe() {
-		o(Zf(r, a.question)), c(""), u(""), f(!1), m(!1), g(!1);
+		o(np(r, a.question)), c(""), u(""), f(!1), m(!1), g(!1);
 	}
 	(0, C.useEffect)(() => {
 		if (t !== "trainer" || a.kind !== "match-check") return;
@@ -62063,49 +63635,49 @@ var Cp = ({ ev: e }) => e.valid ? /* @__PURE__ */ (0, $.jsxs)("div", {
 		navigator.clipboard?.writeText(t).catch(() => {}), D(e), setTimeout(() => D((t) => t === e ? "" : t), 1400);
 	}
 	let le = _[1] + _[2] + _[3];
-	return /* @__PURE__ */ (0, $.jsxs)("div", {
+	return /* @__PURE__ */ (0, Q.jsxs)("div", {
 		className: "space-y-4",
 		children: [
-			/* @__PURE__ */ (0, $.jsxs)("div", {
+			/* @__PURE__ */ (0, Q.jsxs)("div", {
 				className: "rounded-[10px] border border-[#dfd8ca] dark:border-[#253349] bg-[#fffdf9] dark:bg-[#141d2c] p-4 sm:p-5 space-y-4",
-				children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+				children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "flex flex-wrap items-center justify-between gap-3",
-					children: [/* @__PURE__ */ (0, $.jsxs)("div", { children: [/* @__PURE__ */ (0, $.jsx)("h2", {
+					children: [/* @__PURE__ */ (0, Q.jsxs)("div", { children: [/* @__PURE__ */ (0, Q.jsx)("h2", {
 						className: "text-xl sm:text-2xl font-semibold text-[#1c1917] dark:text-[#ede9e0]",
 						style: { fontFamily: "'Source Serif 4', 'Fraunces', Georgia, serif" },
 						children: "Wildcard-маски, ACL и OSPF"
-					}), /* @__PURE__ */ (0, $.jsxs)("p", {
+					}), /* @__PURE__ */ (0, Q.jsxs)("p", {
 						className: "text-xs sm:text-sm text-[#57534e] dark:text-[#a5b1c4] mt-0.5",
 						children: [
 							"Обратная маска: ",
-							/* @__PURE__ */ (0, $.jsx)("code", {
+							/* @__PURE__ */ (0, Q.jsx)("code", {
 								className: "font-mono",
 								children: "0"
 							}),
 							" — проверять бит,",
 							" ",
-							/* @__PURE__ */ (0, $.jsx)("code", {
+							/* @__PURE__ */ (0, Q.jsx)("code", {
 								className: "font-mono",
 								children: "1"
 							}),
 							" — игнорировать. Решено:",
 							" ",
-							/* @__PURE__ */ (0, $.jsx)("strong", {
+							/* @__PURE__ */ (0, Q.jsx)("strong", {
 								className: "font-mono tabular-nums text-[#1f5135] dark:text-[#8fd1a8]",
 								children: le
 							})
 						]
-					})] }), /* @__PURE__ */ (0, $.jsxs)("div", {
+					})] }), /* @__PURE__ */ (0, Q.jsxs)("div", {
 						role: "group",
 						"aria-label": "Режим работы с Wildcard",
 						className: "grid grid-cols-2 w-full sm:w-auto sm:inline-flex gap-1 p-1 rounded-lg border border-[#dfd8ca] dark:border-[#253349] bg-[#f4f0e7] dark:bg-[#101723]",
-						children: [/* @__PURE__ */ (0, $.jsx)("button", {
+						children: [/* @__PURE__ */ (0, Q.jsx)("button", {
 							type: "button",
 							onClick: () => n("trainer"),
 							"aria-pressed": t === "trainer",
 							className: `px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-semibold text-center sm:whitespace-nowrap transition-colors ${t === "trainer" ? "bg-[#fffdf9] dark:bg-[#1b2638] text-[#1e3a8a] dark:text-[#8cb4f0] shadow-xs" : "text-[#57534e] dark:text-[#a5b1c4] hover:text-[#1c1917] dark:hover:text-[#ede9e0]"}`,
 							children: "Тренажёр · 3 уровня"
-						}), /* @__PURE__ */ (0, $.jsx)("button", {
+						}), /* @__PURE__ */ (0, Q.jsx)("button", {
 							type: "button",
 							onClick: () => n("tester"),
 							"aria-pressed": t === "tester",
@@ -62113,22 +63685,22 @@ var Cp = ({ ev: e }) => e.valid ? /* @__PURE__ */ (0, $.jsxs)("div", {
 							children: "Живой тестер правила"
 						})]
 					})]
-				}), t === "trainer" && /* @__PURE__ */ (0, $.jsx)("div", {
+				}), t === "trainer" && /* @__PURE__ */ (0, Q.jsx)("div", {
 					className: "grid grid-cols-1 sm:grid-cols-3 gap-2",
-					children: bp.map((e) => {
+					children: Tp.map((e) => {
 						let t = r === e.id;
-						return /* @__PURE__ */ (0, $.jsxs)("button", {
+						return /* @__PURE__ */ (0, Q.jsxs)("button", {
 							type: "button",
 							onClick: () => k(e.id),
 							"aria-pressed": t,
 							className: `p-3 rounded-lg border text-left transition-colors ${t ? "bg-[#ecf0fa] dark:bg-[#19263c] border-[#c7d4ec] dark:border-[#2f466b] text-[#1e3a8a] dark:text-[#8cb4f0]" : "bg-[#faf8f4] dark:bg-[#0d131d] border-[#dfd8ca] dark:border-[#253349] text-[#292524] dark:text-[#dad5cb] hover:border-[#cdc4b2] dark:hover:border-[#344662]"}`,
-							children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+							children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 								className: "flex items-center justify-between gap-2 text-xs font-semibold",
-								children: [/* @__PURE__ */ (0, $.jsx)("span", { children: e.label }), _[e.id] > 0 && /* @__PURE__ */ (0, $.jsxs)("span", {
+								children: [/* @__PURE__ */ (0, Q.jsx)("span", { children: e.label }), _[e.id] > 0 && /* @__PURE__ */ (0, Q.jsxs)("span", {
 									className: "font-mono tabular-nums text-[#1f5135] dark:text-[#8fd1a8]",
 									children: ["✓ ", _[e.id]]
 								})]
-							}), /* @__PURE__ */ (0, $.jsx)("div", {
+							}), /* @__PURE__ */ (0, Q.jsx)("div", {
 								className: "text-[11.5px] text-[#726b64] dark:text-[#78869c] mt-0.5",
 								children: e.desc
 							})]
@@ -62136,12 +63708,12 @@ var Cp = ({ ev: e }) => e.valid ? /* @__PURE__ */ (0, $.jsxs)("div", {
 					})
 				})]
 			}),
-			t === "trainer" && /* @__PURE__ */ (0, $.jsxs)("div", {
+			t === "trainer" && /* @__PURE__ */ (0, Q.jsxs)("div", {
 				className: "rounded-[10px] border border-[#dfd8ca] dark:border-[#253349] bg-[#fffdf9] dark:bg-[#141d2c] p-5 sm:p-6 space-y-4",
 				children: [
-					/* @__PURE__ */ (0, $.jsxs)("div", {
+					/* @__PURE__ */ (0, Q.jsxs)("div", {
 						className: "flex flex-wrap items-center justify-between gap-2 text-xs text-[#726b64] dark:text-[#78869c]",
-						children: [/* @__PURE__ */ (0, $.jsxs)("span", {
+						children: [/* @__PURE__ */ (0, Q.jsxs)("span", {
 							className: "font-mono",
 							children: [
 								"Уровень ",
@@ -62149,26 +63721,26 @@ var Cp = ({ ev: e }) => e.valid ? /* @__PURE__ */ (0, $.jsxs)("div", {
 								" · ",
 								a.kind === "to-wildcard" ? "Ручной ввод" : "Оценка совпадения (клавиши 1–2, Enter)"
 							]
-						}), /* @__PURE__ */ (0, $.jsx)("button", {
+						}), /* @__PURE__ */ (0, Q.jsx)("button", {
 							type: "button",
 							onClick: () => g((e) => !e),
 							className: "text-[#1e3a8a] dark:text-[#8cb4f0] hover:underline font-medium",
 							children: h ? "Скрыть подсказку" : "Показать подсказку"
 						})]
 					}),
-					/* @__PURE__ */ (0, $.jsx)("h3", {
+					/* @__PURE__ */ (0, Q.jsx)("h3", {
 						className: "text-lg sm:text-xl font-semibold text-[#1c1917] dark:text-[#ede9e0] leading-snug",
 						style: { fontFamily: "'Source Serif 4', 'Fraunces', Georgia, serif" },
 						children: a.question
 					}),
-					a.iosPreview && /* @__PURE__ */ (0, $.jsx)("pre", {
+					a.iosPreview && /* @__PURE__ */ (0, Q.jsx)("pre", {
 						className: "p-3 rounded-lg border border-[#dfd8ca] dark:border-[#253349] bg-[#f4f0e7] dark:bg-[#101723] font-mono text-xs text-[#1c1917] dark:text-[#ede9e0] whitespace-pre-wrap break-words",
 						children: a.iosPreview
 					}),
-					h && /* @__PURE__ */ (0, $.jsxs)("div", {
+					h && /* @__PURE__ */ (0, Q.jsxs)("div", {
 						className: "px-4 py-3 rounded-lg border border-[#dfd8ca] dark:border-[#253349] bg-[#f4f0e7] dark:bg-[#131b29] text-xs sm:text-sm text-[#57534e] dark:text-[#a5b1c4]",
 						children: [
-							/* @__PURE__ */ (0, $.jsx)("strong", {
+							/* @__PURE__ */ (0, Q.jsx)("strong", {
 								className: "font-semibold text-[#1c1917] dark:text-[#ede9e0]",
 								children: "Подсказка:"
 							}),
@@ -62176,13 +63748,13 @@ var Cp = ({ ev: e }) => e.valid ? /* @__PURE__ */ (0, $.jsxs)("div", {
 							a.hint
 						]
 					}),
-					a.kind === "to-wildcard" ? /* @__PURE__ */ (0, $.jsxs)("div", {
+					a.kind === "to-wildcard" ? /* @__PURE__ */ (0, Q.jsxs)("div", {
 						className: "space-y-1.5 max-w-md",
-						children: [/* @__PURE__ */ (0, $.jsx)("label", {
+						children: [/* @__PURE__ */ (0, Q.jsx)("label", {
 							htmlFor: "iplab-wc-input",
 							className: "block text-xs font-medium text-[#726b64] dark:text-[#78869c]",
 							children: "Введите Wildcard-маску (A.B.C.D) и нажмите Enter"
-						}), /* @__PURE__ */ (0, $.jsx)("input", {
+						}), /* @__PURE__ */ (0, Q.jsx)("input", {
 							id: "iplab-wc-input",
 							type: "text",
 							value: s,
@@ -62194,66 +63766,66 @@ var Cp = ({ ev: e }) => e.valid ? /* @__PURE__ */ (0, $.jsxs)("div", {
 							placeholder: "Например, 0.0.3.255",
 							className: "w-full px-3.5 py-2.5 rounded-md border border-[#cdc4b2] dark:border-[#344662] bg-[#faf8f4] dark:bg-[#0d131d] font-mono tabular-nums text-base sm:text-sm text-[#1c1917] dark:text-[#ede9e0] focus:outline-none focus:border-[#1e3a8a] dark:focus:border-[#8cb4f0]"
 						})]
-					}) : /* @__PURE__ */ (0, $.jsx)("div", {
+					}) : /* @__PURE__ */ (0, Q.jsx)("div", {
 						className: "grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-w-xl",
 						children: ["MATCH", "NO MATCH"].map((e, t) => {
 							let n = l === e, r = e === a.correctAnswer, i = !!l, o = "bg-[#faf8f4] dark:bg-[#0d131d] border-[#dfd8ca] dark:border-[#253349] text-[#1c1917] dark:text-[#ede9e0] hover:bg-[#f2ece0] dark:hover:bg-[#1b1a18] hover:border-[#c6b69d] dark:hover:border-[#635643]", s = "bg-transparent", c = "border-[#d6cec0] dark:border-[#2c3d57] bg-[#fffdf9] dark:bg-[#141d2c] text-[#726b64] dark:text-[#8a99b0]";
-							return d ? r ? (o = "bg-[#e8f4ec] dark:bg-[#12291f] border-[#2d7a4f] dark:border-[#4ade80] ring-2 ring-[#2d7a4f]/20 dark:ring-[#4ade80]/25 text-[#17422a] dark:text-[#a7f3c4] font-semibold shadow-[0_2px_10px_-3px_rgba(31,81,53,0.18)]", s = "bg-[#1f5135] dark:bg-[#4ade80]", c = "border-[#1f5135] dark:border-[#4ade80] bg-[#1f5135] dark:bg-[#4ade80] text-[#fffdf9] dark:text-[#081c11] font-bold") : n && !r ? (o = "bg-[#f9ebeb] dark:bg-[#2c171a] border-[#b43c3c] dark:border-[#f87171] ring-2 ring-[#b43c3c]/20 dark:ring-[#f87171]/25 text-[#7f2323] dark:text-[#fecaca] font-medium", s = "bg-[#b43c3c] dark:bg-[#f87171]", c = "border-[#b43c3c] dark:border-[#f87171] bg-[#b43c3c] dark:bg-[#f87171] text-[#fffdf9] dark:text-[#23090a] font-bold") : o = "bg-[#faf8f4] dark:bg-[#0d131d] border-[#dfd8ca] dark:border-[#253349] text-[#726b64] dark:text-[#78869c] opacity-55" : n ? (o = "bg-[#efe7d8] dark:bg-[#2c261d] border-[#8c6d46] dark:border-[#c8a97e] ring-2 ring-[#8c6d46]/25 dark:ring-[#c8a97e]/30 text-[#1c1917] dark:text-[#faf5eb] font-semibold shadow-[0_4px_14px_-4px_rgba(120,90,52,0.22)] dark:shadow-[0_4px_16px_-4px_rgba(200,169,126,0.22)]", s = "bg-[#7c5c36] dark:bg-[#c8a97e]", c = "border-[#7c5c36] dark:border-[#c8a97e] bg-[#7c5c36] dark:bg-[#c8a97e] text-[#fffdf9] dark:text-[#1a150f] font-bold") : i && (o += " opacity-80 hover:opacity-100"), /* @__PURE__ */ (0, $.jsxs)("button", {
+							return d ? r ? (o = "bg-[#e8f4ec] dark:bg-[#12291f] border-[#2d7a4f] dark:border-[#4ade80] ring-2 ring-[#2d7a4f]/20 dark:ring-[#4ade80]/25 text-[#17422a] dark:text-[#a7f3c4] font-semibold shadow-[0_2px_10px_-3px_rgba(31,81,53,0.18)]", s = "bg-[#1f5135] dark:bg-[#4ade80]", c = "border-[#1f5135] dark:border-[#4ade80] bg-[#1f5135] dark:bg-[#4ade80] text-[#fffdf9] dark:text-[#081c11] font-bold") : n && !r ? (o = "bg-[#f9ebeb] dark:bg-[#2c171a] border-[#b43c3c] dark:border-[#f87171] ring-2 ring-[#b43c3c]/20 dark:ring-[#f87171]/25 text-[#7f2323] dark:text-[#fecaca] font-medium", s = "bg-[#b43c3c] dark:bg-[#f87171]", c = "border-[#b43c3c] dark:border-[#f87171] bg-[#b43c3c] dark:bg-[#f87171] text-[#fffdf9] dark:text-[#23090a] font-bold") : o = "bg-[#faf8f4] dark:bg-[#0d131d] border-[#dfd8ca] dark:border-[#253349] text-[#726b64] dark:text-[#78869c] opacity-55" : n ? (o = "bg-[#efe7d8] dark:bg-[#2c261d] border-[#8c6d46] dark:border-[#c8a97e] ring-2 ring-[#8c6d46]/25 dark:ring-[#c8a97e]/30 text-[#1c1917] dark:text-[#faf5eb] font-semibold shadow-[0_4px_14px_-4px_rgba(120,90,52,0.22)] dark:shadow-[0_4px_16px_-4px_rgba(200,169,126,0.22)]", s = "bg-[#7c5c36] dark:bg-[#c8a97e]", c = "border-[#7c5c36] dark:border-[#c8a97e] bg-[#7c5c36] dark:bg-[#c8a97e] text-[#fffdf9] dark:text-[#1a150f] font-bold") : i && (o += " opacity-80 hover:opacity-100"), /* @__PURE__ */ (0, Q.jsxs)("button", {
 								type: "button",
 								disabled: d,
 								"aria-pressed": n,
 								onClick: () => u(e),
 								className: `group relative overflow-hidden pl-4 pr-3.5 py-3.5 rounded-lg border text-left transition-all duration-150 flex items-center justify-between gap-3 min-h-[52px] cursor-pointer disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8c6d46]/50 dark:focus-visible:ring-[#c8a97e]/60 ${o}`,
 								children: [
-									/* @__PURE__ */ (0, $.jsx)("span", {
+									/* @__PURE__ */ (0, Q.jsx)("span", {
 										"aria-hidden": "true",
 										className: `absolute inset-y-0 left-0 w-1 transition-colors duration-150 ${s}`
 									}),
-									/* @__PURE__ */ (0, $.jsxs)("span", {
+									/* @__PURE__ */ (0, Q.jsxs)("span", {
 										className: "flex items-center gap-2.5 min-w-0 font-mono text-sm",
-										children: [/* @__PURE__ */ (0, $.jsx)("span", {
+										children: [/* @__PURE__ */ (0, Q.jsx)("span", {
 											className: `w-6 h-6 rounded-[5px] border font-mono text-xs flex items-center justify-center shrink-0 transition-colors duration-150 ${c}`,
 											children: t + 1
-										}), /* @__PURE__ */ (0, $.jsx)("span", { children: e === "MATCH" ? "MATCH · Попадает под правило" : "NO MATCH · Не попадает" })]
+										}), /* @__PURE__ */ (0, Q.jsx)("span", { children: e === "MATCH" ? "MATCH · Попадает под правило" : "NO MATCH · Не попадает" })]
 									}),
-									d ? r ? /* @__PURE__ */ (0, $.jsx)(ne, { className: "w-4 h-4 shrink-0 text-[#1f5135] dark:text-[#4ade80]" }) : n ? /* @__PURE__ */ (0, $.jsx)(O, { className: "w-4 h-4 shrink-0 text-[#b43c3c] dark:text-[#f87171]" }) : null : /* @__PURE__ */ (0, $.jsx)("span", {
+									d ? r ? /* @__PURE__ */ (0, Q.jsx)(ne, { className: "w-4 h-4 shrink-0 text-[#1f5135] dark:text-[#4ade80]" }) : n ? /* @__PURE__ */ (0, Q.jsx)(O, { className: "w-4 h-4 shrink-0 text-[#b43c3c] dark:text-[#f87171]" }) : null : /* @__PURE__ */ (0, Q.jsx)("span", {
 										"aria-hidden": "true",
 										className: `w-4 h-4 rounded-full border-[1.5px] flex items-center justify-center shrink-0 transition-all duration-150 ${n ? "border-[#7c5c36] dark:border-[#c8a97e] bg-[#7c5c36] dark:bg-[#c8a97e] text-[#fffdf9] dark:text-[#1a150f] scale-105" : "border-[#cdc4b2] dark:border-[#364964] group-hover:border-[#a88d67] dark:group-hover:border-[#c8a97e]/70"}`,
-										children: n && /* @__PURE__ */ (0, $.jsx)(E, { className: "w-2.5 h-2.5 stroke-[3]" })
+										children: n && /* @__PURE__ */ (0, Q.jsx)(E, { className: "w-2.5 h-2.5 stroke-[3]" })
 									})
 								]
 							}, e);
 						})
 					}),
-					d && /* @__PURE__ */ (0, $.jsxs)("div", {
+					d && /* @__PURE__ */ (0, Q.jsxs)("div", {
 						className: "space-y-4",
-						children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+						children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 							role: "status",
 							className: `p-4 rounded-lg border space-y-1.5 text-sm leading-relaxed ${p ? "bg-[#eef5f0] dark:bg-[#13251d] border-[#c6dacb] dark:border-[#264837] text-[#1f5135] dark:text-[#8fd1a8]" : "bg-[#f8efef] dark:bg-[#2a181a] border-[#e3c8c8] dark:border-[#512c30] text-[#8a2c2c] dark:text-[#e59898]"}`,
 							children: [
-								/* @__PURE__ */ (0, $.jsx)("div", {
+								/* @__PURE__ */ (0, Q.jsx)("div", {
 									className: "font-semibold",
 									children: p ? "Верно." : `Неверно. Правильный ответ: ${a.correctAnswer}`
 								}),
-								/* @__PURE__ */ (0, $.jsx)("p", {
+								/* @__PURE__ */ (0, Q.jsx)("p", {
 									className: "text-xs sm:text-sm text-[#292524] dark:text-[#dad5cb]",
 									children: a.explanation
 								}),
-								a.formula && /* @__PURE__ */ (0, $.jsx)("div", {
+								a.formula && /* @__PURE__ */ (0, Q.jsx)("div", {
 									className: "font-mono tabular-nums text-xs text-[#1e3a8a] dark:text-[#8cb4f0] pt-1",
 									children: a.formula
 								})
 							]
-						}), ie && /* @__PURE__ */ (0, $.jsx)(Cp, { ev: ie })]
+						}), ie && /* @__PURE__ */ (0, Q.jsx)(Op, { ev: ie })]
 					}),
-					/* @__PURE__ */ (0, $.jsx)("div", {
+					/* @__PURE__ */ (0, Q.jsx)("div", {
 						className: "pt-1 flex justify-end",
-						children: d ? /* @__PURE__ */ (0, $.jsxs)("button", {
+						children: d ? /* @__PURE__ */ (0, Q.jsxs)("button", {
 							type: "button",
 							onClick: oe,
 							className: "inline-flex items-center gap-1.5 px-5 py-2.5 rounded-md text-xs sm:text-sm border border-[#bfb29b] dark:border-[#6f624f] bg-[#e8dfd0] dark:bg-[#363027] text-[#1c1917] dark:text-[#f5efe4] font-semibold hover:bg-[#ddd1bc] dark:hover:bg-[#443c31] hover:border-[#a8997f] dark:hover:border-[#8a7a63] disabled:bg-[#f4f0e7] dark:disabled:bg-[#1a2230] disabled:border-[#dfd8ca] dark:disabled:border-[#263245] disabled:text-[#9a9287] dark:disabled:text-[#667388] disabled:opacity-80 shadow-xs disabled:shadow-none transition-colors cursor-pointer disabled:cursor-default",
-							children: [/* @__PURE__ */ (0, $.jsx)("span", { children: "Следующее задание" }), /* @__PURE__ */ (0, $.jsx)(ee, { className: "w-4 h-4" })]
-						}) : /* @__PURE__ */ (0, $.jsx)("button", {
+							children: [/* @__PURE__ */ (0, Q.jsx)("span", { children: "Следующее задание" }), /* @__PURE__ */ (0, Q.jsx)(ee, { className: "w-4 h-4" })]
+						}) : /* @__PURE__ */ (0, Q.jsx)("button", {
 							type: "button",
 							disabled: a.kind === "to-wildcard" ? !s.trim() : !l,
 							onClick: ae,
@@ -62263,17 +63835,17 @@ var Cp = ({ ev: e }) => e.valid ? /* @__PURE__ */ (0, $.jsxs)("div", {
 					})
 				]
 			}),
-			t === "tester" && /* @__PURE__ */ (0, $.jsxs)("div", {
+			t === "tester" && /* @__PURE__ */ (0, Q.jsxs)("div", {
 				className: "rounded-[10px] border border-[#dfd8ca] dark:border-[#253349] bg-[#fffdf9] dark:bg-[#141d2c] p-5 sm:p-6 space-y-5",
 				children: [
-					/* @__PURE__ */ (0, $.jsxs)("div", {
+					/* @__PURE__ */ (0, Q.jsxs)("div", {
 						className: "flex flex-wrap items-center justify-between gap-2",
-						children: [/* @__PURE__ */ (0, $.jsx)("p", {
+						children: [/* @__PURE__ */ (0, Q.jsx)("p", {
 							className: "text-xs sm:text-sm text-[#57534e] dark:text-[#a5b1c4]",
 							children: "Поддерживаются любые смежные и несмежные (non-contiguous) Wildcard-маски."
-						}), /* @__PURE__ */ (0, $.jsx)("div", {
+						}), /* @__PURE__ */ (0, Q.jsx)("div", {
 							className: "flex flex-wrap gap-1.5",
-							children: xp.map((e) => /* @__PURE__ */ (0, $.jsx)("button", {
+							children: Ep.map((e) => /* @__PURE__ */ (0, Q.jsx)("button", {
 								type: "button",
 								onClick: () => {
 									b(e.net), S(e.wc), T(e.pkt);
@@ -62283,36 +63855,36 @@ var Cp = ({ ev: e }) => e.valid ? /* @__PURE__ */ (0, $.jsxs)("div", {
 							}, e.label))
 						})]
 					}),
-					/* @__PURE__ */ (0, $.jsxs)("div", {
+					/* @__PURE__ */ (0, Q.jsxs)("div", {
 						className: "grid grid-cols-1 sm:grid-cols-3 gap-3",
 						children: [
-							/* @__PURE__ */ (0, $.jsxs)("div", { children: [/* @__PURE__ */ (0, $.jsx)("label", {
+							/* @__PURE__ */ (0, Q.jsxs)("div", { children: [/* @__PURE__ */ (0, Q.jsx)("label", {
 								htmlFor: "wc-net",
 								className: "block text-xs font-semibold text-[#726b64] dark:text-[#78869c] mb-1",
 								children: "Базовый IP правила"
-							}), /* @__PURE__ */ (0, $.jsx)("input", {
+							}), /* @__PURE__ */ (0, Q.jsx)("input", {
 								id: "wc-net",
 								type: "text",
 								value: y,
 								onChange: (e) => b(e.target.value),
 								className: "w-full px-3 py-2 rounded-md border border-[#cdc4b2] dark:border-[#344662] bg-[#faf8f4] dark:bg-[#0d131d] font-mono tabular-nums text-base sm:text-sm text-[#1c1917] dark:text-[#ede9e0]"
 							})] }),
-							/* @__PURE__ */ (0, $.jsxs)("div", { children: [/* @__PURE__ */ (0, $.jsx)("label", {
+							/* @__PURE__ */ (0, Q.jsxs)("div", { children: [/* @__PURE__ */ (0, Q.jsx)("label", {
 								htmlFor: "wc-mask",
 								className: "block text-xs font-semibold text-[#726b64] dark:text-[#78869c] mb-1",
 								children: "Wildcard-маска"
-							}), /* @__PURE__ */ (0, $.jsx)("input", {
+							}), /* @__PURE__ */ (0, Q.jsx)("input", {
 								id: "wc-mask",
 								type: "text",
 								value: x,
 								onChange: (e) => S(e.target.value),
 								className: "w-full px-3 py-2 rounded-md border border-[#cdc4b2] dark:border-[#344662] bg-[#faf8f4] dark:bg-[#0d131d] font-mono tabular-nums text-base sm:text-sm text-[#1c1917] dark:text-[#ede9e0]"
 							})] }),
-							/* @__PURE__ */ (0, $.jsxs)("div", { children: [/* @__PURE__ */ (0, $.jsx)("label", {
+							/* @__PURE__ */ (0, Q.jsxs)("div", { children: [/* @__PURE__ */ (0, Q.jsx)("label", {
 								htmlFor: "wc-pkt",
 								className: "block text-xs font-semibold text-[#726b64] dark:text-[#78869c] mb-1",
 								children: "Проверяемый IP пакета"
-							}), /* @__PURE__ */ (0, $.jsx)("input", {
+							}), /* @__PURE__ */ (0, Q.jsx)("input", {
 								id: "wc-pkt",
 								type: "text",
 								value: w,
@@ -62321,14 +63893,14 @@ var Cp = ({ ev: e }) => e.valid ? /* @__PURE__ */ (0, $.jsxs)("div", {
 							})] })
 						]
 					}),
-					re.valid ? /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [
-						/* @__PURE__ */ (0, $.jsx)("div", {
+					re.valid ? /* @__PURE__ */ (0, Q.jsxs)(Q.Fragment, { children: [
+						/* @__PURE__ */ (0, Q.jsx)("div", {
 							role: "status",
 							className: `p-4 rounded-lg border text-sm font-medium ${re.matched ? "bg-[#eef5f0] dark:bg-[#13251d] border-[#c6dacb] dark:border-[#264837] text-[#1f5135] dark:text-[#8fd1a8]" : "bg-[#f8efef] dark:bg-[#2a181a] border-[#e3c8c8] dark:border-[#512c30] text-[#8a2c2c] dark:text-[#e59898]"}`,
 							children: re.summary
 						}),
-						/* @__PURE__ */ (0, $.jsx)(Cp, { ev: re }),
-						/* @__PURE__ */ (0, $.jsx)("div", {
+						/* @__PURE__ */ (0, Q.jsx)(Op, { ev: re }),
+						/* @__PURE__ */ (0, Q.jsx)("div", {
 							className: "grid grid-cols-1 md:grid-cols-2 gap-3 pt-1",
 							children: [{
 								key: "acl",
@@ -62338,27 +63910,27 @@ var Cp = ({ ev: e }) => e.valid ? /* @__PURE__ */ (0, $.jsxs)("div", {
 								key: "ospf",
 								title: "Строка OSPF network",
 								line: re.ospfLine
-							}].map((e) => /* @__PURE__ */ (0, $.jsxs)("div", {
+							}].map((e) => /* @__PURE__ */ (0, Q.jsxs)("div", {
 								className: "p-3 rounded-lg border border-[#dfd8ca] dark:border-[#253349] bg-[#f4f0e7] dark:bg-[#101723] flex items-center justify-between gap-2",
-								children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+								children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 									className: "min-w-0",
-									children: [/* @__PURE__ */ (0, $.jsx)("div", {
+									children: [/* @__PURE__ */ (0, Q.jsx)("div", {
 										className: "text-[11px] text-[#726b64] dark:text-[#78869c]",
 										children: e.title
-									}), /* @__PURE__ */ (0, $.jsx)("div", {
+									}), /* @__PURE__ */ (0, Q.jsx)("div", {
 										className: "font-mono text-xs text-[#1c1917] dark:text-[#ede9e0] truncate mt-0.5",
 										children: e.line
 									})]
-								}), /* @__PURE__ */ (0, $.jsxs)("button", {
+								}), /* @__PURE__ */ (0, Q.jsxs)("button", {
 									type: "button",
 									onClick: () => ce(e.key, e.line),
 									className: "shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-[#dfd8ca] dark:border-[#253349] bg-[#fffdf9] dark:bg-[#141d2c] text-xs text-[#57534e] dark:text-[#a5b1c4] hover:text-[#1c1917] dark:hover:text-[#ede9e0]",
 									title: "Скопировать строку",
-									children: [te === e.key ? /* @__PURE__ */ (0, $.jsx)(E, { className: "w-3.5 h-3.5 text-[#1f5135]" }) : /* @__PURE__ */ (0, $.jsx)(se, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ (0, $.jsx)("span", { children: te === e.key ? "Готово" : "Копировать" })]
+									children: [te === e.key ? /* @__PURE__ */ (0, Q.jsx)(E, { className: "w-3.5 h-3.5 text-[#1f5135]" }) : /* @__PURE__ */ (0, Q.jsx)(se, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ (0, Q.jsx)("span", { children: te === e.key ? "Готово" : "Копировать" })]
 								})]
 							}, e.key))
 						})
-					] }) : /* @__PURE__ */ (0, $.jsx)("div", {
+					] }) : /* @__PURE__ */ (0, Q.jsx)("div", {
 						role: "status",
 						className: "p-3.5 rounded-lg border border-[#e3c8c8] dark:border-[#512c30] bg-[#f8efef] dark:bg-[#2a181a] text-sm text-[#8a2c2c] dark:text-[#e59898]",
 						children: re.error
@@ -62367,23 +63939,23 @@ var Cp = ({ ev: e }) => e.valid ? /* @__PURE__ */ (0, $.jsxs)("div", {
 			})
 		]
 	});
-}, Tp = "netops_iplab_lpm_v2";
-function Ep() {
+}, Ap = "netops_iplab_lpm_v2";
+function jp() {
 	try {
-		return Number(localStorage.getItem(Tp)) || 0;
+		return Number(localStorage.getItem(Ap)) || 0;
 	} catch {
 		return 0;
 	}
 }
-var Dp = ({ onSolved: e }) => {
-	let [t, n] = (0, C.useState)(() => ep()), [r, i] = (0, C.useState)(0), [a, o] = (0, C.useState)(""), [s, c] = (0, C.useState)(!1), [l, u] = (0, C.useState)(!1), [d, f] = (0, C.useState)(!1), [p, m] = (0, C.useState)(0), [h, g] = (0, C.useState)(!1), [_, v] = (0, C.useState)(Ep), y = t[r];
+var Mp = ({ onSolved: e }) => {
+	let [t, n] = (0, C.useState)(() => ap()), [r, i] = (0, C.useState)(0), [a, o] = (0, C.useState)(""), [s, c] = (0, C.useState)(!1), [l, u] = (0, C.useState)(!1), [d, f] = (0, C.useState)(!1), [p, m] = (0, C.useState)(0), [h, g] = (0, C.useState)(!1), [_, v] = (0, C.useState)(jp), y = t[r];
 	function b() {
 		if (!a || s || !y) return;
 		let t = a === y.winnerId;
 		u(t), c(!0), t && (m((e) => e + 1), v((e) => {
 			let t = e + 1;
 			try {
-				localStorage.setItem(Tp, String(t));
+				localStorage.setItem(Ap, String(t));
 			} catch {}
 			return t;
 		}), e?.(y.id));
@@ -62392,7 +63964,7 @@ var Dp = ({ onSolved: e }) => {
 		r + 1 >= t.length ? g(!0) : (i((e) => e + 1), o(""), c(!1), u(!1), f(!1));
 	}
 	function S() {
-		n(ep()), i(0), o(""), c(!1), u(!1), f(!1), m(0), g(!1);
+		n(ap()), i(0), o(""), c(!1), u(!1), f(!1), m(0), g(!1);
 	}
 	return (0, C.useEffect)(() => {
 		if (h || !y) return;
@@ -62402,14 +63974,14 @@ var Dp = ({ onSolved: e }) => {
 			!s && t >= 1 && t <= y.routes.length ? o(y.routes[t - 1].id) : e.key === "Enter" && (!s && a ? (e.preventDefault(), b()) : s && (e.preventDefault(), x()));
 		};
 		return window.addEventListener("keydown", e), () => window.removeEventListener("keydown", e);
-	}), h ? /* @__PURE__ */ (0, $.jsxs)("div", {
+	}), h ? /* @__PURE__ */ (0, Q.jsxs)("div", {
 		className: "rounded-[10px] border border-[#dfd8ca] dark:border-[#253349] bg-[#fffdf9] dark:bg-[#141d2c] p-6 space-y-4",
 		children: [
-			/* @__PURE__ */ (0, $.jsx)("div", {
+			/* @__PURE__ */ (0, Q.jsx)("div", {
 				className: "text-xs font-mono text-[#726b64] dark:text-[#78869c]",
 				children: "Серия LPM завершена"
 			}),
-			/* @__PURE__ */ (0, $.jsxs)("h2", {
+			/* @__PURE__ */ (0, Q.jsxs)("h2", {
 				className: "text-2xl font-semibold text-[#1c1917] dark:text-[#ede9e0]",
 				style: { fontFamily: "'Source Serif 4', 'Fraunces', Georgia, serif" },
 				children: [
@@ -62419,7 +63991,7 @@ var Dp = ({ onSolved: e }) => {
 					t.length
 				]
 			}),
-			/* @__PURE__ */ (0, $.jsxs)("p", {
+			/* @__PURE__ */ (0, Q.jsxs)("p", {
 				className: "text-sm text-[#57534e] dark:text-[#a5b1c4] max-w-xl leading-relaxed",
 				children: [
 					"Вы прошли все сценарии выбора маршрута: коллизию Docker и VPN (§ 5.4), защиту от петли через Null0 (§ 5.3), приоритет /32 и ловушку административной дистанции. Всего решено задач LPM: ",
@@ -62427,19 +63999,19 @@ var Dp = ({ onSolved: e }) => {
 					"."
 				]
 			}),
-			/* @__PURE__ */ (0, $.jsxs)("button", {
+			/* @__PURE__ */ (0, Q.jsxs)("button", {
 				type: "button",
 				onClick: S,
 				className: "inline-flex items-center gap-1.5 px-4 py-2.5 rounded-md text-xs sm:text-sm border border-[#bfb29b] dark:border-[#6f624f] bg-[#e8dfd0] dark:bg-[#363027] text-[#1c1917] dark:text-[#f5efe4] font-semibold hover:bg-[#ddd1bc] dark:hover:bg-[#443c31] hover:border-[#a8997f] dark:hover:border-[#8a7a63] disabled:bg-[#f4f0e7] dark:disabled:bg-[#1a2230] disabled:border-[#dfd8ca] dark:disabled:border-[#263245] disabled:text-[#9a9287] dark:disabled:text-[#667388] disabled:opacity-80 shadow-xs disabled:shadow-none transition-colors cursor-pointer disabled:cursor-default",
-				children: [/* @__PURE__ */ (0, $.jsx)(Ee, { className: "w-4 h-4" }), /* @__PURE__ */ (0, $.jsx)("span", { children: "Пройти серию заново" })]
+				children: [/* @__PURE__ */ (0, Q.jsx)(Ee, { className: "w-4 h-4" }), /* @__PURE__ */ (0, Q.jsx)("span", { children: "Пройти серию заново" })]
 			})
 		]
-	}) : /* @__PURE__ */ (0, $.jsxs)("div", {
+	}) : /* @__PURE__ */ (0, Q.jsxs)("div", {
 		className: "rounded-[10px] border border-[#dfd8ca] dark:border-[#253349] bg-[#fffdf9] dark:bg-[#141d2c] p-5 sm:p-6 space-y-5",
 		children: [
-			/* @__PURE__ */ (0, $.jsxs)("div", {
+			/* @__PURE__ */ (0, Q.jsxs)("div", {
 				className: "flex flex-wrap items-center justify-between gap-2 text-xs text-[#726b64] dark:text-[#78869c]",
-				children: [/* @__PURE__ */ (0, $.jsxs)("span", {
+				children: [/* @__PURE__ */ (0, Q.jsxs)("span", {
 					className: "font-mono tabular-nums",
 					children: [
 						"Сценарий ",
@@ -62449,38 +64021,38 @@ var Dp = ({ onSolved: e }) => {
 						" · Всего решено: ",
 						_
 					]
-				}), /* @__PURE__ */ (0, $.jsx)("button", {
+				}), /* @__PURE__ */ (0, Q.jsx)("button", {
 					type: "button",
 					onClick: () => f((e) => !e),
 					className: "text-[#1e3a8a] dark:text-[#8cb4f0] hover:underline font-medium",
 					children: d ? "Скрыть подсказку" : "Показать подсказку"
 				})]
 			}),
-			/* @__PURE__ */ (0, $.jsxs)("div", {
+			/* @__PURE__ */ (0, Q.jsxs)("div", {
 				className: "space-y-1.5",
-				children: [/* @__PURE__ */ (0, $.jsx)("h2", {
+				children: [/* @__PURE__ */ (0, Q.jsx)("h2", {
 					className: "text-xl sm:text-2xl font-semibold text-[#1c1917] dark:text-[#ede9e0] leading-snug",
 					style: { fontFamily: "'Source Serif 4', 'Fraunces', Georgia, serif" },
 					children: y.title
-				}), /* @__PURE__ */ (0, $.jsx)("p", {
+				}), /* @__PURE__ */ (0, Q.jsx)("p", {
 					className: "text-xs sm:text-sm text-[#57534e] dark:text-[#a5b1c4] leading-relaxed",
 					children: y.context
 				})]
 			}),
-			/* @__PURE__ */ (0, $.jsxs)("div", {
+			/* @__PURE__ */ (0, Q.jsxs)("div", {
 				className: "p-3.5 rounded-lg border border-[#dfd8ca] dark:border-[#253349] bg-[#f4f0e7] dark:bg-[#101723] flex flex-wrap items-baseline justify-between gap-2",
-				children: [/* @__PURE__ */ (0, $.jsx)("span", {
+				children: [/* @__PURE__ */ (0, Q.jsx)("span", {
 					className: "text-xs text-[#57534e] dark:text-[#a5b1c4]",
 					children: "Адрес назначения пакета (Destination IP):"
-				}), /* @__PURE__ */ (0, $.jsx)("span", {
+				}), /* @__PURE__ */ (0, Q.jsx)("span", {
 					className: "font-mono tabular-nums text-lg font-semibold text-[#1e3a8a] dark:text-[#8cb4f0]",
 					children: y.targetIp
 				})]
 			}),
-			d && /* @__PURE__ */ (0, $.jsxs)("div", {
+			d && /* @__PURE__ */ (0, Q.jsxs)("div", {
 				className: "px-4 py-3 rounded-lg border border-[#dfd8ca] dark:border-[#253349] bg-[#f4f0e7] dark:bg-[#131b29] text-xs sm:text-sm text-[#57534e] dark:text-[#a5b1c4]",
 				children: [
-					/* @__PURE__ */ (0, $.jsx)("strong", {
+					/* @__PURE__ */ (0, Q.jsx)("strong", {
 						className: "font-semibold text-[#1c1917] dark:text-[#ede9e0]",
 						children: "Подсказка:"
 					}),
@@ -62488,65 +64060,65 @@ var Dp = ({ onSolved: e }) => {
 					y.hint
 				]
 			}),
-			/* @__PURE__ */ (0, $.jsxs)("div", {
+			/* @__PURE__ */ (0, Q.jsxs)("div", {
 				className: "space-y-2",
 				role: "radiogroup",
 				"aria-label": "Таблица маршрутизации: выберите строку-победитель",
-				children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+				children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "hidden sm:grid sm:grid-cols-12 gap-2 px-3 text-[11px] font-semibold text-[#726b64] dark:text-[#78869c]",
 					children: [
-						/* @__PURE__ */ (0, $.jsx)("span", {
+						/* @__PURE__ */ (0, Q.jsx)("span", {
 							className: "col-span-4",
 							children: "Сеть назначения (Prefix)"
 						}),
-						/* @__PURE__ */ (0, $.jsx)("span", {
+						/* @__PURE__ */ (0, Q.jsx)("span", {
 							className: "col-span-3",
 							children: "Next-hop"
 						}),
-						/* @__PURE__ */ (0, $.jsx)("span", {
+						/* @__PURE__ */ (0, Q.jsx)("span", {
 							className: "col-span-3",
 							children: "Интерфейс"
 						}),
-						/* @__PURE__ */ (0, $.jsx)("span", {
+						/* @__PURE__ */ (0, Q.jsx)("span", {
 							className: "col-span-2 text-right",
 							children: "Источник"
 						})
 					]
 				}), y.routes.map((e, t) => {
 					let n = a === e.id, r = e.id === y.winnerId, i = s && !r && y.matchingIds.includes(e.id), c = !!a, l = "bg-[#faf8f4] dark:bg-[#0d131d] border-[#dfd8ca] dark:border-[#253349] text-[#1c1917] dark:text-[#ede9e0] hover:bg-[#f2ece0] dark:hover:bg-[#1b1a18] hover:border-[#c6b69d] dark:hover:border-[#635643]", u = "bg-transparent", d = "border-[#d6cec0] dark:border-[#2c3d57] bg-[#fffdf9] dark:bg-[#141d2c] text-[#726b64] dark:text-[#8a99b0]";
-					return s ? r ? (l = "bg-[#e8f4ec] dark:bg-[#12291f] border-[#2d7a4f] dark:border-[#4ade80] ring-2 ring-[#2d7a4f]/20 dark:ring-[#4ade80]/25 text-[#17422a] dark:text-[#a7f3c4] font-semibold shadow-[0_2px_10px_-3px_rgba(31,81,53,0.18)]", u = "bg-[#1f5135] dark:bg-[#4ade80]", d = "border-[#1f5135] dark:border-[#4ade80] bg-[#1f5135] dark:bg-[#4ade80] text-[#fffdf9] dark:text-[#081c11] font-bold") : n && !r ? (l = "bg-[#f9ebeb] dark:bg-[#2c171a] border-[#b43c3c] dark:border-[#f87171] ring-2 ring-[#b43c3c]/20 dark:ring-[#f87171]/25 text-[#7f2323] dark:text-[#fecaca] font-medium", u = "bg-[#b43c3c] dark:bg-[#f87171]", d = "border-[#b43c3c] dark:border-[#f87171] bg-[#b43c3c] dark:bg-[#f87171] text-[#fffdf9] dark:text-[#23090a] font-bold") : l = "bg-[#faf8f4] dark:bg-[#0d131d] border-[#dfd8ca] dark:border-[#253349] text-[#726b64] dark:text-[#78869c] opacity-60" : n ? (l = "bg-[#efe7d8] dark:bg-[#2c261d] border-[#8c6d46] dark:border-[#c8a97e] ring-2 ring-[#8c6d46]/25 dark:ring-[#c8a97e]/30 text-[#1c1917] dark:text-[#faf5eb] font-semibold shadow-[0_4px_14px_-4px_rgba(120,90,52,0.22)] dark:shadow-[0_4px_16px_-4px_rgba(200,169,126,0.22)]", u = "bg-[#7c5c36] dark:bg-[#c8a97e]", d = "border-[#7c5c36] dark:border-[#c8a97e] bg-[#7c5c36] dark:bg-[#c8a97e] text-[#fffdf9] dark:text-[#1a150f] font-bold") : c && (l += " opacity-80 hover:opacity-100"), /* @__PURE__ */ (0, $.jsxs)("button", {
+					return s ? r ? (l = "bg-[#e8f4ec] dark:bg-[#12291f] border-[#2d7a4f] dark:border-[#4ade80] ring-2 ring-[#2d7a4f]/20 dark:ring-[#4ade80]/25 text-[#17422a] dark:text-[#a7f3c4] font-semibold shadow-[0_2px_10px_-3px_rgba(31,81,53,0.18)]", u = "bg-[#1f5135] dark:bg-[#4ade80]", d = "border-[#1f5135] dark:border-[#4ade80] bg-[#1f5135] dark:bg-[#4ade80] text-[#fffdf9] dark:text-[#081c11] font-bold") : n && !r ? (l = "bg-[#f9ebeb] dark:bg-[#2c171a] border-[#b43c3c] dark:border-[#f87171] ring-2 ring-[#b43c3c]/20 dark:ring-[#f87171]/25 text-[#7f2323] dark:text-[#fecaca] font-medium", u = "bg-[#b43c3c] dark:bg-[#f87171]", d = "border-[#b43c3c] dark:border-[#f87171] bg-[#b43c3c] dark:bg-[#f87171] text-[#fffdf9] dark:text-[#23090a] font-bold") : l = "bg-[#faf8f4] dark:bg-[#0d131d] border-[#dfd8ca] dark:border-[#253349] text-[#726b64] dark:text-[#78869c] opacity-60" : n ? (l = "bg-[#efe7d8] dark:bg-[#2c261d] border-[#8c6d46] dark:border-[#c8a97e] ring-2 ring-[#8c6d46]/25 dark:ring-[#c8a97e]/30 text-[#1c1917] dark:text-[#faf5eb] font-semibold shadow-[0_4px_14px_-4px_rgba(120,90,52,0.22)] dark:shadow-[0_4px_16px_-4px_rgba(200,169,126,0.22)]", u = "bg-[#7c5c36] dark:bg-[#c8a97e]", d = "border-[#7c5c36] dark:border-[#c8a97e] bg-[#7c5c36] dark:bg-[#c8a97e] text-[#fffdf9] dark:text-[#1a150f] font-bold") : c && (l += " opacity-80 hover:opacity-100"), /* @__PURE__ */ (0, Q.jsxs)("button", {
 						type: "button",
 						disabled: s,
 						"aria-pressed": n,
 						onClick: () => o(e.id),
 						className: `group relative overflow-hidden w-full pl-4 pr-3.5 py-3 rounded-lg border text-left transition-all duration-150 cursor-pointer disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8c6d46]/50 dark:focus-visible:ring-[#c8a97e]/60 ${l}`,
-						children: [/* @__PURE__ */ (0, $.jsx)("span", {
+						children: [/* @__PURE__ */ (0, Q.jsx)("span", {
 							"aria-hidden": "true",
 							className: `absolute inset-y-0 left-0 w-1 transition-colors duration-150 ${u}`
-						}), /* @__PURE__ */ (0, $.jsxs)("div", {
+						}), /* @__PURE__ */ (0, Q.jsxs)("div", {
 							className: "grid grid-cols-1 sm:grid-cols-12 gap-1.5 sm:gap-2 items-center text-xs sm:text-sm",
 							children: [
-								/* @__PURE__ */ (0, $.jsxs)("div", {
+								/* @__PURE__ */ (0, Q.jsxs)("div", {
 									className: "sm:col-span-4 font-mono tabular-nums font-semibold flex items-center gap-2.5",
-									children: [/* @__PURE__ */ (0, $.jsx)("span", {
+									children: [/* @__PURE__ */ (0, Q.jsx)("span", {
 										className: `w-6 h-6 rounded-[5px] border font-mono text-xs flex items-center justify-center shrink-0 transition-colors duration-150 ${d}`,
 										children: t + 1
-									}), /* @__PURE__ */ (0, $.jsx)("span", { children: e.cidr })]
+									}), /* @__PURE__ */ (0, Q.jsx)("span", { children: e.cidr })]
 								}),
-								/* @__PURE__ */ (0, $.jsx)("div", {
+								/* @__PURE__ */ (0, Q.jsx)("div", {
 									className: "sm:col-span-3 font-mono text-xs text-[#57534e] dark:text-[#a5b1c4] truncate",
 									children: e.nextHop
 								}),
-								/* @__PURE__ */ (0, $.jsx)("div", {
+								/* @__PURE__ */ (0, Q.jsx)("div", {
 									className: "sm:col-span-3 font-mono text-xs text-[#1c1917] dark:text-[#ede9e0] truncate",
 									children: e.iface
 								}),
-								/* @__PURE__ */ (0, $.jsxs)("div", {
+								/* @__PURE__ */ (0, Q.jsxs)("div", {
 									className: "sm:col-span-2 flex items-center justify-between sm:justify-end gap-2 text-xs text-[#726b64] dark:text-[#78869c]",
-									children: [/* @__PURE__ */ (0, $.jsx)("span", { children: i ? "Подходит, но короче" : e.proto }), s ? r ? /* @__PURE__ */ (0, $.jsx)(ne, { className: "w-4 h-4 shrink-0 text-[#1f5135] dark:text-[#4ade80]" }) : n ? /* @__PURE__ */ (0, $.jsx)(O, { className: "w-4 h-4 shrink-0 text-[#b43c3c] dark:text-[#f87171]" }) : null : /* @__PURE__ */ (0, $.jsx)("span", {
+									children: [/* @__PURE__ */ (0, Q.jsx)("span", { children: i ? "Подходит, но короче" : e.proto }), s ? r ? /* @__PURE__ */ (0, Q.jsx)(ne, { className: "w-4 h-4 shrink-0 text-[#1f5135] dark:text-[#4ade80]" }) : n ? /* @__PURE__ */ (0, Q.jsx)(O, { className: "w-4 h-4 shrink-0 text-[#b43c3c] dark:text-[#f87171]" }) : null : /* @__PURE__ */ (0, Q.jsx)("span", {
 										"aria-hidden": "true",
 										className: `w-4 h-4 rounded-full border-[1.5px] flex items-center justify-center shrink-0 transition-all duration-150 ${n ? "border-[#7c5c36] dark:border-[#c8a97e] bg-[#7c5c36] dark:bg-[#c8a97e] text-[#fffdf9] dark:text-[#1a150f] scale-105" : "border-[#cdc4b2] dark:border-[#364964] group-hover:border-[#a88d67] dark:group-hover:border-[#c8a97e]/70"}`,
-										children: n && /* @__PURE__ */ (0, $.jsx)(E, { className: "w-2.5 h-2.5 stroke-[3]" })
+										children: n && /* @__PURE__ */ (0, Q.jsx)(E, { className: "w-2.5 h-2.5 stroke-[3]" })
 									})]
 								})
 							]
@@ -62554,32 +64126,32 @@ var Dp = ({ onSolved: e }) => {
 					}, e.id);
 				})]
 			}),
-			s && /* @__PURE__ */ (0, $.jsxs)("div", {
+			s && /* @__PURE__ */ (0, Q.jsxs)("div", {
 				role: "status",
 				className: `p-4 rounded-lg border space-y-1.5 text-sm leading-relaxed ${l ? "bg-[#eef5f0] dark:bg-[#13251d] border-[#c6dacb] dark:border-[#264837] text-[#1f5135] dark:text-[#8fd1a8]" : "bg-[#f8efef] dark:bg-[#2a181a] border-[#e3c8c8] dark:border-[#512c30] text-[#8a2c2c] dark:text-[#e59898]"}`,
-				children: [/* @__PURE__ */ (0, $.jsx)("div", {
+				children: [/* @__PURE__ */ (0, Q.jsx)("div", {
 					className: "font-semibold",
 					children: l ? "Верно — LPM выбран точно." : `Неверно. Победила строка: ${y.routes.find((e) => e.id === y.winnerId)?.cidr} (${y.routes.find((e) => e.id === y.winnerId)?.iface})`
-				}), /* @__PURE__ */ (0, $.jsx)("p", {
+				}), /* @__PURE__ */ (0, Q.jsx)("p", {
 					className: "text-xs sm:text-sm text-[#292524] dark:text-[#dad5cb]",
 					children: y.explanation
 				})]
 			}),
-			/* @__PURE__ */ (0, $.jsxs)("div", {
+			/* @__PURE__ */ (0, Q.jsxs)("div", {
 				className: "pt-1 flex flex-wrap items-center justify-between gap-3",
-				children: [/* @__PURE__ */ (0, $.jsxs)("span", {
+				children: [/* @__PURE__ */ (0, Q.jsxs)("span", {
 					className: "text-xs text-[#726b64] dark:text-[#78869c]",
 					children: [
 						"Горячие клавиши: 1–",
 						y.routes.length,
 						" для выбора строки, Enter для проверки"
 					]
-				}), s ? /* @__PURE__ */ (0, $.jsxs)("button", {
+				}), s ? /* @__PURE__ */ (0, Q.jsxs)("button", {
 					type: "button",
 					onClick: x,
 					className: "inline-flex items-center gap-1.5 px-5 py-2.5 rounded-md text-xs sm:text-sm border border-[#bfb29b] dark:border-[#6f624f] bg-[#e8dfd0] dark:bg-[#363027] text-[#1c1917] dark:text-[#f5efe4] font-semibold hover:bg-[#ddd1bc] dark:hover:bg-[#443c31] hover:border-[#a8997f] dark:hover:border-[#8a7a63] disabled:bg-[#f4f0e7] dark:disabled:bg-[#1a2230] disabled:border-[#dfd8ca] dark:disabled:border-[#263245] disabled:text-[#9a9287] dark:disabled:text-[#667388] disabled:opacity-80 shadow-xs disabled:shadow-none transition-colors cursor-pointer disabled:cursor-default whitespace-nowrap",
-					children: [/* @__PURE__ */ (0, $.jsx)("span", { children: r + 1 >= t.length ? "Итоги серии" : "Следующий сценарий" }), /* @__PURE__ */ (0, $.jsx)(ee, { className: "w-4 h-4" })]
-				}) : /* @__PURE__ */ (0, $.jsx)("button", {
+					children: [/* @__PURE__ */ (0, Q.jsx)("span", { children: r + 1 >= t.length ? "Итоги серии" : "Следующий сценарий" }), /* @__PURE__ */ (0, Q.jsx)(ee, { className: "w-4 h-4" })]
+				}) : /* @__PURE__ */ (0, Q.jsx)("button", {
 					type: "button",
 					disabled: !a,
 					onClick: b,
@@ -62589,7 +64161,7 @@ var Dp = ({ onSolved: e }) => {
 			})
 		]
 	});
-}, Op = [
+}, Np = [
 	{
 		label: "Стандартный OUI",
 		mac: "00:1a:2b:3c:4d:5e"
@@ -62606,7 +64178,7 @@ var Dp = ({ onSolved: e }) => {
 		label: "Cisco формат",
 		mac: "000c.294f.1122"
 	}
-], kp = [
+], Pp = [
 	{
 		label: "Сайт /48 → филиалы /56",
 		base: "2001:db8:abcd::",
@@ -62631,8 +64203,8 @@ var Dp = ({ onSolved: e }) => {
 		baseP: 60,
 		targetP: 64
 	}
-], Ap = () => {
-	let [e, t] = (0, C.useState)("eui64"), [n, r] = (0, C.useState)("00:1a:2b:3c:4d:5e"), [i, a] = (0, C.useState)("2001:db8:1234:56::/64"), [o, s] = (0, C.useState)(""), [c, l] = (0, C.useState)("2001:db8:abcd::"), [u, d] = (0, C.useState)(48), [f, p] = (0, C.useState)(56), m = (0, C.useMemo)(() => lp(n, i), [n, i]), h = (0, C.useMemo)(() => up(c, u, f), [
+], Fp = () => {
+	let [e, t] = (0, C.useState)("eui64"), [n, r] = (0, C.useState)("00:1a:2b:3c:4d:5e"), [i, a] = (0, C.useState)("2001:db8:1234:56::/64"), [o, s] = (0, C.useState)(""), [c, l] = (0, C.useState)("2001:db8:abcd::"), [u, d] = (0, C.useState)(48), [f, p] = (0, C.useState)(56), m = (0, C.useMemo)(() => mp(n, i), [n, i]), h = (0, C.useMemo)(() => hp(c, u, f), [
 		c,
 		u,
 		f
@@ -62640,29 +64212,29 @@ var Dp = ({ onSolved: e }) => {
 	function g(e, t) {
 		navigator.clipboard?.writeText(t).catch(() => {}), s(e), setTimeout(() => s((t) => t === e ? "" : t), 1400);
 	}
-	return /* @__PURE__ */ (0, $.jsxs)("div", {
+	return /* @__PURE__ */ (0, Q.jsxs)("div", {
 		className: "space-y-4",
 		children: [
-			/* @__PURE__ */ (0, $.jsxs)("div", {
+			/* @__PURE__ */ (0, Q.jsxs)("div", {
 				className: "rounded-[10px] border border-[#dfd8ca] dark:border-[#253349] bg-[#fffdf9] dark:bg-[#141d2c] p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3",
-				children: [/* @__PURE__ */ (0, $.jsxs)("div", { children: [/* @__PURE__ */ (0, $.jsx)("h2", {
+				children: [/* @__PURE__ */ (0, Q.jsxs)("div", { children: [/* @__PURE__ */ (0, Q.jsx)("h2", {
 					className: "text-xl sm:text-2xl font-semibold text-[#1c1917] dark:text-[#ede9e0]",
 					style: { fontFamily: "'Source Serif 4', 'Fraunces', Georgia, serif" },
 					children: e === "eui64" ? "Калькулятор Modified EUI-64 (MAC → IPv6)" : "Нарезка префиксов IPv6 (/48 → /56 → /64)"
-				}), /* @__PURE__ */ (0, $.jsx)("p", {
+				}), /* @__PURE__ */ (0, Q.jsx)("p", {
 					className: "text-xs sm:text-sm text-[#57534e] dark:text-[#a5b1c4] mt-0.5",
 					children: e === "eui64" ? "Пошаговая сборка 64-битного Interface ID из 48-битного MAC с инверсией 7-го бита U/L." : "Расчёт числа подсетей и границ nibble (4 бита = 1 hex-символ) для корпоративного плана IPv6."
-				})] }), /* @__PURE__ */ (0, $.jsxs)("div", {
+				})] }), /* @__PURE__ */ (0, Q.jsxs)("div", {
 					role: "group",
 					"aria-label": "Инструмент IPv6",
 					className: "grid grid-cols-2 w-full sm:w-auto sm:inline-flex gap-1 p-1 rounded-lg border border-[#dfd8ca] dark:border-[#253349] bg-[#f4f0e7] dark:bg-[#101723]",
-					children: [/* @__PURE__ */ (0, $.jsx)("button", {
+					children: [/* @__PURE__ */ (0, Q.jsx)("button", {
 						type: "button",
 						onClick: () => t("eui64"),
 						"aria-pressed": e === "eui64",
 						className: `px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap transition-colors ${e === "eui64" ? "bg-[#fffdf9] dark:bg-[#1b2638] text-[#1e3a8a] dark:text-[#8cb4f0] shadow-xs" : "text-[#57534e] dark:text-[#a5b1c4] hover:text-[#1c1917] dark:hover:text-[#ede9e0]"}`,
 						children: "MAC → EUI-64"
-					}), /* @__PURE__ */ (0, $.jsx)("button", {
+					}), /* @__PURE__ */ (0, Q.jsx)("button", {
 						type: "button",
 						onClick: () => t("slicer"),
 						"aria-pressed": e === "slicer",
@@ -62671,36 +64243,36 @@ var Dp = ({ onSolved: e }) => {
 					})]
 				})]
 			}),
-			e === "eui64" && /* @__PURE__ */ (0, $.jsxs)("div", {
+			e === "eui64" && /* @__PURE__ */ (0, Q.jsxs)("div", {
 				className: "rounded-[10px] border border-[#dfd8ca] dark:border-[#253349] bg-[#fffdf9] dark:bg-[#141d2c] p-5 sm:p-6 space-y-5",
 				children: [
-					/* @__PURE__ */ (0, $.jsx)("div", {
+					/* @__PURE__ */ (0, Q.jsx)("div", {
 						className: "flex flex-wrap gap-1.5",
-						children: Op.map((e) => /* @__PURE__ */ (0, $.jsx)("button", {
+						children: Np.map((e) => /* @__PURE__ */ (0, Q.jsx)("button", {
 							type: "button",
 							onClick: () => r(e.mac),
 							className: "px-2.5 py-1.5 rounded-md border border-[#dfd8ca] dark:border-[#253349] bg-[#faf8f4] dark:bg-[#0d131d] text-xs text-[#57534e] dark:text-[#a5b1c4] hover:border-[#cdc4b2] dark:hover:border-[#344662] transition-colors",
 							children: e.label
 						}, e.label))
 					}),
-					/* @__PURE__ */ (0, $.jsxs)("div", {
+					/* @__PURE__ */ (0, Q.jsxs)("div", {
 						className: "grid grid-cols-1 md:grid-cols-2 gap-4",
-						children: [/* @__PURE__ */ (0, $.jsxs)("div", { children: [/* @__PURE__ */ (0, $.jsx)("label", {
+						children: [/* @__PURE__ */ (0, Q.jsxs)("div", { children: [/* @__PURE__ */ (0, Q.jsx)("label", {
 							htmlFor: "eui-mac",
 							className: "block text-xs font-semibold text-[#726b64] dark:text-[#78869c] mb-1",
 							children: "MAC-адрес интерфейса (48 бит)"
-						}), /* @__PURE__ */ (0, $.jsx)("input", {
+						}), /* @__PURE__ */ (0, Q.jsx)("input", {
 							id: "eui-mac",
 							type: "text",
 							value: n,
 							onChange: (e) => r(e.target.value),
 							placeholder: "00:1a:2b:3c:4d:5e",
 							className: "w-full px-3.5 py-2.5 rounded-md border border-[#cdc4b2] dark:border-[#344662] bg-[#faf8f4] dark:bg-[#0d131d] font-mono text-base sm:text-sm text-[#1c1917] dark:text-[#ede9e0]"
-						})] }), /* @__PURE__ */ (0, $.jsxs)("div", { children: [/* @__PURE__ */ (0, $.jsx)("label", {
+						})] }), /* @__PURE__ */ (0, Q.jsxs)("div", { children: [/* @__PURE__ */ (0, Q.jsx)("label", {
 							htmlFor: "eui-prefix",
 							className: "block text-xs font-semibold text-[#726b64] dark:text-[#78869c] mb-1",
 							children: "Префикс /64 из Router Advertisement (опционально)"
-						}), /* @__PURE__ */ (0, $.jsx)("input", {
+						}), /* @__PURE__ */ (0, Q.jsx)("input", {
 							id: "eui-prefix",
 							type: "text",
 							value: i,
@@ -62709,17 +64281,17 @@ var Dp = ({ onSolved: e }) => {
 							className: "w-full px-3.5 py-2.5 rounded-md border border-[#cdc4b2] dark:border-[#344662] bg-[#faf8f4] dark:bg-[#0d131d] font-mono text-base sm:text-sm text-[#1c1917] dark:text-[#ede9e0]"
 						})] })]
 					}),
-					m.valid ? /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+					m.valid ? /* @__PURE__ */ (0, Q.jsxs)(Q.Fragment, { children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 						className: "grid grid-cols-1 md:grid-cols-3 gap-3",
 						children: [
-							/* @__PURE__ */ (0, $.jsxs)("div", {
+							/* @__PURE__ */ (0, Q.jsxs)("div", {
 								className: "p-3.5 rounded-lg border border-[#dfd8ca] dark:border-[#253349] bg-[#faf8f4] dark:bg-[#0d131d] space-y-1",
 								children: [
-									/* @__PURE__ */ (0, $.jsx)("div", {
+									/* @__PURE__ */ (0, Q.jsx)("div", {
 										className: "text-xs text-[#726b64] dark:text-[#78869c]",
 										children: "Шаг 1 · Разделить пополам"
 									}),
-									/* @__PURE__ */ (0, $.jsxs)("div", {
+									/* @__PURE__ */ (0, Q.jsxs)("div", {
 										className: "font-mono text-sm font-semibold text-[#1c1917] dark:text-[#ede9e0] break-all",
 										children: [
 											m.oui,
@@ -62727,25 +64299,25 @@ var Dp = ({ onSolved: e }) => {
 											m.nic
 										]
 									}),
-									/* @__PURE__ */ (0, $.jsx)("div", {
+									/* @__PURE__ */ (0, Q.jsx)("div", {
 										className: "text-[11px] text-[#726b64] dark:text-[#78869c]",
 										children: "OUI (24 бита) и NIC (24 бита)"
 									})
 								]
 							}),
-							/* @__PURE__ */ (0, $.jsxs)("div", {
+							/* @__PURE__ */ (0, Q.jsxs)("div", {
 								className: "p-3.5 rounded-lg border border-[#dfd8ca] dark:border-[#253349] bg-[#faf8f4] dark:bg-[#0d131d] space-y-1",
 								children: [
-									/* @__PURE__ */ (0, $.jsx)("div", {
+									/* @__PURE__ */ (0, Q.jsx)("div", {
 										className: "text-xs text-[#726b64] dark:text-[#78869c]",
 										children: "Шаг 2 · Вставить ff:fe"
 									}),
-									/* @__PURE__ */ (0, $.jsxs)("div", {
+									/* @__PURE__ */ (0, Q.jsxs)("div", {
 										className: "font-mono text-sm font-semibold text-[#1c1917] dark:text-[#ede9e0] break-all",
 										children: [
 											m.oui,
 											":",
-											/* @__PURE__ */ (0, $.jsx)("span", {
+											/* @__PURE__ */ (0, Q.jsx)("span", {
 												className: "text-[#1e3a8a] dark:text-[#8cb4f0]",
 												children: "ff:fe"
 											}),
@@ -62753,29 +64325,29 @@ var Dp = ({ onSolved: e }) => {
 											m.nic
 										]
 									}),
-									/* @__PURE__ */ (0, $.jsx)("div", {
+									/* @__PURE__ */ (0, Q.jsx)("div", {
 										className: "text-[11px] text-[#726b64] dark:text-[#78869c]",
 										children: "Получаем 64 бита"
 									})
 								]
 							}),
-							/* @__PURE__ */ (0, $.jsxs)("div", {
+							/* @__PURE__ */ (0, Q.jsxs)("div", {
 								className: "p-3.5 rounded-lg border border-[#dfd8ca] dark:border-[#253349] bg-[#faf8f4] dark:bg-[#0d131d] space-y-1.5",
 								children: [
-									/* @__PURE__ */ (0, $.jsx)("div", {
+									/* @__PURE__ */ (0, Q.jsx)("div", {
 										className: "text-xs text-[#726b64] dark:text-[#78869c]",
 										children: "Шаг 3 · Инверсия 7-го бита (U/L)"
 									}),
-									/* @__PURE__ */ (0, $.jsxs)("div", {
+									/* @__PURE__ */ (0, Q.jsxs)("div", {
 										className: "flex items-center gap-2 font-mono text-xs tabular-nums",
 										children: [
-											/* @__PURE__ */ (0, $.jsx)("span", { children: m.firstByteHexBefore }),
-											/* @__PURE__ */ (0, $.jsxs)("span", {
+											/* @__PURE__ */ (0, Q.jsx)("span", { children: m.firstByteHexBefore }),
+											/* @__PURE__ */ (0, Q.jsxs)("span", {
 												className: "text-[#726b64]",
 												children: [
 													"(",
 													m.firstByteBefore.slice(0, 6),
-													/* @__PURE__ */ (0, $.jsx)("strong", {
+													/* @__PURE__ */ (0, Q.jsx)("strong", {
 														className: "text-[#8a2c2c] dark:text-[#e59898]",
 														children: m.firstByteBefore[6]
 													}),
@@ -62783,19 +64355,19 @@ var Dp = ({ onSolved: e }) => {
 													")"
 												]
 											}),
-											/* @__PURE__ */ (0, $.jsx)("span", { children: "→" }),
-											/* @__PURE__ */ (0, $.jsx)("strong", {
+											/* @__PURE__ */ (0, Q.jsx)("span", { children: "→" }),
+											/* @__PURE__ */ (0, Q.jsx)("strong", {
 												className: "text-[#1f5135] dark:text-[#8fd1a8]",
 												children: m.firstByteHexAfter
 											})
 										]
 									}),
-									/* @__PURE__ */ (0, $.jsxs)("div", {
+									/* @__PURE__ */ (0, Q.jsxs)("div", {
 										className: "text-[11px] text-[#726b64] dark:text-[#78869c]",
 										children: [
 											"XOR 0x02 → ",
 											m.firstByteAfter.slice(0, 6),
-											/* @__PURE__ */ (0, $.jsx)("strong", {
+											/* @__PURE__ */ (0, Q.jsx)("strong", {
 												className: "text-[#1f5135] dark:text-[#8fd1a8]",
 												children: m.firstByteAfter[6]
 											}),
@@ -62805,7 +64377,7 @@ var Dp = ({ onSolved: e }) => {
 								]
 							})
 						]
-					}), /* @__PURE__ */ (0, $.jsx)("div", {
+					}), /* @__PURE__ */ (0, Q.jsx)("div", {
 						className: "grid grid-cols-1 md:grid-cols-2 gap-3",
 						children: [{
 							key: "ll",
@@ -62816,38 +64388,38 @@ var Dp = ({ onSolved: e }) => {
 							label: "Глобальный SLAAC (префикс + EUI-64)",
 							val: m.globalAddress || "Введите корректный /64 префикс выше",
 							canCopy: !!m.globalAddress
-						}].map((e) => /* @__PURE__ */ (0, $.jsxs)("div", {
+						}].map((e) => /* @__PURE__ */ (0, Q.jsxs)("div", {
 							className: "p-3.5 rounded-lg border border-[#dfd8ca] dark:border-[#253349] bg-[#f4f0e7] dark:bg-[#101723] flex items-center justify-between gap-2",
-							children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+							children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 								className: "min-w-0",
-								children: [/* @__PURE__ */ (0, $.jsx)("div", {
+								children: [/* @__PURE__ */ (0, Q.jsx)("div", {
 									className: "text-xs text-[#726b64] dark:text-[#78869c]",
 									children: e.label
-								}), /* @__PURE__ */ (0, $.jsx)("div", {
+								}), /* @__PURE__ */ (0, Q.jsx)("div", {
 									className: "font-mono text-sm font-semibold text-[#1e3a8a] dark:text-[#8cb4f0] break-all mt-0.5",
 									children: e.val
 								})]
-							}), (e.canCopy ?? !0) && /* @__PURE__ */ (0, $.jsx)("button", {
+							}), (e.canCopy ?? !0) && /* @__PURE__ */ (0, Q.jsx)("button", {
 								type: "button",
 								onClick: () => g(e.key, e.val),
 								className: "shrink-0 p-2 rounded-md border border-[#dfd8ca] dark:border-[#253349] bg-[#fffdf9] dark:bg-[#141d2c] text-[#57534e] dark:text-[#a5b1c4]",
 								title: "Скопировать",
-								children: o === e.key ? /* @__PURE__ */ (0, $.jsx)(E, { className: "w-4 h-4 text-[#1f5135]" }) : /* @__PURE__ */ (0, $.jsx)(se, { className: "w-4 h-4" })
+								children: o === e.key ? /* @__PURE__ */ (0, Q.jsx)(E, { className: "w-4 h-4 text-[#1f5135]" }) : /* @__PURE__ */ (0, Q.jsx)(se, { className: "w-4 h-4" })
 							})]
 						}, e.key))
-					})] }) : /* @__PURE__ */ (0, $.jsx)("div", {
+					})] }) : /* @__PURE__ */ (0, Q.jsx)("div", {
 						role: "status",
 						className: "p-3.5 rounded-lg border border-[#e3c8c8] dark:border-[#512c30] bg-[#f8efef] dark:bg-[#2a181a] text-sm text-[#8a2c2c] dark:text-[#e59898]",
 						children: m.error
 					})
 				]
 			}),
-			e === "slicer" && /* @__PURE__ */ (0, $.jsxs)("div", {
+			e === "slicer" && /* @__PURE__ */ (0, Q.jsxs)("div", {
 				className: "rounded-[10px] border border-[#dfd8ca] dark:border-[#253349] bg-[#fffdf9] dark:bg-[#141d2c] p-5 sm:p-6 space-y-5",
 				children: [
-					/* @__PURE__ */ (0, $.jsx)("div", {
+					/* @__PURE__ */ (0, Q.jsx)("div", {
 						className: "flex flex-wrap gap-1.5",
-						children: kp.map((e) => /* @__PURE__ */ (0, $.jsx)("button", {
+						children: Pp.map((e) => /* @__PURE__ */ (0, Q.jsx)("button", {
 							type: "button",
 							onClick: () => {
 								l(e.base), d(e.baseP), p(e.targetP);
@@ -62856,25 +64428,25 @@ var Dp = ({ onSolved: e }) => {
 							children: e.label
 						}, e.label))
 					}),
-					/* @__PURE__ */ (0, $.jsxs)("div", {
+					/* @__PURE__ */ (0, Q.jsxs)("div", {
 						className: "grid grid-cols-1 sm:grid-cols-3 gap-3",
 						children: [
-							/* @__PURE__ */ (0, $.jsxs)("div", { children: [/* @__PURE__ */ (0, $.jsx)("label", {
+							/* @__PURE__ */ (0, Q.jsxs)("div", { children: [/* @__PURE__ */ (0, Q.jsx)("label", {
 								htmlFor: "v6-base",
 								className: "block text-xs font-semibold text-[#726b64] dark:text-[#78869c] mb-1",
 								children: "Базовый префикс IPv6"
-							}), /* @__PURE__ */ (0, $.jsx)("input", {
+							}), /* @__PURE__ */ (0, Q.jsx)("input", {
 								id: "v6-base",
 								type: "text",
 								value: c,
 								onChange: (e) => l(e.target.value),
 								className: "w-full px-3 py-2 rounded-md border border-[#cdc4b2] dark:border-[#344662] bg-[#faf8f4] dark:bg-[#0d131d] font-mono text-base sm:text-sm text-[#1c1917] dark:text-[#ede9e0]"
 							})] }),
-							/* @__PURE__ */ (0, $.jsxs)("div", { children: [/* @__PURE__ */ (0, $.jsx)("label", {
+							/* @__PURE__ */ (0, Q.jsxs)("div", { children: [/* @__PURE__ */ (0, Q.jsx)("label", {
 								htmlFor: "v6-bp",
 								className: "block text-xs font-semibold text-[#726b64] dark:text-[#78869c] mb-1",
 								children: "Исходная маска"
-							}), /* @__PURE__ */ (0, $.jsx)("select", {
+							}), /* @__PURE__ */ (0, Q.jsx)("select", {
 								id: "v6-bp",
 								value: u,
 								onChange: (e) => {
@@ -62890,16 +64462,16 @@ var Dp = ({ onSolved: e }) => {
 									52,
 									56,
 									60
-								].map((e) => /* @__PURE__ */ (0, $.jsxs)("option", {
+								].map((e) => /* @__PURE__ */ (0, Q.jsxs)("option", {
 									value: e,
 									children: ["/", e]
 								}, e))
 							})] }),
-							/* @__PURE__ */ (0, $.jsxs)("div", { children: [/* @__PURE__ */ (0, $.jsx)("label", {
+							/* @__PURE__ */ (0, Q.jsxs)("div", { children: [/* @__PURE__ */ (0, Q.jsx)("label", {
 								htmlFor: "v6-tp",
 								className: "block text-xs font-semibold text-[#726b64] dark:text-[#78869c] mb-1",
 								children: "Целевая подсеть"
-							}), /* @__PURE__ */ (0, $.jsx)("select", {
+							}), /* @__PURE__ */ (0, Q.jsx)("select", {
 								id: "v6-tp",
 								value: f,
 								onChange: (e) => p(Number(e.target.value)),
@@ -62910,33 +64482,33 @@ var Dp = ({ onSolved: e }) => {
 									56,
 									60,
 									64
-								].filter((e) => e > u).map((e) => /* @__PURE__ */ (0, $.jsxs)("option", {
+								].filter((e) => e > u).map((e) => /* @__PURE__ */ (0, Q.jsxs)("option", {
 									value: e,
 									children: ["/", e]
 								}, e))
 							})] })
 						]
 					}),
-					h.valid ? /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [
-						/* @__PURE__ */ (0, $.jsxs)("div", {
+					h.valid ? /* @__PURE__ */ (0, Q.jsxs)(Q.Fragment, { children: [
+						/* @__PURE__ */ (0, Q.jsxs)("div", {
 							className: "grid grid-cols-1 sm:grid-cols-3 gap-3",
 							children: [
-								/* @__PURE__ */ (0, $.jsxs)("div", {
+								/* @__PURE__ */ (0, Q.jsxs)("div", {
 									className: "p-3.5 rounded-lg border border-[#dfd8ca] dark:border-[#253349] bg-[#faf8f4] dark:bg-[#0d131d]",
-									children: [/* @__PURE__ */ (0, $.jsx)("div", {
+									children: [/* @__PURE__ */ (0, Q.jsx)("div", {
 										className: "text-xs text-[#726b64] dark:text-[#78869c]",
 										children: "Базовый блок"
-									}), /* @__PURE__ */ (0, $.jsx)("div", {
+									}), /* @__PURE__ */ (0, Q.jsx)("div", {
 										className: "font-mono text-sm font-semibold text-[#1e3a8a] dark:text-[#8cb4f0] mt-0.5 break-all",
 										children: h.baseNetwork
 									})]
 								}),
-								/* @__PURE__ */ (0, $.jsxs)("div", {
+								/* @__PURE__ */ (0, Q.jsxs)("div", {
 									className: "p-3.5 rounded-lg border border-[#dfd8ca] dark:border-[#253349] bg-[#faf8f4] dark:bg-[#0d131d]",
-									children: [/* @__PURE__ */ (0, $.jsx)("div", {
+									children: [/* @__PURE__ */ (0, Q.jsx)("div", {
 										className: "text-xs text-[#726b64] dark:text-[#78869c]",
 										children: "Занято бит подсетей"
-									}), /* @__PURE__ */ (0, $.jsxs)("div", {
+									}), /* @__PURE__ */ (0, Q.jsxs)("div", {
 										className: "font-mono tabular-nums text-sm font-semibold text-[#1c1917] dark:text-[#ede9e0] mt-0.5",
 										children: [
 											h.borrowedBits,
@@ -62946,39 +64518,39 @@ var Dp = ({ onSolved: e }) => {
 										]
 									})]
 								}),
-								/* @__PURE__ */ (0, $.jsxs)("div", {
+								/* @__PURE__ */ (0, Q.jsxs)("div", {
 									className: "p-3.5 rounded-lg border border-[#dfd8ca] dark:border-[#253349] bg-[#faf8f4] dark:bg-[#0d131d]",
-									children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+									children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 										className: "text-xs text-[#726b64] dark:text-[#78869c]",
 										children: ["Итого подсетей /", h.targetPrefix]
-									}), /* @__PURE__ */ (0, $.jsx)("div", {
+									}), /* @__PURE__ */ (0, Q.jsx)("div", {
 										className: "font-mono tabular-nums text-sm font-semibold text-[#1f5135] dark:text-[#8fd1a8] mt-0.5",
 										children: h.totalSubnetsText
 									})]
 								})
 							]
 						}),
-						/* @__PURE__ */ (0, $.jsx)("div", {
+						/* @__PURE__ */ (0, Q.jsx)("div", {
 							className: "grid grid-cols-1 sm:grid-cols-2 gap-2",
-							children: h.firstSubnets.map((e, t) => /* @__PURE__ */ (0, $.jsxs)("div", {
+							children: h.firstSubnets.map((e, t) => /* @__PURE__ */ (0, Q.jsxs)("div", {
 								className: "px-3 py-2 rounded-md border border-[#dfd8ca] dark:border-[#253349] bg-[#faf8f4] dark:bg-[#0d131d] flex items-center justify-between gap-2 text-xs font-mono tabular-nums",
-								children: [/* @__PURE__ */ (0, $.jsxs)("span", {
+								children: [/* @__PURE__ */ (0, Q.jsxs)("span", {
 									className: "text-[#726b64] dark:text-[#78869c]",
 									children: ["#", t]
-								}), /* @__PURE__ */ (0, $.jsx)("span", {
+								}), /* @__PURE__ */ (0, Q.jsx)("span", {
 									className: "text-[#1c1917] dark:text-[#ede9e0] break-all text-right",
 									children: e
 								})]
 							}, e))
 						}),
-						/* @__PURE__ */ (0, $.jsxs)("div", {
+						/* @__PURE__ */ (0, Q.jsxs)("div", {
 							className: "text-xs text-[#57534e] dark:text-[#a5b1c4] font-mono break-all",
-							children: ["Последняя подсеть в блоке: ", /* @__PURE__ */ (0, $.jsx)("strong", {
+							children: ["Последняя подсеть в блоке: ", /* @__PURE__ */ (0, Q.jsx)("strong", {
 								className: "text-[#1c1917] dark:text-[#ede9e0]",
 								children: h.lastSubnet
 							})]
 						})
-					] }) : /* @__PURE__ */ (0, $.jsx)("div", {
+					] }) : /* @__PURE__ */ (0, Q.jsx)("div", {
 						role: "status",
 						className: "p-3.5 rounded-lg border border-[#e3c8c8] dark:border-[#512c30] bg-[#f8efef] dark:bg-[#2a181a] text-sm text-[#8a2c2c] dark:text-[#e59898]",
 						children: h.error
@@ -62987,13 +64559,13 @@ var Dp = ({ onSolved: e }) => {
 			})
 		]
 	});
-}, jp = "netops_practice_progress_v1";
-function Mp(e, t = 5) {
+}, Ip = "netops_practice_progress_v1";
+function Lp(e, t = 5) {
 	if (!e) return t;
 	let n = Number.parseInt(e.trim(), 10);
 	return !Number.isFinite(n) || n < 1 ? t : Math.min(20, n);
 }
-function Np(e) {
+function Rp(e) {
 	if (!e || typeof e != "object") return null;
 	let t = e, n = typeof t.target == "number" && Number.isFinite(t.target) && t.target >= 1 ? Math.min(20, Math.floor(t.target)) : 5, r = typeof t.solved == "number" && Number.isFinite(t.solved) && t.solved >= 0 ? Math.floor(t.solved) : 0;
 	return {
@@ -63003,16 +64575,16 @@ function Np(e) {
 		updatedAt: typeof t.updatedAt == "string" && t.updatedAt ? t.updatedAt : (/* @__PURE__ */ new Date()).toISOString()
 	};
 }
-function Pp() {
+function zp() {
 	if (typeof window > "u") return {};
 	try {
-		let e = window.localStorage.getItem(jp);
+		let e = window.localStorage.getItem(Ip);
 		if (!e) return {};
 		let t = JSON.parse(e);
 		if (!t || typeof t != "object" || Array.isArray(t)) return {};
 		let n = {};
 		for (let [e, r] of Object.entries(t)) {
-			let t = Np(r);
+			let t = Rp(r);
 			t && (n[e] = t);
 		}
 		return n;
@@ -63020,10 +64592,10 @@ function Pp() {
 		return {};
 	}
 }
-function Fp(e) {
-	return e ? Pp()[e] ?? null : null;
+function Bp(e) {
+	return e ? zp()[e] ?? null : null;
 }
-function Ip(e, t, n = 5) {
+function Vp(e, t, n = 5) {
 	let r = Math.max(1, Math.min(20, Math.floor(n))), i = Math.min(r, Math.max(0, Math.floor(t))), a = {
 		solved: i,
 		target: r,
@@ -63031,12 +64603,12 @@ function Ip(e, t, n = 5) {
 		updatedAt: (/* @__PURE__ */ new Date()).toISOString()
 	};
 	if (typeof window < "u" && e) try {
-		let t = Pp();
-		t[e] = a, window.localStorage.setItem(jp, JSON.stringify(t));
+		let t = zp();
+		t[e] = a, window.localStorage.setItem(Ip, JSON.stringify(t));
 	} catch {}
 	return a;
 }
-function Lp(e, t, n) {
+function Hp(e, t, n) {
 	try {
 		let r = new URL(e);
 		return (n?.theme === "dark" || n?.theme === "light") && r.searchParams.set("theme", n.theme), t && t.completed && (r.searchParams.set("practice", "done"), r.searchParams.set("solved", String(t.target)), (n?.paragraph === "5.2" || r.searchParams.get("section") === "5.2") && (r.hash = "practice-52")), r.href;
@@ -63045,11 +64617,11 @@ function Lp(e, t, n) {
 	}
 }
 // src/labs-workbench/components/IpLabWorkbench.tsx
-function Rp(e) {
+function Up(e) {
 	let t = e % 100, n = e % 10;
 	return t >= 11 && t <= 14 ? `${e} задач` : n === 1 ? `${e} задачу` : n >= 2 && n <= 4 ? `${e} задачи` : `${e} задач`;
 }
-var zp = [
+var Wp = [
 	128,
 	64,
 	32,
@@ -63058,7 +64630,7 @@ var zp = [
 	4,
 	2,
 	1
-], Bp = 10, Vp = "netops_iplab_v4_mastery_v2", Hp = "netops_iplab_v6_mastery_v2", Up = [
+], Gp = 10, Kp = "netops_iplab_v4_mastery_v2", qp = "netops_iplab_v6_mastery_v2", Jp = [
 	{
 		count: 0,
 		val: 0
@@ -63095,7 +64667,7 @@ var zp = [
 		count: 8,
 		val: 255
 	}
-], Wp = [
+], Yp = [
 	{
 		label: "CGNAT /10",
 		ip: "100.77.12.4",
@@ -63126,7 +64698,7 @@ var zp = [
 		ip: "10.255.0.1",
 		prefix: 31
 	}
-], Gp = [
+], Xp = [
 	{
 		label: "Документация /64",
 		value: "2001:0db8:0000:0000:0000:0000:0000:0042/64",
@@ -63157,14 +64729,14 @@ var zp = [
 		value: "::1/128",
 		prefix: 128
 	}
-], Kp = [
+], Zp = [
 	32,
 	48,
 	56,
 	64,
 	127,
 	128
-], qp = [
+], Qp = [
 	16,
 	17,
 	18,
@@ -63182,7 +64754,7 @@ var zp = [
 	30,
 	31,
 	32
-], Jp = [
+], $p = [
 	8,
 	9,
 	10,
@@ -63209,22 +64781,22 @@ var zp = [
 	31,
 	32
 ];
-function Yp(e) {
+function em(e) {
 	try {
 		let t = localStorage.getItem(e);
 		if (t) return JSON.parse(t) || {};
 	} catch {}
 	return {};
 }
-function Xp(e, t) {
+function tm(e, t) {
 	try {
 		localStorage.setItem(e, JSON.stringify(t));
 	} catch {}
 }
-var Zp = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onReceiptSaved: r }) => {
+var nm = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onReceiptSaved: r }) => {
 	let i = e?.fromId ?? null, a = e?.paragraph ? `§ ${e.paragraph}` : "уроку", o = e?.goal ?? 5, [s, c] = (0, C.useState)(() => {
 		if (!i) return null;
-		let e = Fp(i);
+		let e = Bp(i);
 		return e ? {
 			...e,
 			target: o,
@@ -63255,9 +64827,9 @@ var Zp = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 		return "practice";
 	}), [p, m] = (0, C.useState)(() => e?.paragraph === "5.4" || typeof window < "u" && new URLSearchParams(window.location.search).get("from")?.trim().toLowerCase() === "net05-5.4" ? "special-range" : "network");
 	(0, C.useEffect)(() => {
-		e?.paragraph === "5.3" ? (u("ipv4"), f("vlsm")) : e?.paragraph === "5.4" && (u("ipv4"), f("practice"), m("special-range"), v(Gf("special-range")));
+		e?.paragraph === "5.3" ? (u("ipv4"), f("vlsm")) : e?.paragraph === "5.4" && (u("ipv4"), f("practice"), m("special-range"), v(Xf("special-range")));
 	}, [e?.paragraph]);
-	let [h, g] = (0, C.useState)(!1), [_, v] = (0, C.useState)(() => Gf(p)), [y, b] = (0, C.useState)(""), [x, S] = (0, C.useState)(""), [w, T] = (0, C.useState)(!1), [te, D] = (0, C.useState)(!1), [re, ie] = (0, C.useState)(!1), [k, ae] = (0, C.useState)(1), [oe, ce] = (0, C.useState)(() => Yp(Vp)), le = (0, C.useMemo)(() => Object.values(oe).reduce((e, t) => e + (Number(t) || 0), 0), [oe]), [ue, de] = (0, C.useState)("10.20.4.77"), [fe, pe] = (0, C.useState)(26), [me, he] = (0, C.useState)(""), [ge, _e] = (0, C.useState)([
+	let [h, g] = (0, C.useState)(!1), [_, v] = (0, C.useState)(() => Xf(p)), [y, b] = (0, C.useState)(""), [x, S] = (0, C.useState)(""), [w, T] = (0, C.useState)(!1), [te, D] = (0, C.useState)(!1), [re, ie] = (0, C.useState)(!1), [k, ae] = (0, C.useState)(1), [oe, ce] = (0, C.useState)(() => em(Kp)), le = (0, C.useMemo)(() => Object.values(oe).reduce((e, t) => e + (Number(t) || 0), 0), [oe]), [ue, de] = (0, C.useState)("10.20.4.77"), [fe, pe] = (0, C.useState)(26), [me, he] = (0, C.useState)(""), [ge, _e] = (0, C.useState)([
 		1,
 		1,
 		1,
@@ -63272,10 +64844,10 @@ var Zp = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 			if (e === "eui64" || e === "ipv6-subnet") return "tools";
 		}
 		return "practice";
-	}), [Se, Ce] = (0, C.useState)("compress"), [we, Te] = (0, C.useState)(() => vp("compress", Bp)), [De, M] = (0, C.useState)(0), [Oe, ke] = (0, C.useState)(0), [Ae, je] = (0, C.useState)(""), [Me, Ne] = (0, C.useState)(""), [N, Pe] = (0, C.useState)(!1), [Fe, Ie] = (0, C.useState)(!1), [Le, Re] = (0, C.useState)(!1), [ze, Be] = (0, C.useState)(null), [Ve, He] = (0, C.useState)(() => Yp(Hp)), [Ue, We] = (0, C.useState)("2001:0db8:0000:0000:0000:0000:0000:0042"), [Ge, Ke] = (0, C.useState)(64), [qe, Je] = (0, C.useState)(""), Ye = we[De] ?? we[0], Xe = (0, C.useMemo)(() => {
-		let e = Af(ue);
-		return e ? zf(e.ip, e.prefix ?? fe) : null;
-	}, [ue, fe]), Ze = (0, C.useMemo)(() => cp(Ue, Ge), [Ue, Ge]), Qe = (0, C.useMemo)(() => ge.reduce((e, t, n) => e + (t ? zp[n] : 0), 0), [ge]), $e = (0, C.useMemo)(() => ge.filter((e) => e === 1).length, [ge]), et = 256 - Qe, tt = 255 - Qe, P = (ve - 1) * 8 + $e;
+	}), [Se, Ce] = (0, C.useState)("compress"), [we, Te] = (0, C.useState)(() => Cp("compress", Gp)), [De, M] = (0, C.useState)(0), [Oe, ke] = (0, C.useState)(0), [Ae, je] = (0, C.useState)(""), [Me, Ne] = (0, C.useState)(""), [N, Pe] = (0, C.useState)(!1), [Fe, Ie] = (0, C.useState)(!1), [Le, Re] = (0, C.useState)(!1), [ze, Be] = (0, C.useState)(null), [Ve, He] = (0, C.useState)(() => em(qp)), [Ue, We] = (0, C.useState)("2001:0db8:0000:0000:0000:0000:0000:0042"), [Ge, Ke] = (0, C.useState)(64), [qe, Je] = (0, C.useState)(""), Ye = we[De] ?? we[0], Xe = (0, C.useMemo)(() => {
+		let e = Ff(ue);
+		return e ? Wf(e.ip, e.prefix ?? fe) : null;
+	}, [ue, fe]), Ze = (0, C.useMemo)(() => pp(Ue, Ge), [Ue, Ge]), Qe = (0, C.useMemo)(() => ge.reduce((e, t, n) => e + (t ? Wp[n] : 0), 0), [ge]), $e = (0, C.useMemo)(() => ge.filter((e) => e === 1).length, [ge]), et = 256 - Qe, tt = 255 - Qe, P = (ve - 1) * 8 + $e;
 	function nt(e, t) {
 		let n = ht({
 			kind: "lab-observation",
@@ -63306,12 +64878,12 @@ var Zp = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 	}
 	function rt() {
 		if (!i) return;
-		let e = (s?.solved ?? 0) + 1, t = Ip(i, e, o);
+		let e = (s?.solved ?? 0) + 1, t = Vp(i, e, o);
 		c(t), n?.();
 	}
 	function it(e) {
 		de(e);
-		let t = Af(e);
+		let t = Ff(e);
 		t && t.prefix !== null && t.prefix >= 8 && t.prefix <= 32 && pe(t.prefix);
 	}
 	function at(e, t) {
@@ -63321,7 +64893,7 @@ var Zp = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 		navigator.clipboard?.writeText(t).catch(() => {}), Je(e), setTimeout(() => Je((t) => t === e ? "" : t), 1300);
 	}
 	function st(e) {
-		m(e), v(Gf(e)), b(""), S(""), T(!1), ie(!1);
+		m(e), v(Xf(e)), b(""), S(""), T(!1), ie(!1);
 	}
 	let ct = h && _.supportsManualInput;
 	function lt() {
@@ -63329,7 +64901,7 @@ var Zp = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 		let e = !1;
 		if (ct) {
 			if (!x.trim()) return;
-			e = Kf(_, x);
+			e = Zf(_, x);
 		} else {
 			if (!y) return;
 			e = y === _.correctAnswer;
@@ -63340,14 +64912,14 @@ var Zp = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 					...e,
 					[p]: (e[p] || 0) + 1
 				};
-				return Xp(Vp, t), t;
+				return tm(Kp, t), t;
 			});
 			let e = le + 1;
 			rt(), e > 0 && e % 5 == 0 && nt(`ipv4-${p}`, `ipv4-streak-${e}`);
 		}
 	}
 	function ut() {
-		ae((e) => e + 1), v(Gf(p, _.question)), b(""), S(""), T(!1), ie(!1);
+		ae((e) => e + 1), v(Xf(p, _.question)), b(""), S(""), T(!1), ie(!1);
 	}
 	(0, C.useEffect)(() => {
 		if (l !== "ipv4" || d !== "practice") return;
@@ -63373,19 +64945,19 @@ var Zp = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 		_e(Array.from({ length: 8 }, (t, n) => +(n < e)));
 	}
 	function pt(e) {
-		Ce(e), Te(vp(e, Bp)), M(0), ke(0), Re(!1), Be(null), Pe(!1), je(""), Ne("");
+		Ce(e), Te(Cp(e, Gp)), M(0), ke(0), Re(!1), Be(null), Pe(!1), je(""), Ne("");
 	}
 	function mt() {
 		if (N || !Ye) return;
 		let e = Ye.input ? Ae : Me;
 		if (!e.trim()) return;
-		let t = Se === "prefix" ? sp(e, Ye.answer) : e.trim().toLowerCase() === Ye.answer.toLowerCase();
+		let t = Se === "prefix" ? fp(e, Ye.answer) : e.trim().toLowerCase() === Ye.answer.toLowerCase();
 		Ie(t), Pe(!0), t && (ke((e) => e + 1), He((e) => {
 			let t = {
 				...e,
 				[Se]: (e[Se] || 0) + 1
 			};
-			return Xp(Hp, t), t;
+			return tm(qp, t), t;
 		}), rt());
 	}
 	function gt() {
@@ -63407,36 +64979,36 @@ var Zp = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 		};
 		return window.addEventListener("keydown", e), () => window.removeEventListener("keydown", e);
 	});
-	let vt = Vf.find((e) => e.id === p)?.label ?? "Адрес сети", yt = e && s ? Lp(e.href, s, {
+	let vt = Kf.find((e) => e.id === p)?.label ?? "Адрес сети", yt = e && s ? Hp(e.href, s, {
 		paragraph: e.paragraph,
 		theme: t
-	}) : e?.href ?? "", bt = s ? Math.min(100, Math.round(s.solved / Math.max(1, s.target) * 100)) : 0, xt = s ? Math.max(0, s.target - s.solved) : 0, St = be === "all" ? Jp : qp;
-	return /* @__PURE__ */ (0, $.jsxs)("div", {
+	}) : e?.href ?? "", bt = s ? Math.min(100, Math.round(s.solved / Math.max(1, s.target) * 100)) : 0, xt = s ? Math.max(0, s.target - s.solved) : 0, St = be === "all" ? $p : Qp;
+	return /* @__PURE__ */ (0, Q.jsxs)("div", {
 		className: "space-y-5 min-w-0",
 		children: [
-			e && i && s && /* @__PURE__ */ (0, $.jsxs)("div", {
+			e && i && s && /* @__PURE__ */ (0, Q.jsxs)("div", {
 				"data-practice-mission-banner": "true",
 				"data-practice-completed": s.completed ? "true" : "false",
 				className: `rounded-[10px] border px-3 py-2 sm:px-5 sm:py-3.5 flex items-center justify-between gap-2.5 sm:gap-4 transition-colors ${s.completed ? "bg-[#eef5f0] dark:bg-[#13251d] border-[#c6dacb] dark:border-[#264837]" : "bg-[#fffdf9] dark:bg-[#141d2c] border-[#c7d4ec] dark:border-[#2f466b]"}`,
-				children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+				children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "space-y-1 sm:space-y-1.5 min-w-0 flex-1",
 					children: [
-						/* @__PURE__ */ (0, $.jsxs)("div", {
+						/* @__PURE__ */ (0, Q.jsxs)("div", {
 							className: "flex items-center gap-1.5 sm:gap-2 text-xs min-w-0",
 							children: [
-								/* @__PURE__ */ (0, $.jsxs)("span", {
+								/* @__PURE__ */ (0, Q.jsxs)("span", {
 									className: `font-semibold truncate ${s.completed ? "text-[#1f5135] dark:text-[#8fd1a8]" : "text-[#1e3a8a] dark:text-[#8cb4f0]"}`,
-									children: [/* @__PURE__ */ (0, $.jsx)("span", {
+									children: [/* @__PURE__ */ (0, Q.jsx)("span", {
 										className: "hidden sm:inline",
 										children: "Практика к "
 									}), a]
 								}),
-								/* @__PURE__ */ (0, $.jsx)("span", {
+								/* @__PURE__ */ (0, Q.jsx)("span", {
 									"aria-hidden": "true",
 									className: "text-[#a8a29e] dark:text-[#475569]",
 									children: "·"
 								}),
-								/* @__PURE__ */ (0, $.jsxs)("span", {
+								/* @__PURE__ */ (0, Q.jsxs)("span", {
 									className: "font-mono tabular-nums font-semibold text-[#1c1917] dark:text-[#ede9e0] whitespace-nowrap",
 									children: [
 										s.solved,
@@ -63444,39 +65016,39 @@ var Zp = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 										s.target
 									]
 								}),
-								s.completed && /* @__PURE__ */ (0, $.jsxs)("span", {
+								s.completed && /* @__PURE__ */ (0, Q.jsxs)("span", {
 									className: "inline-flex items-center gap-1 text-[#1f5135] dark:text-[#8fd1a8] font-semibold whitespace-nowrap",
-									children: [/* @__PURE__ */ (0, $.jsx)(ne, { className: "w-3.5 h-3.5 shrink-0" }), /* @__PURE__ */ (0, $.jsx)("span", {
+									children: [/* @__PURE__ */ (0, Q.jsx)(ne, { className: "w-3.5 h-3.5 shrink-0" }), /* @__PURE__ */ (0, Q.jsx)("span", {
 										className: "hidden sm:inline",
 										children: "Выполнено"
 									})]
 								})
 							]
 						}),
-						/* @__PURE__ */ (0, $.jsx)("div", {
+						/* @__PURE__ */ (0, Q.jsx)("div", {
 							className: "w-full max-w-[160px] sm:max-w-md h-1 sm:h-1.5 rounded-full bg-[#e6dfd1] dark:bg-[#1f2c40] overflow-hidden",
-							children: /* @__PURE__ */ (0, $.jsx)("div", {
+							children: /* @__PURE__ */ (0, Q.jsx)("div", {
 								className: `h-full rounded-full transition-all duration-300 ${s.completed ? "bg-[#1f5135] dark:bg-[#4ade80]" : "bg-[#1e3a8a] dark:bg-[#60a5fa]"}`,
 								style: { width: `${bt}%` }
 							})
 						}),
-						/* @__PURE__ */ (0, $.jsx)("p", {
+						/* @__PURE__ */ (0, Q.jsx)("p", {
 							className: "hidden sm:block text-xs text-[#57534e] dark:text-[#a5b1c4] leading-relaxed",
-							children: s.completed ? `Цель практики для ${a} закрыта — результат сохранён и передаётся при возврате в учебник.` : `Решите ещё ${Rp(xt)} в тренажёре IP Lab, чтобы засчитать практику к ${a}.`
+							children: s.completed ? `Цель практики для ${a} закрыта — результат сохранён и передаётся при возврате в учебник.` : `Решите ещё ${Up(xt)} в тренажёре IP Lab, чтобы засчитать практику к ${a}.`
 						})
 					]
-				}), /* @__PURE__ */ (0, $.jsx)("div", {
+				}), /* @__PURE__ */ (0, Q.jsx)("div", {
 					className: "shrink-0 flex items-center",
-					children: /* @__PURE__ */ (0, $.jsx)("a", {
+					children: /* @__PURE__ */ (0, Q.jsx)("a", {
 						href: yt,
 						"data-practice-return-cta": "true",
 						className: `inline-flex items-center gap-1 px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-md text-xs font-semibold whitespace-nowrap transition-colors ${s.completed ? "bg-[#1f5135] hover:bg-[#18412a] dark:bg-[#1f6a42] dark:hover:bg-[#185535] text-white shadow-xs" : "border border-[#c7d4ec] dark:border-[#2f466b] bg-[#ecf0fa] dark:bg-[#19263c] text-[#1e3a8a] dark:text-[#8cb4f0] hover:bg-[#dfe7f7] dark:hover:bg-[#223350]"}`,
-						children: s.completed ? /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [
-							/* @__PURE__ */ (0, $.jsxs)("span", {
+						children: s.completed ? /* @__PURE__ */ (0, Q.jsxs)(Q.Fragment, { children: [
+							/* @__PURE__ */ (0, Q.jsxs)("span", {
 								className: "sm:hidden",
 								children: ["В ", a]
 							}),
-							/* @__PURE__ */ (0, $.jsxs)("span", {
+							/* @__PURE__ */ (0, Q.jsxs)("span", {
 								className: "hidden sm:inline",
 								children: [
 									"Вернуться в ",
@@ -63484,17 +65056,17 @@ var Zp = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 									" с результатом"
 								]
 							}),
-							/* @__PURE__ */ (0, $.jsx)(ee, { className: "w-3.5 h-3.5" })
-						] }) : /* @__PURE__ */ (0, $.jsx)("span", { children: e.label })
+							/* @__PURE__ */ (0, Q.jsx)(ee, { className: "w-3.5 h-3.5" })
+						] }) : /* @__PURE__ */ (0, Q.jsx)("span", { children: e.label })
 					})
 				})]
 			}),
-			e && !i && /* @__PURE__ */ (0, $.jsxs)("div", {
+			e && !i && /* @__PURE__ */ (0, Q.jsxs)("div", {
 				"data-practice-lesson-strip": "true",
 				className: "rounded-[10px] border border-[#c7d4ec] dark:border-[#2f466b] bg-[#fffdf9] dark:bg-[#141d2c] px-3.5 py-2.5 sm:px-5 sm:py-3 flex items-center justify-between gap-3",
-				children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+				children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "min-w-0 space-y-0.5",
-					children: [/* @__PURE__ */ (0, $.jsxs)("p", {
+					children: [/* @__PURE__ */ (0, Q.jsxs)("p", {
 						className: "text-xs font-semibold text-[#1e3a8a] dark:text-[#8cb4f0]",
 						children: [
 							"Практика к ",
@@ -63503,84 +65075,84 @@ var Zp = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 							" ",
 							e.paragraph === "5.4" ? "Спецдиапазоны, Wildcard и LPM" : "Нарезка VLSM и маршруты"
 						]
-					}), /* @__PURE__ */ (0, $.jsx)("p", {
+					}), /* @__PURE__ */ (0, Q.jsx)("p", {
 						className: "hidden sm:block text-xs text-[#57534e] dark:text-[#a5b1c4]",
 						children: e.paragraph === "5.4" ? "Отработайте границы RFC 1918 / CGNAT / Link-Local, правила Wildcard ACL и выбор маршрута LPM, затем вернитесь к § 5.4." : "Отработайте подбор масок, обход занятых блоков, мультиоктетный VLSM и суммаризацию, затем вернитесь к § 5.3."
 					})]
-				}), /* @__PURE__ */ (0, $.jsx)("a", {
-					href: Lp(e.href, null, {
+				}), /* @__PURE__ */ (0, Q.jsx)("a", {
+					href: Hp(e.href, null, {
 						paragraph: e.paragraph,
 						theme: t
 					}),
 					"data-practice-return-cta": "true",
 					className: "shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-md border border-[#c7d4ec] dark:border-[#2f466b] bg-[#ecf0fa] dark:bg-[#19263c] text-[#1e3a8a] dark:text-[#8cb4f0] hover:bg-[#dfe7f7] dark:hover:bg-[#223350] text-xs font-semibold whitespace-nowrap transition-colors",
-					children: /* @__PURE__ */ (0, $.jsx)("span", { children: e.label })
+					children: /* @__PURE__ */ (0, Q.jsx)("span", { children: e.label })
 				})]
 			}),
-			/* @__PURE__ */ (0, $.jsxs)("div", {
+			/* @__PURE__ */ (0, Q.jsxs)("div", {
 				className: "flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#dfd8ca] dark:border-[#253349]",
-				children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+				children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 					role: "tablist",
 					"aria-label": "Стек протоколов IP",
 					className: "grid grid-cols-2 w-full sm:w-auto sm:inline-flex items-center gap-1 p-1 rounded-lg bg-[#f2ede3] dark:bg-[#131b29] border border-[#dfd8ca] dark:border-[#253349]",
-					children: [/* @__PURE__ */ (0, $.jsxs)("button", {
+					children: [/* @__PURE__ */ (0, Q.jsxs)("button", {
 						type: "button",
 						role: "tab",
 						"aria-selected": l === "ipv4",
 						onClick: () => u("ipv4"),
 						className: `px-2.5 sm:px-3.5 py-1.5 rounded-md text-xs font-semibold text-center sm:whitespace-nowrap transition-colors ${l === "ipv4" ? "bg-[#fffdf9] dark:bg-[#1b2638] text-[#1e3a8a] dark:text-[#8cb4f0] shadow-xs" : "text-[#57534e] dark:text-[#a5b1c4] hover:text-[#1c1917] dark:hover:text-[#ede9e0]"}`,
-						children: [/* @__PURE__ */ (0, $.jsx)("span", {
+						children: [/* @__PURE__ */ (0, Q.jsx)("span", {
 							className: "sm:hidden",
 							children: "IPv4 · подсети"
-						}), /* @__PURE__ */ (0, $.jsx)("span", {
+						}), /* @__PURE__ */ (0, Q.jsx)("span", {
 							className: "hidden sm:inline",
 							children: "IPv4 · подсети и Wildcard"
 						})]
-					}), /* @__PURE__ */ (0, $.jsxs)("button", {
+					}), /* @__PURE__ */ (0, Q.jsxs)("button", {
 						type: "button",
 						role: "tab",
 						"aria-selected": l === "ipv6",
 						onClick: () => u("ipv6"),
 						className: `px-2.5 sm:px-3.5 py-1.5 rounded-md text-xs font-semibold text-center sm:whitespace-nowrap transition-colors ${l === "ipv6" ? "bg-[#fffdf9] dark:bg-[#1b2638] text-[#1e3a8a] dark:text-[#8cb4f0] shadow-xs" : "text-[#57534e] dark:text-[#a5b1c4] hover:text-[#1c1917] dark:hover:text-[#ede9e0]"}`,
-						children: [/* @__PURE__ */ (0, $.jsx)("span", {
+						children: [/* @__PURE__ */ (0, Q.jsx)("span", {
 							className: "sm:hidden",
 							children: "IPv6 · префиксы"
-						}), /* @__PURE__ */ (0, $.jsx)("span", {
+						}), /* @__PURE__ */ (0, Q.jsx)("span", {
 							className: "hidden sm:inline",
 							children: "IPv6 · EUI-64 и префиксы"
 						})]
 					})]
-				}), /* @__PURE__ */ (0, $.jsx)("div", {
+				}), /* @__PURE__ */ (0, Q.jsx)("div", {
 					className: "flex flex-wrap items-center gap-2 text-xs text-[#726b64] dark:text-[#78869c]",
-					children: l === "ipv4" ? /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [
-						/* @__PURE__ */ (0, $.jsx)("span", { children: "32 бита · 4 октета" }),
-						/* @__PURE__ */ (0, $.jsx)("span", {
+					children: l === "ipv4" ? /* @__PURE__ */ (0, Q.jsxs)(Q.Fragment, { children: [
+						/* @__PURE__ */ (0, Q.jsx)("span", { children: "32 бита · 4 октета" }),
+						/* @__PURE__ */ (0, Q.jsx)("span", {
 							"aria-hidden": "true",
 							children: "·"
 						}),
-						/* @__PURE__ */ (0, $.jsx)("span", { children: "Wildcard = 255 − маска" }),
-						/* @__PURE__ */ (0, $.jsx)("span", {
+						/* @__PURE__ */ (0, Q.jsx)("span", { children: "Wildcard = 255 − маска" }),
+						/* @__PURE__ */ (0, Q.jsx)("span", {
 							"aria-hidden": "true",
 							children: "·"
 						}),
-						/* @__PURE__ */ (0, $.jsxs)("span", {
+						/* @__PURE__ */ (0, Q.jsxs)("span", {
 							className: "font-mono tabular-nums text-[#1f5135] dark:text-[#8fd1a8]",
 							children: ["Освоено ответов: ", le]
 						})
-					] }) : /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [
-						/* @__PURE__ */ (0, $.jsx)("span", { children: "128 бит · 8 хекстетов" }),
-						/* @__PURE__ */ (0, $.jsx)("span", {
+					] }) : /* @__PURE__ */ (0, Q.jsxs)(Q.Fragment, { children: [
+						/* @__PURE__ */ (0, Q.jsx)("span", { children: "128 бит · 8 хекстетов" }),
+						/* @__PURE__ */ (0, Q.jsx)("span", {
 							"aria-hidden": "true",
 							children: "·"
 						}),
-						/* @__PURE__ */ (0, $.jsx)("span", { children: "RFC 5952 · EUI-64 · /48→/64 · /127" })
+						/* @__PURE__ */ (0, Q.jsx)("span", { children: "RFC 5952 · EUI-64 · /48→/64 · /127" })
 					] })
 				})]
 			}),
-			l === "ipv4" && /* @__PURE__ */ (0, $.jsxs)("div", {
+			l === "ipv4" && /* @__PURE__ */ (0, Q.jsxs)("div", {
 				className: "space-y-5 min-w-0",
 				children: [
-					/* @__PURE__ */ (0, $.jsx)("div", {
+					/* @__PURE__ */ (0, Q.jsx)("div", {
 						role: "tablist",
 						"aria-label": "Инструменты IPv4",
 						className: "flex flex-wrap items-center gap-1.5",
@@ -63592,7 +65164,7 @@ var Zp = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 							["calculator", "Калькулятор и 32 бита"],
 							["bits", "8 бит октета"],
 							["cheatsheet", "Таблица CIDR"]
-						].map(([e, t]) => /* @__PURE__ */ (0, $.jsx)("button", {
+						].map(([e, t]) => /* @__PURE__ */ (0, Q.jsx)("button", {
 							type: "button",
 							role: "tab",
 							"aria-selected": d === e,
@@ -63601,54 +65173,54 @@ var Zp = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 							children: t
 						}, e))
 					}),
-					d === "practice" && /* @__PURE__ */ (0, $.jsxs)("div", {
+					d === "practice" && /* @__PURE__ */ (0, Q.jsxs)("div", {
 						className: "grid grid-cols-1 lg:grid-cols-12 gap-5 items-start",
-						children: [/* @__PURE__ */ (0, $.jsxs)("aside", {
+						children: [/* @__PURE__ */ (0, Q.jsxs)("aside", {
 							className: "order-2 lg:order-1 lg:col-span-4 rounded-[10px] border border-[#dfd8ca] dark:border-[#253349] bg-[#fffdf9] dark:bg-[#141d2c] p-4 space-y-4",
 							children: [[
 								["basics", "Маски, шаг и границы"],
 								["hosts", "Хосты и доставка пакетов"],
 								["ops", "Wildcard и спецдиапазоны (§ 5.4)"]
-							].map(([e, t]) => /* @__PURE__ */ (0, $.jsxs)("div", { children: [/* @__PURE__ */ (0, $.jsx)("div", {
+							].map(([e, t]) => /* @__PURE__ */ (0, Q.jsxs)("div", { children: [/* @__PURE__ */ (0, Q.jsx)("div", {
 								className: "text-xs font-semibold text-[#726b64] dark:text-[#78869c] mb-2",
 								children: t
-							}), /* @__PURE__ */ (0, $.jsx)("div", {
+							}), /* @__PURE__ */ (0, Q.jsx)("div", {
 								className: "space-y-1",
-								children: Vf.filter((t) => t.group === e).map((e) => {
+								children: Kf.filter((t) => t.group === e).map((e) => {
 									let t = p === e.id, n = oe[e.id] || 0;
-									return /* @__PURE__ */ (0, $.jsxs)("button", {
+									return /* @__PURE__ */ (0, Q.jsxs)("button", {
 										type: "button",
 										onClick: () => st(e.id),
 										className: `w-full text-left px-3 py-2 rounded-md border text-xs transition-colors flex items-center justify-between gap-2 ${t ? "bg-[#ecf0fa] dark:bg-[#19263c] border-[#c7d4ec] dark:border-[#2f466b] text-[#1e3a8a] dark:text-[#8cb4f0] font-semibold" : "bg-[#faf8f4] dark:bg-[#0d131d] border-transparent text-[#292524] dark:text-[#dad5cb] hover:border-[#dfd8ca] dark:hover:border-[#253349]"}`,
-										children: [/* @__PURE__ */ (0, $.jsx)("span", {
+										children: [/* @__PURE__ */ (0, Q.jsx)("span", {
 											className: "truncate",
 											children: e.label
-										}), n > 0 && /* @__PURE__ */ (0, $.jsxs)("span", {
+										}), n > 0 && /* @__PURE__ */ (0, Q.jsxs)("span", {
 											className: "font-mono tabular-nums text-[11px] text-[#1f5135] dark:text-[#8fd1a8] shrink-0",
 											children: ["✓ ", n]
 										})]
 									}, e.id);
 								})
-							})] }, e)), /* @__PURE__ */ (0, $.jsxs)("div", {
+							})] }, e)), /* @__PURE__ */ (0, Q.jsxs)("div", {
 								className: "pt-3 border-t border-[#dfd8ca] dark:border-[#253349] flex items-center justify-between text-xs text-[#57534e] dark:text-[#a5b1c4]",
-								children: [/* @__PURE__ */ (0, $.jsxs)("span", { children: ["Раунд ", /* @__PURE__ */ (0, $.jsx)("strong", {
+								children: [/* @__PURE__ */ (0, Q.jsxs)("span", { children: ["Раунд ", /* @__PURE__ */ (0, Q.jsx)("strong", {
 									className: "font-mono tabular-nums text-[#1c1917] dark:text-[#ede9e0]",
 									children: k
-								})] }), /* @__PURE__ */ (0, $.jsxs)("span", { children: [
+								})] }), /* @__PURE__ */ (0, Q.jsxs)("span", { children: [
 									"Всего верно:",
 									" ",
-									/* @__PURE__ */ (0, $.jsx)("strong", {
+									/* @__PURE__ */ (0, Q.jsx)("strong", {
 										className: "font-mono tabular-nums text-[#1f5135] dark:text-[#8fd1a8]",
 										children: le
 									})
 								] })]
 							})]
-						}), /* @__PURE__ */ (0, $.jsxs)("div", {
+						}), /* @__PURE__ */ (0, Q.jsxs)("div", {
 							className: "order-1 lg:order-2 lg:col-span-8 rounded-[10px] border border-[#dfd8ca] dark:border-[#253349] bg-[#fffdf9] dark:bg-[#141d2c] p-5 sm:p-6 space-y-5 min-w-0",
 							children: [
-								/* @__PURE__ */ (0, $.jsxs)("div", {
+								/* @__PURE__ */ (0, Q.jsxs)("div", {
 									className: "flex flex-wrap items-center justify-between gap-2 text-xs text-[#726b64] dark:text-[#78869c]",
-									children: [/* @__PURE__ */ (0, $.jsxs)("span", {
+									children: [/* @__PURE__ */ (0, Q.jsxs)("span", {
 										className: "font-mono tabular-nums",
 										children: [
 											"Задача ",
@@ -63656,13 +65228,13 @@ var Zp = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 											" · ",
 											vt
 										]
-									}), /* @__PURE__ */ (0, $.jsxs)("div", {
+									}), /* @__PURE__ */ (0, Q.jsxs)("div", {
 										className: "flex flex-wrap items-center gap-3",
-										children: [_.supportsManualInput && /* @__PURE__ */ (0, $.jsxs)("div", {
+										children: [_.supportsManualInput && /* @__PURE__ */ (0, Q.jsxs)("div", {
 											role: "group",
 											"aria-label": "Формат ответа",
 											className: "grid grid-cols-2 w-full sm:w-auto sm:inline-flex p-0.5 rounded-md border border-[#dfd8ca] dark:border-[#253349] bg-[#f4f0e7] dark:bg-[#101723]",
-											children: [/* @__PURE__ */ (0, $.jsx)("button", {
+											children: [/* @__PURE__ */ (0, Q.jsx)("button", {
 												type: "button",
 												onClick: () => {
 													g(!1), b("");
@@ -63670,7 +65242,7 @@ var Zp = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 												"aria-pressed": !h,
 												className: `px-2 py-1 rounded text-[11px] font-semibold transition-colors ${h ? "text-[#57534e] dark:text-[#a5b1c4]" : "bg-[#fffdf9] dark:bg-[#1b2638] text-[#1e3a8a] dark:text-[#8cb4f0]"}`,
 												children: "4 варианта"
-											}), /* @__PURE__ */ (0, $.jsx)("button", {
+											}), /* @__PURE__ */ (0, Q.jsx)("button", {
 												type: "button",
 												onClick: () => {
 													g(!0), S("");
@@ -63679,7 +65251,7 @@ var Zp = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 												className: `px-2 py-1 rounded text-[11px] font-semibold transition-colors ${h ? "bg-[#fffdf9] dark:bg-[#1b2638] text-[#1e3a8a] dark:text-[#8cb4f0]" : "text-[#57534e] dark:text-[#a5b1c4]"}`,
 												children: "Экзамен (ввод)"
 											})]
-										}), /* @__PURE__ */ (0, $.jsx)("button", {
+										}), /* @__PURE__ */ (0, Q.jsx)("button", {
 											type: "button",
 											onClick: () => ie((e) => !e),
 											className: "text-[#1e3a8a] dark:text-[#8cb4f0] hover:underline font-medium",
@@ -63687,7 +65259,7 @@ var Zp = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 										})]
 									})]
 								}),
-								/* @__PURE__ */ (0, $.jsx)("h2", {
+								/* @__PURE__ */ (0, Q.jsx)("h2", {
 									className: "text-xl sm:text-2xl font-semibold text-[#1c1917] dark:text-[#ede9e0] leading-snug",
 									style: {
 										fontFamily: "'Source Serif 4', 'Fraunces', Georgia, serif",
@@ -63695,10 +65267,10 @@ var Zp = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 									},
 									children: _.question
 								}),
-								re && /* @__PURE__ */ (0, $.jsxs)("div", {
+								re && /* @__PURE__ */ (0, Q.jsxs)("div", {
 									className: "px-4 py-3 rounded-lg border border-[#dfd8ca] dark:border-[#253349] bg-[#f4f0e7] dark:bg-[#131b29] text-xs sm:text-sm text-[#57534e] dark:text-[#a5b1c4] leading-relaxed",
 									children: [
-										/* @__PURE__ */ (0, $.jsx)("strong", {
+										/* @__PURE__ */ (0, Q.jsx)("strong", {
 											className: "font-semibold text-[#1c1917] dark:text-[#ede9e0]",
 											children: "Подсказка:"
 										}),
@@ -63706,13 +65278,13 @@ var Zp = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 										_.hint
 									]
 								}),
-								ct ? /* @__PURE__ */ (0, $.jsxs)("div", {
+								ct ? /* @__PURE__ */ (0, Q.jsxs)("div", {
 									className: "space-y-1.5 max-w-md",
-									children: [/* @__PURE__ */ (0, $.jsx)("label", {
+									children: [/* @__PURE__ */ (0, Q.jsx)("label", {
 										htmlFor: "iplab-v4-manual",
 										className: "block text-xs font-medium text-[#726b64] dark:text-[#78869c]",
 										children: "Введите точный ответ вручную (Enter — проверить / дальше)"
-									}), /* @__PURE__ */ (0, $.jsx)("input", {
+									}), /* @__PURE__ */ (0, Q.jsx)("input", {
 										id: "iplab-v4-manual",
 										type: "text",
 										value: x,
@@ -63724,69 +65296,69 @@ var Zp = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 										placeholder: _.manualPlaceholder || "Введите ответ",
 										className: "w-full px-3.5 py-2.5 rounded-md border border-[#cdc4b2] dark:border-[#344662] bg-[#faf8f4] dark:bg-[#0d131d] font-mono tabular-nums text-base sm:text-sm text-[#1c1917] dark:text-[#ede9e0] focus:outline-none focus:border-[#1e3a8a] dark:focus:border-[#8cb4f0]"
 									})]
-								}) : /* @__PURE__ */ (0, $.jsx)("div", {
+								}) : /* @__PURE__ */ (0, Q.jsx)("div", {
 									className: "grid grid-cols-1 sm:grid-cols-2 gap-2.5",
 									children: _.options.map((e, t) => {
 										let n = y === e, r = e === _.correctAnswer, i = !!y, a = "bg-[#faf8f4] dark:bg-[#0d131d] border-[#dfd8ca] dark:border-[#253349] text-[#1c1917] dark:text-[#ede9e0] hover:bg-[#f2ece0] dark:hover:bg-[#1b1a18] hover:border-[#c6b69d] dark:hover:border-[#635643]", o = "bg-transparent", s = "border-[#d6cec0] dark:border-[#2c3d57] bg-[#fffdf9] dark:bg-[#141d2c] text-[#726b64] dark:text-[#8a99b0]";
-										return w ? r ? (a = "bg-[#e8f4ec] dark:bg-[#12291f] border-[#2d7a4f] dark:border-[#4ade80] ring-2 ring-[#2d7a4f]/20 dark:ring-[#4ade80]/25 text-[#17422a] dark:text-[#a7f3c4] font-semibold shadow-[0_2px_10px_-3px_rgba(31,81,53,0.18)]", o = "bg-[#1f5135] dark:bg-[#4ade80]", s = "border-[#1f5135] dark:border-[#4ade80] bg-[#1f5135] dark:bg-[#4ade80] text-[#fffdf9] dark:text-[#081c11] font-bold") : n && !r ? (a = "bg-[#f9ebeb] dark:bg-[#2c171a] border-[#b43c3c] dark:border-[#f87171] ring-2 ring-[#b43c3c]/20 dark:ring-[#f87171]/25 text-[#7f2323] dark:text-[#fecaca] font-medium", o = "bg-[#b43c3c] dark:bg-[#f87171]", s = "border-[#b43c3c] dark:border-[#f87171] bg-[#b43c3c] dark:bg-[#f87171] text-[#fffdf9] dark:text-[#23090a] font-bold") : a = "bg-[#faf8f4] dark:bg-[#0d131d] border-[#dfd8ca] dark:border-[#253349] text-[#726b64] dark:text-[#78869c] opacity-55" : n ? (a = "bg-[#efe7d8] dark:bg-[#2c261d] border-[#8c6d46] dark:border-[#c8a97e] ring-2 ring-[#8c6d46]/25 dark:ring-[#c8a97e]/30 text-[#1c1917] dark:text-[#faf5eb] font-semibold shadow-[0_4px_14px_-4px_rgba(120,90,52,0.22)] dark:shadow-[0_4px_16px_-4px_rgba(200,169,126,0.22)]", o = "bg-[#7c5c36] dark:bg-[#c8a97e]", s = "border-[#7c5c36] dark:border-[#c8a97e] bg-[#7c5c36] dark:bg-[#c8a97e] text-[#fffdf9] dark:text-[#1a150f] font-bold") : i && (a += " opacity-80 hover:opacity-100"), /* @__PURE__ */ (0, $.jsxs)("button", {
+										return w ? r ? (a = "bg-[#e8f4ec] dark:bg-[#12291f] border-[#2d7a4f] dark:border-[#4ade80] ring-2 ring-[#2d7a4f]/20 dark:ring-[#4ade80]/25 text-[#17422a] dark:text-[#a7f3c4] font-semibold shadow-[0_2px_10px_-3px_rgba(31,81,53,0.18)]", o = "bg-[#1f5135] dark:bg-[#4ade80]", s = "border-[#1f5135] dark:border-[#4ade80] bg-[#1f5135] dark:bg-[#4ade80] text-[#fffdf9] dark:text-[#081c11] font-bold") : n && !r ? (a = "bg-[#f9ebeb] dark:bg-[#2c171a] border-[#b43c3c] dark:border-[#f87171] ring-2 ring-[#b43c3c]/20 dark:ring-[#f87171]/25 text-[#7f2323] dark:text-[#fecaca] font-medium", o = "bg-[#b43c3c] dark:bg-[#f87171]", s = "border-[#b43c3c] dark:border-[#f87171] bg-[#b43c3c] dark:bg-[#f87171] text-[#fffdf9] dark:text-[#23090a] font-bold") : a = "bg-[#faf8f4] dark:bg-[#0d131d] border-[#dfd8ca] dark:border-[#253349] text-[#726b64] dark:text-[#78869c] opacity-55" : n ? (a = "bg-[#efe7d8] dark:bg-[#2c261d] border-[#8c6d46] dark:border-[#c8a97e] ring-2 ring-[#8c6d46]/25 dark:ring-[#c8a97e]/30 text-[#1c1917] dark:text-[#faf5eb] font-semibold shadow-[0_4px_14px_-4px_rgba(120,90,52,0.22)] dark:shadow-[0_4px_16px_-4px_rgba(200,169,126,0.22)]", o = "bg-[#7c5c36] dark:bg-[#c8a97e]", s = "border-[#7c5c36] dark:border-[#c8a97e] bg-[#7c5c36] dark:bg-[#c8a97e] text-[#fffdf9] dark:text-[#1a150f] font-bold") : i && (a += " opacity-80 hover:opacity-100"), /* @__PURE__ */ (0, Q.jsxs)("button", {
 											type: "button",
 											disabled: w,
 											"aria-pressed": n,
 											onClick: () => b(e),
 											className: `group relative overflow-hidden pl-4 pr-3.5 py-3.5 rounded-lg border text-left transition-all duration-150 flex items-center justify-between gap-3 min-h-[52px] cursor-pointer disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8c6d46]/50 dark:focus-visible:ring-[#c8a97e]/60 ${a}`,
 											children: [
-												/* @__PURE__ */ (0, $.jsx)("span", {
+												/* @__PURE__ */ (0, Q.jsx)("span", {
 													"aria-hidden": "true",
 													className: `absolute inset-y-0 left-0 w-1 transition-colors duration-150 ${o}`
 												}),
-												/* @__PURE__ */ (0, $.jsxs)("span", {
+												/* @__PURE__ */ (0, Q.jsxs)("span", {
 													className: "flex items-center gap-2.5 min-w-0",
-													children: [/* @__PURE__ */ (0, $.jsx)("span", {
+													children: [/* @__PURE__ */ (0, Q.jsx)("span", {
 														className: `w-6 h-6 rounded-[5px] border font-mono text-xs flex items-center justify-center shrink-0 transition-colors duration-150 ${s}`,
 														children: t + 1
-													}), /* @__PURE__ */ (0, $.jsx)("span", {
+													}), /* @__PURE__ */ (0, Q.jsx)("span", {
 														className: _.isMonoOptions ? "font-mono tabular-nums text-sm break-words" : "text-sm leading-snug break-words",
 														children: e
 													})]
 												}),
-												w ? r ? /* @__PURE__ */ (0, $.jsx)(ne, { className: "w-4 h-4 shrink-0 text-[#1f5135] dark:text-[#4ade80]" }) : n ? /* @__PURE__ */ (0, $.jsx)(O, { className: "w-4 h-4 shrink-0 text-[#b43c3c] dark:text-[#f87171]" }) : null : /* @__PURE__ */ (0, $.jsx)("span", {
+												w ? r ? /* @__PURE__ */ (0, Q.jsx)(ne, { className: "w-4 h-4 shrink-0 text-[#1f5135] dark:text-[#4ade80]" }) : n ? /* @__PURE__ */ (0, Q.jsx)(O, { className: "w-4 h-4 shrink-0 text-[#b43c3c] dark:text-[#f87171]" }) : null : /* @__PURE__ */ (0, Q.jsx)("span", {
 													"aria-hidden": "true",
 													className: `w-4 h-4 rounded-full border-[1.5px] flex items-center justify-center shrink-0 transition-all duration-150 ${n ? "border-[#7c5c36] dark:border-[#c8a97e] bg-[#7c5c36] dark:bg-[#c8a97e] text-[#fffdf9] dark:text-[#1a150f] scale-105" : "border-[#cdc4b2] dark:border-[#364964] group-hover:border-[#a88d67] dark:group-hover:border-[#c8a97e]/70"}`,
-													children: n && /* @__PURE__ */ (0, $.jsx)(E, { className: "w-2.5 h-2.5 stroke-[3]" })
+													children: n && /* @__PURE__ */ (0, Q.jsx)(E, { className: "w-2.5 h-2.5 stroke-[3]" })
 												})
 											]
 										}, e);
 									})
 								}),
-								w && /* @__PURE__ */ (0, $.jsxs)("div", {
+								w && /* @__PURE__ */ (0, Q.jsxs)("div", {
 									role: "status",
 									className: `p-4 rounded-lg border space-y-1.5 text-sm leading-relaxed ${te ? "bg-[#eef5f0] dark:bg-[#13251d] border-[#c6dacb] dark:border-[#264837] text-[#1f5135] dark:text-[#8fd1a8]" : "bg-[#f8efef] dark:bg-[#2a181a] border-[#e3c8c8] dark:border-[#512c30] text-[#8a2c2c] dark:text-[#e59898]"}`,
 									children: [
-										/* @__PURE__ */ (0, $.jsx)("div", {
+										/* @__PURE__ */ (0, Q.jsx)("div", {
 											className: "font-semibold",
 											children: te ? "Верно." : `Неверно. Правильный ответ: ${_.correctAnswer}`
 										}),
-										/* @__PURE__ */ (0, $.jsx)("p", {
+										/* @__PURE__ */ (0, Q.jsx)("p", {
 											className: "text-[#292524] dark:text-[#dad5cb] text-xs sm:text-sm",
 											children: _.explanation
 										}),
-										_.stepFormula && /* @__PURE__ */ (0, $.jsx)("div", {
+										_.stepFormula && /* @__PURE__ */ (0, Q.jsx)("div", {
 											className: "pt-1 font-mono tabular-nums text-xs text-[#1e3a8a] dark:text-[#8cb4f0]",
 											children: _.stepFormula
 										})
 									]
 								}),
-								/* @__PURE__ */ (0, $.jsxs)("div", {
+								/* @__PURE__ */ (0, Q.jsxs)("div", {
 									className: "pt-1 flex flex-wrap items-center justify-between gap-3",
-									children: [/* @__PURE__ */ (0, $.jsx)("span", {
+									children: [/* @__PURE__ */ (0, Q.jsx)("span", {
 										className: "text-xs text-[#726b64] dark:text-[#78869c]",
 										children: ct ? "Прогресс сохраняется локально по каждому навыку" : "Клавиши 1–4 для выбора, Enter для проверки · прогресс сохраняется"
-									}), w ? /* @__PURE__ */ (0, $.jsxs)("button", {
+									}), w ? /* @__PURE__ */ (0, Q.jsxs)("button", {
 										type: "button",
 										onClick: ut,
 										className: "inline-flex items-center gap-1.5 px-5 py-2.5 rounded-md text-xs sm:text-sm border border-[#bfb29b] dark:border-[#6f624f] bg-[#e8dfd0] dark:bg-[#363027] text-[#1c1917] dark:text-[#f5efe4] font-semibold hover:bg-[#ddd1bc] dark:hover:bg-[#443c31] hover:border-[#a8997f] dark:hover:border-[#8a7a63] disabled:bg-[#f4f0e7] dark:disabled:bg-[#1a2230] disabled:border-[#dfd8ca] dark:disabled:border-[#263245] disabled:text-[#9a9287] dark:disabled:text-[#667388] disabled:opacity-80 shadow-xs disabled:shadow-none transition-colors cursor-pointer disabled:cursor-default whitespace-nowrap",
-										children: [/* @__PURE__ */ (0, $.jsx)("span", { children: "Следующее задание" }), /* @__PURE__ */ (0, $.jsx)(ee, { className: "w-4 h-4" })]
-									}) : /* @__PURE__ */ (0, $.jsx)("button", {
+										children: [/* @__PURE__ */ (0, Q.jsx)("span", { children: "Следующее задание" }), /* @__PURE__ */ (0, Q.jsx)(ee, { className: "w-4 h-4" })]
+									}) : /* @__PURE__ */ (0, Q.jsx)("button", {
 										type: "button",
 										disabled: ct ? !x.trim() : !y,
 										onClick: lt,
@@ -63797,48 +65369,48 @@ var Zp = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 							]
 						})]
 					}),
-					d === "vlsm" && /* @__PURE__ */ (0, $.jsx)(wf, { onSolved: (e, t) => {
+					d === "vlsm" && /* @__PURE__ */ (0, Q.jsx)(kf, { onSolved: (e, t) => {
 						nt(`vlsm-l${e}`, t), rt();
 					} }),
-					d === "wildcard" && /* @__PURE__ */ (0, $.jsx)(wp, { onSolved: (e) => {
+					d === "wildcard" && /* @__PURE__ */ (0, Q.jsx)(kp, { onSolved: (e) => {
 						nt(`wildcard-l${e}`, `wildcard-l${e}`), rt();
 					} }),
-					d === "lpm" && /* @__PURE__ */ (0, $.jsx)(Dp, { onSolved: (e) => {
+					d === "lpm" && /* @__PURE__ */ (0, Q.jsx)(Mp, { onSolved: (e) => {
 						nt("ipv4-lpm", e), rt();
 					} }),
-					d === "calculator" && /* @__PURE__ */ (0, $.jsxs)("div", {
+					d === "calculator" && /* @__PURE__ */ (0, Q.jsxs)("div", {
 						className: "rounded-[10px] border border-[#dfd8ca] dark:border-[#253349] bg-[#fffdf9] dark:bg-[#141d2c] p-5 sm:p-6 space-y-5",
 						children: [
-							/* @__PURE__ */ (0, $.jsxs)("div", {
+							/* @__PURE__ */ (0, Q.jsxs)("div", {
 								className: "flex flex-wrap items-start justify-between gap-3",
-								children: [/* @__PURE__ */ (0, $.jsxs)("div", { children: [/* @__PURE__ */ (0, $.jsx)("h2", {
+								children: [/* @__PURE__ */ (0, Q.jsxs)("div", { children: [/* @__PURE__ */ (0, Q.jsx)("h2", {
 									className: "text-xl sm:text-2xl font-semibold text-[#1c1917] dark:text-[#ede9e0]",
 									style: { fontFamily: "'Source Serif 4', 'Fraunces', Georgia, serif" },
 									children: "Калькулятор подсетей IPv4 и 32-битная граница"
-								}), /* @__PURE__ */ (0, $.jsxs)("p", {
+								}), /* @__PURE__ */ (0, Q.jsxs)("p", {
 									className: "text-xs sm:text-sm text-[#57534e] dark:text-[#a5b1c4] mt-1",
 									children: [
 										"Принимает ",
-										/* @__PURE__ */ (0, $.jsx)("code", {
+										/* @__PURE__ */ (0, Q.jsx)("code", {
 											className: "font-mono",
 											children: "IP"
 										}),
 										" или сразу ",
-										/* @__PURE__ */ (0, $.jsx)("code", {
+										/* @__PURE__ */ (0, Q.jsx)("code", {
 											className: "font-mono",
 											children: "IP/CIDR"
 										}),
 										" ",
 										"(например, ",
-										/* @__PURE__ */ (0, $.jsx)("code", {
+										/* @__PURE__ */ (0, Q.jsx)("code", {
 											className: "font-mono",
 											children: "10.20.4.77/26"
 										}),
 										"); поддерживаются /8–/32 и RFC 3021 /31."
 									]
-								})] }), /* @__PURE__ */ (0, $.jsx)("div", {
+								})] }), /* @__PURE__ */ (0, Q.jsx)("div", {
 									className: "flex flex-wrap gap-1.5",
-									children: Wp.map((e) => /* @__PURE__ */ (0, $.jsx)("button", {
+									children: Yp.map((e) => /* @__PURE__ */ (0, Q.jsx)("button", {
 										type: "button",
 										onClick: () => {
 											de(`${e.ip}/${e.prefix}`), pe(e.prefix);
@@ -63848,37 +65420,37 @@ var Zp = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 									}, e.label))
 								})]
 							}),
-							/* @__PURE__ */ (0, $.jsxs)("div", {
+							/* @__PURE__ */ (0, Q.jsxs)("div", {
 								className: "grid grid-cols-1 md:grid-cols-2 gap-4",
-								children: [/* @__PURE__ */ (0, $.jsxs)("div", { children: [/* @__PURE__ */ (0, $.jsx)("label", {
+								children: [/* @__PURE__ */ (0, Q.jsxs)("div", { children: [/* @__PURE__ */ (0, Q.jsx)("label", {
 									htmlFor: "iplab-v4-ip",
 									className: "block text-xs font-semibold text-[#726b64] dark:text-[#78869c] mb-1.5",
 									children: "IPv4-адрес или IP/CIDR"
-								}), /* @__PURE__ */ (0, $.jsx)("input", {
+								}), /* @__PURE__ */ (0, Q.jsx)("input", {
 									id: "iplab-v4-ip",
 									type: "text",
 									value: ue,
 									onChange: (e) => it(e.target.value),
 									placeholder: "10.20.4.77/26",
 									className: "w-full px-3.5 py-2.5 rounded-md border border-[#cdc4b2] dark:border-[#344662] bg-[#faf8f4] dark:bg-[#0d131d] font-mono tabular-nums text-base sm:text-sm text-[#1c1917] dark:text-[#ede9e0] focus:outline-none focus:border-[#1e3a8a] dark:focus:border-[#8cb4f0]"
-								})] }), /* @__PURE__ */ (0, $.jsxs)("div", { children: [
-									/* @__PURE__ */ (0, $.jsxs)("div", {
+								})] }), /* @__PURE__ */ (0, Q.jsxs)("div", { children: [
+									/* @__PURE__ */ (0, Q.jsxs)("div", {
 										className: "flex items-center justify-between text-xs mb-1.5",
-										children: [/* @__PURE__ */ (0, $.jsx)("label", {
+										children: [/* @__PURE__ */ (0, Q.jsx)("label", {
 											htmlFor: "iplab-v4-prefix",
 											className: "font-semibold text-[#726b64] dark:text-[#78869c]",
 											children: "Префикс маски"
-										}), /* @__PURE__ */ (0, $.jsxs)("span", {
+										}), /* @__PURE__ */ (0, Q.jsxs)("span", {
 											className: "font-mono tabular-nums font-semibold text-[#1e3a8a] dark:text-[#8cb4f0]",
 											children: [
 												"/",
 												Xe?.prefix ?? fe,
 												" · ",
-												Pf(Xe?.prefix ?? fe)
+												zf(Xe?.prefix ?? fe)
 											]
 										})]
 									}),
-									/* @__PURE__ */ (0, $.jsx)("input", {
+									/* @__PURE__ */ (0, Q.jsx)("input", {
 										id: "iplab-v4-prefix",
 										type: "range",
 										min: 8,
@@ -63887,39 +65459,39 @@ var Zp = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 										onChange: (e) => {
 											let t = Number(e.target.value);
 											pe(t);
-											let n = Af(ue);
+											let n = Ff(ue);
 											n && n.prefix !== null && de(`${n.ip}/${t}`);
 										},
 										className: "w-full h-2 rounded-lg appearance-none cursor-pointer bg-[#dfd8ca] dark:bg-[#253349] accent-[#1e3a8a] dark:accent-[#8cb4f0] mt-2"
 									}),
-									/* @__PURE__ */ (0, $.jsxs)("div", {
+									/* @__PURE__ */ (0, Q.jsxs)("div", {
 										className: "flex justify-between font-mono text-[11px] text-[#726b64] dark:text-[#78869c] mt-1.5",
 										children: [
-											/* @__PURE__ */ (0, $.jsx)("span", { children: "/8" }),
-											/* @__PURE__ */ (0, $.jsx)("span", { children: "/16" }),
-											/* @__PURE__ */ (0, $.jsx)("span", { children: "/24" }),
-											/* @__PURE__ */ (0, $.jsx)("span", { children: "/30" }),
-											/* @__PURE__ */ (0, $.jsx)("span", { children: "/32" })
+											/* @__PURE__ */ (0, Q.jsx)("span", { children: "/8" }),
+											/* @__PURE__ */ (0, Q.jsx)("span", { children: "/16" }),
+											/* @__PURE__ */ (0, Q.jsx)("span", { children: "/24" }),
+											/* @__PURE__ */ (0, Q.jsx)("span", { children: "/30" }),
+											/* @__PURE__ */ (0, Q.jsx)("span", { children: "/32" })
 										]
 									})
 								] })]
 							}),
-							Xe ? /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [
-								/* @__PURE__ */ (0, $.jsxs)("div", {
+							Xe ? /* @__PURE__ */ (0, Q.jsxs)(Q.Fragment, { children: [
+								/* @__PURE__ */ (0, Q.jsxs)("div", {
 									className: "p-3.5 rounded-lg border border-[#dfd8ca] dark:border-[#253349] bg-[#f4f0e7] dark:bg-[#101723] flex flex-wrap items-baseline justify-between gap-2 text-xs sm:text-sm",
-									children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+									children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 										className: "space-y-0.5",
 										children: [
-											/* @__PURE__ */ (0, $.jsx)("span", {
+											/* @__PURE__ */ (0, Q.jsx)("span", {
 												className: "font-semibold text-[#1c1917] dark:text-[#ede9e0]",
 												children: Xe.special.category
 											}),
-											/* @__PURE__ */ (0, $.jsx)("span", {
+											/* @__PURE__ */ (0, Q.jsx)("span", {
 												className: "mx-2 text-[#726b64]",
 												"aria-hidden": "true",
 												children: "·"
 											}),
-											/* @__PURE__ */ (0, $.jsxs)("span", {
+											/* @__PURE__ */ (0, Q.jsxs)("span", {
 												className: "font-mono text-xs text-[#1e3a8a] dark:text-[#8cb4f0]",
 												children: [
 													Xe.special.prefix,
@@ -63928,17 +65500,17 @@ var Zp = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 													")"
 												]
 											}),
-											/* @__PURE__ */ (0, $.jsx)("p", {
+											/* @__PURE__ */ (0, Q.jsx)("p", {
 												className: "text-xs text-[#57534e] dark:text-[#a5b1c4]",
 												children: Xe.special.note
 											})
 										]
-									}), /* @__PURE__ */ (0, $.jsxs)("span", {
+									}), /* @__PURE__ */ (0, Q.jsxs)("span", {
 										className: "text-xs font-mono text-[#726b64] dark:text-[#78869c] shrink-0",
 										children: ["Глобально в IANA: ", Xe.special.globallyReachable]
 									})]
 								}),
-								/* @__PURE__ */ (0, $.jsx)("div", {
+								/* @__PURE__ */ (0, Q.jsx)("div", {
 									className: "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3",
 									children: [
 										{
@@ -63984,42 +65556,42 @@ var Zp = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 											sub: Xe.isRfc3021 ? "RFC 3021: оба адреса рабочие на P2P-линке" : `Всего адресов: ${Xe.total.toLocaleString("ru-RU")}`,
 											noCopy: !0
 										}
-									].map((e) => /* @__PURE__ */ (0, $.jsxs)("div", {
+									].map((e) => /* @__PURE__ */ (0, Q.jsxs)("div", {
 										className: "p-3.5 rounded-lg border border-[#dfd8ca] dark:border-[#253349] bg-[#faf8f4] dark:bg-[#0d131d] flex items-start justify-between gap-2 min-w-0",
-										children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+										children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 											className: "min-w-0",
 											children: [
-												/* @__PURE__ */ (0, $.jsx)("div", {
+												/* @__PURE__ */ (0, Q.jsx)("div", {
 													className: "text-xs text-[#726b64] dark:text-[#78869c]",
 													children: e.label
 												}),
-												/* @__PURE__ */ (0, $.jsx)("div", {
+												/* @__PURE__ */ (0, Q.jsx)("div", {
 													className: `font-mono tabular-nums text-sm sm:text-base font-semibold mt-0.5 break-all ${e.tone}`,
 													children: e.val
 												}),
-												e.sub && /* @__PURE__ */ (0, $.jsx)("div", {
+												e.sub && /* @__PURE__ */ (0, Q.jsx)("div", {
 													className: "text-[11px] text-[#57534e] dark:text-[#a5b1c4] mt-0.5",
 													children: e.sub
 												})
 											]
-										}), !e.noCopy && /* @__PURE__ */ (0, $.jsx)("button", {
+										}), !e.noCopy && /* @__PURE__ */ (0, Q.jsx)("button", {
 											type: "button",
 											onClick: () => at(e.key, e.val),
 											className: "shrink-0 p-1.5 rounded border border-transparent hover:border-[#dfd8ca] dark:hover:border-[#253349] text-[#726b64] hover:text-[#1c1917] dark:hover:text-[#ede9e0]",
 											title: "Скопировать значение",
 											"aria-label": `Скопировать ${e.label}`,
-											children: me === e.key ? /* @__PURE__ */ (0, $.jsx)(E, { className: "w-3.5 h-3.5 text-[#1f5135] dark:text-[#8fd1a8]" }) : /* @__PURE__ */ (0, $.jsx)(se, { className: "w-3.5 h-3.5" })
+											children: me === e.key ? /* @__PURE__ */ (0, Q.jsx)(E, { className: "w-3.5 h-3.5 text-[#1f5135] dark:text-[#8fd1a8]" }) : /* @__PURE__ */ (0, Q.jsx)(se, { className: "w-3.5 h-3.5" })
 										})]
 									}, e.key))
 								}),
-								/* @__PURE__ */ (0, $.jsxs)("div", {
+								/* @__PURE__ */ (0, Q.jsxs)("div", {
 									className: "p-4 rounded-lg border border-[#dfd8ca] dark:border-[#253349] bg-[#faf8f4] dark:bg-[#0d131d] space-y-3",
-									children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+									children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 										className: "flex flex-wrap items-center justify-between gap-2 text-xs",
-										children: [/* @__PURE__ */ (0, $.jsx)("span", {
+										children: [/* @__PURE__ */ (0, Q.jsx)("span", {
 											className: "font-semibold text-[#1c1917] dark:text-[#ede9e0]",
 											children: "32 бита: IP-адрес · Маска (1/0) · Wildcard (0/1)"
-										}), /* @__PURE__ */ (0, $.jsxs)("span", {
+										}), /* @__PURE__ */ (0, Q.jsxs)("span", {
 											className: "font-mono text-[#726b64] dark:text-[#78869c]",
 											children: [
 												"Сеть: ",
@@ -64029,7 +65601,7 @@ var Zp = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 												" бит"
 											]
 										})]
-									}), /* @__PURE__ */ (0, $.jsx)("div", {
+									}), /* @__PURE__ */ (0, Q.jsx)("div", {
 										className: "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5",
 										children: [
 											0,
@@ -64038,11 +65610,11 @@ var Zp = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 											3
 										].map((e) => {
 											let t = e * 8, n = Xe.ipBits.slice(t, t + 8), r = Xe.maskBits.slice(t, t + 8), i = Xe.wildcardBits.slice(t, t + 8), a = parseInt(n, 2);
-											return /* @__PURE__ */ (0, $.jsxs)("div", {
+											return /* @__PURE__ */ (0, Q.jsxs)("div", {
 												className: "p-2.5 rounded-md border border-[#dfd8ca] dark:border-[#253349] bg-[#fffdf9] dark:bg-[#141d2c] space-y-1",
-												children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+												children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 													className: "flex items-center justify-between text-[11px] text-[#726b64] dark:text-[#78869c] mb-1",
-													children: [/* @__PURE__ */ (0, $.jsxs)("span", { children: ["Октет ", e + 1] }), /* @__PURE__ */ (0, $.jsx)("span", {
+													children: [/* @__PURE__ */ (0, Q.jsxs)("span", { children: ["Октет ", e + 1] }), /* @__PURE__ */ (0, Q.jsx)("span", {
 														className: "font-mono tabular-nums font-semibold text-[#1c1917] dark:text-[#ede9e0]",
 														children: a
 													})]
@@ -64062,14 +65634,14 @@ var Zp = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 														bitsStr: i,
 														kind: "wc"
 													}
-												].map((e) => /* @__PURE__ */ (0, $.jsxs)("div", {
+												].map((e) => /* @__PURE__ */ (0, Q.jsxs)("div", {
 													className: "grid grid-cols-9 gap-0.5 font-mono text-[11px] text-center tabular-nums items-center",
-													children: [/* @__PURE__ */ (0, $.jsx)("span", {
+													children: [/* @__PURE__ */ (0, Q.jsx)("span", {
 														className: "text-[10px] text-[#726b64] dark:text-[#78869c] text-left",
 														children: e.tag
 													}), e.bitsStr.split("").map((n, r) => {
 														let i = t + r < Xe.prefix, a = e.kind === "ip" ? i ? "bg-[#ecf0fa] dark:bg-[#19263c] text-[#1e3a8a] dark:text-[#8cb4f0] font-semibold" : "bg-[#f1ece3] dark:bg-[#1b2535] text-[#57534e] dark:text-[#a5b1c4]" : e.kind === "mask" ? n === "1" ? "bg-[#eef5f0] dark:bg-[#13251d] text-[#1f5135] dark:text-[#8fd1a8]" : "text-[#a8a29e] dark:text-[#64748b]" : n === "1" ? "bg-[#f4f0e7] dark:bg-[#1b2535] text-[#1c1917] dark:text-[#dad5cb]" : "text-[#a8a29e] dark:text-[#64748b]";
-														return /* @__PURE__ */ (0, $.jsx)("span", {
+														return /* @__PURE__ */ (0, Q.jsx)("span", {
 															className: `py-0.5 rounded-[2px] ${a}`,
 															children: n
 														}, r);
@@ -64079,18 +65651,18 @@ var Zp = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 										})
 									})]
 								})
-							] }) : /* @__PURE__ */ (0, $.jsxs)("div", {
+							] }) : /* @__PURE__ */ (0, Q.jsxs)("div", {
 								role: "status",
 								className: "p-4 rounded-lg border border-[#e3c8c8] dark:border-[#512c30] bg-[#f8efef] dark:bg-[#2a181a] text-sm text-[#8a2c2c] dark:text-[#e59898]",
 								children: [
 									"Введите корректный IPv4-адрес или префикс (например,",
 									" ",
-									/* @__PURE__ */ (0, $.jsx)("code", {
+									/* @__PURE__ */ (0, Q.jsx)("code", {
 										className: "font-mono",
 										children: "10.20.4.77/26"
 									}),
 									" или ",
-									/* @__PURE__ */ (0, $.jsx)("code", {
+									/* @__PURE__ */ (0, Q.jsx)("code", {
 										className: "font-mono",
 										children: "192.168.10.77"
 									}),
@@ -64099,19 +65671,19 @@ var Zp = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 							})
 						]
 					}),
-					d === "bits" && /* @__PURE__ */ (0, $.jsxs)("div", {
+					d === "bits" && /* @__PURE__ */ (0, Q.jsxs)("div", {
 						className: "rounded-[10px] border border-[#dfd8ca] dark:border-[#253349] bg-[#fffdf9] dark:bg-[#141d2c] p-5 sm:p-6 space-y-5",
 						children: [
-							/* @__PURE__ */ (0, $.jsxs)("div", {
+							/* @__PURE__ */ (0, Q.jsxs)("div", {
 								className: "flex flex-wrap items-start justify-between gap-3",
-								children: [/* @__PURE__ */ (0, $.jsxs)("div", { children: [/* @__PURE__ */ (0, $.jsx)("h2", {
+								children: [/* @__PURE__ */ (0, Q.jsxs)("div", { children: [/* @__PURE__ */ (0, Q.jsx)("h2", {
 									className: "text-xl sm:text-2xl font-semibold text-[#1c1917] dark:text-[#ede9e0]",
 									style: { fontFamily: "'Source Serif 4', 'Fraunces', Georgia, serif" },
 									children: "8 битов рабочего октета: 128, 64, 32, 16, 8, 4, 2, 1"
-								}), /* @__PURE__ */ (0, $.jsx)("p", {
+								}), /* @__PURE__ */ (0, Q.jsx)("p", {
 									className: "text-xs sm:text-sm text-[#57534e] dark:text-[#a5b1c4] mt-1 max-w-2xl",
 									children: "Выберите рабочий октет (2-й, 3-й или 4-й) и кликните по любому биту — увидите маску, шаг и байт Wildcard."
-								})] }), /* @__PURE__ */ (0, $.jsx)("div", {
+								})] }), /* @__PURE__ */ (0, Q.jsx)("div", {
 									role: "group",
 									"aria-label": "Рабочий октет",
 									className: "grid grid-cols-3 w-full sm:w-auto sm:inline-flex gap-1 p-1 rounded-lg border border-[#dfd8ca] dark:border-[#253349] bg-[#f4f0e7] dark:bg-[#101723]",
@@ -64119,12 +65691,12 @@ var Zp = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 										2,
 										3,
 										4
-									].map((e) => /* @__PURE__ */ (0, $.jsxs)("button", {
+									].map((e) => /* @__PURE__ */ (0, Q.jsxs)("button", {
 										type: "button",
 										onClick: () => ye(e),
 										"aria-pressed": ve === e,
 										className: `px-2 sm:px-2.5 py-1.5 rounded-md text-xs font-semibold text-center sm:whitespace-nowrap transition-colors ${ve === e ? "bg-[#fffdf9] dark:bg-[#1b2638] text-[#1e3a8a] dark:text-[#8cb4f0] shadow-xs" : "text-[#57534e] dark:text-[#a5b1c4]"}`,
-										children: [/* @__PURE__ */ (0, $.jsxs)("span", {
+										children: [/* @__PURE__ */ (0, Q.jsxs)("span", {
 											className: "sm:hidden",
 											children: [
 												e,
@@ -64134,7 +65706,7 @@ var Zp = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 												e * 8,
 												")"
 											]
-										}), /* @__PURE__ */ (0, $.jsxs)("span", {
+										}), /* @__PURE__ */ (0, Q.jsxs)("span", {
 											className: "hidden sm:inline",
 											children: [
 												e,
@@ -64148,44 +65720,44 @@ var Zp = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 									}, e))
 								})]
 							}),
-							/* @__PURE__ */ (0, $.jsx)("div", {
+							/* @__PURE__ */ (0, Q.jsx)("div", {
 								className: "grid grid-cols-4 sm:grid-cols-8 gap-2 max-w-2xl",
-								children: ge.map((e, t) => /* @__PURE__ */ (0, $.jsxs)("div", {
+								children: ge.map((e, t) => /* @__PURE__ */ (0, Q.jsxs)("div", {
 									className: "flex flex-col items-center gap-1.5",
 									children: [
-										/* @__PURE__ */ (0, $.jsx)("span", {
+										/* @__PURE__ */ (0, Q.jsx)("span", {
 											className: "font-mono tabular-nums text-xs text-[#726b64] dark:text-[#78869c]",
-											children: zp[t]
+											children: Wp[t]
 										}),
-										/* @__PURE__ */ (0, $.jsx)("button", {
+										/* @__PURE__ */ (0, Q.jsx)("button", {
 											type: "button",
 											onClick: () => dt(t),
 											"aria-pressed": e === 1,
 											className: `w-full aspect-square rounded-lg border font-mono text-lg font-semibold transition-colors ${e === 1 ? "bg-[#ecf0fa] dark:bg-[#19263c] border-[#1e3a8a] dark:border-[#8cb4f0] text-[#1e3a8a] dark:text-[#8cb4f0]" : "bg-[#faf8f4] dark:bg-[#0d131d] border-[#dfd8ca] dark:border-[#253349] text-[#726b64] dark:text-[#78869c] hover:border-[#cdc4b2] dark:hover:border-[#344662]"}`,
 											children: e
 										}),
-										/* @__PURE__ */ (0, $.jsxs)("span", {
+										/* @__PURE__ */ (0, Q.jsxs)("span", {
 											className: "font-mono text-[11px] text-[#726b64] dark:text-[#78869c]",
 											children: ["2^", 7 - t]
 										})
 									]
 								}, t))
 							}),
-							/* @__PURE__ */ (0, $.jsxs)("div", {
+							/* @__PURE__ */ (0, Q.jsxs)("div", {
 								className: "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3",
 								children: [
-									/* @__PURE__ */ (0, $.jsxs)("div", {
+									/* @__PURE__ */ (0, Q.jsxs)("div", {
 										className: "p-3.5 rounded-lg border border-[#dfd8ca] dark:border-[#253349] bg-[#faf8f4] dark:bg-[#0d131d]",
 										children: [
-											/* @__PURE__ */ (0, $.jsx)("div", {
+											/* @__PURE__ */ (0, Q.jsx)("div", {
 												className: "text-xs text-[#726b64] dark:text-[#78869c]",
 												children: "Двоичный октет"
 											}),
-											/* @__PURE__ */ (0, $.jsx)("div", {
+											/* @__PURE__ */ (0, Q.jsx)("div", {
 												className: "font-mono tabular-nums text-base font-semibold text-[#1e3a8a] dark:text-[#8cb4f0] mt-0.5 tracking-wider",
 												children: ge.join("")
 											}),
-											/* @__PURE__ */ (0, $.jsxs)("div", {
+											/* @__PURE__ */ (0, Q.jsxs)("div", {
 												className: "text-xs text-[#57534e] dark:text-[#a5b1c4] mt-0.5",
 												children: [
 													$e,
@@ -64195,70 +65767,70 @@ var Zp = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 											})
 										]
 									}),
-									/* @__PURE__ */ (0, $.jsxs)("div", {
+									/* @__PURE__ */ (0, Q.jsxs)("div", {
 										className: "p-3.5 rounded-lg border border-[#dfd8ca] dark:border-[#253349] bg-[#faf8f4] dark:bg-[#0d131d]",
 										children: [
-											/* @__PURE__ */ (0, $.jsx)("div", {
+											/* @__PURE__ */ (0, Q.jsx)("div", {
 												className: "text-xs text-[#726b64] dark:text-[#78869c]",
 												children: "Байт маски"
 											}),
-											/* @__PURE__ */ (0, $.jsx)("div", {
+											/* @__PURE__ */ (0, Q.jsx)("div", {
 												className: "font-mono tabular-nums text-2xl font-semibold text-[#1c1917] dark:text-[#ede9e0] mt-0.5",
 												children: Qe
 											}),
-											/* @__PURE__ */ (0, $.jsx)("div", {
+											/* @__PURE__ */ (0, Q.jsx)("div", {
 												className: "font-mono text-xs text-[#57534e] dark:text-[#a5b1c4] mt-0.5",
-												children: Pf(P)
+												children: zf(P)
 											})
 										]
 									}),
-									/* @__PURE__ */ (0, $.jsxs)("div", {
+									/* @__PURE__ */ (0, Q.jsxs)("div", {
 										className: "p-3.5 rounded-lg border border-[#dfd8ca] dark:border-[#253349] bg-[#faf8f4] dark:bg-[#0d131d]",
 										children: [
-											/* @__PURE__ */ (0, $.jsx)("div", {
+											/* @__PURE__ */ (0, Q.jsx)("div", {
 												className: "text-xs text-[#726b64] dark:text-[#78869c]",
 												children: "Шаг подсети"
 											}),
-											/* @__PURE__ */ (0, $.jsx)("div", {
+											/* @__PURE__ */ (0, Q.jsx)("div", {
 												className: "font-mono tabular-nums text-2xl font-semibold text-[#1f5135] dark:text-[#8fd1a8] mt-0.5",
 												children: et
 											}),
-											/* @__PURE__ */ (0, $.jsxs)("div", {
+											/* @__PURE__ */ (0, Q.jsxs)("div", {
 												className: "font-mono text-xs text-[#57534e] dark:text-[#a5b1c4] mt-0.5",
 												children: ["256 − ", Qe]
 											})
 										]
 									}),
-									/* @__PURE__ */ (0, $.jsxs)("div", {
+									/* @__PURE__ */ (0, Q.jsxs)("div", {
 										className: "p-3.5 rounded-lg border border-[#dfd8ca] dark:border-[#253349] bg-[#faf8f4] dark:bg-[#0d131d]",
 										children: [
-											/* @__PURE__ */ (0, $.jsx)("div", {
+											/* @__PURE__ */ (0, Q.jsx)("div", {
 												className: "text-xs text-[#726b64] dark:text-[#78869c]",
 												children: "Байт Wildcard"
 											}),
-											/* @__PURE__ */ (0, $.jsx)("div", {
+											/* @__PURE__ */ (0, Q.jsx)("div", {
 												className: "font-mono tabular-nums text-2xl font-semibold text-[#1c1917] dark:text-[#ede9e0] mt-0.5",
 												children: tt
 											}),
-											/* @__PURE__ */ (0, $.jsxs)("div", {
+											/* @__PURE__ */ (0, Q.jsxs)("div", {
 												className: "font-mono text-xs text-[#57534e] dark:text-[#a5b1c4] mt-0.5",
 												children: [
 													"255 − ",
 													Qe,
 													" · ",
-													Ff(P)
+													Bf(P)
 												]
 											})
 										]
 									})
 								]
 							}),
-							/* @__PURE__ */ (0, $.jsxs)("div", {
+							/* @__PURE__ */ (0, Q.jsxs)("div", {
 								className: "pt-3 border-t border-[#dfd8ca] dark:border-[#253349] flex flex-wrap items-center gap-1.5",
-								children: [/* @__PURE__ */ (0, $.jsx)("span", {
+								children: [/* @__PURE__ */ (0, Q.jsx)("span", {
 									className: "text-xs text-[#726b64] dark:text-[#78869c] mr-1",
 									children: "Допустимые значения октета маски:"
-								}), Up.map((e) => /* @__PURE__ */ (0, $.jsx)("button", {
+								}), Jp.map((e) => /* @__PURE__ */ (0, Q.jsx)("button", {
 									type: "button",
 									onClick: () => ft(e.count),
 									className: `px-2.5 py-1 rounded-md border font-mono tabular-nums text-xs transition-colors ${Qe === e.val ? "bg-[#ecf0fa] dark:bg-[#19263c] border-[#c7d4ec] dark:border-[#2f466b] text-[#1e3a8a] dark:text-[#8cb4f0] font-semibold" : "bg-[#faf8f4] dark:bg-[#0d131d] border-[#dfd8ca] dark:border-[#253349] text-[#57534e] dark:text-[#a5b1c4] hover:border-[#cdc4b2]"}`,
@@ -64267,28 +65839,28 @@ var Zp = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 							})
 						]
 					}),
-					d === "cheatsheet" && /* @__PURE__ */ (0, $.jsxs)("div", {
+					d === "cheatsheet" && /* @__PURE__ */ (0, Q.jsxs)("div", {
 						className: "rounded-[10px] border border-[#dfd8ca] dark:border-[#253349] bg-[#fffdf9] dark:bg-[#141d2c] p-5 sm:p-6 space-y-4",
-						children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+						children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 							className: "flex flex-wrap items-start justify-between gap-3",
-							children: [/* @__PURE__ */ (0, $.jsxs)("div", { children: [/* @__PURE__ */ (0, $.jsx)("h2", {
+							children: [/* @__PURE__ */ (0, Q.jsxs)("div", { children: [/* @__PURE__ */ (0, Q.jsx)("h2", {
 								className: "text-xl sm:text-2xl font-semibold text-[#1c1917] dark:text-[#ede9e0]",
 								style: { fontFamily: "'Source Serif 4', 'Fraunces', Georgia, serif" },
 								children: "Справочная таблица префиксов CIDR и Wildcard"
-							}), /* @__PURE__ */ (0, $.jsx)("p", {
+							}), /* @__PURE__ */ (0, Q.jsx)("p", {
 								className: "text-xs sm:text-sm text-[#57534e] dark:text-[#a5b1c4] mt-1",
 								children: "Выберите любую строку (кликом или Enter), чтобы сразу открыть этот префикс в калькуляторе."
-							})] }), /* @__PURE__ */ (0, $.jsxs)("div", {
+							})] }), /* @__PURE__ */ (0, Q.jsxs)("div", {
 								role: "group",
 								"aria-label": "Диапазон префиксов",
 								className: "grid grid-cols-2 w-full sm:w-auto sm:inline-flex gap-1 p-1 rounded-lg border border-[#dfd8ca] dark:border-[#253349] bg-[#f4f0e7] dark:bg-[#101723]",
-								children: [/* @__PURE__ */ (0, $.jsx)("button", {
+								children: [/* @__PURE__ */ (0, Q.jsx)("button", {
 									type: "button",
 									onClick: () => A("common"),
 									"aria-pressed": be === "common",
 									className: `px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap transition-colors ${be === "common" ? "bg-[#fffdf9] dark:bg-[#1b2638] text-[#1e3a8a] dark:text-[#8cb4f0] shadow-xs" : "text-[#57534e] dark:text-[#a5b1c4]"}`,
 									children: "Частые (/16–/32)"
-								}), /* @__PURE__ */ (0, $.jsx)("button", {
+								}), /* @__PURE__ */ (0, Q.jsx)("button", {
 									type: "button",
 									onClick: () => A("all"),
 									"aria-pressed": be === "all",
@@ -64296,47 +65868,47 @@ var Zp = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 									children: "Все (/8–/32 · § 5.4)"
 								})]
 							})]
-						}), /* @__PURE__ */ (0, $.jsx)("div", {
+						}), /* @__PURE__ */ (0, Q.jsx)("div", {
 							className: "overflow-x-auto rounded-lg border border-[#dfd8ca] dark:border-[#253349]",
-							children: /* @__PURE__ */ (0, $.jsxs)("table", {
+							children: /* @__PURE__ */ (0, Q.jsxs)("table", {
 								className: "w-full text-left border-collapse text-xs sm:text-sm",
-								children: [/* @__PURE__ */ (0, $.jsx)("thead", { children: /* @__PURE__ */ (0, $.jsxs)("tr", {
+								children: [/* @__PURE__ */ (0, Q.jsx)("thead", { children: /* @__PURE__ */ (0, Q.jsxs)("tr", {
 									className: "border-b border-[#dfd8ca] dark:border-[#253349] bg-[#f4f0e7] dark:bg-[#131b29] text-[#57534e] dark:text-[#a5b1c4]",
 									children: [
-										/* @__PURE__ */ (0, $.jsx)("th", {
+										/* @__PURE__ */ (0, Q.jsx)("th", {
 											className: "py-2.5 px-3 font-semibold whitespace-nowrap",
 											children: "CIDR"
 										}),
-										/* @__PURE__ */ (0, $.jsx)("th", {
+										/* @__PURE__ */ (0, Q.jsx)("th", {
 											className: "py-2.5 px-3 font-semibold whitespace-nowrap",
 											children: "Маска"
 										}),
-										/* @__PURE__ */ (0, $.jsx)("th", {
+										/* @__PURE__ */ (0, Q.jsx)("th", {
 											className: "py-2.5 px-3 font-semibold whitespace-nowrap",
 											children: "Wildcard"
 										}),
-										/* @__PURE__ */ (0, $.jsx)("th", {
+										/* @__PURE__ */ (0, Q.jsx)("th", {
 											className: "py-2.5 px-3 font-semibold whitespace-nowrap",
 											children: "Шаг / октет"
 										}),
-										/* @__PURE__ */ (0, $.jsx)("th", {
+										/* @__PURE__ */ (0, Q.jsx)("th", {
 											className: "py-2.5 px-3 font-semibold whitespace-nowrap text-right",
 											children: "Рабочих"
 										}),
-										/* @__PURE__ */ (0, $.jsx)("th", {
+										/* @__PURE__ */ (0, Q.jsx)("th", {
 											className: "py-2.5 px-3 font-semibold whitespace-nowrap text-right",
 											children: "Разбор"
 										})
 									]
-								}) }), /* @__PURE__ */ (0, $.jsx)("tbody", {
+								}) }), /* @__PURE__ */ (0, Q.jsx)("tbody", {
 									className: "divide-y divide-[#dfd8ca] dark:divide-[#253349]",
 									children: St.map((e) => {
-										let t = If(e), n = 2 ** (32 - e), r = e === 32 ? 1 : e === 31 ? 2 : n - 2, i = () => {
+										let t = Vf(e), n = 2 ** (32 - e), r = e === 32 ? 1 : e === 31 ? 2 : n - 2, i = () => {
 											pe(e);
-											let t = Af(ue);
+											let t = Ff(ue);
 											t && de(`${t.ip}/${e}`), f("calculator");
 										};
-										return /* @__PURE__ */ (0, $.jsxs)("tr", {
+										return /* @__PURE__ */ (0, Q.jsxs)("tr", {
 											tabIndex: 0,
 											onClick: i,
 											onKeyDown: (e) => {
@@ -64344,27 +65916,27 @@ var Zp = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 											},
 											className: "cursor-pointer hover:bg-[#f4f0e7]/70 dark:hover:bg-[#1b2638]/60 focus:outline-none focus:bg-[#ecf0fa]/70 dark:focus:bg-[#19263c]/70 transition-colors text-[#292524] dark:text-[#dad5cb]",
 											children: [
-												/* @__PURE__ */ (0, $.jsxs)("td", {
+												/* @__PURE__ */ (0, Q.jsxs)("td", {
 													className: "py-2.5 px-3 font-mono tabular-nums font-semibold text-[#1e3a8a] dark:text-[#8cb4f0] whitespace-nowrap",
 													children: ["/", e]
 												}),
-												/* @__PURE__ */ (0, $.jsx)("td", {
+												/* @__PURE__ */ (0, Q.jsx)("td", {
 													className: "py-2.5 px-3 font-mono tabular-nums whitespace-nowrap",
-													children: Pf(e)
+													children: zf(e)
 												}),
-												/* @__PURE__ */ (0, $.jsx)("td", {
+												/* @__PURE__ */ (0, Q.jsx)("td", {
 													className: "py-2.5 px-3 font-mono tabular-nums text-[#57534e] dark:text-[#a5b1c4] whitespace-nowrap",
-													children: Ff(e)
+													children: Bf(e)
 												}),
-												/* @__PURE__ */ (0, $.jsx)("td", {
+												/* @__PURE__ */ (0, Q.jsx)("td", {
 													className: "py-2.5 px-3 whitespace-nowrap text-xs",
-													children: t.isFullBoundary ? /* @__PURE__ */ (0, $.jsxs)("span", { children: [
+													children: t.isFullBoundary ? /* @__PURE__ */ (0, Q.jsxs)("span", { children: [
 														"Граница ",
 														t.octet,
 														"-го октета"
-													] }) : /* @__PURE__ */ (0, $.jsxs)("span", { children: [
+													] }) : /* @__PURE__ */ (0, Q.jsxs)("span", { children: [
 														"Шаг ",
-														/* @__PURE__ */ (0, $.jsx)("span", {
+														/* @__PURE__ */ (0, Q.jsx)("span", {
 															className: "font-mono tabular-nums font-semibold",
 															children: t.step
 														}),
@@ -64373,11 +65945,11 @@ var Zp = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 														"-й окт."
 													] })
 												}),
-												/* @__PURE__ */ (0, $.jsxs)("td", {
+												/* @__PURE__ */ (0, Q.jsxs)("td", {
 													className: "py-2.5 px-3 font-mono tabular-nums font-semibold text-[#1f5135] dark:text-[#8fd1a8] text-right whitespace-nowrap",
 													children: [r.toLocaleString("ru-RU"), e === 31 ? " (P2P)" : ""]
 												}),
-												/* @__PURE__ */ (0, $.jsx)("td", {
+												/* @__PURE__ */ (0, Q.jsx)("td", {
 													className: "py-2.5 px-3 text-right whitespace-nowrap text-xs text-[#1e3a8a] dark:text-[#8cb4f0] font-medium",
 													children: "Открыть →"
 												})
@@ -64390,10 +65962,10 @@ var Zp = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 					})
 				]
 			}),
-			l === "ipv6" && /* @__PURE__ */ (0, $.jsxs)("div", {
+			l === "ipv6" && /* @__PURE__ */ (0, Q.jsxs)("div", {
 				className: "space-y-5 min-w-0",
 				children: [
-					/* @__PURE__ */ (0, $.jsx)("div", {
+					/* @__PURE__ */ (0, Q.jsx)("div", {
 						role: "tablist",
 						"aria-label": "Инструменты IPv6",
 						className: "flex flex-wrap items-center gap-1.5",
@@ -64402,7 +65974,7 @@ var Zp = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 							["inspector", "Разбор адреса IPv6"],
 							["tools", "EUI-64 и /48→/64"],
 							["guide", "Шпаргалка IPv6"]
-						].map(([e, t]) => /* @__PURE__ */ (0, $.jsx)("button", {
+						].map(([e, t]) => /* @__PURE__ */ (0, Q.jsx)("button", {
 							type: "button",
 							role: "tab",
 							"aria-selected": j === e,
@@ -64411,36 +65983,36 @@ var Zp = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 							children: t
 						}, e))
 					}),
-					j === "practice" && /* @__PURE__ */ (0, $.jsxs)("div", {
+					j === "practice" && /* @__PURE__ */ (0, Q.jsxs)("div", {
 						className: "grid grid-cols-1 lg:grid-cols-12 gap-5 items-start",
-						children: [/* @__PURE__ */ (0, $.jsxs)("aside", {
+						children: [/* @__PURE__ */ (0, Q.jsxs)("aside", {
 							className: "order-2 lg:order-1 lg:col-span-4 rounded-[10px] border border-[#dfd8ca] dark:border-[#253349] bg-[#fffdf9] dark:bg-[#141d2c] p-4 space-y-3",
 							children: [
-								/* @__PURE__ */ (0, $.jsx)("div", {
+								/* @__PURE__ */ (0, Q.jsx)("div", {
 									className: "text-xs font-semibold text-[#726b64] dark:text-[#78869c]",
 									children: "Навыки IPv6 (серия без повторов)"
 								}),
-								/* @__PURE__ */ (0, $.jsx)("div", {
+								/* @__PURE__ */ (0, Q.jsx)("div", {
 									className: "space-y-1",
-									children: dp.map((e) => {
+									children: gp.map((e) => {
 										let t = Se === e.id, n = Ve[e.id] || 0;
-										return /* @__PURE__ */ (0, $.jsxs)("button", {
+										return /* @__PURE__ */ (0, Q.jsxs)("button", {
 											type: "button",
 											onClick: () => pt(e.id),
 											className: `w-full text-left px-3 py-2 rounded-md border text-xs transition-colors flex items-center justify-between gap-2 ${t ? "bg-[#ecf0fa] dark:bg-[#19263c] border-[#c7d4ec] dark:border-[#2f466b] text-[#1e3a8a] dark:text-[#8cb4f0] font-semibold" : "bg-[#faf8f4] dark:bg-[#0d131d] border-transparent text-[#292524] dark:text-[#dad5cb] hover:border-[#dfd8ca] dark:hover:border-[#253349]"}`,
-											children: [/* @__PURE__ */ (0, $.jsx)("span", { children: e.label }), n > 0 && /* @__PURE__ */ (0, $.jsxs)("span", {
+											children: [/* @__PURE__ */ (0, Q.jsx)("span", { children: e.label }), n > 0 && /* @__PURE__ */ (0, Q.jsxs)("span", {
 												className: "font-mono tabular-nums text-[11px] text-[#1f5135] dark:text-[#8fd1a8]",
 												children: ["✓ ", n]
 											})]
 										}, e.id);
 									})
 								}),
-								/* @__PURE__ */ (0, $.jsxs)("div", {
+								/* @__PURE__ */ (0, Q.jsxs)("div", {
 									className: "pt-3 border-t border-[#dfd8ca] dark:border-[#253349] flex items-center justify-between text-xs text-[#57534e] dark:text-[#a5b1c4]",
-									children: [/* @__PURE__ */ (0, $.jsxs)("span", { children: [
+									children: [/* @__PURE__ */ (0, Q.jsxs)("span", { children: [
 										"Прогресс",
 										" ",
-										/* @__PURE__ */ (0, $.jsxs)("strong", {
+										/* @__PURE__ */ (0, Q.jsxs)("strong", {
 											className: "font-mono tabular-nums text-[#1c1917] dark:text-[#ede9e0]",
 											children: [
 												Math.min(De + 1, we.length),
@@ -64448,26 +66020,26 @@ var Zp = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 												we.length
 											]
 										})
-									] }), /* @__PURE__ */ (0, $.jsxs)("span", { children: [
+									] }), /* @__PURE__ */ (0, Q.jsxs)("span", { children: [
 										"Верно:",
 										" ",
-										/* @__PURE__ */ (0, $.jsx)("strong", {
+										/* @__PURE__ */ (0, Q.jsx)("strong", {
 											className: "font-mono tabular-nums text-[#1f5135] dark:text-[#8fd1a8]",
 											children: Oe
 										})
 									] })]
 								})
 							]
-						}), /* @__PURE__ */ (0, $.jsx)("div", {
+						}), /* @__PURE__ */ (0, Q.jsx)("div", {
 							className: "order-1 lg:order-2 lg:col-span-8 rounded-[10px] border border-[#dfd8ca] dark:border-[#253349] bg-[#fffdf9] dark:bg-[#141d2c] p-5 sm:p-6 space-y-5 min-w-0",
-							children: Le ? /* @__PURE__ */ (0, $.jsxs)("div", {
+							children: Le ? /* @__PURE__ */ (0, Q.jsxs)("div", {
 								className: "space-y-4",
 								children: [
-									/* @__PURE__ */ (0, $.jsx)("div", {
+									/* @__PURE__ */ (0, Q.jsx)("div", {
 										className: "text-xs font-mono text-[#726b64] dark:text-[#78869c]",
 										children: "Серия IPv6 завершена"
 									}),
-									/* @__PURE__ */ (0, $.jsxs)("h2", {
+									/* @__PURE__ */ (0, Q.jsxs)("h2", {
 										className: "text-2xl font-semibold text-[#1c1917] dark:text-[#ede9e0]",
 										style: { fontFamily: "'Source Serif 4', 'Fraunces', Georgia, serif" },
 										children: [
@@ -64477,28 +66049,28 @@ var Zp = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 											we.length
 										]
 									}),
-									/* @__PURE__ */ (0, $.jsx)("p", {
+									/* @__PURE__ */ (0, Q.jsx)("p", {
 										className: "text-sm text-[#57534e] dark:text-[#a5b1c4]",
 										children: Oe >= 7 ? "Порог зачёта (7/10) пройден. Можно переходить к следующему навыку или повторить серию." : "Для зачёта серии нужно минимум 7 верных ответов. Попробуйте ещё раз."
 									}),
-									ze !== null && /* @__PURE__ */ (0, $.jsx)("p", {
+									ze !== null && /* @__PURE__ */ (0, Q.jsx)("p", {
 										role: "status",
 										className: `text-xs font-medium ${ze ? "text-[#1f5135] dark:text-[#8fd1a8]" : "text-[#8a2c2c] dark:text-[#e59898]"}`,
 										children: ze ? "Локальная квитанция сохранена." : "Не удалось сохранить локальную квитанцию."
 									}),
-									/* @__PURE__ */ (0, $.jsxs)("button", {
+									/* @__PURE__ */ (0, Q.jsxs)("button", {
 										type: "button",
 										onClick: () => pt(Se),
 										className: "inline-flex items-center gap-1.5 px-4 py-2.5 rounded-md text-xs sm:text-sm border border-[#bfb29b] dark:border-[#6f624f] bg-[#e8dfd0] dark:bg-[#363027] text-[#1c1917] dark:text-[#f5efe4] font-semibold hover:bg-[#ddd1bc] dark:hover:bg-[#443c31] hover:border-[#a8997f] dark:hover:border-[#8a7a63] disabled:bg-[#f4f0e7] dark:disabled:bg-[#1a2230] disabled:border-[#dfd8ca] dark:disabled:border-[#263245] disabled:text-[#9a9287] dark:disabled:text-[#667388] disabled:opacity-80 shadow-xs disabled:shadow-none transition-colors cursor-pointer disabled:cursor-default",
-										children: [/* @__PURE__ */ (0, $.jsx)(Ee, { className: "w-4 h-4" }), /* @__PURE__ */ (0, $.jsxs)("span", { children: [
+										children: [/* @__PURE__ */ (0, Q.jsx)(Ee, { className: "w-4 h-4" }), /* @__PURE__ */ (0, Q.jsxs)("span", { children: [
 											"Ещё ",
-											Bp,
+											Gp,
 											" заданий"
 										] })]
 									})
 								]
-							}) : /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [
-								/* @__PURE__ */ (0, $.jsxs)("div", {
+							}) : /* @__PURE__ */ (0, Q.jsxs)(Q.Fragment, { children: [
+								/* @__PURE__ */ (0, Q.jsxs)("div", {
 									className: "text-xs font-mono tabular-nums text-[#726b64] dark:text-[#78869c]",
 									children: [
 										"Задание ",
@@ -64507,21 +66079,21 @@ var Zp = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 										we.length,
 										" ·",
 										" ",
-										dp.find((e) => e.id === Se)?.label
+										gp.find((e) => e.id === Se)?.label
 									]
 								}),
-								/* @__PURE__ */ (0, $.jsx)("h2", {
+								/* @__PURE__ */ (0, Q.jsx)("h2", {
 									className: "text-lg sm:text-xl font-semibold text-[#1c1917] dark:text-[#ede9e0] leading-relaxed break-words",
 									style: { fontFamily: "'Source Serif 4', 'Fraunces', Georgia, serif" },
 									children: Ye.question
 								}),
-								Ye.input ? /* @__PURE__ */ (0, $.jsxs)("div", {
+								Ye.input ? /* @__PURE__ */ (0, Q.jsxs)("div", {
 									className: "space-y-1.5",
-									children: [/* @__PURE__ */ (0, $.jsx)("label", {
+									children: [/* @__PURE__ */ (0, Q.jsx)("label", {
 										htmlFor: "iplab-v6-answer",
 										className: "block text-xs font-medium text-[#726b64] dark:text-[#78869c]",
 										children: "Ваш ответ (ввод и Enter для проверки)"
-									}), /* @__PURE__ */ (0, $.jsx)("input", {
+									}), /* @__PURE__ */ (0, Q.jsx)("input", {
 										id: "iplab-v6-answer",
 										type: "text",
 										value: Ae,
@@ -64533,66 +66105,66 @@ var Zp = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 										placeholder: Ye.placeholder || "Введите IPv6-адрес",
 										className: "w-full px-3.5 py-2.5 rounded-md border border-[#cdc4b2] dark:border-[#344662] bg-[#faf8f4] dark:bg-[#0d131d] font-mono text-base sm:text-sm text-[#1c1917] dark:text-[#ede9e0] focus:outline-none focus:border-[#1e3a8a] dark:focus:border-[#8cb4f0]"
 									})]
-								}) : /* @__PURE__ */ (0, $.jsx)("div", {
+								}) : /* @__PURE__ */ (0, Q.jsx)("div", {
 									className: "grid grid-cols-1 gap-2",
 									children: Ye.options?.map((e, t) => {
 										let n = Me === e, r = e === Ye.answer, i = !!Me, a = "bg-[#faf8f4] dark:bg-[#0d131d] border-[#dfd8ca] dark:border-[#253349] text-[#1c1917] dark:text-[#ede9e0] hover:bg-[#f2ece0] dark:hover:bg-[#1b1a18] hover:border-[#c6b69d] dark:hover:border-[#635643]", o = "bg-transparent", s = "border-[#d6cec0] dark:border-[#2c3d57] bg-[#fffdf9] dark:bg-[#141d2c] text-[#726b64] dark:text-[#8a99b0]";
-										return N ? r ? (a = "bg-[#e8f4ec] dark:bg-[#12291f] border-[#2d7a4f] dark:border-[#4ade80] ring-2 ring-[#2d7a4f]/20 dark:ring-[#4ade80]/25 text-[#17422a] dark:text-[#a7f3c4] font-semibold shadow-[0_2px_10px_-3px_rgba(31,81,53,0.18)]", o = "bg-[#1f5135] dark:bg-[#4ade80]", s = "border-[#1f5135] dark:border-[#4ade80] bg-[#1f5135] dark:bg-[#4ade80] text-[#fffdf9] dark:text-[#081c11] font-bold") : n && !r ? (a = "bg-[#f9ebeb] dark:bg-[#2c171a] border-[#b43c3c] dark:border-[#f87171] ring-2 ring-[#b43c3c]/20 dark:ring-[#f87171]/25 text-[#7f2323] dark:text-[#fecaca] font-medium", o = "bg-[#b43c3c] dark:bg-[#f87171]", s = "border-[#b43c3c] dark:border-[#f87171] bg-[#b43c3c] dark:bg-[#f87171] text-[#fffdf9] dark:text-[#23090a] font-bold") : a = "bg-[#faf8f4] dark:bg-[#0d131d] border-[#dfd8ca] dark:border-[#253349] text-[#726b64] dark:text-[#78869c] opacity-55" : n ? (a = "bg-[#efe7d8] dark:bg-[#2c261d] border-[#8c6d46] dark:border-[#c8a97e] ring-2 ring-[#8c6d46]/25 dark:ring-[#c8a97e]/30 text-[#1c1917] dark:text-[#faf5eb] font-semibold shadow-[0_4px_14px_-4px_rgba(120,90,52,0.22)] dark:shadow-[0_4px_16px_-4px_rgba(200,169,126,0.22)]", o = "bg-[#7c5c36] dark:bg-[#c8a97e]", s = "border-[#7c5c36] dark:border-[#c8a97e] bg-[#7c5c36] dark:bg-[#c8a97e] text-[#fffdf9] dark:text-[#1a150f] font-bold") : i && (a += " opacity-80 hover:opacity-100"), /* @__PURE__ */ (0, $.jsxs)("button", {
+										return N ? r ? (a = "bg-[#e8f4ec] dark:bg-[#12291f] border-[#2d7a4f] dark:border-[#4ade80] ring-2 ring-[#2d7a4f]/20 dark:ring-[#4ade80]/25 text-[#17422a] dark:text-[#a7f3c4] font-semibold shadow-[0_2px_10px_-3px_rgba(31,81,53,0.18)]", o = "bg-[#1f5135] dark:bg-[#4ade80]", s = "border-[#1f5135] dark:border-[#4ade80] bg-[#1f5135] dark:bg-[#4ade80] text-[#fffdf9] dark:text-[#081c11] font-bold") : n && !r ? (a = "bg-[#f9ebeb] dark:bg-[#2c171a] border-[#b43c3c] dark:border-[#f87171] ring-2 ring-[#b43c3c]/20 dark:ring-[#f87171]/25 text-[#7f2323] dark:text-[#fecaca] font-medium", o = "bg-[#b43c3c] dark:bg-[#f87171]", s = "border-[#b43c3c] dark:border-[#f87171] bg-[#b43c3c] dark:bg-[#f87171] text-[#fffdf9] dark:text-[#23090a] font-bold") : a = "bg-[#faf8f4] dark:bg-[#0d131d] border-[#dfd8ca] dark:border-[#253349] text-[#726b64] dark:text-[#78869c] opacity-55" : n ? (a = "bg-[#efe7d8] dark:bg-[#2c261d] border-[#8c6d46] dark:border-[#c8a97e] ring-2 ring-[#8c6d46]/25 dark:ring-[#c8a97e]/30 text-[#1c1917] dark:text-[#faf5eb] font-semibold shadow-[0_4px_14px_-4px_rgba(120,90,52,0.22)] dark:shadow-[0_4px_16px_-4px_rgba(200,169,126,0.22)]", o = "bg-[#7c5c36] dark:bg-[#c8a97e]", s = "border-[#7c5c36] dark:border-[#c8a97e] bg-[#7c5c36] dark:bg-[#c8a97e] text-[#fffdf9] dark:text-[#1a150f] font-bold") : i && (a += " opacity-80 hover:opacity-100"), /* @__PURE__ */ (0, Q.jsxs)("button", {
 											type: "button",
 											disabled: N,
 											"aria-pressed": n,
 											onClick: () => Ne(e),
 											className: `group relative overflow-hidden pl-4 pr-3.5 py-3 rounded-lg border text-left text-sm flex items-center justify-between gap-3 transition-all duration-150 cursor-pointer disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8c6d46]/50 dark:focus-visible:ring-[#c8a97e]/60 ${a}`,
 											children: [
-												/* @__PURE__ */ (0, $.jsx)("span", {
+												/* @__PURE__ */ (0, Q.jsx)("span", {
 													"aria-hidden": "true",
 													className: `absolute inset-y-0 left-0 w-1 transition-colors duration-150 ${o}`
 												}),
-												/* @__PURE__ */ (0, $.jsxs)("span", {
+												/* @__PURE__ */ (0, Q.jsxs)("span", {
 													className: "flex items-center gap-2.5 min-w-0",
-													children: [/* @__PURE__ */ (0, $.jsx)("span", {
+													children: [/* @__PURE__ */ (0, Q.jsx)("span", {
 														className: `w-6 h-6 rounded-[5px] border font-mono text-xs flex items-center justify-center shrink-0 transition-colors duration-150 ${s}`,
 														children: t + 1
-													}), /* @__PURE__ */ (0, $.jsx)("span", {
+													}), /* @__PURE__ */ (0, Q.jsx)("span", {
 														className: "break-words",
 														children: e
 													})]
 												}),
-												N ? r ? /* @__PURE__ */ (0, $.jsx)(ne, { className: "w-4 h-4 shrink-0 text-[#1f5135] dark:text-[#4ade80]" }) : n ? /* @__PURE__ */ (0, $.jsx)(O, { className: "w-4 h-4 shrink-0 text-[#b43c3c] dark:text-[#f87171]" }) : null : /* @__PURE__ */ (0, $.jsx)("span", {
+												N ? r ? /* @__PURE__ */ (0, Q.jsx)(ne, { className: "w-4 h-4 shrink-0 text-[#1f5135] dark:text-[#4ade80]" }) : n ? /* @__PURE__ */ (0, Q.jsx)(O, { className: "w-4 h-4 shrink-0 text-[#b43c3c] dark:text-[#f87171]" }) : null : /* @__PURE__ */ (0, Q.jsx)("span", {
 													"aria-hidden": "true",
 													className: `w-4 h-4 rounded-full border-[1.5px] flex items-center justify-center shrink-0 transition-all duration-150 ${n ? "border-[#7c5c36] dark:border-[#c8a97e] bg-[#7c5c36] dark:bg-[#c8a97e] text-[#fffdf9] dark:text-[#1a150f] scale-105" : "border-[#cdc4b2] dark:border-[#364964] group-hover:border-[#a88d67] dark:group-hover:border-[#c8a97e]/70"}`,
-													children: n && /* @__PURE__ */ (0, $.jsx)(E, { className: "w-2.5 h-2.5 stroke-[3]" })
+													children: n && /* @__PURE__ */ (0, Q.jsx)(E, { className: "w-2.5 h-2.5 stroke-[3]" })
 												})
 											]
 										}, e);
 									})
 								}),
-								N && /* @__PURE__ */ (0, $.jsxs)("div", {
+								N && /* @__PURE__ */ (0, Q.jsxs)("div", {
 									role: "status",
 									className: `p-4 rounded-lg border space-y-1.5 text-sm leading-relaxed ${Fe ? "bg-[#eef5f0] dark:bg-[#13251d] border-[#c6dacb] dark:border-[#264837] text-[#1f5135] dark:text-[#8fd1a8]" : "bg-[#f8efef] dark:bg-[#2a181a] border-[#e3c8c8] dark:border-[#512c30] text-[#8a2c2c] dark:text-[#e59898]"}`,
 									children: [
-										/* @__PURE__ */ (0, $.jsx)("div", {
+										/* @__PURE__ */ (0, Q.jsx)("div", {
 											className: "font-semibold",
 											children: Fe ? "Верно." : "Не совсем."
 										}),
-										!Fe && /* @__PURE__ */ (0, $.jsxs)("div", {
+										!Fe && /* @__PURE__ */ (0, Q.jsxs)("div", {
 											className: "text-xs font-mono break-all text-[#1c1917] dark:text-[#ede9e0]",
 											children: ["Эталон: ", Ye.answer]
 										}),
-										/* @__PURE__ */ (0, $.jsx)("p", {
+										/* @__PURE__ */ (0, Q.jsx)("p", {
 											className: "text-xs sm:text-sm text-[#292524] dark:text-[#dad5cb]",
 											children: Ye.explanation
 										})
 									]
 								}),
-								/* @__PURE__ */ (0, $.jsx)("div", {
+								/* @__PURE__ */ (0, Q.jsx)("div", {
 									className: "pt-1 flex justify-end",
-									children: N ? /* @__PURE__ */ (0, $.jsxs)("button", {
+									children: N ? /* @__PURE__ */ (0, Q.jsxs)("button", {
 										type: "button",
 										onClick: gt,
 										className: "inline-flex items-center gap-1.5 px-5 py-2.5 rounded-md text-xs sm:text-sm border border-[#bfb29b] dark:border-[#6f624f] bg-[#e8dfd0] dark:bg-[#363027] text-[#1c1917] dark:text-[#f5efe4] font-semibold hover:bg-[#ddd1bc] dark:hover:bg-[#443c31] hover:border-[#a8997f] dark:hover:border-[#8a7a63] disabled:bg-[#f4f0e7] dark:disabled:bg-[#1a2230] disabled:border-[#dfd8ca] dark:disabled:border-[#263245] disabled:text-[#9a9287] dark:disabled:text-[#667388] disabled:opacity-80 shadow-xs disabled:shadow-none transition-colors cursor-pointer disabled:cursor-default",
-										children: [/* @__PURE__ */ (0, $.jsx)("span", { children: De + 1 >= we.length ? "Завершить серию" : "Дальше" }), /* @__PURE__ */ (0, $.jsx)(ee, { className: "w-4 h-4" })]
-									}) : /* @__PURE__ */ (0, $.jsx)("button", {
+										children: [/* @__PURE__ */ (0, Q.jsx)("span", { children: De + 1 >= we.length ? "Завершить серию" : "Дальше" }), /* @__PURE__ */ (0, Q.jsx)(ee, { className: "w-4 h-4" })]
+									}) : /* @__PURE__ */ (0, Q.jsx)("button", {
 										type: "button",
 										disabled: Ye.input ? !Ae.trim() : !Me,
 										onClick: mt,
@@ -64603,28 +66175,28 @@ var Zp = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 							] })
 						})]
 					}),
-					j === "inspector" && /* @__PURE__ */ (0, $.jsxs)("div", {
+					j === "inspector" && /* @__PURE__ */ (0, Q.jsxs)("div", {
 						className: "rounded-[10px] border border-[#dfd8ca] dark:border-[#253349] bg-[#fffdf9] dark:bg-[#141d2c] p-5 sm:p-6 space-y-5",
 						children: [
-							/* @__PURE__ */ (0, $.jsxs)("div", {
+							/* @__PURE__ */ (0, Q.jsxs)("div", {
 								className: "flex flex-wrap items-start justify-between gap-3",
-								children: [/* @__PURE__ */ (0, $.jsxs)("div", { children: [/* @__PURE__ */ (0, $.jsx)("h2", {
+								children: [/* @__PURE__ */ (0, Q.jsxs)("div", { children: [/* @__PURE__ */ (0, Q.jsx)("h2", {
 									className: "text-xl sm:text-2xl font-semibold text-[#1c1917] dark:text-[#ede9e0]",
 									style: { fontFamily: "'Source Serif 4', 'Fraunces', Georgia, serif" },
 									children: "Разбор адреса IPv6 и префиксов (/32–/128)"
-								}), /* @__PURE__ */ (0, $.jsxs)("p", {
+								}), /* @__PURE__ */ (0, Q.jsxs)("p", {
 									className: "text-xs sm:text-sm text-[#57534e] dark:text-[#a5b1c4] mt-1",
 									children: [
 										"Вставьте адрес или ",
-										/* @__PURE__ */ (0, $.jsx)("code", {
+										/* @__PURE__ */ (0, Q.jsx)("code", {
 											className: "font-mono",
 											children: "IPv6/префикс"
 										}),
 										" — инспектор разложит 8 хекстетов и посчитает сеть для выбранной маски."
 									]
-								})] }), /* @__PURE__ */ (0, $.jsx)("div", {
+								})] }), /* @__PURE__ */ (0, Q.jsx)("div", {
 									className: "flex flex-wrap gap-1.5",
-									children: Gp.map((e) => /* @__PURE__ */ (0, $.jsx)("button", {
+									children: Xp.map((e) => /* @__PURE__ */ (0, Q.jsx)("button", {
 										type: "button",
 										onClick: () => {
 											We(e.value), Ke(e.prefix);
@@ -64634,15 +66206,15 @@ var Zp = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 									}, e.label))
 								})]
 							}),
-							/* @__PURE__ */ (0, $.jsxs)("div", {
+							/* @__PURE__ */ (0, Q.jsxs)("div", {
 								className: "grid grid-cols-1 md:grid-cols-12 gap-3 items-end",
-								children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+								children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 									className: "md:col-span-8",
-									children: [/* @__PURE__ */ (0, $.jsx)("label", {
+									children: [/* @__PURE__ */ (0, Q.jsx)("label", {
 										htmlFor: "iplab-v6-inspect",
 										className: "block text-xs font-semibold text-[#726b64] dark:text-[#78869c] mb-1",
 										children: "IPv6-адрес (можно сразу с /48, /56, /64 или /127)"
-									}), /* @__PURE__ */ (0, $.jsx)("input", {
+									}), /* @__PURE__ */ (0, Q.jsx)("input", {
 										id: "iplab-v6-inspect",
 										type: "text",
 										value: Ue,
@@ -64658,14 +66230,14 @@ var Zp = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 										placeholder: "2001:db8:abcd:100::1/56",
 										className: "w-full px-3.5 py-2.5 rounded-md border border-[#cdc4b2] dark:border-[#344662] bg-[#faf8f4] dark:bg-[#0d131d] font-mono text-base sm:text-sm text-[#1c1917] dark:text-[#ede9e0]"
 									})]
-								}), /* @__PURE__ */ (0, $.jsxs)("div", {
+								}), /* @__PURE__ */ (0, Q.jsxs)("div", {
 									className: "md:col-span-4",
-									children: [/* @__PURE__ */ (0, $.jsx)("div", {
+									children: [/* @__PURE__ */ (0, Q.jsx)("div", {
 										className: "text-xs font-semibold text-[#726b64] dark:text-[#78869c] mb-1",
 										children: "Быстрая маска префикса"
-									}), /* @__PURE__ */ (0, $.jsx)("div", {
+									}), /* @__PURE__ */ (0, Q.jsx)("div", {
 										className: "flex flex-wrap gap-1",
-										children: Kp.map((e) => /* @__PURE__ */ (0, $.jsxs)("button", {
+										children: Zp.map((e) => /* @__PURE__ */ (0, Q.jsxs)("button", {
 											type: "button",
 											onClick: () => {
 												Ke(e), We((t) => `${t.trim().split("/")[0]}/${e}`);
@@ -64676,22 +66248,22 @@ var Zp = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 									})]
 								})]
 							}),
-							Ze.valid ? /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [/* @__PURE__ */ (0, $.jsx)("div", {
+							Ze.valid ? /* @__PURE__ */ (0, Q.jsxs)(Q.Fragment, { children: [/* @__PURE__ */ (0, Q.jsx)("div", {
 								className: "grid grid-cols-4 sm:grid-cols-8 gap-2",
 								children: Ze.hextets.map((e, t) => {
 									let n = (t + 1) * 16 <= Ze.prefixLength, r = t * 16 < Ze.prefixLength && !n;
-									return /* @__PURE__ */ (0, $.jsxs)("div", {
+									return /* @__PURE__ */ (0, Q.jsxs)("div", {
 										className: `p-2 rounded-md border text-center ${n ? "bg-[#ecf0fa] dark:bg-[#19263c] border-[#c7d4ec] dark:border-[#2f466b]" : r ? "bg-[#f4f0e7] dark:bg-[#192434] border-[#1e3a8a]/50 dark:border-[#8cb4f0]/50" : "bg-[#faf8f4] dark:bg-[#0d131d] border-[#dfd8ca] dark:border-[#253349]"}`,
-										children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+										children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 											className: "text-[10px] text-[#726b64] dark:text-[#78869c]",
 											children: ["H", t + 1]
-										}), /* @__PURE__ */ (0, $.jsx)("div", {
+										}), /* @__PURE__ */ (0, Q.jsx)("div", {
 											className: "font-mono text-xs sm:text-sm font-semibold text-[#1c1917] dark:text-[#ede9e0] mt-0.5",
 											children: e
 										})]
 									}, t);
 								})
-							}), /* @__PURE__ */ (0, $.jsxs)("div", {
+							}), /* @__PURE__ */ (0, Q.jsxs)("div", {
 								className: "grid grid-cols-1 md:grid-cols-2 gap-3",
 								children: [[
 									{
@@ -64713,105 +66285,105 @@ var Zp = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 										tone: "text-[#1c1917] dark:text-[#ede9e0]",
 										wide: !0
 									}
-								].map((e) => /* @__PURE__ */ (0, $.jsxs)("div", {
+								].map((e) => /* @__PURE__ */ (0, Q.jsxs)("div", {
 									className: `p-3.5 rounded-lg border border-[#dfd8ca] dark:border-[#253349] bg-[#faf8f4] dark:bg-[#0d131d] flex items-start justify-between gap-2 ${e.wide ? "md:col-span-2" : ""}`,
-									children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+									children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 										className: "min-w-0",
-										children: [/* @__PURE__ */ (0, $.jsx)("div", {
+										children: [/* @__PURE__ */ (0, Q.jsx)("div", {
 											className: "text-xs text-[#726b64] dark:text-[#78869c]",
 											children: e.label
-										}), /* @__PURE__ */ (0, $.jsx)("div", {
+										}), /* @__PURE__ */ (0, Q.jsx)("div", {
 											className: `font-mono text-sm font-semibold mt-1 break-all ${e.tone}`,
 											children: e.val
 										})]
-									}), /* @__PURE__ */ (0, $.jsx)("button", {
+									}), /* @__PURE__ */ (0, Q.jsx)("button", {
 										type: "button",
 										onClick: () => ot(e.key, e.val),
 										className: "shrink-0 p-1.5 rounded border border-transparent hover:border-[#dfd8ca] dark:hover:border-[#253349] text-[#726b64] hover:text-[#1c1917] dark:hover:text-[#ede9e0]",
 										title: "Скопировать",
 										"aria-label": `Скопировать ${e.label}`,
-										children: qe === e.key ? /* @__PURE__ */ (0, $.jsx)(E, { className: "w-3.5 h-3.5 text-[#1f5135] dark:text-[#8fd1a8]" }) : /* @__PURE__ */ (0, $.jsx)(se, { className: "w-3.5 h-3.5" })
+										children: qe === e.key ? /* @__PURE__ */ (0, Q.jsx)(E, { className: "w-3.5 h-3.5 text-[#1f5135] dark:text-[#8fd1a8]" }) : /* @__PURE__ */ (0, Q.jsx)(se, { className: "w-3.5 h-3.5" })
 									})]
-								}, e.key)), /* @__PURE__ */ (0, $.jsxs)("div", {
+								}, e.key)), /* @__PURE__ */ (0, Q.jsxs)("div", {
 									className: "p-4 rounded-lg border border-[#dfd8ca] dark:border-[#253349] bg-[#f4f0e7] dark:bg-[#131b29] md:col-span-2 space-y-1.5",
 									children: [
-										/* @__PURE__ */ (0, $.jsxs)("div", {
+										/* @__PURE__ */ (0, Q.jsxs)("div", {
 											className: "flex flex-wrap items-center gap-2 text-sm",
 											children: [
-												/* @__PURE__ */ (0, $.jsx)("strong", {
+												/* @__PURE__ */ (0, Q.jsx)("strong", {
 													className: "font-semibold text-[#1c1917] dark:text-[#ede9e0]",
 													children: Ze.typeName
 												}),
-												/* @__PURE__ */ (0, $.jsx)("span", {
+												/* @__PURE__ */ (0, Q.jsx)("span", {
 													"aria-hidden": "true",
 													className: "text-[#726b64]",
 													children: "·"
 												}),
-												/* @__PURE__ */ (0, $.jsx)("span", {
+												/* @__PURE__ */ (0, Q.jsx)("span", {
 													className: "font-mono text-xs text-[#1e3a8a] dark:text-[#8cb4f0]",
 													children: Ze.typeRange
 												})
 											]
 										}),
-										/* @__PURE__ */ (0, $.jsx)("p", {
+										/* @__PURE__ */ (0, Q.jsx)("p", {
 											className: "text-xs sm:text-sm text-[#57534e] dark:text-[#a5b1c4] leading-relaxed",
 											children: Ze.typeNote
 										}),
-										/* @__PURE__ */ (0, $.jsx)("p", {
+										/* @__PURE__ */ (0, Q.jsx)("p", {
 											className: "text-xs text-[#1e3a8a] dark:text-[#8cb4f0] font-medium",
 											children: Ze.prefixNote
 										})
 									]
 								})]
-							})] }) : /* @__PURE__ */ (0, $.jsx)("div", {
+							})] }) : /* @__PURE__ */ (0, Q.jsx)("div", {
 								role: "status",
 								className: "p-4 rounded-lg border border-[#e3c8c8] dark:border-[#512c30] bg-[#f8efef] dark:bg-[#2a181a] text-sm text-[#8a2c2c] dark:text-[#e59898]",
 								children: Ze.error
 							})
 						]
 					}),
-					j === "tools" && /* @__PURE__ */ (0, $.jsx)(Ap, {}),
-					j === "guide" && /* @__PURE__ */ (0, $.jsxs)("div", {
+					j === "tools" && /* @__PURE__ */ (0, Q.jsx)(Fp, {}),
+					j === "guide" && /* @__PURE__ */ (0, Q.jsxs)("div", {
 						className: "grid grid-cols-1 md:grid-cols-2 gap-4",
 						children: [
-							/* @__PURE__ */ (0, $.jsxs)("section", {
+							/* @__PURE__ */ (0, Q.jsxs)("section", {
 								className: "rounded-[10px] border border-[#dfd8ca] dark:border-[#253349] bg-[#fffdf9] dark:bg-[#141d2c] p-5 space-y-2.5",
 								children: [
-									/* @__PURE__ */ (0, $.jsx)("div", {
+									/* @__PURE__ */ (0, Q.jsx)("div", {
 										className: "font-mono text-xs text-[#726b64] dark:text-[#78869c]",
 										children: "01"
 									}),
-									/* @__PURE__ */ (0, $.jsx)("h3", {
+									/* @__PURE__ */ (0, Q.jsx)("h3", {
 										className: "text-lg font-semibold text-[#1c1917] dark:text-[#ede9e0]",
 										style: { fontFamily: "'Source Serif 4', 'Fraunces', Georgia, serif" },
 										children: "Иерархия /48 → /56 → /64 и P2P /127"
 									}),
-									/* @__PURE__ */ (0, $.jsxs)("p", {
+									/* @__PURE__ */ (0, Q.jsxs)("p", {
 										className: "text-sm text-[#292524] dark:text-[#dad5cb] leading-relaxed",
 										children: [
 											"Один hex-символ (nibble) = 4 бита. Организация обычно получает ",
-											/* @__PURE__ */ (0, $.jsx)("code", {
+											/* @__PURE__ */ (0, Q.jsx)("code", {
 												className: "font-mono",
 												children: "/48"
 											}),
 											" ",
 											"(256 филиалов ",
-											/* @__PURE__ */ (0, $.jsx)("code", {
+											/* @__PURE__ */ (0, Q.jsx)("code", {
 												className: "font-mono",
 												children: "/56"
 											}),
 											" или 65 536 сетей ",
-											/* @__PURE__ */ (0, $.jsx)("code", {
+											/* @__PURE__ */ (0, Q.jsx)("code", {
 												className: "font-mono",
 												children: "/64"
 											}),
 											"). Клиентские VLAN всегда оставляют ",
-											/* @__PURE__ */ (0, $.jsx)("code", {
+											/* @__PURE__ */ (0, Q.jsx)("code", {
 												className: "font-mono",
 												children: "/64"
 											}),
 											" ради SLAAC, а для P2P-линков RFC 6164 рекомендует ",
-											/* @__PURE__ */ (0, $.jsx)("code", {
+											/* @__PURE__ */ (0, Q.jsx)("code", {
 												className: "font-mono",
 												children: "/127"
 											}),
@@ -64820,35 +66392,35 @@ var Zp = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 									})
 								]
 							}),
-							/* @__PURE__ */ (0, $.jsxs)("section", {
+							/* @__PURE__ */ (0, Q.jsxs)("section", {
 								className: "rounded-[10px] border border-[#dfd8ca] dark:border-[#253349] bg-[#fffdf9] dark:bg-[#141d2c] p-5 space-y-2.5",
 								children: [
-									/* @__PURE__ */ (0, $.jsx)("div", {
+									/* @__PURE__ */ (0, Q.jsx)("div", {
 										className: "font-mono text-xs text-[#726b64] dark:text-[#78869c]",
 										children: "02"
 									}),
-									/* @__PURE__ */ (0, $.jsx)("h3", {
+									/* @__PURE__ */ (0, Q.jsx)("h3", {
 										className: "text-lg font-semibold text-[#1c1917] dark:text-[#ede9e0]",
 										style: { fontFamily: "'Source Serif 4', 'Fraunces', Georgia, serif" },
 										children: "Modified EUI-64 (3 шага из MAC)"
 									}),
-									/* @__PURE__ */ (0, $.jsxs)("p", {
+									/* @__PURE__ */ (0, Q.jsxs)("p", {
 										className: "text-sm text-[#292524] dark:text-[#dad5cb] leading-relaxed",
 										children: [
 											"1) Разделите 48-битный MAC пополам (OUI | NIC). 2) Вставьте в середину",
 											" ",
-											/* @__PURE__ */ (0, $.jsx)("code", {
+											/* @__PURE__ */ (0, Q.jsx)("code", {
 												className: "font-mono",
 												children: "ff:fe"
 											}),
 											". 3) Инвертируйте 7-й бит первого байта (U/L,",
 											" ",
-											/* @__PURE__ */ (0, $.jsx)("code", {
+											/* @__PURE__ */ (0, Q.jsx)("code", {
 												className: "font-mono",
 												children: "XOR 0x02"
 											}),
 											"): например, ",
-											/* @__PURE__ */ (0, $.jsx)("code", {
+											/* @__PURE__ */ (0, Q.jsx)("code", {
 												className: "font-mono",
 												children: "00 → 02"
 											}),
@@ -64857,19 +66429,19 @@ var Zp = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 									})
 								]
 							}),
-							/* @__PURE__ */ (0, $.jsxs)("section", {
+							/* @__PURE__ */ (0, Q.jsxs)("section", {
 								className: "rounded-[10px] border border-[#dfd8ca] dark:border-[#253349] bg-[#fffdf9] dark:bg-[#141d2c] p-5 space-y-2.5",
 								children: [
-									/* @__PURE__ */ (0, $.jsx)("div", {
+									/* @__PURE__ */ (0, Q.jsx)("div", {
 										className: "font-mono text-xs text-[#726b64] dark:text-[#78869c]",
 										children: "03"
 									}),
-									/* @__PURE__ */ (0, $.jsx)("h3", {
+									/* @__PURE__ */ (0, Q.jsx)("h3", {
 										className: "text-lg font-semibold text-[#1c1917] dark:text-[#ede9e0]",
 										style: { fontFamily: "'Source Serif 4', 'Fraunces', Georgia, serif" },
 										children: "Основные типы адресов"
 									}),
-									/* @__PURE__ */ (0, $.jsx)("div", {
+									/* @__PURE__ */ (0, Q.jsx)("div", {
 										className: "divide-y divide-[#dfd8ca] dark:divide-[#253349] text-xs sm:text-sm",
 										children: [
 											["2000::/3", "Global Unicast (2001:db8::/32 — документация)"],
@@ -64877,12 +66449,12 @@ var Zp = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 											["fc00::/7", "Unique Local · внутренние сети (обычно fd00::/8)"],
 											["ff00::/8", "Multicast · заменяет broadcast (ff02::1 — все узлы)"],
 											["::1", "Loopback · аналог 127.0.0.1"]
-										].map(([e, t]) => /* @__PURE__ */ (0, $.jsxs)("div", {
+										].map(([e, t]) => /* @__PURE__ */ (0, Q.jsxs)("div", {
 											className: "py-2 flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-3",
-											children: [/* @__PURE__ */ (0, $.jsx)("span", {
+											children: [/* @__PURE__ */ (0, Q.jsx)("span", {
 												className: "font-mono font-semibold text-[#1e3a8a] dark:text-[#8cb4f0] shrink-0 w-24",
 												children: e
-											}), /* @__PURE__ */ (0, $.jsx)("span", {
+											}), /* @__PURE__ */ (0, Q.jsx)("span", {
 												className: "text-[#57534e] dark:text-[#a5b1c4]",
 												children: t
 											})]
@@ -64890,56 +66462,56 @@ var Zp = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 									})
 								]
 							}),
-							/* @__PURE__ */ (0, $.jsxs)("section", {
+							/* @__PURE__ */ (0, Q.jsxs)("section", {
 								className: "rounded-[10px] border border-[#dfd8ca] dark:border-[#253349] bg-[#fffdf9] dark:bg-[#141d2c] p-5 space-y-2.5",
 								children: [
-									/* @__PURE__ */ (0, $.jsx)("div", {
+									/* @__PURE__ */ (0, Q.jsx)("div", {
 										className: "font-mono text-xs text-[#726b64] dark:text-[#78869c]",
 										children: "04"
 									}),
-									/* @__PURE__ */ (0, $.jsx)("h3", {
+									/* @__PURE__ */ (0, Q.jsx)("h3", {
 										className: "text-lg font-semibold text-[#1c1917] dark:text-[#ede9e0]",
 										style: { fontFamily: "'Source Serif 4', 'Fraunces', Georgia, serif" },
 										children: "NDP, Router Advertisement и SLAAC"
 									}),
-									/* @__PURE__ */ (0, $.jsxs)("ol", {
+									/* @__PURE__ */ (0, Q.jsxs)("ol", {
 										className: "space-y-2 text-xs sm:text-sm text-[#292524] dark:text-[#dad5cb]",
 										children: [
-											/* @__PURE__ */ (0, $.jsxs)("li", { children: [
-												/* @__PURE__ */ (0, $.jsx)("span", {
+											/* @__PURE__ */ (0, Q.jsxs)("li", { children: [
+												/* @__PURE__ */ (0, Q.jsx)("span", {
 													className: "font-mono text-[#1e3a8a] dark:text-[#8cb4f0] mr-2",
 													children: "01"
 												}),
-												/* @__PURE__ */ (0, $.jsx)("strong", { children: "Link-Local:" }),
+												/* @__PURE__ */ (0, Q.jsx)("strong", { children: "Link-Local:" }),
 												" интерфейс сразу формирует адрес из ",
-												/* @__PURE__ */ (0, $.jsx)("span", {
+												/* @__PURE__ */ (0, Q.jsx)("span", {
 													className: "font-mono",
 													children: "fe80::/10"
 												}),
 												"."
 											] }),
-											/* @__PURE__ */ (0, $.jsxs)("li", { children: [
-												/* @__PURE__ */ (0, $.jsx)("span", {
+											/* @__PURE__ */ (0, Q.jsxs)("li", { children: [
+												/* @__PURE__ */ (0, Q.jsx)("span", {
 													className: "font-mono text-[#1e3a8a] dark:text-[#8cb4f0] mr-2",
 													children: "02"
 												}),
-												/* @__PURE__ */ (0, $.jsx)("strong", { children: "DAD:" }),
+												/* @__PURE__ */ (0, Q.jsx)("strong", { children: "DAD:" }),
 												" проверка уникальности адреса через Neighbor Solicitation с источником",
 												" ",
-												/* @__PURE__ */ (0, $.jsx)("span", {
+												/* @__PURE__ */ (0, Q.jsx)("span", {
 													className: "font-mono",
 													children: "::"
 												}),
 												"."
 											] }),
-											/* @__PURE__ */ (0, $.jsxs)("li", { children: [
-												/* @__PURE__ */ (0, $.jsx)("span", {
+											/* @__PURE__ */ (0, Q.jsxs)("li", { children: [
+												/* @__PURE__ */ (0, Q.jsx)("span", {
 													className: "font-mono text-[#1e3a8a] dark:text-[#8cb4f0] mr-2",
 													children: "03"
 												}),
-												/* @__PURE__ */ (0, $.jsx)("strong", { children: "RA + SLAAC:" }),
+												/* @__PURE__ */ (0, Q.jsx)("strong", { children: "RA + SLAAC:" }),
 												" маршрутизатор шлёт префикс ",
-												/* @__PURE__ */ (0, $.jsx)("span", {
+												/* @__PURE__ */ (0, Q.jsx)("span", {
 													className: "font-mono",
 													children: "/64"
 												}),
@@ -64955,7 +66527,7 @@ var Zp = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 			})
 		]
 	});
-}, Qp = [
+}, rm = [
 	{
 		id: "network-cli",
 		title: "Network CLI",
@@ -64969,7 +66541,7 @@ var Zp = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 		id: "linux-lab",
 		title: "Linux Lab",
 		kicker: "SYS-01 · Инструменты NetOps",
-		metric: "28 сценариев · 7 треков",
+		metric: "32 сценария · 8 треков",
 		summary: "POSIX VFS, права и владельцы, systemd-сервисы, диагностика по логам, iproute2/VLSM/VLAN 802.1Q, UFW и кросс-топология Linux + Cisco.",
 		featured: !0,
 		accent: "emerald"
@@ -65016,20 +66588,20 @@ var Zp = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 		accent: "cobalt"
 	}
 ];
-function $p({ id: e }) {
+function im({ id: e }) {
 	let t = `iso-grid-${e}`;
-	return /* @__PURE__ */ (0, $.jsxs)("svg", {
+	return /* @__PURE__ */ (0, Q.jsxs)("svg", {
 		viewBox: "0 0 320 148",
 		className: "w-full h-full block",
 		role: "img",
 		"aria-hidden": "true",
 		children: [
-			/* @__PURE__ */ (0, $.jsx)("defs", { children: /* @__PURE__ */ (0, $.jsx)("pattern", {
+			/* @__PURE__ */ (0, Q.jsx)("defs", { children: /* @__PURE__ */ (0, Q.jsx)("pattern", {
 				id: t,
 				width: "24",
 				height: "14",
 				patternUnits: "userSpaceOnUse",
-				children: /* @__PURE__ */ (0, $.jsx)("path", {
+				children: /* @__PURE__ */ (0, Q.jsx)("path", {
 					d: "M0 7 L12 0 L24 7 L12 14 Z",
 					fill: "none",
 					stroke: "currentColor",
@@ -65037,34 +66609,34 @@ function $p({ id: e }) {
 					strokeWidth: "0.7"
 				})
 			}) }),
-			/* @__PURE__ */ (0, $.jsx)("rect", {
+			/* @__PURE__ */ (0, Q.jsx)("rect", {
 				width: "320",
 				height: "148",
 				fill: `url(#${t})`
 			}),
-			e === "network-cli" && /* @__PURE__ */ (0, $.jsxs)("g", {
+			e === "network-cli" && /* @__PURE__ */ (0, Q.jsxs)("g", {
 				transform: "translate(18, 6)",
 				children: [
-					/* @__PURE__ */ (0, $.jsx)("polygon", {
+					/* @__PURE__ */ (0, Q.jsx)("polygon", {
 						points: "142,126 244,90 142,54 40,90",
 						className: "fill-stone-300/45 dark:fill-slate-950/60"
 					}),
-					/* @__PURE__ */ (0, $.jsx)("polygon", {
+					/* @__PURE__ */ (0, Q.jsx)("polygon", {
 						points: "142,64 232,96 142,128 52,96",
 						className: "fill-[#f3efe7] dark:fill-[#1f242c] stroke-[#8b8274] dark:stroke-slate-500",
 						strokeWidth: "1.2"
 					}),
-					/* @__PURE__ */ (0, $.jsx)("polygon", {
+					/* @__PURE__ */ (0, Q.jsx)("polygon", {
 						points: "52,96 142,128 142,114 52,82",
 						className: "fill-[#e6dfd2] dark:fill-[#171b22] stroke-[#8b8274] dark:stroke-slate-500",
 						strokeWidth: "1.2"
 					}),
-					/* @__PURE__ */ (0, $.jsx)("polygon", {
+					/* @__PURE__ */ (0, Q.jsx)("polygon", {
 						points: "142,128 232,96 232,82 142,114",
 						className: "fill-[#d7cebd] dark:fill-[#12161c] stroke-[#8b8274] dark:stroke-slate-500",
 						strokeWidth: "1.2"
 					}),
-					/* @__PURE__ */ (0, $.jsx)("polygon", {
+					/* @__PURE__ */ (0, Q.jsx)("polygon", {
 						points: "142,50 232,82 142,114 52,82",
 						className: "fill-[#fffdf9] dark:fill-[#262d38] stroke-[#1e3a8a] dark:stroke-[#93c5fd]",
 						strokeWidth: "1.35"
@@ -65076,32 +66648,32 @@ function $p({ id: e }) {
 						3,
 						4,
 						5
-					].map((e) => /* @__PURE__ */ (0, $.jsx)("polygon", {
+					].map((e) => /* @__PURE__ */ (0, Q.jsx)("polygon", {
 						points: `${66 + e * 12},${90 + e * 4.2} ${73 + e * 12},${92.5 + e * 4.2} ${73 + e * 12},${98 + e * 4.2} ${66 + e * 12},${95.5 + e * 4.2}`,
 						className: e < 4 ? "fill-[#1e3a8a] dark:fill-[#93c5fd]" : "fill-[#14532d] dark:fill-[#6ee7b7]"
 					}, e)),
-					/* @__PURE__ */ (0, $.jsx)("polygon", {
+					/* @__PURE__ */ (0, Q.jsx)("polygon", {
 						points: "72,56 142,81 142,68 72,43",
 						className: "fill-[#e6dfd2] dark:fill-[#1a2028] stroke-[#7c7467] dark:stroke-slate-500",
 						strokeWidth: "1.15"
 					}),
-					/* @__PURE__ */ (0, $.jsx)("polygon", {
+					/* @__PURE__ */ (0, Q.jsx)("polygon", {
 						points: "142,81 212,56 212,43 142,68",
 						className: "fill-[#d4cab7] dark:fill-[#131820] stroke-[#7c7467] dark:stroke-slate-500",
 						strokeWidth: "1.15"
 					}),
-					/* @__PURE__ */ (0, $.jsx)("polygon", {
+					/* @__PURE__ */ (0, Q.jsx)("polygon", {
 						points: "142,18 212,43 142,68 72,43",
 						className: "fill-[#ecf0fa] dark:fill-[#182842] stroke-[#1e3a8a] dark:stroke-[#93c5fd]",
 						strokeWidth: "1.35"
 					}),
-					/* @__PURE__ */ (0, $.jsx)("path", {
+					/* @__PURE__ */ (0, Q.jsx)("path", {
 						d: "M116,43 L168,43 M142,31 L142,55",
 						className: "stroke-[#1e3a8a] dark:stroke-[#93c5fd]",
 						strokeWidth: "1.6",
 						strokeLinecap: "round"
 					}),
-					/* @__PURE__ */ (0, $.jsx)("rect", {
+					/* @__PURE__ */ (0, Q.jsx)("rect", {
 						x: "206",
 						y: "16",
 						width: "64",
@@ -65110,7 +66682,7 @@ function $p({ id: e }) {
 						className: "fill-[#1c1917] dark:fill-[#0c121a] stroke-[#1e3a8a] dark:stroke-[#93c5fd]",
 						strokeWidth: "1.2"
 					}),
-					/* @__PURE__ */ (0, $.jsx)("text", {
+					/* @__PURE__ */ (0, Q.jsx)("text", {
 						x: "215",
 						y: "36",
 						className: "fill-[#faf8f4] dark:fill-[#93c5fd] font-mono",
@@ -65118,7 +66690,7 @@ function $p({ id: e }) {
 						fontWeight: "600",
 						children: "SW1#"
 					}),
-					/* @__PURE__ */ (0, $.jsx)("path", {
+					/* @__PURE__ */ (0, Q.jsx)("path", {
 						d: "M206,34 L182,42",
 						className: "stroke-[#1e3a8a] dark:stroke-[#93c5fd]",
 						strokeWidth: "1.2",
@@ -65126,35 +66698,35 @@ function $p({ id: e }) {
 					})
 				]
 			}),
-			e === "linux-lab" && /* @__PURE__ */ (0, $.jsxs)("g", {
+			e === "linux-lab" && /* @__PURE__ */ (0, Q.jsxs)("g", {
 				transform: "translate(16, 4)",
 				children: [
-					/* @__PURE__ */ (0, $.jsx)("polygon", {
+					/* @__PURE__ */ (0, Q.jsx)("polygon", {
 						points: "144,82 238,112 144,136 50,112",
 						className: "fill-[#e6dfd2] dark:fill-[#1a2220] stroke-[#7c7467] dark:stroke-slate-600",
 						strokeWidth: "1.15"
 					}),
-					/* @__PURE__ */ (0, $.jsx)("polygon", {
+					/* @__PURE__ */ (0, Q.jsx)("polygon", {
 						points: "144,54 234,84 144,108 54,84",
 						className: "fill-[#eaf5ee] dark:fill-[#132922] stroke-[#14532d] dark:stroke-[#6ee7b7]",
 						strokeWidth: "1.25"
 					}),
-					/* @__PURE__ */ (0, $.jsx)("polygon", {
+					/* @__PURE__ */ (0, Q.jsx)("polygon", {
 						points: "72,48 144,72 144,56 72,32",
 						className: "fill-[#d7e8dd] dark:fill-[#163329] stroke-[#14532d] dark:stroke-[#6ee7b7]",
 						strokeWidth: "1.2"
 					}),
-					/* @__PURE__ */ (0, $.jsx)("polygon", {
+					/* @__PURE__ */ (0, Q.jsx)("polygon", {
 						points: "144,72 216,48 216,32 144,56",
 						className: "fill-[#c3dccb] dark:fill-[#0f261e] stroke-[#14532d] dark:stroke-[#6ee7b7]",
 						strokeWidth: "1.2"
 					}),
-					/* @__PURE__ */ (0, $.jsx)("polygon", {
+					/* @__PURE__ */ (0, Q.jsx)("polygon", {
 						points: "144,12 216,32 144,56 72,32",
 						className: "fill-[#fffdf9] dark:fill-[#1f2926] stroke-[#14532d] dark:stroke-[#6ee7b7]",
 						strokeWidth: "1.35"
 					}),
-					/* @__PURE__ */ (0, $.jsx)("line", {
+					/* @__PURE__ */ (0, Q.jsx)("line", {
 						x1: "94",
 						y1: "45",
 						x2: "94",
@@ -65163,7 +66735,7 @@ function $p({ id: e }) {
 						strokeWidth: "1",
 						strokeDasharray: "3 2.5"
 					}),
-					/* @__PURE__ */ (0, $.jsx)("line", {
+					/* @__PURE__ */ (0, Q.jsx)("line", {
 						x1: "194",
 						y1: "45",
 						x2: "194",
@@ -65172,7 +66744,7 @@ function $p({ id: e }) {
 						strokeWidth: "1",
 						strokeDasharray: "3 2.5"
 					}),
-					/* @__PURE__ */ (0, $.jsx)("rect", {
+					/* @__PURE__ */ (0, Q.jsx)("rect", {
 						x: "220",
 						y: "18",
 						width: "58",
@@ -65181,7 +66753,7 @@ function $p({ id: e }) {
 						className: "fill-[#1c1917] dark:fill-[#0d1814] stroke-[#14532d] dark:stroke-[#6ee7b7]",
 						strokeWidth: "1.2"
 					}),
-					/* @__PURE__ */ (0, $.jsx)("text", {
+					/* @__PURE__ */ (0, Q.jsx)("text", {
 						x: "230",
 						y: "38",
 						className: "fill-[#eaf5ee] dark:fill-[#6ee7b7] font-mono",
@@ -65189,7 +66761,7 @@ function $p({ id: e }) {
 						fontWeight: "600",
 						children: "$ ip"
 					}),
-					/* @__PURE__ */ (0, $.jsx)("text", {
+					/* @__PURE__ */ (0, Q.jsx)("text", {
 						x: "122",
 						y: "37",
 						className: "fill-[#14532d] dark:fill-[#6ee7b7] font-mono",
@@ -65199,45 +66771,45 @@ function $p({ id: e }) {
 					})
 				]
 			}),
-			e === "ip-lab" && /* @__PURE__ */ (0, $.jsxs)("g", {
+			e === "ip-lab" && /* @__PURE__ */ (0, Q.jsxs)("g", {
 				transform: "translate(14, 4)",
 				children: [
-					/* @__PURE__ */ (0, $.jsx)("polygon", {
+					/* @__PURE__ */ (0, Q.jsx)("polygon", {
 						points: "146,132 252,94 146,56 40,94",
 						className: "fill-[#f3efe7] dark:fill-[#1a2230] stroke-[#8b8274] dark:stroke-slate-600",
 						strokeWidth: "1.15"
 					}),
-					/* @__PURE__ */ (0, $.jsx)("polygon", {
+					/* @__PURE__ */ (0, Q.jsx)("polygon", {
 						points: "52,88 144,121 144,96 52,63",
 						className: "fill-[#d7e2f7] dark:fill-[#1d3458] stroke-[#1e3a8a] dark:stroke-[#93c5fd]",
 						strokeWidth: "1.2"
 					}),
-					/* @__PURE__ */ (0, $.jsx)("polygon", {
+					/* @__PURE__ */ (0, Q.jsx)("polygon", {
 						points: "144,121 190,104 190,79 144,96",
 						className: "fill-[#c3d3f2] dark:fill-[#142642] stroke-[#1e3a8a] dark:stroke-[#93c5fd]",
 						strokeWidth: "1.2"
 					}),
-					/* @__PURE__ */ (0, $.jsx)("polygon", {
+					/* @__PURE__ */ (0, Q.jsx)("polygon", {
 						points: "98,46 190,79 144,96 52,63",
 						className: "fill-[#ecf0fa] dark:fill-[#223c66] stroke-[#1e3a8a] dark:stroke-[#93c5fd]",
 						strokeWidth: "1.35"
 					}),
-					/* @__PURE__ */ (0, $.jsx)("polygon", {
+					/* @__PURE__ */ (0, Q.jsx)("polygon", {
 						points: "154,58 202,75 202,52 154,35",
 						className: "fill-[#d7e8dd] dark:fill-[#16362b] stroke-[#14532d] dark:stroke-[#6ee7b7]",
 						strokeWidth: "1.2"
 					}),
-					/* @__PURE__ */ (0, $.jsx)("polygon", {
+					/* @__PURE__ */ (0, Q.jsx)("polygon", {
 						points: "202,75 246,59 246,36 202,52",
 						className: "fill-[#c0d9c8] dark:fill-[#102920] stroke-[#14532d] dark:stroke-[#6ee7b7]",
 						strokeWidth: "1.2"
 					}),
-					/* @__PURE__ */ (0, $.jsx)("polygon", {
+					/* @__PURE__ */ (0, Q.jsx)("polygon", {
 						points: "198,19 246,36 202,52 154,35",
 						className: "fill-[#eaf5ee] dark:fill-[#1c4536] stroke-[#14532d] dark:stroke-[#6ee7b7]",
 						strokeWidth: "1.35"
 					}),
-					/* @__PURE__ */ (0, $.jsx)("text", {
+					/* @__PURE__ */ (0, Q.jsx)("text", {
 						x: "98",
 						y: "75",
 						className: "fill-[#1e3a8a] dark:fill-[#bfdbfe] font-mono",
@@ -65245,7 +66817,7 @@ function $p({ id: e }) {
 						fontWeight: "700",
 						children: "/25"
 					}),
-					/* @__PURE__ */ (0, $.jsx)("text", {
+					/* @__PURE__ */ (0, Q.jsx)("text", {
 						x: "189",
 						y: "39",
 						className: "fill-[#14532d] dark:fill-[#6ee7b7] font-mono",
@@ -65253,7 +66825,7 @@ function $p({ id: e }) {
 						fontWeight: "700",
 						children: "/26"
 					}),
-					/* @__PURE__ */ (0, $.jsx)("text", {
+					/* @__PURE__ */ (0, Q.jsx)("text", {
 						x: "38",
 						y: "32",
 						className: "fill-stone-500 dark:fill-slate-400 font-mono",
@@ -65262,7 +66834,7 @@ function $p({ id: e }) {
 					})
 				]
 			}),
-			e === "packet-lab" && /* @__PURE__ */ (0, $.jsxs)("g", {
+			e === "packet-lab" && /* @__PURE__ */ (0, Q.jsxs)("g", {
 				transform: "translate(20, 4)",
 				children: [[
 					{
@@ -65285,13 +66857,13 @@ function $p({ id: e }) {
 						label: "L4 · TCP",
 						cls: "fill-[#eaf5ee] dark:fill-[#152d25] stroke-[#14532d] dark:stroke-[#6ee7b7]"
 					}
-				].map((e, t) => /* @__PURE__ */ (0, $.jsxs)("g", {
+				].map((e, t) => /* @__PURE__ */ (0, Q.jsxs)("g", {
 					transform: `translate(0, ${e.dy})`,
-					children: [/* @__PURE__ */ (0, $.jsx)("polygon", {
+					children: [/* @__PURE__ */ (0, Q.jsx)("polygon", {
 						points: "140,12 222,36 140,60 58,36",
 						className: e.cls,
 						strokeWidth: "1.25"
-					}), /* @__PURE__ */ (0, $.jsx)("text", {
+					}), /* @__PURE__ */ (0, Q.jsx)("text", {
 						x: "114",
 						y: "39",
 						className: t === 1 ? "fill-[#7c2d12] dark:fill-[#fdba74] font-mono" : t === 2 ? "fill-[#1e3a8a] dark:fill-[#93c5fd] font-mono" : t === 3 ? "fill-[#14532d] dark:fill-[#6ee7b7] font-mono" : "fill-stone-600 dark:fill-slate-300 font-mono",
@@ -65299,7 +66871,7 @@ function $p({ id: e }) {
 						fontWeight: "600",
 						children: e.label
 					})]
-				}, e.label)), /* @__PURE__ */ (0, $.jsx)("line", {
+				}, e.label)), /* @__PURE__ */ (0, Q.jsx)("line", {
 					x1: "140",
 					y1: "18",
 					x2: "140",
@@ -65309,15 +66881,15 @@ function $p({ id: e }) {
 					strokeDasharray: "2.5 2.5"
 				})]
 			}),
-			e === "network-builder" && /* @__PURE__ */ (0, $.jsxs)("g", {
+			e === "network-builder" && /* @__PURE__ */ (0, Q.jsxs)("g", {
 				transform: "translate(18, 6)",
 				children: [
-					/* @__PURE__ */ (0, $.jsx)("polygon", {
+					/* @__PURE__ */ (0, Q.jsx)("polygon", {
 						points: "142,18 256,66 142,118 28,66",
 						className: "fill-[#f3efe7]/70 dark:fill-[#1b1f26]/80 stroke-[#bfb6a6] dark:stroke-slate-600",
 						strokeWidth: "1.1"
 					}),
-					/* @__PURE__ */ (0, $.jsx)("line", {
+					/* @__PURE__ */ (0, Q.jsx)("line", {
 						x1: "142",
 						y1: "36",
 						x2: "88",
@@ -65325,7 +66897,7 @@ function $p({ id: e }) {
 						className: "stroke-[#1e3a8a] dark:stroke-[#93c5fd]",
 						strokeWidth: "2"
 					}),
-					/* @__PURE__ */ (0, $.jsx)("line", {
+					/* @__PURE__ */ (0, Q.jsx)("line", {
 						x1: "142",
 						y1: "36",
 						x2: "196",
@@ -65333,7 +66905,7 @@ function $p({ id: e }) {
 						className: "stroke-[#1e3a8a] dark:stroke-[#93c5fd]",
 						strokeWidth: "2"
 					}),
-					/* @__PURE__ */ (0, $.jsx)("line", {
+					/* @__PURE__ */ (0, Q.jsx)("line", {
 						x1: "88",
 						y1: "68",
 						x2: "142",
@@ -65341,7 +66913,7 @@ function $p({ id: e }) {
 						className: "stroke-[#14532d] dark:stroke-[#6ee7b7]",
 						strokeWidth: "1.8"
 					}),
-					/* @__PURE__ */ (0, $.jsx)("line", {
+					/* @__PURE__ */ (0, Q.jsx)("line", {
 						x1: "196",
 						y1: "68",
 						x2: "142",
@@ -65371,27 +66943,27 @@ function $p({ id: e }) {
 							cy: 96,
 							root: !1
 						}
-					].map((e, t) => /* @__PURE__ */ (0, $.jsxs)("g", {
+					].map((e, t) => /* @__PURE__ */ (0, Q.jsxs)("g", {
 						transform: `translate(${e.cx}, ${e.cy})`,
 						children: [
-							/* @__PURE__ */ (0, $.jsx)("polygon", {
+							/* @__PURE__ */ (0, Q.jsx)("polygon", {
 								points: "0,-13 18,-5 0,3 -18,-5",
 								className: e.root ? "fill-[#ecf0fa] dark:fill-[#1d3458] stroke-[#1e3a8a] dark:stroke-[#93c5fd]" : "fill-[#fffdf9] dark:fill-[#262b33] stroke-[#6e6860] dark:stroke-slate-400",
 								strokeWidth: "1.25"
 							}),
-							/* @__PURE__ */ (0, $.jsx)("polygon", {
+							/* @__PURE__ */ (0, Q.jsx)("polygon", {
 								points: "-18,-5 0,3 0,12 -18,4",
 								className: "fill-[#e6dfd2] dark:fill-[#181c22] stroke-[#6e6860] dark:stroke-slate-500",
 								strokeWidth: "1"
 							}),
-							/* @__PURE__ */ (0, $.jsx)("polygon", {
+							/* @__PURE__ */ (0, Q.jsx)("polygon", {
 								points: "0,3 18,-5 18,4 0,12",
 								className: "fill-[#d7cebd] dark:fill-[#12161c] stroke-[#6e6860] dark:stroke-slate-500",
 								strokeWidth: "1"
 							})
 						]
 					}, t)),
-					/* @__PURE__ */ (0, $.jsx)("text", {
+					/* @__PURE__ */ (0, Q.jsx)("text", {
 						x: "176",
 						y: "102",
 						className: "fill-[#7c2d12] dark:fill-[#fdba74] font-mono",
@@ -65401,15 +66973,15 @@ function $p({ id: e }) {
 					})
 				]
 			}),
-			e === "code-lab" && /* @__PURE__ */ (0, $.jsxs)("g", {
+			e === "code-lab" && /* @__PURE__ */ (0, Q.jsxs)("g", {
 				transform: "translate(22, 8)",
 				children: [
-					/* @__PURE__ */ (0, $.jsx)("polygon", {
+					/* @__PURE__ */ (0, Q.jsx)("polygon", {
 						points: "36,34 128,16 144,104 52,122",
 						className: "fill-[#fffdf9] dark:fill-[#1d2420] stroke-[#14532d] dark:stroke-[#6ee7b7]",
 						strokeWidth: "1.3"
 					}),
-					/* @__PURE__ */ (0, $.jsx)("text", {
+					/* @__PURE__ */ (0, Q.jsx)("text", {
 						x: "58",
 						y: "54",
 						className: "fill-[#14532d] dark:fill-[#6ee7b7] font-mono",
@@ -65417,7 +66989,7 @@ function $p({ id: e }) {
 						fontWeight: "700",
 						children: "{ \"vlan\": 20 }"
 					}),
-					/* @__PURE__ */ (0, $.jsx)("line", {
+					/* @__PURE__ */ (0, Q.jsx)("line", {
 						x1: "60",
 						y1: "68",
 						x2: "122",
@@ -65425,7 +66997,7 @@ function $p({ id: e }) {
 						className: "stroke-stone-400 dark:stroke-slate-500",
 						strokeWidth: "1.4"
 					}),
-					/* @__PURE__ */ (0, $.jsx)("line", {
+					/* @__PURE__ */ (0, Q.jsx)("line", {
 						x1: "63",
 						y1: "82",
 						x2: "118",
@@ -65433,7 +67005,7 @@ function $p({ id: e }) {
 						className: "stroke-stone-400 dark:stroke-slate-500",
 						strokeWidth: "1.4"
 					}),
-					/* @__PURE__ */ (0, $.jsx)("line", {
+					/* @__PURE__ */ (0, Q.jsx)("line", {
 						x1: "66",
 						y1: "96",
 						x2: "108",
@@ -65441,25 +67013,25 @@ function $p({ id: e }) {
 						className: "stroke-stone-400 dark:stroke-slate-500",
 						strokeWidth: "1.4"
 					}),
-					/* @__PURE__ */ (0, $.jsx)("path", {
+					/* @__PURE__ */ (0, Q.jsx)("path", {
 						d: "M138,66 L168,66",
 						className: "stroke-[#1e3a8a] dark:stroke-[#93c5fd]",
 						strokeWidth: "1.8",
 						strokeLinecap: "round"
 					}),
-					/* @__PURE__ */ (0, $.jsx)("path", {
+					/* @__PURE__ */ (0, Q.jsx)("path", {
 						d: "M163,61 L169,66 L163,71",
 						fill: "none",
 						className: "stroke-[#1e3a8a] dark:stroke-[#93c5fd]",
 						strokeWidth: "1.8",
 						strokeLinecap: "round"
 					}),
-					/* @__PURE__ */ (0, $.jsx)("polygon", {
+					/* @__PURE__ */ (0, Q.jsx)("polygon", {
 						points: "174,26 258,42 242,120 158,104",
 						className: "fill-[#ecf0fa] dark:fill-[#18263d] stroke-[#1e3a8a] dark:stroke-[#93c5fd]",
 						strokeWidth: "1.3"
 					}),
-					/* @__PURE__ */ (0, $.jsx)("text", {
+					/* @__PURE__ */ (0, Q.jsx)("text", {
 						x: "180",
 						y: "58",
 						className: "fill-[#1e3a8a] dark:fill-[#93c5fd] font-mono",
@@ -65467,7 +67039,7 @@ function $p({ id: e }) {
 						fontWeight: "700",
 						children: "vlan 20"
 					}),
-					/* @__PURE__ */ (0, $.jsx)("line", {
+					/* @__PURE__ */ (0, Q.jsx)("line", {
 						x1: "178",
 						y1: "70",
 						x2: "232",
@@ -65475,7 +67047,7 @@ function $p({ id: e }) {
 						className: "stroke-[#1e3a8a]/60 dark:stroke-[#93c5fd]/60",
 						strokeWidth: "1.4"
 					}),
-					/* @__PURE__ */ (0, $.jsx)("line", {
+					/* @__PURE__ */ (0, Q.jsx)("line", {
 						x1: "175",
 						y1: "84",
 						x2: "225",
@@ -65485,21 +67057,21 @@ function $p({ id: e }) {
 					})
 				]
 			}),
-			e === "cloud-lab" && /* @__PURE__ */ (0, $.jsxs)("g", {
+			e === "cloud-lab" && /* @__PURE__ */ (0, Q.jsxs)("g", {
 				transform: "translate(16, 6)",
 				children: [
-					/* @__PURE__ */ (0, $.jsx)("polygon", {
+					/* @__PURE__ */ (0, Q.jsx)("polygon", {
 						points: "144,16 266,64 144,122 22,64",
 						className: "fill-[#f3efe7]/75 dark:fill-[#18202b] stroke-[#1e3a8a] dark:stroke-[#93c5fd]",
 						strokeWidth: "1.25",
 						strokeDasharray: "4 3"
 					}),
-					/* @__PURE__ */ (0, $.jsx)("polygon", {
+					/* @__PURE__ */ (0, Q.jsx)("polygon", {
 						points: "98,42 156,66 106,90 48,66",
 						className: "fill-[#ecf0fa] dark:fill-[#1b2f4d] stroke-[#1e3a8a] dark:stroke-[#93c5fd]",
 						strokeWidth: "1.25"
 					}),
-					/* @__PURE__ */ (0, $.jsx)("text", {
+					/* @__PURE__ */ (0, Q.jsx)("text", {
 						x: "82",
 						y: "70",
 						className: "fill-[#1e3a8a] dark:fill-[#93c5fd] font-mono",
@@ -65507,12 +67079,12 @@ function $p({ id: e }) {
 						fontWeight: "600",
 						children: "Public"
 					}),
-					/* @__PURE__ */ (0, $.jsx)("polygon", {
+					/* @__PURE__ */ (0, Q.jsx)("polygon", {
 						points: "188,42 246,66 196,90 138,66",
 						className: "fill-[#eaf5ee] dark:fill-[#142d24] stroke-[#14532d] dark:stroke-[#6ee7b7]",
 						strokeWidth: "1.25"
 					}),
-					/* @__PURE__ */ (0, $.jsx)("text", {
+					/* @__PURE__ */ (0, Q.jsx)("text", {
 						x: "170",
 						y: "70",
 						className: "fill-[#14532d] dark:fill-[#6ee7b7] font-mono",
@@ -65520,12 +67092,12 @@ function $p({ id: e }) {
 						fontWeight: "600",
 						children: "Private"
 					}),
-					/* @__PURE__ */ (0, $.jsx)("polygon", {
+					/* @__PURE__ */ (0, Q.jsx)("polygon", {
 						points: "144,32 152,36 152,102 144,98",
 						className: "fill-[#7c2d12]/20 dark:fill-[#fdba74]/20 stroke-[#7c2d12] dark:stroke-[#fdba74]",
 						strokeWidth: "1.2"
 					}),
-					/* @__PURE__ */ (0, $.jsx)("text", {
+					/* @__PURE__ */ (0, Q.jsx)("text", {
 						x: "128",
 						y: "25",
 						className: "fill-[#7c2d12] dark:fill-[#fdba74] font-mono",
@@ -65538,34 +67110,34 @@ function $p({ id: e }) {
 		]
 	});
 }
-var em = ({ receiptCount: e, onSelectLab: t }) => {
-	let n = Qp.filter((e) => e.featured), r = Qp.filter((e) => !e.featured);
-	return /* @__PURE__ */ (0, $.jsxs)("div", {
+var am = ({ receiptCount: e, onSelectLab: t }) => {
+	let n = rm.filter((e) => e.featured), r = rm.filter((e) => !e.featured);
+	return /* @__PURE__ */ (0, Q.jsxs)("div", {
 		className: "space-y-6",
 		"data-practice-hub": "v1",
 		children: [
-			/* @__PURE__ */ (0, $.jsx)("div", {
+			/* @__PURE__ */ (0, Q.jsx)("div", {
 				className: "flex flex-col md:flex-row md:items-end justify-between gap-3 pb-4 border-b border-[#dcd4c6] dark:border-[#35312b]",
-				children: /* @__PURE__ */ (0, $.jsxs)("div", {
+				children: /* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "space-y-1.5",
 					children: [
-						/* @__PURE__ */ (0, $.jsxs)("div", {
+						/* @__PURE__ */ (0, Q.jsxs)("div", {
 							className: "flex flex-wrap items-center gap-2 text-xs font-mono text-[#6e6860] dark:text-[#9e9688] tabular-nums",
 							children: [
-								/* @__PURE__ */ (0, $.jsx)("span", { children: "NetOps Studio" }),
-								/* @__PURE__ */ (0, $.jsx)("span", {
+								/* @__PURE__ */ (0, Q.jsx)("span", { children: "NetOps Studio" }),
+								/* @__PURE__ */ (0, Q.jsx)("span", {
 									"aria-hidden": "true",
 									children: "·"
 								}),
-								/* @__PURE__ */ (0, $.jsx)("span", { children: "7 интерактивных тренажёров" }),
-								/* @__PURE__ */ (0, $.jsx)("span", {
+								/* @__PURE__ */ (0, Q.jsx)("span", { children: "7 интерактивных тренажёров" }),
+								/* @__PURE__ */ (0, Q.jsx)("span", {
 									"aria-hidden": "true",
 									children: "·"
 								}),
-								/* @__PURE__ */ (0, $.jsxs)("span", { children: ["Локальных квитанций: ", e] })
+								/* @__PURE__ */ (0, Q.jsxs)("span", { children: ["Локальных квитанций: ", e] })
 							]
 						}),
-						/* @__PURE__ */ (0, $.jsx)("h1", {
+						/* @__PURE__ */ (0, Q.jsx)("h1", {
 							className: "text-2xl sm:text-3xl font-bold tracking-tight text-[#1c1917] dark:text-[#f5f0e6]",
 							style: {
 								fontFamily: "'Playfair Display', 'Fraunces', Georgia, serif",
@@ -65573,41 +67145,41 @@ var em = ({ receiptCount: e, onSelectLab: t }) => {
 							},
 							children: "Инженерная практика и лаборатории"
 						}),
-						/* @__PURE__ */ (0, $.jsx)("p", {
+						/* @__PURE__ */ (0, Q.jsx)("p", {
 							className: "text-sm text-[#57534e] dark:text-[#bfb7a9] max-w-2xl",
 							children: "Выберите стенд для отработки: все тренажёры работают локально в браузере без ожидания и детерминированно проверяют каждый шаг."
 						})
 					]
 				})
 			}),
-			/* @__PURE__ */ (0, $.jsx)("div", {
+			/* @__PURE__ */ (0, Q.jsx)("div", {
 				className: "grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch",
-				children: n.map((e) => /* @__PURE__ */ (0, $.jsxs)("button", {
+				children: n.map((e) => /* @__PURE__ */ (0, Q.jsxs)("button", {
 					type: "button",
 					"data-practice-tile": e.id,
 					onClick: () => t(e.id),
 					className: "group text-left flex flex-col rounded-[10px] border border-[#dcd4c6] dark:border-[#35312b] bg-[#fffdf9] dark:bg-[#1b1916] hover:border-[#1e3a8a] dark:hover:border-[#93c5fd] hover:-translate-y-0.5 transition-all duration-150 overflow-hidden focus-visible:outline-2 focus-visible:outline-[#1e3a8a] dark:focus-visible:outline-[#93c5fd] focus-visible:outline-offset-2 cursor-pointer",
-					children: [/* @__PURE__ */ (0, $.jsx)("div", {
+					children: [/* @__PURE__ */ (0, Q.jsx)("div", {
 						className: "w-full h-36 sm:h-40 bg-[#f3efe7]/85 dark:bg-[#22201c] border-b border-[#e9e2d6] dark:border-[#282520] text-[#57534e] dark:text-[#9e9688] px-3 py-2",
-						children: /* @__PURE__ */ (0, $.jsx)($p, { id: e.id })
-					}), /* @__PURE__ */ (0, $.jsx)("div", {
+						children: /* @__PURE__ */ (0, Q.jsx)(im, { id: e.id })
+					}), /* @__PURE__ */ (0, Q.jsx)("div", {
 						className: "flex-1 p-4 sm:p-5",
-						children: /* @__PURE__ */ (0, $.jsxs)("div", {
+						children: /* @__PURE__ */ (0, Q.jsxs)("div", {
 							className: "space-y-1.5",
 							children: [
-								/* @__PURE__ */ (0, $.jsxs)("div", {
+								/* @__PURE__ */ (0, Q.jsxs)("div", {
 									className: "flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono tabular-nums text-[#6e6860] dark:text-[#9e9688]",
-									children: [/* @__PURE__ */ (0, $.jsx)("span", { children: e.kicker }), /* @__PURE__ */ (0, $.jsx)("span", {
+									children: [/* @__PURE__ */ (0, Q.jsx)("span", { children: e.kicker }), /* @__PURE__ */ (0, Q.jsx)("span", {
 										className: e.accent === "emerald" ? "text-[#14532d] dark:text-[#6ee7b7] font-semibold" : "text-[#1e3a8a] dark:text-[#93c5fd] font-semibold",
 										children: e.metric
 									})]
 								}),
-								/* @__PURE__ */ (0, $.jsx)("h2", {
+								/* @__PURE__ */ (0, Q.jsx)("h2", {
 									className: "text-xl font-bold text-[#1c1917] dark:text-[#f5f0e6] group-hover:text-[#1e3a8a] dark:group-hover:text-[#93c5fd] transition-colors",
 									style: { fontFamily: "'Playfair Display', 'Fraunces', Georgia, serif" },
 									children: e.title
 								}),
-								/* @__PURE__ */ (0, $.jsx)("p", {
+								/* @__PURE__ */ (0, Q.jsx)("p", {
 									className: "text-[13px] leading-relaxed text-[#57534e] dark:text-[#bfb7a9]",
 									children: e.summary
 								})
@@ -65616,35 +67188,35 @@ var em = ({ receiptCount: e, onSelectLab: t }) => {
 					})]
 				}, e.id))
 			}),
-			/* @__PURE__ */ (0, $.jsx)("div", {
+			/* @__PURE__ */ (0, Q.jsx)("div", {
 				className: "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-stretch",
-				children: r.map((e) => /* @__PURE__ */ (0, $.jsxs)("button", {
+				children: r.map((e) => /* @__PURE__ */ (0, Q.jsxs)("button", {
 					type: "button",
 					"data-practice-tile": e.id,
 					onClick: () => t(e.id),
 					className: "group text-left flex flex-col rounded-[10px] border border-[#dcd4c6] dark:border-[#35312b] bg-[#fffdf9] dark:bg-[#1b1916] hover:border-[#1e3a8a] dark:hover:border-[#93c5fd] hover:-translate-y-0.5 transition-all duration-150 overflow-hidden focus-visible:outline-2 focus-visible:outline-[#1e3a8a] dark:focus-visible:outline-[#93c5fd] focus-visible:outline-offset-2 cursor-pointer",
-					children: [/* @__PURE__ */ (0, $.jsx)("div", {
+					children: [/* @__PURE__ */ (0, Q.jsx)("div", {
 						className: "w-full h-32 bg-[#f3efe7]/85 dark:bg-[#22201c] border-b border-[#e9e2d6] dark:border-[#282520] text-[#57534e] dark:text-[#9e9688] px-2 py-1.5",
-						children: /* @__PURE__ */ (0, $.jsx)($p, { id: e.id })
-					}), /* @__PURE__ */ (0, $.jsx)("div", {
+						children: /* @__PURE__ */ (0, Q.jsx)(im, { id: e.id })
+					}), /* @__PURE__ */ (0, Q.jsx)("div", {
 						className: "flex-1 p-4",
-						children: /* @__PURE__ */ (0, $.jsxs)("div", {
+						children: /* @__PURE__ */ (0, Q.jsxs)("div", {
 							className: "space-y-1",
 							children: [
-								/* @__PURE__ */ (0, $.jsx)("div", {
+								/* @__PURE__ */ (0, Q.jsx)("div", {
 									className: "text-[11px] font-mono tabular-nums text-[#6e6860] dark:text-[#9e9688]",
 									children: e.kicker
 								}),
-								/* @__PURE__ */ (0, $.jsx)("h2", {
+								/* @__PURE__ */ (0, Q.jsx)("h2", {
 									className: "text-lg font-bold text-[#1c1917] dark:text-[#f5f0e6] group-hover:text-[#1e3a8a] dark:group-hover:text-[#93c5fd] transition-colors",
 									style: { fontFamily: "'Playfair Display', 'Fraunces', Georgia, serif" },
 									children: e.title
 								}),
-								/* @__PURE__ */ (0, $.jsx)("div", {
+								/* @__PURE__ */ (0, Q.jsx)("div", {
 									className: "text-[11px] font-mono font-medium text-[#1e3a8a] dark:text-[#93c5fd]",
 									children: e.metric
 								}),
-								/* @__PURE__ */ (0, $.jsx)("p", {
+								/* @__PURE__ */ (0, Q.jsx)("p", {
 									className: "text-xs leading-relaxed text-[#57534e] dark:text-[#bfb7a9] pt-0.5",
 									children: e.summary
 								})
@@ -65655,8 +67227,8 @@ var em = ({ receiptCount: e, onSelectLab: t }) => {
 			})
 		]
 	});
-}, tm = "https://apotet.github.io/netops-academy-mirror/net05-5-1-preview-v2/", nm = /^net05-(5\.[1-5])$/i, rm = /^sys01-(1\.[1-9])$/i, im = /^[a-z0-9._-]{1,64}$/i, am = /\/(net05-5-1-preview(?:-v2)?|net05-[a-z0-9._-]+)(?:\/|$)/i;
-function om(e) {
+}, om = "https://apotet.github.io/netops-academy-mirror/net05-5-1-preview-v2/", sm = /^net05-(5\.[1-5])$/i, cm = /^sys01-(1\.[1-9])$/i, lm = /^[a-z0-9._-]{1,64}$/i, um = /\/(net05-5-1-preview(?:-v2)?|net05-[a-z0-9._-]+)(?:\/|$)/i;
+function dm(e) {
 	if (!e) return null;
 	try {
 		let t = new URL(e);
@@ -65665,11 +67237,11 @@ function om(e) {
 		return null;
 	}
 }
-function sm(e) {
-	return !/\/gennady-labs-preview(?:\/|$)/i.test(e.pathname) && am.test(e.pathname);
+function fm(e) {
+	return !/\/gennady-labs-preview(?:\/|$)/i.test(e.pathname) && um.test(e.pathname);
 }
-function cm(e) {
-	let t = om(e);
+function pm(e) {
+	let t = dm(e);
 	if (!t) return null;
 	if (/\/gennady-labs-preview(?:\/|$)/i.test(t.pathname)) {
 		let e = t.pathname.replace(/\/gennady-labs-preview(?:\/.*)?$/i, "/");
@@ -65681,16 +67253,16 @@ function cm(e) {
 	}
 	return null;
 }
-function lm(e, t) {
-	let n = cm(e);
-	if (t && sm(t)) {
+function mm(e, t) {
+	let n = pm(e);
+	if (t && fm(t)) {
 		let e = new URL(t.href);
 		return e.search = "", e.hash = "", e.pathname.endsWith("/") || (e.pathname = e.pathname.replace(/\/[^/]+\.html$/i, "/"), e.pathname.endsWith("/") || (e.pathname += "/")), e.href;
 	}
-	return n ? `${n}net05-5-1-preview-v2/` : tm;
+	return n ? `${n}net05-5-1-preview-v2/` : om;
 }
-function um(e, t, n, r) {
-	let i = om(n), a = lm(n, r), o = i?.searchParams.get("mode") ?? r?.searchParams.get("mode") ?? null, s = o === "practice" || o === "deep" || o === "base" ? o : null, c = i?.searchParams.get("theme") ?? r?.searchParams.get("theme") ?? null, l = c === "dark" || c === "light" ? c : null, u = (e) => {
+function hm(e, t, n, r) {
+	let i = dm(n), a = mm(n, r), o = i?.searchParams.get("mode") ?? r?.searchParams.get("mode") ?? null, s = o === "practice" || o === "deep" || o === "base" ? o : null, c = i?.searchParams.get("theme") ?? r?.searchParams.get("theme") ?? null, l = c === "dark" || c === "light" ? c : null, u = (e) => {
 		s && e.searchParams.set("mode", s), l && e.searchParams.set("theme", l);
 	};
 	if (e === "5.3") {
@@ -65740,9 +67312,9 @@ function um(e, t, n, r) {
 		goal: t
 	};
 }
-function dm(e, t, n) {
+function gm(e, t, n) {
 	return {
-		href: `${cm(n) ?? "https://apotet.github.io/netops-academy-mirror/"}#textbook`,
+		href: `${pm(n) ?? "https://apotet.github.io/netops-academy-mirror/"}#textbook`,
 		label: `← К § ${e}`,
 		title: `Вернуться к главе SYS-01 (§ ${e}) в учебнике`,
 		source: "from-param",
@@ -65751,15 +67323,15 @@ function dm(e, t, n) {
 		goal: t
 	};
 }
-function fm() {
+function _m() {
 	if (typeof window > "u") return null;
-	let e = window.location.href, t = om(document.referrer), n = t?.origin === window.location.origin && sm(t) ? t : null, r = new URLSearchParams(window.location.search), i = r.get("from")?.trim() ?? "", a = Mp(r.get("goal"), 5);
+	let e = window.location.href, t = dm(document.referrer), n = t?.origin === window.location.origin && fm(t) ? t : null, r = new URLSearchParams(window.location.search), i = r.get("from")?.trim() ?? "", a = Lp(r.get("goal"), 5);
 	if (i) {
-		let t = nm.exec(i);
-		if (t) return um(t[1], a, e, n);
-		let r = rm.exec(i);
-		if (r) return dm(r[1], a, e);
-		if (n && im.test(i)) return {
+		let t = sm.exec(i);
+		if (t) return hm(t[1], a, e, n);
+		let r = cm.exec(i);
+		if (r) return gm(r[1], a, e);
+		if (n && lm.test(i)) return {
 			href: n.href,
 			label: "← К уроку",
 			title: "Вернуться к уроку",
@@ -65769,7 +67341,7 @@ function fm() {
 		};
 	}
 	if (n) {
-		let e = new URLSearchParams(n.search).get("section"), t = e && nm.test(`net05-${e}`) ? e : "5.1";
+		let e = new URLSearchParams(n.search).get("section"), t = e && sm.test(`net05-${e}`) ? e : "5.1";
 		return {
 			href: n.href,
 			label: `← К § ${t}`,
@@ -65782,7 +67354,7 @@ function fm() {
 	return null;
 }
 // src/labs-workbench/LabsStudioApp.tsx
-var pm = [
+var vm = [
 	{
 		id: "network-cli",
 		label: "Network CLI",
@@ -65791,7 +67363,7 @@ var pm = [
 	{
 		id: "linux-lab",
 		label: "Linux Lab",
-		shortMeta: "28 сценариев (7 треков) · POSIX VFS + LVM/sudo/systemd/VLAN/DNS/SSH/ufw/NAT/Cisco"
+		shortMeta: "32 сценария (8 треков) · POSIX VFS + LVM/Nginx/TLS/Squid/sudo/systemd/VLAN/DNS/SSH/ufw/NAT/Cisco"
 	},
 	{
 		id: "ip-lab",
@@ -65824,11 +67396,11 @@ var pm = [
 		label: "Архитектура",
 		shortMeta: "Карта переиспользования · Lab Core v1→v2 · миграция"
 	}
-], mm = [{
+], ym = [{
 	id: "hub",
 	label: "Все стенды",
 	shortMeta: "Обзор всех 7 интерактивных тренажёров NetOps Studio"
-}, ...pm.filter((e) => e.id !== "architecture")], hm = {
+}, ...vm.filter((e) => e.id !== "architecture")], bm = {
 	hub: "hub",
 	all: "hub",
 	"network-cli": "network-cli",
@@ -65847,24 +67419,24 @@ var pm = [
 	cloud: "cloud-lab",
 	architecture: "architecture"
 };
-function gm(e, t) {
+function xm(e, t) {
 	if (!e) return null;
-	let n = hm[e.trim().toLowerCase()];
+	let n = bm[e.trim().toLowerCase()];
 	return !n || !t && n === "hub" ? null : t && n === "architecture" ? "hub" : n;
 }
-function _m() {
+function Sm() {
 	return typeof document > "u" ? !1 : document.documentElement.dataset.theme === "dark" || document.documentElement.classList.contains("dark");
 }
-var vm = ({ embedded: e = !1, onRequestThemeToggle: t }) => {
+var Cm = ({ embedded: e = !1, onRequestThemeToggle: t }) => {
 	let [n, r] = (0, C.useState)(() => {
 		try {
-			return gm(new URLSearchParams(window.location.search).get("tab"), e) || (e ? "hub" : gm(window.location.hash.replace(/^#/, ""), !1) || (gm(window.localStorage.getItem("netops_labs_active_tab"), !1) ?? "network-cli"));
+			return xm(new URLSearchParams(window.location.search).get("tab"), e) || (e ? "hub" : xm(window.location.hash.replace(/^#/, ""), !1) || (xm(window.localStorage.getItem("netops_labs_active_tab"), !1) ?? "network-cli"));
 		} catch {
 			return e ? "hub" : "network-cli";
 		}
-	}), [i, a] = (0, C.useState)(_m), [o, s] = (0, C.useState)(!1), [c, l] = (0, C.useState)(et), [u, d] = (0, C.useState)(() => gt().length), [f, p] = (0, C.useState)(fm), [m, h] = (0, C.useState)(0), g = i ? "dark" : "light", _ = f?.source === "from-param" && (f.fromId?.startsWith("sys01-") ? n === "linux-lab" : f.fromId?.startsWith("net05-") || /^5\.[1-5]$/.test(f.paragraph ?? "") ? n === "ip-lab" || n === "linux-lab" || n === "network-cli" : n === "ip-lab") ? f : null, v = (() => {
+	}), [i, a] = (0, C.useState)(Sm), [o, s] = (0, C.useState)(!1), [c, l] = (0, C.useState)(et), [u, d] = (0, C.useState)(() => gt().length), [f, p] = (0, C.useState)(_m), [m, h] = (0, C.useState)(0), g = i ? "dark" : "light", _ = f?.source === "from-param" && (f.fromId?.startsWith("sys01-") ? n === "linux-lab" : f.fromId?.startsWith("net05-") || /^5\.[1-5]$/.test(f.paragraph ?? "") ? n === "ip-lab" || n === "linux-lab" || n === "network-cli" : n === "ip-lab") ? f : null, v = (() => {
 		if (!_) return null;
-		let e = _.fromId ? Fp(_.fromId) : null, t = Lp(_.href, e, {
+		let e = _.fromId ? Bp(_.fromId) : null, t = Hp(_.href, e, {
 			paragraph: _.paragraph,
 			theme: g
 		});
@@ -65876,7 +67448,7 @@ var vm = ({ embedded: e = !1, onRequestThemeToggle: t }) => {
 	(0, C.useEffect)(() => {
 		if (e) {
 			let e = () => {
-				let e = _m();
+				let e = Sm();
 				a(e);
 			};
 			e();
@@ -65897,14 +67469,14 @@ var vm = ({ embedded: e = !1, onRequestThemeToggle: t }) => {
 		} catch {}
 	}, [n]), (0, C.useEffect)(() => {
 		function t() {
-			let t = gm(new URLSearchParams(window.location.search).get("tab"), e);
+			let t = xm(new URLSearchParams(window.location.search).get("tab"), e);
 			if (t) r(t), s(!1);
 			else if (e && window.location.hash === "#practice") r("hub"), s(!1);
 			else if (!e) {
-				let e = gm(window.location.hash.replace(/^#/, ""), !1);
+				let e = xm(window.location.hash.replace(/^#/, ""), !1);
 				e && (r(e), s(!1));
 			}
-			p(fm());
+			p(_m());
 		}
 		return window.addEventListener("hashchange", t), window.addEventListener("popstate", t), () => {
 			window.removeEventListener("hashchange", t), window.removeEventListener("popstate", t);
@@ -65924,7 +67496,7 @@ var vm = ({ embedded: e = !1, onRequestThemeToggle: t }) => {
 	function S() {
 		e && t ? t() : a((e) => !e);
 	}
-	let w = e ? mm : pm, T = w.find((e) => e.id === n) ?? w[0], ee = {
+	let w = e ? ym : vm, T = w.find((e) => e.id === n) ?? w[0], ee = {
 		activeLabTab: n,
 		labItems: w,
 		onSwitchLabTab: (e) => b(e),
@@ -65933,111 +67505,111 @@ var vm = ({ embedded: e = !1, onRequestThemeToggle: t }) => {
 		zipHref: "/netops-academy-mirror/netops-labs-prototype.zip",
 		lessonReturn: v
 	};
-	return e ? /* @__PURE__ */ (0, $.jsxs)("div", {
+	return e ? /* @__PURE__ */ (0, Q.jsxs)("div", {
 		className: "w-full bg-[#faf8f4] dark:bg-[#131210] text-[#1c1917] dark:text-[#f5f0e6]",
-		children: [n !== "hub" && /* @__PURE__ */ (0, $.jsx)("div", {
+		children: [n !== "hub" && /* @__PURE__ */ (0, Q.jsx)("div", {
 			className: `w-full border-b border-[#dcd4c6] dark:border-[#35312b] bg-[#fffdf9]/90 dark:bg-[#1b1916]/90 ${y ? "hidden md:block" : ""}`,
-			children: /* @__PURE__ */ (0, $.jsx)("div", {
+			children: /* @__PURE__ */ (0, Q.jsx)("div", {
 				className: "max-w-[1440px] mx-auto px-4 sm:px-8 py-2 flex items-center justify-between gap-2 overflow-x-auto",
-				children: /* @__PURE__ */ (0, $.jsxs)("div", {
+				children: /* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "flex items-center gap-2 min-w-0",
-					children: [v && /* @__PURE__ */ (0, $.jsx)("a", {
+					children: [v && /* @__PURE__ */ (0, Q.jsx)("a", {
 						href: v.href,
 						title: v.title,
 						"data-lesson-return": "true",
 						className: "inline-flex items-center px-2.5 py-1.5 rounded-md border border-[#c7d4ec] dark:border-[#2c4469] bg-[#ecf0fa] dark:bg-[#142238] text-xs font-medium text-[#1e3a8a] dark:text-[#93c5fd] hover:bg-[#dfe7f7] dark:hover:bg-[#1b2e4b] whitespace-nowrap shrink-0 transition-colors",
 						children: v.label
-					}), /* @__PURE__ */ (0, $.jsx)(md, {
-						labs: mm,
+					}), /* @__PURE__ */ (0, Q.jsx)(bd, {
+						labs: ym,
 						activeLab: n,
 						onSelect: b,
 						singleLineScroll: !0
 					})]
 				})
 			})
-		}), /* @__PURE__ */ (0, $.jsx)("div", {
+		}), /* @__PURE__ */ (0, Q.jsx)("div", {
 			className: `w-full max-w-[1440px] mx-auto ${y ? "p-0 md:px-8 md:py-5 space-y-0 md:space-y-4" : "px-4 sm:px-8 py-5 sm:py-6 space-y-5"}`,
-			children: n === "hub" ? /* @__PURE__ */ (0, $.jsx)(em, {
+			children: n === "hub" ? /* @__PURE__ */ (0, Q.jsx)(am, {
 				receiptCount: u,
 				onSelectLab: (e) => b(e)
-			}) : /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+			}) : /* @__PURE__ */ (0, Q.jsxs)(Q.Fragment, { children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 				className: `${y ? "hidden md:flex" : "hidden sm:flex"} items-end justify-between gap-4 pb-3 border-b border-[#dcd4c6] dark:border-[#35312b]`,
-				children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+				children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "space-y-0.5 min-w-0",
 					children: [
-						/* @__PURE__ */ (0, $.jsxs)("div", {
+						/* @__PURE__ */ (0, Q.jsxs)("div", {
 							className: "flex flex-wrap items-center gap-2 text-xs font-mono text-[#6e6860] dark:text-[#9e9688] tabular-nums",
 							children: [
-								/* @__PURE__ */ (0, $.jsx)("span", { children: "NetOps Studio" }),
-								/* @__PURE__ */ (0, $.jsx)("span", {
+								/* @__PURE__ */ (0, Q.jsx)("span", { children: "NetOps Studio" }),
+								/* @__PURE__ */ (0, Q.jsx)("span", {
 									"aria-hidden": "true",
 									children: "·"
 								}),
-								/* @__PURE__ */ (0, $.jsxs)("span", { children: ["Локальных квитанций: ", u] })
+								/* @__PURE__ */ (0, Q.jsxs)("span", { children: ["Локальных квитанций: ", u] })
 							]
 						}),
-						/* @__PURE__ */ (0, $.jsx)("h1", {
+						/* @__PURE__ */ (0, Q.jsx)("h1", {
 							className: "text-2xl font-bold tracking-tight text-[#1c1917] dark:text-[#f5f0e6]",
 							style: { fontFamily: "'Playfair Display', 'Fraunces', Georgia, serif" },
 							children: T.label
 						}),
-						/* @__PURE__ */ (0, $.jsx)("p", {
+						/* @__PURE__ */ (0, Q.jsx)("p", {
 							className: "text-sm text-[#57534e] dark:text-[#bfb7a9]",
 							children: T.shortMeta
 						})
 					]
-				}), /* @__PURE__ */ (0, $.jsxs)("button", {
+				}), /* @__PURE__ */ (0, Q.jsxs)("button", {
 					type: "button",
 					onClick: () => b("hub"),
 					className: "inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md border border-[#dcd4c6] dark:border-[#35312b] bg-[#fffdf9] dark:bg-[#1b1916] text-[#57534e] dark:text-[#bfb7a9] hover:border-[#1e3a8a] dark:hover:border-[#93c5fd] hover:text-[#1c1917] dark:hover:text-[#f5f0e6] whitespace-nowrap shrink-0 transition-colors cursor-pointer",
-					children: [/* @__PURE__ */ (0, $.jsx)(he, {
+					children: [/* @__PURE__ */ (0, Q.jsx)(he, {
 						className: "w-3.5 h-3.5",
 						"aria-hidden": "true"
 					}), "Все стенды"]
 				})]
-			}), /* @__PURE__ */ (0, $.jsx)("section", {
+			}), /* @__PURE__ */ (0, Q.jsx)("section", {
 				"aria-label": T.label,
-				children: /* @__PURE__ */ (0, $.jsxs)(Hd, {
+				children: /* @__PURE__ */ (0, Q.jsxs)(Jd, {
 					resetKey: n,
 					labLabel: T.label,
 					children: [
-						n === "network-cli" && /* @__PURE__ */ (0, $.jsx)(jd, {
+						n === "network-cli" && /* @__PURE__ */ (0, Q.jsx)(Ld, {
 							customScenario: c,
 							onReceiptSaved: () => d(gt().length),
 							consoleFullscreen: o,
 							onToggleConsoleFullscreen: s,
 							mobileStudioProps: ee
 						}),
-						n === "linux-lab" && /* @__PURE__ */ (0, $.jsx)(Vd, {
+						n === "linux-lab" && /* @__PURE__ */ (0, Q.jsx)(qd, {
 							onReceiptSaved: () => d(gt().length),
 							consoleFullscreen: o,
 							onToggleConsoleFullscreen: s,
 							mobileStudioProps: ee
 						}),
-						n === "ip-lab" && /* @__PURE__ */ (0, $.jsx)(Zp, {
+						n === "ip-lab" && /* @__PURE__ */ (0, Q.jsx)(nm, {
 							lessonReturn: _,
 							currentTheme: g,
 							onPracticeProgressChange: () => h((e) => e + 1),
 							onReceiptSaved: () => d(gt().length)
 						}),
-						n === "packet-lab" && /* @__PURE__ */ (0, $.jsx)(Ud, {}),
-						n === "network-builder" && /* @__PURE__ */ (0, $.jsx)(Wd, { onOpenInCli: x }),
-						n === "code-lab" && /* @__PURE__ */ (0, $.jsx)(Gd, {}),
-						n === "cloud-lab" && /* @__PURE__ */ (0, $.jsx)(qd, {})
+						n === "packet-lab" && /* @__PURE__ */ (0, Q.jsx)(Yd, {}),
+						n === "network-builder" && /* @__PURE__ */ (0, Q.jsx)(Xd, { onOpenInCli: x }),
+						n === "code-lab" && /* @__PURE__ */ (0, Q.jsx)(Zd, {}),
+						n === "cloud-lab" && /* @__PURE__ */ (0, Q.jsx)($d, {})
 					]
 				})
 			})] })
 		})]
-	}) : /* @__PURE__ */ (0, $.jsxs)("div", {
+	}) : /* @__PURE__ */ (0, Q.jsxs)("div", {
 		className: "min-h-screen flex flex-col bg-[#f6f3ea] dark:bg-[#07111f] text-stone-900 dark:text-slate-100",
 		children: [
-			/* @__PURE__ */ (0, $.jsx)("header", {
+			/* @__PURE__ */ (0, Q.jsx)("header", {
 				className: `w-full border-b border-[#dfd8c8] dark:border-slate-800 bg-[#fcfaf4]/95 dark:bg-[#091524]/95 ${y ? "hidden md:block" : ""}`,
-				children: /* @__PURE__ */ (0, $.jsxs)("div", {
+				children: /* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "max-w-[1440px] mx-auto px-4 sm:px-8 py-2 flex flex-wrap lg:flex-nowrap items-center justify-between gap-2 lg:gap-4",
-					children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+					children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 						className: "flex items-center gap-2.5 min-w-0 shrink-0",
-						children: [/* @__PURE__ */ (0, $.jsx)("a", {
+						children: [/* @__PURE__ */ (0, Q.jsx)("a", {
 							href: "#network-cli",
 							onClick: (e) => {
 								e.preventDefault(), b("network-cli");
@@ -66045,47 +67617,47 @@ var vm = ({ embedded: e = !1, onRequestThemeToggle: t }) => {
 							className: "text-lg font-bold tracking-tight text-stone-900 dark:text-slate-50 whitespace-nowrap shrink-0",
 							style: { fontFamily: "'Fraunces', Georgia, serif" },
 							children: "NetOps Academy"
-						}), v && /* @__PURE__ */ (0, $.jsx)("a", {
+						}), v && /* @__PURE__ */ (0, Q.jsx)("a", {
 							href: v.href,
 							title: v.title,
 							"data-lesson-return": "true",
 							className: "inline-flex items-center px-2.5 py-1 rounded-md border border-[#c7d4ec] dark:border-[#2c4469] bg-[#ecf0fa] dark:bg-[#142238] text-xs font-medium text-[#1e3a8a] dark:text-[#8cb4f0] hover:bg-[#dfe7f7] dark:hover:bg-[#1b2e4b] whitespace-nowrap shrink-0 transition-colors",
 							children: v.label
 						})]
-					}), /* @__PURE__ */ (0, $.jsx)(md, {
-						labs: pm,
+					}), /* @__PURE__ */ (0, Q.jsx)(bd, {
+						labs: vm,
 						activeLab: n === "hub" ? "network-cli" : n,
 						onSelect: b
 					})]
 				})
 			}),
-			/* @__PURE__ */ (0, $.jsxs)("main", {
+			/* @__PURE__ */ (0, Q.jsxs)("main", {
 				className: `flex-1 w-full max-w-[1440px] mx-auto ${y ? "p-0 md:px-8 md:py-6 space-y-0 md:space-y-5" : "px-4 sm:px-8 py-6 space-y-5"}`,
-				children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+				children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: `${y ? "hidden md:flex" : "flex"} flex-col lg:flex-row lg:items-end justify-between gap-4 pb-4 border-b border-[#dfd8c8] dark:border-slate-800`,
-					children: [/* @__PURE__ */ (0, $.jsxs)("div", {
+					children: [/* @__PURE__ */ (0, Q.jsxs)("div", {
 						className: "space-y-1",
 						children: [
-							/* @__PURE__ */ (0, $.jsxs)("div", {
+							/* @__PURE__ */ (0, Q.jsxs)("div", {
 								className: "flex flex-wrap items-center gap-2 text-xs text-stone-500 dark:text-slate-400",
 								children: [
-									/* @__PURE__ */ (0, $.jsx)("span", { children: "Инженерная среда лабораторий" }),
-									/* @__PURE__ */ (0, $.jsx)("span", {
+									/* @__PURE__ */ (0, Q.jsx)("span", { children: "Инженерная среда лабораторий" }),
+									/* @__PURE__ */ (0, Q.jsx)("span", {
 										"aria-hidden": "true",
 										children: "·"
 									}),
-									/* @__PURE__ */ (0, $.jsx)("span", { children: "7 тренажёров на общей топологической шине" }),
-									/* @__PURE__ */ (0, $.jsx)("span", {
+									/* @__PURE__ */ (0, Q.jsx)("span", { children: "7 тренажёров на общей топологической шине" }),
+									/* @__PURE__ */ (0, Q.jsx)("span", {
 										"aria-hidden": "true",
 										children: "·"
 									}),
-									/* @__PURE__ */ (0, $.jsxs)("span", {
+									/* @__PURE__ */ (0, Q.jsxs)("span", {
 										className: "font-mono tabular-nums",
 										children: ["Локальных квитанций: ", u]
 									})
 								]
 							}),
-							/* @__PURE__ */ (0, $.jsx)("h1", {
+							/* @__PURE__ */ (0, Q.jsx)("h1", {
 								className: "text-2xl sm:text-3xl font-semibold tracking-tight text-stone-900 dark:text-slate-50",
 								style: {
 									fontFamily: "'Fraunces', Georgia, serif",
@@ -66093,78 +67665,78 @@ var vm = ({ embedded: e = !1, onRequestThemeToggle: t }) => {
 								},
 								children: T.label
 							}),
-							/* @__PURE__ */ (0, $.jsx)("p", {
+							/* @__PURE__ */ (0, Q.jsx)("p", {
 								className: "text-sm text-stone-600 dark:text-slate-400",
 								children: T.shortMeta
 							})
 						]
-					}), /* @__PURE__ */ (0, $.jsxs)("div", {
+					}), /* @__PURE__ */ (0, Q.jsxs)("div", {
 						className: "flex items-center gap-2 shrink-0",
-						children: [/* @__PURE__ */ (0, $.jsxs)("a", {
+						children: [/* @__PURE__ */ (0, Q.jsxs)("a", {
 							href: "/netops-academy-mirror/netops-labs-prototype.zip",
 							download: "netops-labs-prototype.zip",
 							className: "inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md border border-[#cfc6b4] dark:border-slate-700 bg-[#fcfaf4] dark:bg-slate-900 text-stone-700 dark:text-slate-200 hover:bg-[#ede7da] dark:hover:bg-slate-800 whitespace-nowrap transition-colors",
-							children: [/* @__PURE__ */ (0, $.jsx)(ce, { className: "w-3.5 h-3.5" }), "Скачать ZIP"]
-						}), /* @__PURE__ */ (0, $.jsxs)("button", {
+							children: [/* @__PURE__ */ (0, Q.jsx)(ce, { className: "w-3.5 h-3.5" }), "Скачать ZIP"]
+						}), /* @__PURE__ */ (0, Q.jsxs)("button", {
 							type: "button",
 							onClick: S,
 							className: "inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md border border-[#cfc6b4] dark:border-slate-700 bg-[#fcfaf4] dark:bg-slate-900 text-stone-700 dark:text-slate-200 hover:bg-[#ede7da] dark:hover:bg-slate-800 whitespace-nowrap transition-colors",
-							children: [i ? /* @__PURE__ */ (0, $.jsx)(Me, { className: "w-3.5 h-3.5" }) : /* @__PURE__ */ (0, $.jsx)(j, { className: "w-3.5 h-3.5" }), i ? "Светлая тема" : "Тёмная тема"]
+							children: [i ? /* @__PURE__ */ (0, Q.jsx)(Me, { className: "w-3.5 h-3.5" }) : /* @__PURE__ */ (0, Q.jsx)(j, { className: "w-3.5 h-3.5" }), i ? "Светлая тема" : "Тёмная тема"]
 						})]
 					})]
-				}), /* @__PURE__ */ (0, $.jsx)("section", {
+				}), /* @__PURE__ */ (0, Q.jsx)("section", {
 					"aria-label": T.label,
-					children: /* @__PURE__ */ (0, $.jsxs)(Hd, {
+					children: /* @__PURE__ */ (0, Q.jsxs)(Jd, {
 						resetKey: n,
 						labLabel: T.label,
 						children: [
-							n === "network-cli" && /* @__PURE__ */ (0, $.jsx)(jd, {
+							n === "network-cli" && /* @__PURE__ */ (0, Q.jsx)(Ld, {
 								customScenario: c,
 								onReceiptSaved: () => d(gt().length),
 								consoleFullscreen: o,
 								onToggleConsoleFullscreen: s,
 								mobileStudioProps: ee
 							}),
-							n === "linux-lab" && /* @__PURE__ */ (0, $.jsx)(Vd, {
+							n === "linux-lab" && /* @__PURE__ */ (0, Q.jsx)(qd, {
 								onReceiptSaved: () => d(gt().length),
 								consoleFullscreen: o,
 								onToggleConsoleFullscreen: s,
 								mobileStudioProps: ee
 							}),
-							n === "ip-lab" && /* @__PURE__ */ (0, $.jsx)(Zp, {
+							n === "ip-lab" && /* @__PURE__ */ (0, Q.jsx)(nm, {
 								lessonReturn: _,
 								currentTheme: g,
 								onPracticeProgressChange: () => h((e) => e + 1),
 								onReceiptSaved: () => d(gt().length)
 							}),
-							n === "packet-lab" && /* @__PURE__ */ (0, $.jsx)(Ud, {}),
-							n === "network-builder" && /* @__PURE__ */ (0, $.jsx)(Wd, { onOpenInCli: x }),
-							n === "code-lab" && /* @__PURE__ */ (0, $.jsx)(Gd, {}),
-							n === "cloud-lab" && /* @__PURE__ */ (0, $.jsx)(qd, {}),
-							n === "architecture" && /* @__PURE__ */ (0, $.jsx)(Yd, {})
+							n === "packet-lab" && /* @__PURE__ */ (0, Q.jsx)(Yd, {}),
+							n === "network-builder" && /* @__PURE__ */ (0, Q.jsx)(Xd, { onOpenInCli: x }),
+							n === "code-lab" && /* @__PURE__ */ (0, Q.jsx)(Zd, {}),
+							n === "cloud-lab" && /* @__PURE__ */ (0, Q.jsx)($d, {}),
+							n === "architecture" && /* @__PURE__ */ (0, Q.jsx)(tf, {})
 						]
 					})
 				})]
 			}),
-			/* @__PURE__ */ (0, $.jsx)("footer", {
+			/* @__PURE__ */ (0, Q.jsx)("footer", {
 				className: `w-full border-t border-[#dfd8c8] dark:border-slate-800 py-4 mt-8 ${y ? "hidden md:block" : ""}`,
-				children: /* @__PURE__ */ (0, $.jsxs)("div", {
+				children: /* @__PURE__ */ (0, Q.jsxs)("div", {
 					className: "max-w-[1440px] mx-auto px-4 sm:px-8 flex flex-wrap items-center justify-between gap-2 text-xs text-stone-500 dark:text-slate-400",
-					children: [/* @__PURE__ */ (0, $.jsx)("span", { children: "NetOps Academy · Изолированный прототип инженерных лабораторий (Issue #20)" }), /* @__PURE__ */ (0, $.jsx)("span", { children: "Клиентская детерминированная симуляция · без исполнения кода на хосте · credit: none" })]
+					children: [/* @__PURE__ */ (0, Q.jsx)("span", { children: "NetOps Academy · Изолированный прототип инженерных лабораторий (Issue #20)" }), /* @__PURE__ */ (0, Q.jsx)("span", { children: "Клиентская детерминированная симуляция · без исполнения кода на хосте · credit: none" })]
 				})
 			})
 		]
 	});
 };
 // src/labs-workbench/practiceEmbedEntry.tsx
-function ym(e, t) {
+function wm(e, t) {
 	e.classList.add("netops-studio-embed");
 	let n = (0, Re.createRoot)(e);
-	return n.render(/* @__PURE__ */ (0, $.jsx)(C.StrictMode, { children: /* @__PURE__ */ (0, $.jsx)(vm, {
+	return n.render(/* @__PURE__ */ (0, Q.jsx)(C.StrictMode, { children: /* @__PURE__ */ (0, Q.jsx)(Cm, {
 		embedded: !0,
 		onRequestThemeToggle: t?.onRequestThemeToggle
 	}) })), { unmount: () => {
 		n.unmount(), e.classList.remove("netops-studio-embed");
 	} };
 }
-export { ym as mountPracticeStudio };
+export { wm as mountPracticeStudio };

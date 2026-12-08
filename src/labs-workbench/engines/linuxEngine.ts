@@ -870,6 +870,8 @@ export interface LinuxHostState {
   sudoers?: LinuxSudoersState;
   scheduler?: LinuxSchedulerState;
   lvm?: LinuxLvmState;
+  webProxy?: LinuxWebProxyState;
+  squid?: LinuxSquidState;
   readOnlyNet?: boolean;
   logs: string[];
   flags: {
@@ -888,6 +890,37 @@ export interface LinuxHostState {
   };
 }
 
+export interface LinuxWebProxyState {
+  readonly mode: 'reverse-proxy' | 'incident-502-504' | 'https-tls';
+  readonly nginxConfPath: string;
+  loadedNginxConf: string;
+  testedNginxConf?: string;
+  reloadedWithoutTest?: boolean;
+  blindRestartAttempted?: boolean;
+  curlReproducedStart?: boolean;
+  curlDirectBackendOnly?: boolean;
+  curlVerifiedProxyOk?: boolean;
+  curlVerifiedOrdersOk?: boolean;
+  curlVerifiedReportsOk?: boolean;
+  curlVerifiedHttp301?: boolean;
+  curlVerifiedHttps200?: boolean;
+  inspectedExpiredCert?: boolean;
+  inspectedNewCert?: boolean;
+  nginxReloadedFresh?: boolean;
+}
+
+export interface LinuxSquidState {
+  readonly confPath: string;
+  loadedConf: string;
+  testedConf?: string;
+  reloadedWithoutParse?: boolean;
+  squidReloadedFresh?: boolean;
+  curlReproduced403?: boolean;
+  curlDirectWithoutProxy?: boolean;
+  curlVerifiedAllowedOk?: boolean;
+  curlVerifiedMetadataBlocked?: boolean;
+}
+
 export type LinuxTrackId =
   | 'track-0-first-steps'
   | 'track-1-permissions'
@@ -895,6 +928,7 @@ export type LinuxTrackId =
   | 'track-3-networking'
   | 'track-4-cross-topology'
   | 'track-5-security-firewall'
+  | 'track-6-web-proxy'
   | 'track-9-integration';
 
 export interface LinuxTrackMeta {
@@ -947,6 +981,13 @@ export const LINUX_TRACKS: readonly LinuxTrackMeta[] = [
     shortLabel: 'Трек 5 · Firewall и NAT',
     title: 'Трек 5 · Безопасность, Firewall и NAT',
     description: 'Харденинг SSH (ключи и StrictModes), периметр UFW, ip_forward и NAT MASQUERADE.',
+  },
+  {
+    id: 'track-6-web-proxy',
+    code: 'Трек 6',
+    shortLabel: 'Трек 6 · Веб-стеки и прокси',
+    title: 'Трек 6 · Веб-стеки и прокси',
+    description: 'Reverse Proxy на Nginx, разбор инцидентов 502/504 с бэкендом и PostgreSQL, HTTPS/TLS и Forward Proxy Squid.',
   },
   {
     id: 'track-9-integration',
@@ -1120,6 +1161,333 @@ function inSubnet(ip: string, cidr: string): boolean {
   return (a & mask) === (b & mask);
 }
 
+interface NginxParsedBlock {
+  listen80: boolean;
+  listen443: boolean;
+  proxyPass?: string;
+  hasHostHeader: boolean;
+  hasRealIpHeader: boolean;
+  hasForwardedFor: boolean;
+  proxyReadTimeoutSec?: number;
+  redirect301Target?: string;
+  sslCertificate?: string;
+  sslCertificateKey?: string;
+}
+
+interface NginxEvalResult {
+  syntaxOk: boolean;
+  syntaxError?: string;
+  certKeyMismatch?: boolean;
+  serverBlocks: NginxParsedBlock[];
+  block80?: NginxParsedBlock;
+  block443?: NginxParsedBlock;
+  anyProxyPass?: string;
+  hasHostHeader: boolean;
+  hasRealIpHeader: boolean;
+  proxyReadTimeoutSec: number;
+  hasHttp301ToHttps: boolean;
+  hasHttpsRedirectLoop: boolean;
+  sslCertificate?: string;
+  sslCertificateKey?: string;
+  certIsNewValid: boolean;
+  certIsExpired: boolean;
+}
+
+function parseNginxTimeoutSec(raw: string): number {
+  const m = raw.trim().match(/^(\d+)(ms|s|m|h)?$/i);
+  if (!m) return 60;
+  const val = Number(m[1]);
+  const unit = (m[2] ?? 's').toLowerCase();
+  if (unit === 'ms') return val / 1000;
+  if (unit === 'm') return val * 60;
+  if (unit === 'h') return val * 3600;
+  return val;
+}
+
+function extractCertPairId(filePath: string | undefined): 'new' | 'expired' | 'unknown' {
+  if (!filePath) return 'unknown';
+  if (filePath.includes('portal-new')) return 'new';
+  if (filePath.includes('portal-expired')) return 'expired';
+  return 'unknown';
+}
+
+export function evaluateNginxConfig(
+  rawConf: string,
+  vfs?: Record<string, VfsNode>,
+  confPath = '/etc/nginx/nginx.conf'
+): NginxEvalResult {
+  const lines = rawConf.split('\n');
+  let braceDepth = 0;
+  let syntaxError: string | undefined;
+
+  for (let idx = 0; idx < lines.length; idx += 1) {
+    const stripped = lines[idx].replace(/#.*$/, '').trim();
+    if (!stripped) continue;
+    for (const ch of stripped) {
+      if (ch === '{') braceDepth += 1;
+      else if (ch === '}') braceDepth -= 1;
+      if (braceDepth < 0) {
+        syntaxError = `nginx: [emerg] unexpected "}" in ${confPath}:${idx + 1}`;
+        break;
+      }
+    }
+    if (syntaxError) break;
+    // Check missing semicolon on directive lines (not ending with {, }, or ;)
+    if (!/[{};]$/.test(stripped)) {
+      syntaxError = `nginx: [emerg] invalid directive or missing ";" in ${confPath}:${idx + 1}: "${stripped}"`;
+      break;
+    }
+  }
+  if (!syntaxError && braceDepth !== 0) {
+    syntaxError = `nginx: [emerg] unexpected end of file, expecting "}" in ${confPath}`;
+  }
+
+  // Extract top-level server { ... } blocks
+  const serverBodies: string[] = [];
+  const serverStartRe = /\bserver\s*\{/g;
+  const uncommented = lines.map((l) => l.replace(/#.*$/, '')).join('\n');
+  let match: RegExpExecArray | null;
+  while ((match = serverStartRe.exec(uncommented)) !== null) {
+    let depth = 1;
+    let pos = match.index + match[0].length;
+    const bodyStart = pos;
+    while (pos < uncommented.length && depth > 0) {
+      if (uncommented[pos] === '{') depth += 1;
+      else if (uncommented[pos] === '}') depth -= 1;
+      pos += 1;
+    }
+    serverBodies.push(uncommented.slice(bodyStart, Math.max(bodyStart, pos - 1)));
+    serverStartRe.lastIndex = pos;
+  }
+
+  const serverBlocks: NginxParsedBlock[] = (serverBodies.length ? serverBodies : [uncommented]).map((body) => {
+    const listen80 = /\blisten\s+(?:[^;]*:)?80\b[^;]*;/i.test(body);
+    const listen443 = /\blisten\s+(?:[^;]*:)?443\b[^;]*;/i.test(body);
+    const ppMatch = body.match(/\bproxy_pass\s+([^;\s]+)\s*;/i);
+    const hasHostHeader = /\bproxy_set_header\s+Host\s+(?:\$host|\$http_host|api\.corp\.local)\s*;/i.test(body);
+    const hasRealIpHeader = /\bproxy_set_header\s+X-Real-IP\s+\$remote_addr\s*;/i.test(body);
+    const hasForwardedFor = /\bproxy_set_header\s+X-Forwarded-For\s+[^;]+;/i.test(body);
+    const toMatch = body.match(/\bproxy_read_timeout\s+([^;\s]+)\s*;/i);
+    const redirMatch = body.match(/\breturn\s+30[18]\s+(https:\/\/[^;\s]+)\s*;/i);
+    const certMatch = body.match(/\bssl_certificate\s+([^;\s]+)\s*;/i);
+    const keyMatch = body.match(/\bssl_certificate_key\s+([^;\s]+)\s*;/i);
+    return {
+      listen80,
+      listen443,
+      proxyPass: ppMatch?.[1],
+      hasHostHeader,
+      hasRealIpHeader,
+      hasForwardedFor,
+      proxyReadTimeoutSec: toMatch ? parseNginxTimeoutSec(toMatch[1]) : undefined,
+      redirect301Target: redirMatch?.[1],
+      sslCertificate: certMatch?.[1],
+      sslCertificateKey: keyMatch?.[1],
+    };
+  });
+
+  const block80 = serverBlocks.find((b) => b.listen80 && !b.listen443);
+  const block443 = serverBlocks.find((b) => b.listen443);
+  const anyProxyPass = serverBlocks.find((b) => b.proxyPass)?.proxyPass;
+  const hasHostHeader = serverBlocks.some((b) => b.hasHostHeader);
+  const hasRealIpHeader = serverBlocks.some((b) => b.hasRealIpHeader);
+  const timeoutFound = serverBlocks.find((b) => b.proxyReadTimeoutSec !== undefined)?.proxyReadTimeoutSec;
+  const proxyReadTimeoutSec = timeoutFound ?? 60;
+
+  const sslCertificate = block443?.sslCertificate ?? serverBlocks.find((b) => b.sslCertificate)?.sslCertificate;
+  const sslCertificateKey = block443?.sslCertificateKey ?? serverBlocks.find((b) => b.sslCertificateKey)?.sslCertificateKey;
+
+  let certKeyMismatch = false;
+  if (!syntaxError && sslCertificate && sslCertificateKey) {
+    if (vfs && !vfs[sslCertificate]) {
+      syntaxError = `nginx: [emerg] cannot load certificate "${sslCertificate}": BIO_new_file() failed (No such file or directory)`;
+    } else if (vfs && !vfs[sslCertificateKey]) {
+      syntaxError = `nginx: [emerg] cannot load certificate key "${sslCertificateKey}": BIO_new_file() failed (No such file or directory)`;
+    } else {
+      const cId = extractCertPairId(sslCertificate);
+      const kId = extractCertPairId(sslCertificateKey);
+      if (cId !== 'unknown' && kId !== 'unknown' && cId !== kId) {
+        certKeyMismatch = true;
+        syntaxError = `nginx: [emerg] SSL_CTX_use_PrivateKey_file("${sslCertificateKey}") failed (SSL: error:0B080074:x509 certificate routines:X509_check_private_key:key values mismatch)`;
+      }
+    }
+  }
+
+  const hasHttp301ToHttps = Boolean(block80?.redirect301Target && /^https:\/\//i.test(block80.redirect301Target));
+  const hasHttpsRedirectLoop = Boolean(block443?.redirect301Target);
+  const certIsNewValid = !certKeyMismatch && extractCertPairId(sslCertificate) === 'new' && extractCertPairId(sslCertificateKey) === 'new';
+  const certIsExpired = extractCertPairId(sslCertificate) === 'expired';
+
+  return {
+    syntaxOk: !syntaxError,
+    syntaxError,
+    certKeyMismatch,
+    serverBlocks,
+    block80,
+    block443,
+    anyProxyPass,
+    hasHostHeader,
+    hasRealIpHeader,
+    proxyReadTimeoutSec,
+    hasHttp301ToHttps,
+    hasHttpsRedirectLoop,
+    sslCertificate,
+    sslCertificateKey,
+    certIsNewValid,
+    certIsExpired,
+  };
+}
+
+interface SquidEvalResult {
+  syntaxOk: boolean;
+  syntaxError?: string;
+  acls: Record<string, { type: string; values: string[] }>;
+  rules: Array<{ action: 'allow' | 'deny'; tokens: string[] }>;
+  hasAllowAll: boolean;
+  hasCorpAcl: boolean;
+  hasMetadataAcl: boolean;
+  hasFinalDenyAll: boolean;
+  corpAllowedForInternet: boolean;
+  metadataAllowedForCorp: boolean;
+  allowBeforeMetadataDeny: boolean;
+  policyValid: boolean;
+}
+
+export function evaluateSquidConfig(rawConf: string): SquidEvalResult {
+  const acls: Record<string, { type: string; values: string[] }> = {};
+  const rules: Array<{ action: 'allow' | 'deny'; tokens: string[] }> = [];
+  let syntaxError: string | undefined;
+
+  const lines = rawConf.split('\n');
+  for (let i = 0; i < lines.length; i += 1) {
+    const clean = lines[i].replace(/#.*$/, '').trim();
+    if (!clean) continue;
+    const parts = clean.split(/\s+/);
+    const directive = parts[0].toLowerCase();
+    if (directive === 'acl') {
+      if (parts.length < 4) {
+        syntaxError = `FATAL: Bungled /etc/squid/squid.conf line ${i + 1}: ${clean}`;
+        break;
+      }
+      const name = parts[1];
+      const type = parts[2].toLowerCase();
+      const vals = parts.slice(3);
+      if (acls[name]) {
+        acls[name].values.push(...vals);
+      } else {
+        acls[name] = { type, values: [...vals] };
+      }
+    } else if (directive === 'http_access') {
+      const action = parts[1]?.toLowerCase();
+      const tokens = parts.slice(2);
+      if ((action !== 'allow' && action !== 'deny') || tokens.length === 0) {
+        syntaxError = `FATAL: Bungled /etc/squid/squid.conf line ${i + 1}: ${clean}`;
+        break;
+      }
+      for (const tok of tokens) {
+        const bare = tok.startsWith('!') ? tok.slice(1) : tok;
+        if (bare !== 'all' && !acls[bare]) {
+          syntaxError = `FATAL: Bungled /etc/squid/squid.conf line ${i + 1}: ACL '${bare}' not found`;
+          break;
+        }
+      }
+      if (syntaxError) break;
+      rules.push({ action, tokens });
+    }
+  }
+
+  const hasAllowAll = rules.some((r) => r.action === 'allow' && r.tokens.length === 1 && r.tokens[0] === 'all');
+  const corpAclNames = Object.entries(acls)
+    .filter(([, def]) => def.type === 'src' && def.values.some((v) => v === '10.50.0.0/24'))
+    .map(([name]) => name);
+  const metaAclNames = Object.entries(acls)
+    .filter(([, def]) => def.type === 'dst' && def.values.some((v) => v === '169.254.169.254/32' || v === '169.254.169.254'))
+    .map(([name]) => name);
+
+  const hasCorpAcl = corpAclNames.length > 0;
+  const hasMetadataAcl = metaAclNames.length > 0;
+  const lastRule = rules[rules.length - 1];
+  const hasFinalDenyAll = Boolean(lastRule && lastRule.action === 'deny' && lastRule.tokens.includes('all'));
+
+  const evalFirstMatch = (req: { srcIp: string; dstIp?: string; port: number; method: string }): 'allow' | 'deny' => {
+    for (const rule of rules) {
+      const matched = rule.tokens.every((tok) => {
+        const negated = tok.startsWith('!');
+        const name = negated ? tok.slice(1) : tok;
+        let ok = false;
+        if (name === 'all') {
+          ok = true;
+        } else {
+          const def = acls[name];
+          if (!def) ok = false;
+          else if (def.type === 'src') {
+            ok = def.values.some((v) => (v.includes('/') ? inSubnet(req.srcIp, v) : req.srcIp === v));
+          } else if (def.type === 'dst') {
+            ok = Boolean(req.dstIp) && def.values.some((v) => (v.includes('/') ? inSubnet(req.dstIp!, v) : req.dstIp === v));
+          } else if (def.type === 'port') {
+            ok = def.values.some((v) => Number(v) === req.port);
+          } else if (def.type === 'method') {
+            ok = def.values.some((v) => v.toUpperCase() === req.method.toUpperCase());
+          }
+        }
+        return negated ? !ok : ok;
+      });
+      if (matched) return rule.action;
+    }
+    return 'deny';
+  };
+
+  const corpAllowedForInternet = !syntaxError && evalFirstMatch({ srcIp: '10.50.0.10', dstIp: '93.184.216.34', port: 80, method: 'GET' }) === 'allow';
+  const metadataAllowedForCorp = !syntaxError && evalFirstMatch({ srcIp: '10.50.0.10', dstIp: '169.254.169.254', port: 80, method: 'GET' }) === 'allow';
+
+  const firstAllowCorpIdx = rules.findIndex(
+    (r) => r.action === 'allow' && r.tokens.some((t) => corpAclNames.includes(t))
+  );
+  const firstDenyMetaIdx = rules.findIndex(
+    (r) => r.action === 'deny' && r.tokens.some((t) => metaAclNames.includes(t))
+  );
+  const allowBeforeMetadataDeny =
+    firstAllowCorpIdx !== -1 && (firstDenyMetaIdx === -1 || firstAllowCorpIdx < firstDenyMetaIdx);
+
+  const policyValid =
+    !syntaxError &&
+    !hasAllowAll &&
+    hasCorpAcl &&
+    hasMetadataAcl &&
+    hasFinalDenyAll &&
+    corpAllowedForInternet &&
+    !metadataAllowedForCorp &&
+    !allowBeforeMetadataDeny;
+
+  return {
+    syntaxOk: !syntaxError,
+    syntaxError,
+    acls,
+    rules,
+    hasAllowAll,
+    hasCorpAcl,
+    hasMetadataAcl,
+    hasFinalDenyAll,
+    corpAllowedForInternet,
+    metadataAllowedForCorp,
+    allowBeforeMetadataDeny,
+    policyValid,
+  };
+}
+
+function mirrorNginxSitePair(vfs: Record<string, VfsNode>, editedPath: string): void {
+  const availPrefix = '/etc/nginx/sites-available/';
+  const enabledPrefix = '/etc/nginx/sites-enabled/';
+  const srcNode = vfs[editedPath];
+  if (!srcNode || srcNode.kind !== 'file') return;
+  if (editedPath.startsWith(availPrefix)) {
+    const mirror = enabledPrefix + editedPath.slice(availPrefix.length);
+    if (vfs[mirror]) vfs[mirror] = { ...vfs[mirror], content: srcNode.content };
+  } else if (editedPath.startsWith(enabledPrefix)) {
+    const mirror = availPrefix + editedPath.slice(enabledPrefix.length);
+    if (vfs[mirror]) vfs[mirror] = { ...vfs[mirror], content: srcNode.content };
+  }
+}
+
 export const LINUX_COMMANDS_CATALOG = [
   'pwd',
   'cd',
@@ -1152,6 +1520,10 @@ export const LINUX_COMMANDS_CATALOG = [
   'systemctl',
   'service',
   'sshd',
+  'nginx',
+  'curl',
+  'openssl',
+  'squid',
   'ufw',
   'sysctl',
   'iptables',
@@ -1459,6 +1831,7 @@ export function executeLinuxCommand(
       next.nat.ipForward = nextContent.trim() === '1' ? 1 : 0;
       pushUniqueFlag(next.flags, 'ranCommands', 'sysctl-write');
     }
+    mirrorNginxSitePair(next.vfs, target);
     mutated = true;
     return true;
   };
@@ -2494,6 +2867,7 @@ export function executeLinuxCommand(
           break;
         }
         node.content = applied.lines.join('\n');
+        mirrorNginxSitePair(next.vfs, target);
         pushUniqueFlag(next.flags, 'ranCommands', 'sed-i');
         mutated = true;
       } else {
@@ -4458,6 +4832,93 @@ export function executeLinuxCommand(
           }
           break;
         }
+        // Web-proxy nginx reload/restart checks
+        if (svc.name === 'nginx' && next.webProxy) {
+          const wp = next.webProxy;
+          const diskConf = next.vfs[wp.nginxConfPath]?.content ?? '';
+          const parsedDisk = evaluateNginxConfig(diskConf, next.vfs, wp.nginxConfPath);
+
+          if (wp.mode === 'incident-502-504' && action === 'restart') {
+            const diagnosed =
+              next.flags.readFiles.includes('/var/log/nginx/error.log') ||
+              (next.flags.ranCommands ?? []).includes('ss');
+            const fixedPort = parsedDisk.anyProxyPass?.includes(':9000');
+            if (!diagnosed && !fixedPort) {
+              wp.blindRestartAttempted = true;
+              mutated = true;
+              stdout = [
+                'Сервис nginx.service перезапущен, но инцидент 502/504 НЕ устранён!',
+                'Предупреждение (Ловушка 1): перезапуск Nginx не чинит неверный порт upstream, таймаут proxy_read_timeout и остановленный PostgreSQL. Сначала проверьте /var/log/nginx/error.log, ss -tulpn и статус служб.',
+              ];
+              pushUniqueFlag(next.flags, 'ranCommands', 'systemctl-restart:nginx');
+              break;
+            }
+          }
+
+          if (!parsedDisk.syntaxOk) {
+            fail(
+              `Job for nginx.service failed: синтаксическая ошибка конфигурации.\n${parsedDisk.syntaxError}\nСначала исправьте конфиг и проверьте командой nginx -t.`
+            );
+            break;
+          }
+          const testedFresh = wp.testedNginxConf === diskConf;
+          wp.loadedNginxConf = diskConf;
+          wp.reloadedWithoutTest = !testedFresh;
+          wp.nginxReloadedFresh = testedFresh;
+          svc.status = 'active';
+          pushUniqueFlag(next.flags, 'ranCommands', `systemctl-${action}:nginx`);
+          mutated = true;
+          stdout = [`Сервис nginx.service успешно ${action === 'reload' ? 'перечитал конфигурацию (reload)' : 'перезапущен'}.`];
+          if (!testedFresh) {
+            stdout.push(
+              'Внимание: Nginx перезагружен без свежей проверки синтаксиса (nginx -t) после последней правки! Выполните sudo nginx -t и повторите reload.'
+            );
+          }
+          break;
+        }
+
+        // PostgreSQL start in 6.2 updates app-backend connectivity logs
+        if (svc.name === 'postgresql' && next.webProxy?.mode === 'incident-502-504') {
+          svc.status = 'active';
+          pushUniqueFlag(next.flags, 'ranCommands', 'systemctl-start:postgresql');
+          if (action === 'restart' || action === 'reload') {
+            pushUniqueFlag(next.flags, 'ranCommands', `systemctl-${action}:postgresql`);
+          }
+          if (!next.logs.some((l) => l.includes('Connected to PostgreSQL'))) {
+            next.logs.push('Dec 08 08:20:01 prod-web01 postgresql[3412]: database system is ready to accept connections on 127.0.0.1:5432');
+            next.logs.push('Dec 08 08:20:02 prod-web01 app-backend[2104]: INFO Connected to PostgreSQL 127.0.0.1:5432 (pool ready)');
+          }
+          mutated = true;
+          stdout = ['Сервис postgresql.service успешно запущен (слушает 127.0.0.1:5432). app-backend восстановил пул подключений к БД.'];
+          break;
+        }
+
+        // Squid reload/restart in 6.4
+        if (svc.name === 'squid' && next.squid) {
+          const sq = next.squid;
+          const diskConf = next.vfs[sq.confPath]?.content ?? '';
+          const parsedSq = evaluateSquidConfig(diskConf);
+          if (!parsedSq.syntaxOk) {
+            fail(`Job for squid.service failed: ошибка конфигурации /etc/squid/squid.conf.\n${parsedSq.syntaxError}`);
+            break;
+          }
+          const testedFresh = sq.testedConf === diskConf;
+          sq.loadedConf = diskConf;
+          sq.reloadedWithoutParse = !testedFresh;
+          sq.squidReloadedFresh = testedFresh;
+          svc.status = 'active';
+          pushUniqueFlag(next.flags, 'ranCommands', `systemctl-${action}:squid`);
+          mutated = true;
+          stdout = [`Сервис squid.service успешно ${action === 'reload' ? 'перечитал ACL (reload)' : 'перезапущен'} (слушает :3128).`];
+          if (parsedSq.hasAllowAll) {
+            stdout.push('ПРЕДУПРЕЖДЕНИЕ БЕЗОПАСНОСТИ (Ловушка 1): обнаружено http_access allow all (открытый прокси). Замените на ACL подсети 10.50.0.0/24!');
+          }
+          if (!testedFresh) {
+            stdout.push('Внимание: Squid перезагружен без предварительной проверки (squid -k parse). Выполните sudo squid -k parse и повторите reload.');
+          }
+          break;
+        }
+
         svc.status = 'active';
         pushUniqueFlag(next.flags, 'ranCommands', `systemctl-start:${svc.name}`);
         if (action === 'restart' || action === 'reload') {
@@ -4465,6 +4926,22 @@ export function executeLinuxCommand(
         }
         mutated = true;
         stdout = [`Сервис ${svc.name}.service успешно запущен (${svc.port ? `слушает :${svc.port}` : 'active'}).${''}`];
+      } else if (action === 'enable') {
+        pushUniqueFlag(next.flags, 'ranCommands', `systemctl-enable:${svc.name}`);
+        if (hasNowFlag) {
+          svc.status = 'active';
+          pushUniqueFlag(next.flags, 'ranCommands', `systemctl-start:${svc.name}`);
+          if (svc.name === 'postgresql' && next.webProxy?.mode === 'incident-502-504') {
+            if (!next.logs.some((l) => l.includes('Connected to PostgreSQL'))) {
+              next.logs.push('Dec 08 08:20:01 prod-web01 postgresql[3412]: database system is ready to accept connections on 127.0.0.1:5432');
+              next.logs.push('Dec 08 08:20:02 prod-web01 app-backend[2104]: INFO Connected to PostgreSQL 127.0.0.1:5432 (pool ready)');
+            }
+          }
+          stdout = [`Created symlink /etc/systemd/system/multi-user.target.wants/${svc.name}.service. Сервис ${svc.name}.service запущен (active).${''}`];
+        } else {
+          stdout = [`Created symlink /etc/systemd/system/multi-user.target.wants/${svc.name}.service (автозапуск включён; для немедленного запуска используйте start или enable --now).`];
+        }
+        mutated = true;
       } else if (action === 'stop') {
         svc.status = 'inactive';
         if (svc.port && next.flags.observedListeningSockets) {
@@ -5081,6 +5558,550 @@ export function executeLinuxCommand(
       } else {
         fail(`${cmd}: операция запрещена в учебной песочнице`);
       }
+      break;
+    }
+
+    case 'nginx': {
+      if (!next.webProxy) {
+        if (args.includes('-v') || args.includes('-V')) {
+          stdout = ['nginx version: nginx/1.24.0 (Ubuntu)'];
+        } else if (args.includes('-t')) {
+          stdout = [
+            'nginx: the configuration file /etc/nginx/nginx.conf syntax is ok',
+            'nginx: configuration file /etc/nginx/nginx.conf test is successful',
+          ];
+        } else {
+          fail('nginx: используйте nginx -t для проверки конфига или nginx -s reload для перезагрузки');
+        }
+        break;
+      }
+      const wp = next.webProxy;
+      const diskConf = next.vfs[wp.nginxConfPath]?.content ?? '';
+      if (args.includes('-v') || args.includes('-V')) {
+        stdout = ['nginx version: nginx/1.24.0 (Ubuntu)'];
+        break;
+      }
+      if (args.includes('-t') || args.includes('-T')) {
+        const res = evaluateNginxConfig(diskConf, next.vfs, wp.nginxConfPath);
+        pushUniqueFlag(next.flags, 'ranCommands', 'nginx-t');
+        mutated = true;
+        if (!res.syntaxOk) {
+          wp.testedNginxConf = undefined;
+          fail(`${res.syntaxError}\nnginx: configuration file /etc/nginx/nginx.conf test failed`);
+          break;
+        }
+        wp.testedNginxConf = diskConf;
+        stdout = [
+          'nginx: the configuration file /etc/nginx/nginx.conf syntax is ok',
+          'nginx: configuration file /etc/nginx/nginx.conf test is successful',
+        ];
+        if (args.includes('-T')) {
+          stdout.push(`# configuration file ${wp.nginxConfPath}:`, ...diskConf.split('\n'));
+        }
+        break;
+      }
+      const sIdx = args.indexOf('-s');
+      if (sIdx >= 0 && args[sIdx + 1] === 'reload') {
+        if (effectiveUser !== 'root') {
+          fail('nginx: [alert] could not open error log file /var/log/nginx/error.log: Permission denied (используйте sudo nginx -s reload)');
+          break;
+        }
+        const res = evaluateNginxConfig(diskConf, next.vfs, wp.nginxConfPath);
+        if (!res.syntaxOk) {
+          fail(`${res.syntaxError}\nnginx: configuration file /etc/nginx/nginx.conf test failed (reload отменён)`);
+          break;
+        }
+        const testedFresh = wp.testedNginxConf === diskConf;
+        wp.loadedNginxConf = diskConf;
+        wp.reloadedWithoutTest = !testedFresh;
+        wp.nginxReloadedFresh = testedFresh;
+        pushUniqueFlag(next.flags, 'ranCommands', 'systemctl-reload:nginx');
+        mutated = true;
+        stdout = ['nginx: сигнал reload отправлен мастер-процессу (конфигурация обновлена).'];
+        if (!testedFresh) {
+          stdout.push('Внимание: reload выполнен без свежего nginx -t после последней правки! Запустите sudo nginx -t и повторите reload.');
+        }
+        break;
+      }
+      fail('nginx: поддерживаются флаги -t (проверка синтаксиса), -T (дамп конфига), -s reload, -v');
+      break;
+    }
+
+    case 'squid': {
+      if (!next.squid) {
+        fail('squid: прокси-сервер Squid не установлен на этом узле');
+        break;
+      }
+      const sq = next.squid;
+      const diskConf = next.vfs[sq.confPath]?.content ?? '';
+      if (args.includes('-v')) {
+        stdout = ['Squid Cache: Version 5.9'];
+        break;
+      }
+      const kIdx = args.indexOf('-k');
+      const kAction = kIdx >= 0 ? args[kIdx + 1] : undefined;
+      if (kAction === 'parse') {
+        const res = evaluateSquidConfig(diskConf);
+        pushUniqueFlag(next.flags, 'ranCommands', 'squid-k-parse');
+        mutated = true;
+        if (!res.syntaxOk) {
+          sq.testedConf = undefined;
+          fail(res.syntaxError ?? 'FATAL: Bungled /etc/squid/squid.conf');
+          break;
+        }
+        sq.testedConf = diskConf;
+        stdout = [
+          '2026/12/08 08:30:10| Processing Configuration File: /etc/squid/squid.conf (depth 0)',
+          '2026/12/08 08:30:10| Squid configuration test successful (syntax OK).',
+        ];
+        if (res.hasAllowAll) {
+          stdout.push('WARNING (Ловушка 1): обнаружено http_access allow all — открытый прокси (Open Proxy) запрещён стандартом безопасности!');
+        }
+        break;
+      }
+      if (kAction === 'reconfigure') {
+        if (effectiveUser !== 'root') {
+          fail('squid: недостаточно прав (используйте sudo squid -k reconfigure или sudo systemctl reload squid)');
+          break;
+        }
+        const res = evaluateSquidConfig(diskConf);
+        if (!res.syntaxOk) {
+          fail(res.syntaxError ?? 'FATAL: Bungled /etc/squid/squid.conf');
+          break;
+        }
+        const testedFresh = sq.testedConf === diskConf;
+        sq.loadedConf = diskConf;
+        sq.reloadedWithoutParse = !testedFresh;
+        sq.squidReloadedFresh = testedFresh;
+        pushUniqueFlag(next.flags, 'ranCommands', 'systemctl-reload:squid');
+        mutated = true;
+        stdout = ['squid: конфигурация перечитана (reconfigure OK).'];
+        if (!testedFresh) {
+          stdout.push('Внимание: перечитывание без свежего squid -k parse! Выполните sudo squid -k parse и повторите reload.');
+        }
+        break;
+      }
+      fail('squid: используйте squid -k parse (проверка конфига) или squid -k reconfigure / systemctl reload squid');
+      break;
+    }
+
+    case 'openssl': {
+      const sub = args[0] ?? '';
+      pushUniqueFlag(next.flags, 'ranCommands', 'openssl');
+      if (sub === 'x509') {
+        const inIdx = args.indexOf('-in');
+        const certPathRaw = inIdx >= 0 ? args[inIdx + 1] : undefined;
+        if (!certPathRaw) {
+          fail('openssl x509: укажите файл сертификата через -in <путь>');
+          break;
+        }
+        const certPath = resolveArgPath(certPathRaw);
+        const node = next.vfs[certPath];
+        if (!node || node.kind !== 'file') {
+          fail(`Can't open "${certPathRaw}" for reading, No such file or directory`);
+          break;
+        }
+        const pairId = extractCertPairId(certPath);
+        const showMod = args.includes('-modulus');
+        const showDates = args.includes('-dates') || args.includes('-enddate') || args.includes('-text') || (!showMod && !args.includes('-subject') && !args.includes('-issuer'));
+        const showSubj = args.includes('-subject') || args.includes('-text');
+        const showIss = args.includes('-issuer') || args.includes('-text');
+        const out: string[] = [];
+        if (showSubj) out.push('subject=CN = portal.corp.local, O = Corp NetOps');
+        if (showIss) out.push('issuer=CN = Corp Internal Root CA');
+        if (pairId === 'expired') {
+          if (showDates) {
+            out.push('notBefore=Nov 24 00:00:00 2025 GMT');
+            out.push('notAfter=Nov 24 00:00:00 2026 GMT  [ПРОСРОЧЕН 14 дней назад!]');
+          }
+          if (showMod) out.push('Modulus=A9B1E4C200OLDKEYEXPIRED2025');
+          if (next.webProxy) next.webProxy.inspectedExpiredCert = true;
+        } else if (pairId === 'new') {
+          if (showDates) {
+            out.push('notBefore=Dec  1 00:00:00 2026 GMT');
+            out.push('notAfter=Dec  1 00:00:00 2027 GMT  [ВАЛИДЕН, +365 дней]');
+          }
+          if (showMod) out.push('Modulus=F4D89C7711NEWKEYVALID2027');
+          if (next.webProxy) next.webProxy.inspectedNewCert = true;
+        } else {
+          out.push('subject=CN = unknown.local');
+          out.push('notBefore=Jan  1 00:00:00 2026 GMT');
+          out.push('notAfter=Jan  1 00:00:00 2027 GMT');
+        }
+        mutated = true;
+        stdout = out;
+        break;
+      }
+      if (sub === 'rsa' || sub === 'pkey') {
+        const inIdx = args.indexOf('-in');
+        const keyPathRaw = inIdx >= 0 ? args[inIdx + 1] : undefined;
+        if (!keyPathRaw) {
+          fail(`openssl ${sub}: укажите путь к ключу через -in <путь>`);
+          break;
+        }
+        const keyPath = resolveArgPath(keyPathRaw);
+        const node = next.vfs[keyPath];
+        if (!node || node.kind !== 'file') {
+          fail(`Can't open "${keyPathRaw}" for reading, No such file or directory`);
+          break;
+        }
+        const pState = permState();
+        if (!hasPerm(pState, node, 4)) {
+          fail(`openssl ${sub}: ${keyPathRaw}: Permission denied (используйте sudo)`);
+          break;
+        }
+        const pairId = extractCertPairId(keyPath);
+        stdout = [
+          pairId === 'new'
+            ? 'Modulus=F4D89C7711NEWKEYVALID2027'
+            : 'Modulus=A9B1E4C200OLDKEYEXPIRED2025',
+        ];
+        mutated = true;
+        break;
+      }
+      if (sub === 's_client') {
+        const cIdx = args.indexOf('-connect');
+        const target = cIdx >= 0 ? args[cIdx + 1] : '';
+        if (!target || !target.includes(':443')) {
+          fail('openssl s_client: укажите -connect 127.0.0.1:443 или -connect portal.corp.local:443');
+          break;
+        }
+        if (!next.webProxy || next.webProxy.mode !== 'https-tls') {
+          fail(`connect:errno=111 (порт 443 не слушает TLS на ${next.hostname})`);
+          break;
+        }
+        const liveParsed = evaluateNginxConfig(next.webProxy.loadedNginxConf, next.vfs, next.webProxy.nginxConfPath);
+        mutated = true;
+        if (liveParsed.certIsNewValid) {
+          next.webProxy.inspectedNewCert = true;
+          stdout = [
+            'CONNECTED(00000003)',
+            'depth=0 CN = portal.corp.local, O = Corp NetOps',
+            'issuer=CN = Corp Internal Root CA',
+            'notBefore=Dec  1 00:00:00 2026 GMT',
+            'notAfter=Dec  1 00:00:00 2027 GMT',
+            'SSL-Session: Protocol: TLSv1.3, Cipher: TLS_AES_256_GCM_SHA384',
+            'Verify return code: 0 (ok)',
+          ];
+        } else {
+          next.webProxy.inspectedExpiredCert = true;
+          stdout = [
+            'CONNECTED(00000003)',
+            'depth=0 CN = portal.corp.local, O = Corp NetOps',
+            'verify error:num=10:certificate has expired',
+            'notBefore=Nov 24 00:00:00 2025 GMT',
+            'notAfter=Nov 24 00:00:00 2026 GMT',
+            'Verify return code: 10 (certificate has expired)',
+          ];
+        }
+        break;
+      }
+      fail('openssl: поддерживаются подкоманды x509 (-in ... -noout -dates -subject), rsa/pkey (-in ... -noout -modulus), s_client (-connect host:443)');
+      break;
+    }
+
+    case 'curl': {
+      let showHeaders = false;
+      let headOnly = false;
+      let insecure = false;
+      let hasCaCert = false;
+      let proxyArg: string | undefined;
+      const headers: Record<string, string> = {};
+      let urlArg: string | undefined;
+
+      for (let i = 0; i < args.length; i += 1) {
+        const a = args[i];
+        if (a === '-i' || a === '--include') showHeaders = true;
+        else if (a === '-I' || a === '--head') { showHeaders = true; headOnly = true; }
+        else if (a === '-k' || a === '--insecure') insecure = true;
+        else if (a === '-s' || a === '-S' || a === '-L' || a === '-v' || a === '-sS' || a === '-sI' || a === '-si' || a === '-Ik' || a === '-kI' || a === '-ik' || a === '-ki' || a === '-skI' || a === '-sk') {
+          if (a.includes('I')) { showHeaders = true; headOnly = true; }
+          if (a.includes('i')) showHeaders = true;
+          if (a.includes('k')) insecure = true;
+        } else if ((a === '-H' || a === '--header') && args[i + 1]) {
+          const rawH = args[++i];
+          const colon = rawH.indexOf(':');
+          if (colon > 0) {
+            headers[rawH.slice(0, colon).trim().toLowerCase()] = rawH.slice(colon + 1).trim();
+          }
+        } else if ((a === '-x' || a === '--proxy') && args[i + 1]) {
+          proxyArg = args[++i];
+        } else if (a === '--cacert' && args[i + 1]) {
+          hasCaCert = true;
+          i += 1;
+        } else if (a === '--resolve' && args[i + 1]) {
+          i += 1;
+        } else if (!a.startsWith('-')) {
+          urlArg = a;
+        }
+      }
+
+      if (!urlArg) {
+        fail('curl: укажите URL (например: curl -i http://127.0.0.1/ или curl -x http://127.0.0.1:3128 http://example.org)');
+        break;
+      }
+
+      const normalizedUrl = /^https?:\/\//i.test(urlArg) ? urlArg : `http://${urlArg}`;
+      let parsedUrl: URL;
+      try {
+        parsedUrl = new URL(normalizedUrl);
+      } catch {
+        fail(`curl: (3) URL rejected: Malformed input to a URL function (${urlArg})`);
+        break;
+      }
+      pushUniqueFlag(next.flags, 'ranCommands', 'curl');
+      mutated = true;
+
+      const effectiveHost = (headers['host'] || parsedUrl.hostname).toLowerCase();
+      const port = parsedUrl.port ? Number(parsedUrl.port) : parsedUrl.protocol === 'https:' ? 443 : 80;
+
+      // Mode 6.4: Squid Forward Proxy
+      if (next.squid) {
+        const sq = next.squid;
+        const squidSvc = next.services.find((s) => s.name === 'squid');
+        if (!proxyArg) {
+          sq.curlDirectWithoutProxy = true;
+          stdout = [
+            'HTTP/1.1 200 OK (прямое соединение без прокси — не проверяет Squid!)',
+            'Внимание (Ловушка 3): укажите корпоративный прокси через флаг -x http://127.0.0.1:3128.',
+          ];
+          break;
+        }
+        if (!proxyArg.includes(':3128') || squidSvc?.status !== 'active') {
+          fail(`curl: (7) Failed to connect to proxy ${proxyArg}: Connection refused`);
+          break;
+        }
+        const liveSq = evaluateSquidConfig(sq.loadedConf);
+        const isMeta = parsedUrl.hostname === '169.254.169.254';
+        const allowed = isMeta ? liveSq.metadataAllowedForCorp : liveSq.corpAllowedForInternet;
+        const logNode = next.vfs['/var/log/squid/access.log'];
+        if (allowed) {
+          if (logNode && logNode.kind === 'file') {
+            logNode.content = `${logNode.content ?? ''}\n1733646601.102   14 10.50.0.10 TCP_MISS/200 1256 GET ${parsedUrl.href} - HIER_DIRECT/${parsedUrl.hostname} text/html`;
+          }
+          if (isMeta) {
+            stdout = [
+              'HTTP/1.1 200 OK',
+              'Via: 1.1 proxy-gw01 (squid/5.9)',
+              ...(headOnly ? [] : ['', 'ami-id\ninstance-id\niam/security-credentials/prod-role', '[ОПАСНО · Ловушка 2] Доступ к облачным метаданным 169.254.169.254 РАЗРЕШЁН! Поставьте http_access deny metadata ВЫШЕ http_access allow corp_net.']),
+            ];
+          } else {
+            if (liveSq.policyValid && sq.squidReloadedFresh) {
+              sq.curlVerifiedAllowedOk = true;
+            }
+            stdout = [
+              'HTTP/1.1 200 OK',
+              'Via: 1.1 proxy-gw01 (squid/5.9)',
+              'Content-Type: text/html; charset=UTF-8',
+              ...(headOnly ? [] : ['', '<h1>Example Domain</h1> (пропущено корпоративным Squid ACL corp_net)']),
+            ];
+          }
+        } else {
+          if (logNode && logNode.kind === 'file') {
+            logNode.content = `${logNode.content ?? ''}\n1733646601.214    0 10.50.0.10 TCP_DENIED/403 3981 GET ${parsedUrl.href} - HIER_NONE/- text/html`;
+          }
+          if (!isMeta) {
+            sq.curlReproduced403 = true;
+          } else if (liveSq.policyValid && sq.squidReloadedFresh) {
+            sq.curlVerifiedMetadataBlocked = true;
+          }
+          stdout = [
+            'HTTP/1.1 403 Forbidden',
+            'Server: squid/5.9',
+            'X-Squid-Error: ERR_ACCESS_DENIED 0',
+            ...(headOnly ? [] : ['', `ERROR: Access Denied by Squid ACL for ${parsedUrl.href}`]),
+          ];
+        }
+        break;
+      }
+
+      // Mode 6.1, 6.2, 6.3: Nginx Web Proxy
+      if (next.webProxy) {
+        const wp = next.webProxy;
+        const nginxSvc = next.services.find((s) => s.name === 'nginx');
+        const liveNginx = evaluateNginxConfig(wp.loadedNginxConf, next.vfs, wp.nginxConfPath);
+
+        if (wp.mode === 'reverse-proxy') {
+          if (port === 8080) {
+            wp.curlDirectBackendOnly = true;
+            stdout = [
+              ...(showHeaders ? ['HTTP/1.1 200 OK', 'X-Backend: app-api:8080 (прямое обращение в обход Nginx)', ''] : []),
+              ...(headOnly ? [] : ['{"service":"app-api","direct":true,"note":"Ловушка 3: запрос пошёл напрямую на :8080, минуя Reverse Proxy Nginx (:80)!"}']),
+            ];
+            break;
+          }
+          if (nginxSvc?.status !== 'active') {
+            fail('curl: (7) Failed to connect to 127.0.0.1 port 80: Connection refused');
+            break;
+          }
+          const proxyTargetOk = Boolean(liveNginx.anyProxyPass && /^http:\/\/127\.0\.0\.1:8080\/?$/i.test(liveNginx.anyProxyPass));
+          if (!proxyTargetOk) {
+            wp.curlReproducedStart = true;
+            stdout = [
+              ...(showHeaders ? ['HTTP/1.1 404 Not Found', 'Server: nginx/1.24.0', 'Content-Type: text/html', ''] : []),
+              ...(headOnly ? [] : ['<html><title>404 Not Found</title><body><h1>404 Not Found</h1><p>nginx/1.24.0</p></body></html>']),
+            ];
+            break;
+          }
+          if (!liveNginx.hasHostHeader || !liveNginx.hasRealIpHeader) {
+            const missing = [!liveNginx.hasHostHeader ? 'Host' : '', !liveNginx.hasRealIpHeader ? 'X-Real-IP' : ''].filter(Boolean).join(', ');
+            stdout = [
+              ...(showHeaders ? ['HTTP/1.1 400 Bad Request', 'Server: nginx/1.24.0', 'Content-Type: application/json', ''] : []),
+              ...(headOnly ? [] : [`{"error":"missing required proxy header(s): ${missing}","hint":"Добавьте proxy_set_header Host $host; и proxy_set_header X-Real-IP $remote_addr;"}`]),
+            ];
+            break;
+          }
+          if (effectiveHost !== 'api.corp.local') {
+            stdout = [
+              ...(showHeaders ? ['HTTP/1.1 400 Bad Request', 'Server: nginx/1.24.0', ''] : []),
+              ...(headOnly ? [] : ['{"error":"unexpected Host header; используйте -H \"Host: api.corp.local\" или http://api.corp.local/"}']),
+            ];
+            break;
+          }
+          wp.curlVerifiedProxyOk = true;
+          stdout = [
+            ...(showHeaders ? ['HTTP/1.1 200 OK', 'Server: nginx/1.24.0', 'X-Upstream: app-api:8080', 'X-Received-Host: api.corp.local', 'X-Received-Real-IP: 127.0.0.1', 'Content-Type: application/json', ''] : []),
+            ...(headOnly ? [] : ['{"status":"ok","backend":"app-api:8080","host":"api.corp.local","x_real_ip":"127.0.0.1"}']),
+          ];
+          break;
+        }
+
+        if (wp.mode === 'incident-502-504') {
+          if (nginxSvc?.status !== 'active') {
+            fail('curl: (7) Failed to connect to 127.0.0.1 port 80: Connection refused');
+            break;
+          }
+          const pgActive = next.services.find((s) => s.name === 'postgresql')?.status === 'active';
+          const port9000Ok = Boolean(liveNginx.anyProxyPass && /^http:\/\/127\.0\.0\.1:9000\/?$/i.test(liveNginx.anyProxyPass));
+          const reqPath = parsedUrl.pathname || '/';
+          const errLog = next.vfs['/var/log/nginx/error.log'];
+
+          if (!port9000Ok) {
+            wp.curlReproducedStart = true;
+            if (errLog && errLog.kind === 'file') {
+              errLog.content = `${errLog.content ?? ''}\n2026/12/08 08:19:10 [error] 1421#1421: *91 connect() failed (111: Connection refused) while connecting to upstream, request: "GET ${reqPath} HTTP/1.1", upstream: "${liveNginx.anyProxyPass ?? 'http://127.0.0.1:9090'}${reqPath}"`;
+            }
+            stdout = [
+              ...(showHeaders ? ['HTTP/1.1 502 Bad Gateway', 'Server: nginx/1.24.0', 'Content-Type: text/html', ''] : []),
+              ...(headOnly ? [] : ['<html><title>502 Bad Gateway</title><body><h1>502 Bad Gateway</h1><p>nginx/1.24.0</p></body></html>']),
+            ];
+            break;
+          }
+
+          if (reqPath.startsWith('/api/reports')) {
+            if (liveNginx.proxyReadTimeoutSec < 12) {
+              if (errLog && errLog.kind === 'file') {
+                errLog.content = `${errLog.content ?? ''}\n2026/12/08 08:21:14 [error] 1421#1421: *94 upstream timed out (110: Connection timed out) while reading response header from upstream (proxy_read_timeout=${liveNginx.proxyReadTimeoutSec}s, backend took 12s), request: "GET /api/reports HTTP/1.1"`;
+              }
+              stdout = [
+                ...(showHeaders ? ['HTTP/1.1 504 Gateway Timeout', 'Server: nginx/1.24.0', 'Content-Type: text/html', ''] : []),
+                ...(headOnly ? [] : [`<html><title>504 Gateway Timeout</title><body><h1>504 Gateway Timeout</h1><p>Upstream report took 12s, proxy_read_timeout=${liveNginx.proxyReadTimeoutSec}s</p></body></html>`]),
+              ];
+              break;
+            }
+            if (!pgActive) {
+              stdout = [
+                ...(showHeaders ? ['HTTP/1.1 500 Internal Server Error', 'Server: nginx/1.24.0', 'Content-Type: application/json', ''] : []),
+                ...(headOnly ? [] : ['{"error":"DB connection refused: postgresql (127.0.0.1:5432) inactive"}']),
+              ];
+              break;
+            }
+            wp.curlVerifiedReportsOk = true;
+            stdout = [
+              ...(showHeaders ? ['HTTP/1.1 200 OK', 'Server: nginx/1.24.0', 'Content-Type: application/json', ''] : []),
+              ...(headOnly ? [] : ['{"status":"ok","endpoint":"/api/reports","elapsed":"12s","db":"postgresql:5432"}']),
+            ];
+            break;
+          }
+
+          // /api/orders (or default)
+          if (!pgActive) {
+            stdout = [
+              ...(showHeaders ? ['HTTP/1.1 500 Internal Server Error', 'Server: nginx/1.24.0', 'Content-Type: application/json', ''] : []),
+              ...(headOnly ? [] : ['{"error":"DB connection refused: postgresql (127.0.0.1:5432) inactive. Запустите службу postgresql."}']),
+            ];
+            break;
+          }
+          if (reqPath.startsWith('/api/orders')) {
+            wp.curlVerifiedOrdersOk = true;
+          }
+          stdout = [
+            ...(showHeaders ? ['HTTP/1.1 200 OK', 'Server: nginx/1.24.0', 'Content-Type: application/json', ''] : []),
+            ...(headOnly ? [] : ['{"status":"ok","endpoint":"/api/orders","orders":42,"db":"postgresql:5432"}']),
+          ];
+          break;
+        }
+
+        if (wp.mode === 'https-tls') {
+          if (nginxSvc?.status !== 'active') {
+            fail(`curl: (7) Failed to connect to ${parsedUrl.hostname} port ${port}: Connection refused`);
+            break;
+          }
+          if (parsedUrl.protocol === 'http:') {
+            if (liveNginx.hasHttp301ToHttps) {
+              wp.curlVerifiedHttp301 = true;
+              const loc = (liveNginx.block80?.redirect301Target ?? 'https://portal.corp.local/')
+                .replace(/\$host/g, effectiveHost || 'portal.corp.local')
+                .replace(/\$request_uri/g, parsedUrl.pathname + parsedUrl.search);
+              stdout = [
+                'HTTP/1.1 301 Moved Permanently',
+                'Server: nginx/1.24.0',
+                `Location: ${loc}`,
+                ...(headOnly ? [] : ['', `301 Moved Permanently -> ${loc}`]),
+              ];
+            } else {
+              wp.curlReproducedStart = true;
+              stdout = [
+                'HTTP/1.1 200 OK',
+                'Server: nginx/1.24.0',
+                'X-Warning: Unencrypted HTTP — отсутствует редирект 301 на HTTPS',
+                ...(headOnly ? [] : ['', 'Portal (HTTP — небезопасно, нет редиректа 301 на https://)']),
+              ];
+            }
+            break;
+          }
+          // HTTPS :443
+          if (liveNginx.certIsExpired) {
+            wp.curlReproducedStart = true;
+            if (!insecure) {
+              fail('curl: (60) SSL certificate problem: certificate has expired (notAfter=Nov 24 00:00:00 2026 GMT)');
+              break;
+            }
+            stdout = [
+              'HTTP/1.1 200 OK',
+              'Server: nginx/1.24.0',
+              'X-TLS-Cert: portal-expired.crt (EXPIRED — просрочен!)',
+              ...(headOnly ? [] : ['', 'Portal OK (подключено с -k поверх ПРОСРОЧЕННОГО сертификата)']),
+            ];
+            break;
+          }
+          if (liveNginx.hasHttpsRedirectLoop) {
+            stdout = [
+              'HTTP/1.1 301 Moved Permanently',
+              'Server: nginx/1.24.0',
+              'Location: https://portal.corp.local/',
+              'X-Warning: Ловушка 2 — бесконечный цикл редиректа (return 301 попал в блок listen 443 ssl)!',
+            ];
+            break;
+          }
+          if (liveNginx.certIsNewValid) {
+            wp.curlVerifiedHttps200 = true;
+            if (hasCaCert) wp.inspectedNewCert = true;
+            stdout = [
+              'HTTP/1.1 200 OK',
+              'Server: nginx/1.24.0',
+              'X-TLS-Cert: portal-new.crt (valid until Dec 01 2027 GMT)',
+              ...(headOnly ? [] : ['', 'Portal HTTPS OK (TLSv1.3, валидный сертификат portal-new.crt)']),
+            ];
+            break;
+          }
+          fail('curl: (35) OpenSSL SSL_connect: TLS handshake failed (проверьте ssl_certificate и ssl_certificate_key)');
+          break;
+        }
+      }
+
+      // Fallback curl on non-web-proxy hosts
+      stdout = [`HTTP/1.1 200 OK (${parsedUrl.href})`];
       break;
     }
 
@@ -8424,6 +9445,795 @@ export const LINUX_SCENARIO_CATALOG: readonly LinuxScenarioSpec[] = [
           }
           if (s.nat.lanNatVerified && !(s.flags.ranCommands ?? []).includes('iptables-nat-verified')) {
             return 'Связь из LAN наружу работает — проверьте итоговую таблицу NAT со счётчиками пакетов.';
+          }
+          return undefined;
+        },
+      },
+    ],
+  },
+
+  // =========================================================================
+  // Трек 6 · Веб-стеки и прокси: 6.1, 6.2, 6.3, 6.4
+  // =========================================================================
+  {
+    id: 'linux-web-nginx-reverse-proxy',
+    revision: 1,
+    code: '6.1',
+    aliases: ['6.1', 'nginx-proxy', 'linux-web-nginx-reverse-proxy'],
+    trackId: 'track-6-web-proxy',
+    title: '6.1 · Поднятие Nginx как Reverse Proxy перед приложением',
+    subtitle: 'Трек 6 · Nginx · proxy_pass · Host · X-Real-IP · nginx -t',
+    difficulty: 2,
+    brief:
+      'На web-edge01 Nginx на :80 отдаёт 404 вместо проксирования к app-api (:8080). Настройте proxy_pass с Host и X-Real-IP, проверьте nginx -t, перезагрузите и проверьте через curl.',
+    description:
+      'На сервере web-edge01 локальный бэкенд app-api слушает 127.0.0.1:8080 и требует заголовки Host (api.corp.local) и X-Real-IP. В /etc/nginx/sites-available/api.conf сломан блок location / (отдаёт 404). Осмотрите порты и конфиг, настройте proxy_pass http://127.0.0.1:8080; с proxy_set_header Host $host; и proxy_set_header X-Real-IP $remote_addr;, провалидируйте nginx -t, перезагрузите Nginx и подтвердите 200 OK через порт 80.',
+    hint: 'ss -tulpn → cat /etc/nginx/sites-available/api.conf → curl -i -H "Host: api.corp.local" http://127.0.0.1/ → настройте proxy_pass http://127.0.0.1:8080; + Host + X-Real-IP → sudo nginx -t → sudo systemctl reload nginx → curl -i -H "Host: api.corp.local" http://127.0.0.1/',
+    referenceSolution: [
+      'ss -tulpn && cat /etc/nginx/sites-available/api.conf && curl -i -H "Host: api.corp.local" http://127.0.0.1/',
+      'printf "server {\n    listen 80;\n    server_name api.corp.local;\n    location / {\n        proxy_pass http://127.0.0.1:8080;\n        proxy_set_header Host \$host;\n        proxy_set_header X-Real-IP \$remote_addr;\n        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;\n    }\n}\n" | sudo tee /etc/nginx/sites-available/api.conf',
+      'sudo nginx -t && sudo systemctl reload nginx',
+      'curl -i -H "Host: api.corp.local" http://127.0.0.1/',
+    ],
+    suggestedCommands: [
+      'ss -tulpn',
+      'cat /etc/nginx/sites-available/api.conf',
+      'curl -i -H "Host: api.corp.local" http://127.0.0.1/',
+      'sudo nginx -t',
+      'sudo systemctl reload nginx',
+      'curl -i http://api.corp.local/',
+    ],
+    peerTargets: {
+      '10.60.1.1': { label: 'Gateway GW-WEB', subnet: '10.60.1.0/24' },
+    },
+    initialState: () => {
+      const brokenConf = [
+        'server {',
+        '    listen 80;',
+        '    server_name api.corp.local;',
+        '',
+        '    location / {',
+        '        # TODO: проксировать запросы на app-api (127.0.0.1:8080) с Host и X-Real-IP',
+        '        return 404;',
+        '    }',
+        '}',
+      ].join('\n');
+      return {
+        hostname: 'web-edge01',
+        user: 'netops',
+        groups: ['netops', 'sudo'],
+        cwd: '/home/netops',
+        vfs: {
+          '/': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+          '/home': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+          '/home/netops': { kind: 'dir', owner: 'netops', group: 'netops', mode: '0750' },
+          '/home/netops/README.txt': {
+            kind: 'file',
+            owner: 'netops',
+            group: 'netops',
+            mode: '0644',
+            content:
+              'Задача web-edge01:\n  Бэкенд app-api слушает 127.0.0.1:8080.\n  Требования: Reverse Proxy на :80 (api.corp.local), обязательные заголовки Host и X-Real-IP.\n  Конфиг: /etc/nginx/sites-available/api.conf (подключён в sites-enabled).',
+          },
+          '/etc': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+          '/etc/hosts': {
+            kind: 'file',
+            owner: 'root',
+            group: 'root',
+            mode: '0644',
+            content: '127.0.0.1 localhost api.corp.local',
+          },
+          '/etc/nginx': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+          '/etc/nginx/sites-available': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+          '/etc/nginx/sites-enabled': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+          '/etc/nginx/sites-available/api.conf': {
+            kind: 'file',
+            owner: 'root',
+            group: 'root',
+            mode: '0644',
+            content: brokenConf,
+          },
+          '/etc/nginx/sites-enabled/api.conf': {
+            kind: 'file',
+            owner: 'root',
+            group: 'root',
+            mode: '0644',
+            content: brokenConf,
+          },
+        },
+        interfaces: [
+          { name: 'lo', mac: '00:00:00:00:00:00', adminUp: true, ipv4: { address: '127.0.0.1', prefix: 8 }, mtu: 65536 },
+          { name: 'eth0', mac: '02:42:0a:3c:01:10', adminUp: true, ipv4: { address: '10.60.1.10', prefix: 24 }, mtu: 1500 },
+        ],
+        routes: [
+          { destination: 'default', gateway: '10.60.1.1', dev: 'eth0' },
+          { destination: '10.60.1.0/24', dev: 'eth0', scope: 'link' },
+        ],
+        services: [
+          { name: 'nginx', description: 'Nginx HTTP Reverse Proxy', status: 'active', port: 80, proto: 'tcp' },
+          { name: 'app-api', description: 'Internal API Backend (127.0.0.1:8080)', status: 'active', port: 8080, proto: 'tcp' },
+          { name: 'sshd', description: 'OpenSSH Daemon', status: 'active', port: 22, proto: 'tcp' },
+        ],
+        webProxy: {
+          mode: 'reverse-proxy',
+          nginxConfPath: '/etc/nginx/sites-available/api.conf',
+          loadedNginxConf: brokenConf,
+        },
+        logs: ['Dec 08 08:10:01 web-edge01 app-api[1820]: Listening on 127.0.0.1:8080 (requires Host & X-Real-IP)'],
+        flags: { readFiles: [], successfulPings: [], ranCommands: [] },
+      };
+    },
+    goals: [
+      {
+        id: 'web61-diagnose',
+        label: 'Осмотрены порты (ss -tulpn), конфиг api.conf и воспроизведена ошибка через curl',
+        check: (s) => {
+          const ran = s.flags.ranCommands ?? [];
+          const readConf =
+            s.flags.readFiles.includes('/etc/nginx/sites-available/api.conf') ||
+            s.flags.readFiles.includes('/etc/nginx/sites-enabled/api.conf');
+          return ran.includes('ss') && readConf && (Boolean(s.webProxy?.curlReproducedStart) || ran.includes('curl'));
+        },
+      },
+      {
+        id: 'web61-config-proxy',
+        label: 'В api.conf настроен proxy_pass http://127.0.0.1:8080; и заголовки Host и X-Real-IP',
+        check: (s) => {
+          const conf = s.vfs['/etc/nginx/sites-available/api.conf']?.content ?? '';
+          const parsed = evaluateNginxConfig(conf, s.vfs, '/etc/nginx/sites-available/api.conf');
+          return (
+            parsed.syntaxOk &&
+            Boolean(parsed.anyProxyPass && /^http:\/\/127\.0\.0\.1:8080\/?$/i.test(parsed.anyProxyPass)) &&
+            parsed.hasHostHeader &&
+            parsed.hasRealIpHeader
+          );
+        },
+        failHint: (s) => {
+          const conf = s.vfs['/etc/nginx/sites-available/api.conf']?.content ?? '';
+          const parsed = evaluateNginxConfig(conf, s.vfs, '/etc/nginx/sites-available/api.conf');
+          if (!parsed.syntaxOk) return `Ловушка 2: синтаксическая ошибка в api.conf (${parsed.syntaxError}).`;
+          if (parsed.anyProxyPass && (!parsed.hasHostHeader || !parsed.hasRealIpHeader)) {
+            return 'Ловушка 1: proxy_pass настроен без proxy_set_header Host $host; и/или X-Real-IP $remote_addr; — бэкенд отклоняет запросы (400).';
+          }
+          return undefined;
+        },
+      },
+      {
+        id: 'web61-test-and-reload',
+        label: 'Конфиг проверен свежим nginx -t и применён через reload Nginx',
+        check: (s) => {
+          const wp = s.webProxy;
+          if (!wp) return false;
+          const diskConf = s.vfs[wp.nginxConfPath]?.content ?? '';
+          const parsed = evaluateNginxConfig(diskConf, s.vfs, wp.nginxConfPath);
+          return (
+            parsed.syntaxOk &&
+            Boolean(parsed.anyProxyPass && /^http:\/\/127\.0\.0\.1:8080\/?$/i.test(parsed.anyProxyPass)) &&
+            parsed.hasHostHeader &&
+            parsed.hasRealIpHeader &&
+            wp.testedNginxConf === diskConf &&
+            wp.loadedNginxConf === diskConf &&
+            Boolean(wp.nginxReloadedFresh)
+          );
+        },
+        failHint: (s) => {
+          const wp = s.webProxy;
+          if (wp?.reloadedWithoutTest) {
+            return 'Ловушка 2: Nginx перезагружен без свежего nginx -t после последней правки! Прогоните sudo nginx -t и повторите reload.';
+          }
+          return undefined;
+        },
+      },
+      {
+        id: 'web61-verify-curl',
+        label: 'Подтверждён ответ 200 OK через Reverse Proxy на порту 80 (api.corp.local)',
+        check: (s) => Boolean(s.webProxy?.curlVerifiedProxyOk && s.webProxy?.nginxReloadedFresh),
+        failHint: (s) => {
+          if (s.webProxy?.curlDirectBackendOnly && !s.webProxy?.curlVerifiedProxyOk) {
+            return 'Ловушка 3: прямое обращение к 127.0.0.1:8080 обходит Nginx — проверьте проксирование через порт 80 (Host: api.corp.local).';
+          }
+          return undefined;
+        },
+      },
+    ],
+  },
+  {
+    id: 'linux-web-502-504-postgres',
+    revision: 1,
+    code: '6.2',
+    aliases: ['6.2', '502-504', 'linux-web-502-504-postgres'],
+    trackId: 'track-6-web-proxy',
+    title: '6.2 · Инцидент 502 Bad Gateway и 504 Gateway Timeout (Nginx → Backend → PostgreSQL)',
+    subtitle: 'Трек 6 · error.log · upstream :9000 · proxy_read_timeout · postgresql',
+    difficulty: 3,
+    brief:
+      'На prod-web01 цепочка Nginx → app-backend (:9000) → PostgreSQL даёт 502/504. Исправьте upstream и proxy_read_timeout, запустите postgresql и проверьте /api/orders и /api/reports.',
+    description:
+      'На prod-web01 клиент получает 502 Bad Gateway на /api/orders. В цепочке Nginx (:80) → app-backend (:9000) → PostgreSQL (:5432) сразу три проблемы: неверный порт upstream 127.0.0.1:9090 вместо 127.0.0.1:9000, короткий proxy_read_timeout 3s (отчёт /api/reports выполняется 12s → 504) и остановленный postgresql. Проведите диагностику, почините Nginx (nginx -t + reload), запустите postgresql и подтвердите 200 OK на обоих эндпоинтах.',
+    hint: 'curl -i http://127.0.0.1/api/orders → cat /var/log/nginx/error.log && ss -tulpn && journalctl -u app-backend → замените :9090 на :9000 и proxy_read_timeout >= 15s в /etc/nginx/sites-available/prod.conf → sudo nginx -t && sudo systemctl reload nginx → sudo systemctl start postgresql → проверьте curl /api/orders и /api/reports',
+    referenceSolution: [
+      'curl -i http://127.0.0.1/api/orders && cat /var/log/nginx/error.log && ss -tulpn && journalctl -u app-backend',
+      'sudo sed -i "s/127.0.0.1:9090/127.0.0.1:9000/; s/proxy_read_timeout 3s;/proxy_read_timeout 30s;/" /etc/nginx/sites-available/prod.conf',
+      'sudo nginx -t && sudo systemctl reload nginx && sudo systemctl start postgresql',
+      'curl -i http://127.0.0.1/api/orders && curl -i http://127.0.0.1/api/reports',
+    ],
+    suggestedCommands: [
+      'curl -i http://127.0.0.1/api/orders',
+      'cat /var/log/nginx/error.log',
+      'ss -tulpn',
+      'journalctl -u app-backend',
+      'systemctl status postgresql',
+      'sudo nginx -t',
+      'sudo systemctl reload nginx',
+      'sudo systemctl start postgresql',
+      'curl -i http://127.0.0.1/api/reports',
+    ],
+    peerTargets: {
+      '10.60.2.1': { label: 'Gateway GW-PROD', subnet: '10.60.2.0/24' },
+    },
+    initialState: () => {
+      const brokenProdConf = [
+        'server {',
+        '    listen 80;',
+        '    server_name _;',
+        '',
+        '    location / {',
+        '        proxy_pass http://127.0.0.1:9090;',
+        '        proxy_set_header Host $host;',
+        '        proxy_set_header X-Real-IP $remote_addr;',
+        '        proxy_read_timeout 3s;',
+        '    }',
+        '}',
+      ].join('\n');
+      return {
+        hostname: 'prod-web01',
+        user: 'netops',
+        groups: ['netops', 'sudo'],
+        cwd: '/home/netops',
+        vfs: {
+          '/': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+          '/home': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+          '/home/netops': { kind: 'dir', owner: 'netops', group: 'netops', mode: '0750' },
+          '/home/netops/INCIDENT.txt': {
+            kind: 'file',
+            owner: 'netops',
+            group: 'netops',
+            mode: '0644',
+            content:
+              'Алерт P1 prod-web01:\n  GET http://127.0.0.1/api/orders -> 502 Bad Gateway\n  GET http://127.0.0.1/api/reports -> тяжёлый отчёт (~12s)\n  Цепочка: Nginx (:80) -> app-backend -> PostgreSQL (:5432)',
+          },
+          '/etc': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+          '/etc/nginx': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+          '/etc/nginx/sites-available': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+          '/etc/nginx/sites-enabled': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+          '/etc/nginx/sites-available/prod.conf': {
+            kind: 'file',
+            owner: 'root',
+            group: 'root',
+            mode: '0644',
+            content: brokenProdConf,
+          },
+          '/etc/nginx/sites-enabled/prod.conf': {
+            kind: 'file',
+            owner: 'root',
+            group: 'root',
+            mode: '0644',
+            content: brokenProdConf,
+          },
+          '/var': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+          '/var/log': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+          '/var/log/nginx': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+          '/var/log/nginx/error.log': {
+            kind: 'file',
+            owner: 'root',
+            group: 'root',
+            mode: '0644',
+            content:
+              '2026/12/08 08:14:02 [error] 1421#1421: *88 connect() failed (111: Connection refused) while connecting to upstream, client: 127.0.0.1, server: _, request: "GET /api/orders HTTP/1.1", upstream: "http://127.0.0.1:9090/api/orders", host: "127.0.0.1"',
+          },
+        },
+        interfaces: [
+          { name: 'lo', mac: '00:00:00:00:00:00', adminUp: true, ipv4: { address: '127.0.0.1', prefix: 8 }, mtu: 65536 },
+          { name: 'eth0', mac: '02:42:0a:3c:02:10', adminUp: true, ipv4: { address: '10.60.2.10', prefix: 24 }, mtu: 1500 },
+        ],
+        routes: [
+          { destination: 'default', gateway: '10.60.2.1', dev: 'eth0' },
+          { destination: '10.60.2.0/24', dev: 'eth0', scope: 'link' },
+        ],
+        services: [
+          { name: 'nginx', description: 'Nginx HTTP Reverse Proxy', status: 'active', port: 80, proto: 'tcp' },
+          { name: 'app-backend', description: 'Orders & Reports API Backend', status: 'active', port: 9000, proto: 'tcp' },
+          { name: 'postgresql', description: 'PostgreSQL 16 Database Server', status: 'inactive', port: 5432, proto: 'tcp' },
+          { name: 'sshd', description: 'OpenSSH Daemon', status: 'active', port: 22, proto: 'tcp' },
+        ],
+        webProxy: {
+          mode: 'incident-502-504',
+          nginxConfPath: '/etc/nginx/sites-available/prod.conf',
+          loadedNginxConf: brokenProdConf,
+        },
+        logs: [
+          'Dec 08 08:13:55 prod-web01 app-backend[2104]: INFO Listening on 127.0.0.1:9000 (report SLA ~12s)',
+          'Dec 08 08:14:00 prod-web01 app-backend[2104]: ERROR psycopg2.OperationalError: connection to server at "127.0.0.1", port 5432 failed: Connection refused',
+        ],
+        flags: { readFiles: [], successfulPings: [], ranCommands: [] },
+      };
+    },
+    goals: [
+      {
+        id: 'web62-diagnose-chain',
+        label: 'Диагностирована цепочка: воспроизведён 502, проверены error.log, ss -tulpn и службы/логи бэкенда',
+        check: (s) => {
+          const ran = s.flags.ranCommands ?? [];
+          const readErr = s.flags.readFiles.includes('/var/log/nginx/error.log');
+          const checkedSvcOrLog =
+            ran.includes('journalctl') ||
+            ran.includes('journalctl:app-backend') ||
+            ran.some((c) => c.startsWith('systemctl-status:'));
+          return Boolean(s.webProxy?.curlReproducedStart || ran.includes('curl')) && readErr && ran.includes('ss') && checkedSvcOrLog;
+        },
+        failHint: (s) => {
+          if (s.webProxy?.blindRestartAttempted && !s.flags.readFiles.includes('/var/log/nginx/error.log')) {
+            return 'Ловушка 1: слепой restart nginx не чинит 502/504 — сначала изучите /var/log/nginx/error.log, ss -tulpn и логи app-backend / статус postgresql.';
+          }
+          return undefined;
+        },
+      },
+      {
+        id: 'web62-fix-nginx-upstream-timeout',
+        label: 'В prod.conf исправлен upstream на 127.0.0.1:9000, proxy_read_timeout >= 15s, выполнен nginx -t + reload',
+        check: (s) => {
+          const wp = s.webProxy;
+          if (!wp) return false;
+          const diskConf = s.vfs[wp.nginxConfPath]?.content ?? '';
+          const parsed = evaluateNginxConfig(diskConf, s.vfs, wp.nginxConfPath);
+          const portOk = Boolean(parsed.anyProxyPass && /^http:\/\/127\.0\.0\.1:9000\/?$/i.test(parsed.anyProxyPass));
+          return (
+            parsed.syntaxOk &&
+            portOk &&
+            parsed.proxyReadTimeoutSec >= 15 &&
+            wp.testedNginxConf === diskConf &&
+            wp.loadedNginxConf === diskConf &&
+            Boolean(wp.nginxReloadedFresh)
+          );
+        },
+        failHint: (s) => {
+          const wp = s.webProxy;
+          const diskConf = s.vfs['/etc/nginx/sites-available/prod.conf']?.content ?? '';
+          const parsed = evaluateNginxConfig(diskConf, s.vfs, '/etc/nginx/sites-available/prod.conf');
+          if (!parsed.syntaxOk) return `Ловушка 3: синтаксическая ошибка в prod.conf (${parsed.syntaxError}).`;
+          if (parsed.anyProxyPass?.includes(':9000') && parsed.proxyReadTimeoutSec < 15) {
+            return 'Ловушка 2: порт :9000 исправлен, но proxy_read_timeout меньше 15s — /api/reports (12s) продолжит падать с 504 Gateway Timeout.';
+          }
+          if (wp && (wp.reloadedWithoutTest || wp.loadedNginxConf !== diskConf || wp.testedNginxConf !== diskConf)) {
+            return 'Ловушка 3: после правки prod.conf обязательно выполните sudo nginx -t и sudo systemctl reload nginx.';
+          }
+          return undefined;
+        },
+      },
+      {
+        id: 'web62-start-postgresql',
+        label: 'Служба postgresql запущена (active) и принимает подключения от app-backend',
+        check: (s) => s.services.find((svc) => svc.name === 'postgresql')?.status === 'active',
+        failHint: (s) => {
+          if (s.services.find((svc) => svc.name === 'postgresql')?.status !== 'active') {
+            return 'Ловушка 2: служба postgresql остановлена — /api/orders вернёт 500 DB connection refused до её запуска.';
+          }
+          return undefined;
+        },
+      },
+      {
+        id: 'web62-verify-both-endpoints',
+        label: 'Подтверждён 200 OK на оба маршрута: /api/orders и /api/reports',
+        check: (s) => Boolean(s.webProxy?.curlVerifiedOrdersOk && s.webProxy?.curlVerifiedReportsOk),
+        failHint: (s) => {
+          const wp = s.webProxy;
+          if (wp?.curlVerifiedOrdersOk && !wp?.curlVerifiedReportsOk) {
+            return 'Ловушка 2: /api/orders ответил 200 OK, но ещё нужно проверить медленный /api/reports (исключить 504).';
+          }
+          if (!wp?.curlVerifiedOrdersOk && wp?.curlVerifiedReportsOk) {
+            return 'Проверьте также /api/orders через curl для подтверждения работы всей цепочки.';
+          }
+          return undefined;
+        },
+      },
+    ],
+  },
+  {
+    id: 'linux-web-https-tls-redirect',
+    revision: 1,
+    code: '6.3',
+    aliases: ['6.3', 'https-tls', 'linux-web-https-tls-redirect'],
+    trackId: 'track-6-web-proxy',
+    title: '6.3 · HTTPS и TLS-сертификаты в Nginx: редирект HTTP → HTTPS и просроченный сертификат',
+    subtitle: 'Трек 6 · openssl x509 · ssl_certificate · 301 redirect · TLS',
+    difficulty: 3,
+    brief:
+      'На tls-gw01 у portal.corp.local просрочен TLS-сертификат, а порт 80 не редиректит на HTTPS. Подключите новую пару portal-new, настройте 301 на :80 и проверьте оба порта.',
+    description:
+      'На tls-gw01 блок listen 443 ssl использует просроченный /etc/ssl/certs/portal-expired.crt, а listen 80 отдаёт незащищённый HTTP 200 вместо 301 на https://. Обновлённая пара уже лежит в /etc/ssl/certs/portal-new.crt и /etc/ssl/private/portal-new.key. Диагностируйте срок действия через openssl, подключите новую пару сертификат+ключ, добавьте return 301 https://$host$request_uri; в блок :80, провалидируйте nginx -t, перезагрузите Nginx и проверьте HTTP 301, HTTPS 200 и даты нового сертификата.',
+    hint: 'openssl x509 -in /etc/ssl/certs/portal-expired.crt -noout -dates -subject && curl -I http://portal.corp.local → замените cert/key на portal-new в блоке 443 и добавьте return 301 https://$host$request_uri; в блоке 80 → sudo nginx -t && sudo systemctl reload nginx → curl -I http://portal.corp.local && curl -k -I https://portal.corp.local && openssl x509 -in /etc/ssl/certs/portal-new.crt -noout -dates',
+    referenceSolution: [
+      'openssl x509 -in /etc/ssl/certs/portal-expired.crt -noout -dates -subject && curl -I http://portal.corp.local',
+      'printf "server {\n    listen 80;\n    server_name portal.corp.local;\n    return 301 https://\$host\$request_uri;\n}\nserver {\n    listen 443 ssl;\n    server_name portal.corp.local;\n    ssl_certificate /etc/ssl/certs/portal-new.crt;\n    ssl_certificate_key /etc/ssl/private/portal-new.key;\n    location / {\n        return 200 \"Portal OK\\n\";\n    }\n}\n" | sudo tee /etc/nginx/sites-available/portal.conf',
+      'sudo nginx -t && sudo systemctl reload nginx',
+      'curl -I http://portal.corp.local && curl -k -I https://portal.corp.local && openssl x509 -in /etc/ssl/certs/portal-new.crt -noout -dates',
+    ],
+    suggestedCommands: [
+      'openssl x509 -in /etc/ssl/certs/portal-expired.crt -noout -dates -subject',
+      'openssl s_client -connect 127.0.0.1:443',
+      'curl -I http://portal.corp.local',
+      'cat /etc/nginx/sites-available/portal.conf',
+      'sudo nginx -t',
+      'sudo systemctl reload nginx',
+      'curl -k -I https://portal.corp.local',
+      'openssl x509 -in /etc/ssl/certs/portal-new.crt -noout -dates',
+    ],
+    peerTargets: {
+      '10.60.3.1': { label: 'Gateway GW-TLS', subnet: '10.60.3.0/24' },
+    },
+    initialState: () => {
+      const brokenTlsConf = [
+        'server {',
+        '    listen 80;',
+        '    server_name portal.corp.local;',
+        '    location / {',
+        '        return 200 "Portal HTTP";',
+        '    }',
+        '}',
+        '',
+        'server {',
+        '    listen 443 ssl;',
+        '    server_name portal.corp.local;',
+        '    ssl_certificate /etc/ssl/certs/portal-expired.crt;',
+        '    ssl_certificate_key /etc/ssl/private/portal-expired.key;',
+        '    location / {',
+        '        return 200 "Portal OK";',
+        '    }',
+        '}',
+      ].join('\n');
+      return {
+        hostname: 'tls-gw01',
+        user: 'netops',
+        groups: ['netops', 'sudo'],
+        cwd: '/home/netops',
+        vfs: {
+          '/': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+          '/home': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+          '/home/netops': { kind: 'dir', owner: 'netops', group: 'netops', mode: '0750' },
+          '/home/netops/TLS-TICKET.txt': {
+            kind: 'file',
+            owner: 'netops',
+            group: 'netops',
+            mode: '0644',
+            content:
+              'Тикет TLS-409 (tls-gw01 / portal.corp.local):\n  1) Браузеры показывают ERR_CERT_DATE_INVALID.\n  2) Новая валидная пара уже загружена:\n     /etc/ssl/certs/portal-new.crt\n     /etc/ssl/private/portal-new.key\n  3) Порт 80 должен отдавать постоянный 301-редирект на HTTPS.',
+          },
+          '/etc': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+          '/etc/hosts': {
+            kind: 'file',
+            owner: 'root',
+            group: 'root',
+            mode: '0644',
+            content: '127.0.0.1 localhost portal.corp.local',
+          },
+          '/etc/nginx': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+          '/etc/nginx/sites-available': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+          '/etc/nginx/sites-enabled': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+          '/etc/nginx/sites-available/portal.conf': {
+            kind: 'file',
+            owner: 'root',
+            group: 'root',
+            mode: '0644',
+            content: brokenTlsConf,
+          },
+          '/etc/nginx/sites-enabled/portal.conf': {
+            kind: 'file',
+            owner: 'root',
+            group: 'root',
+            mode: '0644',
+            content: brokenTlsConf,
+          },
+          '/etc/ssl': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+          '/etc/ssl/certs': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+          '/etc/ssl/private': { kind: 'dir', owner: 'root', group: 'root', mode: '0710' },
+          '/etc/ssl/certs/portal-expired.crt': {
+            kind: 'file',
+            owner: 'root',
+            group: 'root',
+            mode: '0644',
+            content: '-----BEGIN CERTIFICATE-----\nCN=portal.corp.local (EXPIRED 2026-11-24)\n-----END CERTIFICATE-----',
+          },
+          '/etc/ssl/private/portal-expired.key': {
+            kind: 'file',
+            owner: 'root',
+            group: 'root',
+            mode: '0600',
+            content: '-----BEGIN PRIVATE KEY-----\nEXPIRED-KEY-PAIR\n-----END PRIVATE KEY-----',
+          },
+          '/etc/ssl/certs/portal-new.crt': {
+            kind: 'file',
+            owner: 'root',
+            group: 'root',
+            mode: '0644',
+            content: '-----BEGIN CERTIFICATE-----\nCN=portal.corp.local (VALID UNTIL 2027-12-01)\n-----END CERTIFICATE-----',
+          },
+          '/etc/ssl/private/portal-new.key': {
+            kind: 'file',
+            owner: 'root',
+            group: 'root',
+            mode: '0600',
+            content: '-----BEGIN PRIVATE KEY-----\nNEW-VALID-KEY-PAIR\n-----END PRIVATE KEY-----',
+          },
+        },
+        interfaces: [
+          { name: 'lo', mac: '00:00:00:00:00:00', adminUp: true, ipv4: { address: '127.0.0.1', prefix: 8 }, mtu: 65536 },
+          { name: 'eth0', mac: '02:42:0a:3c:03:10', adminUp: true, ipv4: { address: '10.60.3.10', prefix: 24 }, mtu: 1500 },
+        ],
+        routes: [
+          { destination: 'default', gateway: '10.60.3.1', dev: 'eth0' },
+          { destination: '10.60.3.0/24', dev: 'eth0', scope: 'link' },
+        ],
+        services: [
+          { name: 'nginx', description: 'Nginx HTTPS Gateway', status: 'active', port: 443, ports: [80, 443], proto: 'tcp' },
+          { name: 'sshd', description: 'OpenSSH Daemon', status: 'active', port: 22, proto: 'tcp' },
+        ],
+        webProxy: {
+          mode: 'https-tls',
+          nginxConfPath: '/etc/nginx/sites-available/portal.conf',
+          loadedNginxConf: brokenTlsConf,
+        },
+        logs: ['Dec 08 08:15:00 tls-gw01 nginx[1510]: TLS cert /etc/ssl/certs/portal-expired.crt expired on Nov 24 2026'],
+        flags: { readFiles: [], successfulPings: [], ranCommands: [] },
+      };
+    },
+    goals: [
+      {
+        id: 'web63-diagnose-tls',
+        label: 'Проведена диагностика просроченного сертификата (openssl) и поведения HTTP (:80)',
+        check: (s) =>
+          Boolean(s.webProxy?.inspectedExpiredCert) &&
+          Boolean(s.webProxy?.curlReproducedStart || (s.flags.ranCommands ?? []).includes('curl')),
+      },
+      {
+        id: 'web63-attach-new-pair',
+        label: 'В блоке 443 ssl подключена валидная пара portal-new.crt + portal-new.key',
+        check: (s) => {
+          const conf = s.vfs['/etc/nginx/sites-available/portal.conf']?.content ?? '';
+          const parsed = evaluateNginxConfig(conf, s.vfs, '/etc/nginx/sites-available/portal.conf');
+          return parsed.syntaxOk && parsed.certIsNewValid && !parsed.certKeyMismatch;
+        },
+        failHint: (s) => {
+          const conf = s.vfs['/etc/nginx/sites-available/portal.conf']?.content ?? '';
+          const parsed = evaluateNginxConfig(conf, s.vfs, '/etc/nginx/sites-available/portal.conf');
+          if (parsed.certKeyMismatch) {
+            return 'Ловушка 1: несоответствие сертификата и ключа (key values mismatch) — замените и ssl_certificate, и ssl_certificate_key на portal-new.*.';
+          }
+          return undefined;
+        },
+      },
+      {
+        id: 'web63-http-301-redirect',
+        label: 'В блоке listen 80 настроен 301-редирект на https:// (без петли редиректа в 443)',
+        check: (s) => {
+          const conf = s.vfs['/etc/nginx/sites-available/portal.conf']?.content ?? '';
+          const parsed = evaluateNginxConfig(conf, s.vfs, '/etc/nginx/sites-available/portal.conf');
+          return parsed.syntaxOk && parsed.hasHttp301ToHttps && !parsed.hasHttpsRedirectLoop;
+        },
+        failHint: (s) => {
+          const conf = s.vfs['/etc/nginx/sites-available/portal.conf']?.content ?? '';
+          const parsed = evaluateNginxConfig(conf, s.vfs, '/etc/nginx/sites-available/portal.conf');
+          if (parsed.hasHttpsRedirectLoop) {
+            return 'Ловушка 2: return 301 случайно добавлен в блок listen 443 ssl (бесконечный цикл редиректов)! Оставьте 301 только в блоке listen 80.';
+          }
+          if (!parsed.hasHttp301ToHttps) {
+            return 'Ловушка 2: порт 80 по-прежнему не перенаправляет на https:// (требуется return 301 https://$host$request_uri;).';
+          }
+          return undefined;
+        },
+      },
+      {
+        id: 'web63-verify-reload-and-tls',
+        label: 'Выполнены nginx -t + reload, подтверждены HTTP 301, HTTPS 200 и даты нового сертификата',
+        check: (s) => {
+          const wp = s.webProxy;
+          if (!wp) return false;
+          const diskConf = s.vfs[wp.nginxConfPath]?.content ?? '';
+          const live = evaluateNginxConfig(wp.loadedNginxConf, s.vfs, wp.nginxConfPath);
+          return (
+            live.syntaxOk &&
+            live.certIsNewValid &&
+            live.hasHttp301ToHttps &&
+            !live.hasHttpsRedirectLoop &&
+            wp.testedNginxConf === diskConf &&
+            wp.loadedNginxConf === diskConf &&
+            Boolean(wp.nginxReloadedFresh) &&
+            Boolean(wp.curlVerifiedHttp301) &&
+            Boolean(wp.curlVerifiedHttps200) &&
+            Boolean(wp.inspectedNewCert)
+          );
+        },
+        failHint: (s) => {
+          const wp = s.webProxy;
+          if (wp?.curlVerifiedHttp301 && wp?.curlVerifiedHttps200 && !wp?.inspectedNewCert) {
+            return 'Ловушка 3: проверка только через curl -k не подтверждает даты нового сертификата — проверьте portal-new.crt через openssl x509 или openssl s_client.';
+          }
+          if (wp?.reloadedWithoutTest) {
+            return 'Выполните свежий sudo nginx -t и sudo systemctl reload nginx после редактирования portal.conf.';
+          }
+          return undefined;
+        },
+      },
+    ],
+  },
+  {
+    id: 'linux-web-squid-forward-proxy',
+    revision: 1,
+    code: '6.4',
+    aliases: ['6.4', 'squid-proxy', 'linux-web-squid-forward-proxy'],
+    trackId: 'track-6-web-proxy',
+    title: '6.4 · Корпоративный Forward Proxy (Squid): ACL по подсети и маршрутизация трафика',
+    subtitle: 'Трек 6 · Squid :3128 · ACL first-match · IMDS block · squid -k parse',
+    difficulty: 3,
+    brief:
+      'На proxy-gw01 Squid (:3128) блокирует все запросы (403). Разрешите подсеть 10.50.0.0/24 с приоритетным запретом 169.254.169.254/32, проверьте squid -k parse, reload и оба URL.',
+    description:
+      'На proxy-gw01 (10.50.0.10/24) прокси Squid (:3128) отклоняет запросы корпоративной сети 10.50.0.0/24 кодом 403 Forbidden. В /etc/squid/squid.conf объявите acl corp_net src 10.50.0.0/24 и acl metadata dst 169.254.169.254/32, поставьте http_access deny metadata ВЫШЕ http_access allow corp_net и оставьте http_access deny all внизу. Проверьте squid -k parse, перезагрузите squid и протестируйте через curl -x http://127.0.0.1:3128 доступ к example.org (200) и блокировку 169.254.169.254 (403).',
+    hint: 'cat /etc/squid/squid.conf && ss -tulpn && cat /var/log/squid/access.log && curl -x http://127.0.0.1:3128 http://example.org → добавьте acl corp_net src 10.50.0.0/24, acl metadata dst 169.254.169.254/32, http_access deny metadata ВЫШЕ http_access allow corp_net (и deny all в конце) → sudo squid -k parse && sudo systemctl reload squid → проверьте через curl -x оба адреса',
+    referenceSolution: [
+      'cat /etc/squid/squid.conf && ss -tulpn && cat /var/log/squid/access.log && curl -x http://127.0.0.1:3128 http://example.org',
+      'printf "http_port 3128\nacl SSL_ports port 443\nacl Safe_ports port 80 443\nacl CONNECT method CONNECT\nacl corp_net src 10.50.0.0/24\nacl metadata dst 169.254.169.254/32\nhttp_access deny !Safe_ports\nhttp_access deny CONNECT !SSL_ports\nhttp_access deny metadata\nhttp_access allow corp_net\nhttp_access deny all\n" | sudo tee /etc/squid/squid.conf',
+      'sudo squid -k parse && sudo systemctl reload squid',
+      'curl -x http://127.0.0.1:3128 http://example.org && curl -x http://127.0.0.1:3128 http://169.254.169.254/latest/meta-data',
+    ],
+    suggestedCommands: [
+      'cat /etc/squid/squid.conf',
+      'ss -tulpn',
+      'systemctl status squid',
+      'cat /var/log/squid/access.log',
+      'curl -x http://127.0.0.1:3128 http://example.org',
+      'sudo squid -k parse',
+      'sudo systemctl reload squid',
+      'curl -x http://127.0.0.1:3128 http://169.254.169.254/latest/meta-data',
+    ],
+    peerTargets: {
+      '10.50.0.1': { label: 'Gateway GW-CORP', subnet: '10.50.0.0/24' },
+    },
+    initialState: () => {
+      const initialSquidConf = [
+        'http_port 3128',
+        'acl SSL_ports port 443',
+        'acl Safe_ports port 80 443',
+        'acl CONNECT method CONNECT',
+        'http_access deny !Safe_ports',
+        'http_access deny CONNECT !SSL_ports',
+        '# TODO: разрешите corp_net (10.50.0.0/24) и заблокируйте metadata (169.254.169.254/32) выше allow',
+        'http_access deny all',
+      ].join('\n');
+      return {
+        hostname: 'proxy-gw01',
+        user: 'netops',
+        groups: ['netops', 'sudo'],
+        cwd: '/home/netops',
+        vfs: {
+          '/': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+          '/home': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+          '/home/netops': { kind: 'dir', owner: 'netops', group: 'netops', mode: '0750' },
+          '/home/netops/PROXY-POLICY.txt': {
+            kind: 'file',
+            owner: 'netops',
+            group: 'netops',
+            mode: '0644',
+            content:
+              'Политика Forward Proxy (proxy-gw01, Squid :3128):\n  1) Разрешить доступ в интернет ТОЛЬКО корпоративной подсети 10.50.0.0/24 (НИКОГДА allow all!).\n  2) Строго запретить доступ к облачным метаданным 169.254.169.254/32 ДО правила allow.\n  3) Оставить http_access deny all в самом конце конфига.',
+          },
+          '/etc': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+          '/etc/squid': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+          '/etc/squid/squid.conf': {
+            kind: 'file',
+            owner: 'root',
+            group: 'root',
+            mode: '0644',
+            content: initialSquidConf,
+          },
+          '/var': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+          '/var/log': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+          '/var/log/squid': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+          '/var/log/squid/access.log': {
+            kind: 'file',
+            owner: 'root',
+            group: 'root',
+            mode: '0644',
+            content:
+              '1733646012.401    0 10.50.0.42 TCP_DENIED/403 3981 GET http://example.org/ - HIER_NONE/- text/html',
+          },
+        },
+        interfaces: [
+          { name: 'lo', mac: '00:00:00:00:00:00', adminUp: true, ipv4: { address: '127.0.0.1', prefix: 8 }, mtu: 65536 },
+          { name: 'eth0', mac: '02:42:0a:32:00:0a', adminUp: true, ipv4: { address: '10.50.0.10', prefix: 24 }, mtu: 1500 },
+        ],
+        routes: [
+          { destination: 'default', gateway: '10.50.0.1', dev: 'eth0' },
+          { destination: '10.50.0.0/24', dev: 'eth0', scope: 'link' },
+        ],
+        services: [
+          { name: 'squid', description: 'Squid Web Proxy Server', status: 'active', port: 3128, proto: 'tcp' },
+          { name: 'sshd', description: 'OpenSSH Daemon', status: 'active', port: 22, proto: 'tcp' },
+        ],
+        squid: {
+          confPath: '/etc/squid/squid.conf',
+          loadedConf: initialSquidConf,
+        },
+        logs: ['Dec 08 08:12:00 proxy-gw01 squid[1901]: Accepting HTTP Socket connections at 0.0.0.0:3128'],
+        flags: { readFiles: [], successfulPings: [], ranCommands: [] },
+      };
+    },
+    goals: [
+      {
+        id: 'web64-diagnose-squid',
+        label: 'Осмотрены squid.conf, порт/статус Squid, access.log и воспроизведён 403 через curl -x',
+        check: (s) => {
+          const ran = s.flags.ranCommands ?? [];
+          const readConf = s.flags.readFiles.includes('/etc/squid/squid.conf');
+          const readLog = s.flags.readFiles.includes('/var/log/squid/access.log');
+          const checkedPortOrSvc = ran.includes('ss') || ran.includes('systemctl-status:squid');
+          return readConf && readLog && checkedPortOrSvc && Boolean(s.squid?.curlReproduced403);
+        },
+      },
+      {
+        id: 'web64-configure-acl-order',
+        label: 'Настроены ACL corp_net (10.50.0.0/24) и metadata (169.254.169.254/32): deny metadata ВЫШЕ allow corp_net и deny all внизу',
+        check: (s) => {
+          const conf = s.vfs['/etc/squid/squid.conf']?.content ?? '';
+          return evaluateSquidConfig(conf).policyValid;
+        },
+        failHint: (s) => {
+          const conf = s.vfs['/etc/squid/squid.conf']?.content ?? '';
+          const ev = evaluateSquidConfig(conf);
+          if (ev.hasAllowAll) {
+            return 'Ловушка 1: http_access allow all превращает сервер в открытый прокси (Open Proxy) и обходит периметр — жёстко запрещено!';
+          }
+          if (ev.allowBeforeMetadataDeny || ev.metadataAllowedForCorp) {
+            return 'Ловушка 2: нарушен порядок правил ACL (first-match сверху вниз)! Поставьте http_access deny metadata СТРОГО ВЫШЕ http_access allow corp_net.';
+          }
+          if (!ev.hasFinalDenyAll) {
+            return 'Ловушка 2: в самом конце squid.conf обязательно должен оставаться финальный http_access deny all.';
+          }
+          return undefined;
+        },
+      },
+      {
+        id: 'web64-parse-and-reload',
+        label: 'Конфиг проверен squid -k parse и применён через reload/restart squid',
+        check: (s) => {
+          const sq = s.squid;
+          if (!sq) return false;
+          const diskConf = s.vfs[sq.confPath]?.content ?? '';
+          return (
+            evaluateSquidConfig(diskConf).policyValid &&
+            sq.testedConf === diskConf &&
+            sq.loadedConf === diskConf &&
+            Boolean(sq.squidReloadedFresh)
+          );
+        },
+        failHint: (s) => {
+          const sq = s.squid;
+          if (sq?.reloadedWithoutParse) {
+            return 'Ловушка 3: Squid перезагружен без предварительной проверки (sudo squid -k parse). Провалидируйте конфиг и повторите reload.';
+          }
+          return undefined;
+        },
+      },
+      {
+        id: 'web64-verify-proxy-outcomes',
+        label: 'Через curl -x :3128 подтверждены 200 OK на example.org и 403 Forbidden на 169.254.169.254',
+        check: (s) => Boolean(s.squid?.curlVerifiedAllowedOk && s.squid?.curlVerifiedMetadataBlocked),
+        failHint: (s) => {
+          const sq = s.squid;
+          if (sq?.curlDirectWithoutProxy && !sq?.curlVerifiedAllowedOk) {
+            return 'Ловушка 3: прямой curl без -x http://127.0.0.1:3128 не проверяет Squid! Используйте флаг -x.';
+          }
+          if (sq?.curlVerifiedAllowedOk && !sq?.curlVerifiedMetadataBlocked) {
+            return 'Проверьте также блокировку облачных метаданных: curl -x http://127.0.0.1:3128 http://169.254.169.254/latest/meta-data (ожидается 403).';
           }
           return undefined;
         },
