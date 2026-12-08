@@ -3,18 +3,18 @@
   "commit": "66e582faa5f37e39cf9d388f3dac3d940a968a46",
   "tree": "2090a9aab88860c1e1ccee9977dc0956a066de89",
   "base": "/netops-academy-mirror/",
-  "sourceDelta": "fix(linux-lab): prevent 5.3 Missing link endpoint linux-host/eth1 crash on scenario switch, add WorkbenchErrorBoundary, sync ?lab=, preventScroll on mode switch, update SYS-02 links (21 labs)",
+  "sourceDelta": "feat(linux-lab): Wave 2 Batch 4 (3.4 LVM, 4.1-4.3 net, 4.1->9.1 SW1 move with aliases, NET-05 § 5.1-5.5 return links, 28/28 labs)",
   "surface": "public test mirror, no course credit",
   "interactiveReview": true,
   "manifestSha256": "8068360e1c0f2d2ac1ba2cb12bdf32b45cb9e695dd038ff7c8ddd9cc11aefaf5",
   "scenarioCount": 12,
   "reviewVersion": 3,
-  "updatedAt": "2026-12-07T08:32:36.960Z",
+  "updatedAt": "2026-12-08T00:30:25.775Z",
   "studioSourceBranch": "gennady-labs-src",
   "studioDrill": {
     "networkCli": 56,
-    "linuxLab": 21,
-    "linuxNegative": 22,
+    "linuxLab": 28,
+    "linuxNegative": 34,
     "pilotLabs": 12,
     "notes": "Live milestones; six two-level conceptual hints; command examples after attempt completion only."
   },
@@ -29,8 +29,8 @@
     "firmwareReference": "MES 4.0.22",
     "credit": "none"
   },
-  "studioSourceCommit": "3363f263ab145e77a0cb4e12259d5c4c36f179b3",
-  "version": "20261206-iplab-v2.3",
-  "studioCommit": "3363f263ab145e77a0cb4e12259d5c4c36f179b3",
-  "notes": "IP Lab v2.3: unified selected option highlight across IPv4, IPv6, Wildcard/ACL, and LPM trainers into warm beige/sand-bronze palette (#efe7d8/#7c5c36 light, #2c261d/#c8a97e dark) matching the parchment editorial theme."
+  "studioSourceCommit": "89e36374f781cdce76104077171a1a343c43a4b1",
+  "version": "20261208-linux-b4",
+  "studioCommit": "89e36374f781cdce76104077171a1a343c43a4b1",
+  "notes": "Linux Lab Wave 2 Batch 4: 28/28 scenarios across 7 tracks (new 3.4 LVM extend, 4.1 read-only passport, 4.2 interface UP+IP/24, 4.3 stack recovery; moved SW1 cross-topology 4.1 -> 9.1 with preserved scenarioRef & aliases), fixed NET-05 § 5.1-5.5 return links (incl. from=net05-5.4 in 5.3 with mode & theme), synced textbook catalog."
 }
