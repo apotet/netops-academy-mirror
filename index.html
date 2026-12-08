@@ -113,6 +113,20 @@
       [data-netops-console-focus] > div > aside > div:last-child {
         overscroll-behavior-y: contain;
       }
+      [data-netops-console-focus][data-netops-short-view] > div > aside[data-netops-task-panel] {
+        max-height: min(calc(var(--netops-focus-height, 100dvh) * .28), 15rem);
+      }
+      [data-netops-console-focus][data-netops-short-view] > div > div:first-child > div:has(> form) {
+        overflow-y: auto;
+      }
+      [data-netops-console-focus][data-netops-short-view] > div > div:first-child > div > form {
+        position: sticky;
+        bottom: 0;
+        margin-top: auto;
+      }
+      [data-netops-console-focus][data-netops-short-view] aside[aria-label="Подсказка в консоли"] {
+        display: none;
+      }
       @media (max-width: 639px) {
         [data-netops-console-focus] > header { gap: .35rem; }
         [data-netops-console-focus] > header > div:first-child { flex: 1 1 100%; }
@@ -132,6 +146,7 @@
           if (scale !== 1) return;
           dialog.style.setProperty('--netops-focus-height', height + 'px');
           dialog.style.setProperty('--netops-focus-top', offsetTop + 'px');
+          dialog.toggleAttribute('data-netops-short-view', height < 540);
         };
         window.visualViewport?.addEventListener('resize', () => resize());
         window.visualViewport?.addEventListener('scroll', () => resize());
