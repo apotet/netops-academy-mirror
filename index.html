@@ -80,11 +80,7 @@
         height: var(--netops-focus-height, 100dvh);
         top: var(--netops-focus-top, 0px);
       }
-      [data-netops-console-focus] > div {
-        flex-direction: column;
-      }
       [data-netops-console-focus] > div > div:first-child > div:has(> [aria-label="Контекст полноэкранного терминала"]),
-      [data-netops-console-focus] > div > div:has(> aside[aria-label="Мобильная панель задания"]),
       [data-netops-console-focus] > header div:has(> [data-netops-task-toggle]) > div:first-child,
       [data-netops-console-focus] [data-netops-task-toggle] > span {
         display: none;
@@ -95,26 +91,8 @@
       [data-netops-console-focus] [data-netops-task-toggle][aria-expanded="true"]::after {
         content: "Скрыть";
       }
-      [data-netops-console-focus] > div > aside[aria-label="Боковая панель задания и инспектора"] {
-        display: flex;
-        flex-direction: column;
-        width: 100%;
-        height: auto;
-        flex: 0 1 auto;
-        min-height: 0;
-        max-height: min(calc(var(--netops-focus-height, 100dvh) * .42), 25rem);
-        border-left: 0;
-        border-top: 1px solid #dfd8c8;
-        padding-bottom: env(safe-area-inset-bottom, 0px);
-      }
-      html[data-theme="dark"] [data-netops-console-focus] > div > aside {
-        border-top-color: #334155;
-      }
-      [data-netops-console-focus] > div > aside > div:last-child {
+      [data-netops-console-focus] [data-netops-task-panel] > div:last-child {
         overscroll-behavior-y: contain;
-      }
-      [data-netops-console-focus][data-netops-short-view] > div > aside[data-netops-task-panel] {
-        max-height: min(calc(var(--netops-focus-height, 100dvh) * .28), 15rem);
       }
       [data-netops-console-focus][data-netops-short-view] > div > div:first-child > div:has(> form) {
         overflow-y: auto;
@@ -168,7 +146,7 @@
       (() => {
         const selector = '[role="dialog"][aria-label^="Полноэкранная консоль · "]';
         const toggleSelector = 'button[title="Показать или скрыть боковую панель (Ctrl+B)"], [data-netops-task-toggle]';
-        const dockSelector = 'aside[aria-label="Боковая панель задания и инспектора"]';
+        const dockSelector = 'aside[aria-label="Боковая панель задания и инспектора"], aside[aria-label="Мобильная панель задания"]';
         let pending = false;
         let active = null;
         let wasOpen = false;
@@ -236,8 +214,8 @@
           const dialog = document.querySelector(selector);
           const toggle = dialog?.querySelector(toggleSelector);
           if (!toggle) { active = null; wasOpen = false; return; }
-          const dock = dialog.querySelector(dockSelector);
-          const isOpen = !!dock;
+          const docks = Array.from(dialog.querySelectorAll(dockSelector));
+          const isOpen = docks.length > 0;
           const focusTerminal = active === dialog && wasOpen && !isOpen &&
             (document.activeElement === toggle || document.activeElement === document.body) &&
             matchMedia('(pointer:fine)').matches;
@@ -245,10 +223,11 @@
           toggle.setAttribute('data-netops-task-toggle', '');
           toggle.setAttribute('aria-expanded', String(isOpen));
           toggle.setAttribute('aria-label', isOpen ? 'Скрыть панель' : 'Панель стенда');
-          if (dock) dock.setAttribute('data-netops-task-panel', '');
+          for (const dock of docks) dock.setAttribute('data-netops-task-panel', '');
           toggle.title = 'Схема и цели (Ctrl+B)';
           resize(dialog);
-          renderTask(dialog, dock);
+          if (isOpen) docks.forEach(dock => renderTask(dialog, dock));
+          else renderTask(dialog);
           active = dialog;
           wasOpen = isOpen;
           if (focusTerminal) dialog.querySelector('input[aria-label="Строка ввода команды терминала"]:enabled, input[aria-label^="Команда Linux терминала"]:enabled, input[aria-label^="Команда консоли Cisco IOS"]:enabled')?.focus({ preventScroll: true });
