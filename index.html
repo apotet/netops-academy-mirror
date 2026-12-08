@@ -51,6 +51,28 @@
         nav[role="tablist"]:has(> [role="tab"]:first-child[aria-selected="true"]) > [role="tab"] > span:first-child {
         color: #1c1917;
       }
+
+      /* Unselected IP Lab follows the same palette as its neighbors. */
+      .netops-studio-embed nav[aria-label="Выбор инженерной лаборатории"]
+        > [role="tab"][aria-selected="false"][class~="bg-[#ecf0fa]/85"] {
+        background-color: transparent;
+        border-color: transparent;
+        color: var(--color-stone-600, #57534e);
+      }
+      .netops-studio-embed nav[aria-label="Выбор инженерной лаборатории"]
+        > [role="tab"][aria-selected="false"][class~="bg-[#ecf0fa]/85"]:hover {
+        background-color: #fcfaf499;
+        color: var(--color-stone-950, #0c0a09);
+      }
+      html[data-theme="dark"] .netops-studio-embed nav[aria-label="Выбор инженерной лаборатории"]
+        > [role="tab"][aria-selected="false"][class~="bg-[#ecf0fa]/85"] {
+        color: var(--color-slate-300, #cbd5e1);
+      }
+      html[data-theme="dark"] .netops-studio-embed nav[aria-label="Выбор инженерной лаборатории"]
+        > [role="tab"][aria-selected="false"][class~="bg-[#ecf0fa]/85"]:hover {
+        background-color: var(--color-slate-800, #1e293b);
+        color: #fff;
+      }
     </style>
   </head>
   <body>
