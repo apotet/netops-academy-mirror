@@ -503,6 +503,8 @@
       box-shadow: var(--shadow-subtle);
       transition: border-color 0.15s ease, background-color 0.15s ease;
     }
+    #relatedLinuxLab51 { margin-top: 8px; }
+    #relatedLinuxLab51[hidden] { display: none; }
     .rail-practice-btn:hover {
       border-color: var(--border-strong);
       background: var(--surface-subtle);
@@ -2543,6 +2545,10 @@
           </span>
           <span aria-hidden="true" style="color:var(--accent);">&rarr;</span>
         </a>
+        <a class="rail-practice-btn" id="relatedLinuxLab51" href="../?tab=linux-lab&amp;lab=4.1&amp;from=net05-5.1#practice" style="justify-content:space-between;" hidden>
+          <span class="rail-practice-main"><span>Linux Lab · 4.1 · Осмотр сети без изменений</span></span>
+          <span aria-hidden="true" style="color:var(--accent);">&rarr;</span>
+        </a>
       </div>
       </div>
 
@@ -3685,6 +3691,9 @@ show ip arp 192.168.10.140</pre>
       }
       ipLabUrl.hash = "practice";
       ipLabLink.href = ipLabUrl.href;
+      var linuxLabLink51 = document.getElementById("relatedLinuxLab51");
+      var linuxLabUrl51 = second ? null : new URL(linuxLabLink51.getAttribute("href"), location.href);
+      linuxLabLink51.hidden = second;
 
       function readPracticeProgressMap() {
         try {
@@ -3917,6 +3926,10 @@ show ip arp 192.168.10.140</pre>
         try {
           ipLabUrl.searchParams.set("theme", theme);
           if (ipLabLink) ipLabLink.href = ipLabUrl.href;
+          if (linuxLabUrl51) {
+            linuxLabUrl51.searchParams.set("theme", theme);
+            linuxLabLink51.href = linuxLabUrl51.href;
+          }
           var ctaEl = document.getElementById("practiceAvailability");
           if (second && ctaEl) ctaEl.href = ipLabUrl.href;
           var bannerLabEl = document.getElementById("practiceReturnLabLink");
