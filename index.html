@@ -74,6 +74,98 @@
         color: #fff;
       }
     </style>
+    <style>
+      /* Mirror-only fullscreen layout for the two existing console dialogs. */
+      [role="dialog"][aria-label^="Полноэкранная консоль · "] {
+        height: var(--netops-focus-height, 100dvh);
+        top: var(--netops-focus-top, 0px);
+      }
+      [data-netops-console-focus] > div {
+        flex-direction: column;
+      }
+      [data-netops-console-focus] > div > div:first-child > div:has(> [aria-label="Контекст полноэкранного терминала"]),
+      [data-netops-console-focus] > div > div:has(> aside[aria-label="Мобильная панель задания"]),
+      [data-netops-console-focus] > header div:has(> [data-netops-task-toggle]) > div:first-child,
+      [data-netops-console-focus] [data-netops-task-toggle] > span {
+        display: none;
+      }
+      [data-netops-console-focus] [data-netops-task-toggle]::after {
+        content: "Задание";
+      }
+      [data-netops-console-focus] [data-netops-task-toggle][aria-expanded="true"]::after {
+        content: "Скрыть задание";
+      }
+      [data-netops-console-focus] > div > aside[aria-label="Боковая панель задания и инспектора"] {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        height: auto;
+        flex: 0 1 auto;
+        min-height: 0;
+        max-height: min(calc(var(--netops-focus-height, 100dvh) * .42), 25rem);
+        border-left: 0;
+        border-top: 1px solid #dfd8c8;
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+      }
+      html[data-theme="dark"] [data-netops-console-focus] > div > aside {
+        border-top-color: #334155;
+      }
+      [data-netops-console-focus] > div > aside > div:last-child {
+        overscroll-behavior-y: contain;
+      }
+      @media (max-width: 639px) {
+        [data-netops-console-focus] > header { gap: .35rem; }
+        [data-netops-console-focus] > header > div:first-child { flex: 1 1 100%; }
+      }
+    </style>
+    <script>
+      (() => {
+        const selector = '[role="dialog"][aria-label^="Полноэкранная консоль · "]';
+        const toggleSelector = 'button[title="Показать или скрыть боковую панель (Ctrl+B)"], [data-netops-task-toggle]';
+        const dockSelector = 'aside[aria-label="Боковая панель задания и инспектора"]';
+        let pending = false;
+        let active = null;
+        let wasOpen = false;
+        const resize = (dialog = active) => {
+          if (!dialog || !window.visualViewport) return;
+          const { height, offsetTop, scale } = window.visualViewport;
+          if (scale !== 1) return;
+          dialog.style.setProperty('--netops-focus-height', height + 'px');
+          dialog.style.setProperty('--netops-focus-top', offsetTop + 'px');
+        };
+        window.visualViewport?.addEventListener('resize', () => resize());
+        window.visualViewport?.addEventListener('scroll', () => resize());
+        const sync = () => {
+          pending = false;
+          const dialog = document.querySelector(selector);
+          const toggle = dialog?.querySelector(toggleSelector);
+          if (!toggle) { active = null; wasOpen = false; return; }
+          const dock = dialog.querySelector(dockSelector);
+          const isOpen = !!dock;
+          const focusTerminal = active === dialog && wasOpen && !isOpen &&
+            (document.activeElement === toggle || document.activeElement === document.body) &&
+            matchMedia('(pointer:fine)').matches;
+          dialog.setAttribute('data-netops-console-focus', '');
+          toggle.setAttribute('data-netops-task-toggle', '');
+          toggle.setAttribute('aria-expanded', String(isOpen));
+          toggle.setAttribute('aria-label', isOpen ? 'Скрыть задание' : 'Задание');
+          if (dock) dock.setAttribute('data-netops-task-panel', '');
+          toggle.title = 'Задание и схема (Ctrl+B)';
+          resize(dialog);
+          active = dialog;
+          wasOpen = isOpen;
+          if (focusTerminal) dialog.querySelector('input[aria-label="Строка ввода команды терминала"]:enabled, input[aria-label^="Команда Linux терминала"]:enabled, input[aria-label^="Команда консоли Cisco IOS"]:enabled')?.focus({ preventScroll: true });
+        };
+        document.addEventListener('DOMContentLoaded', () => {
+          const root = document.getElementById('root');
+          if (!root) return;
+          new MutationObserver(() => {
+            if (!pending) { pending = true; requestAnimationFrame(sync); }
+          }).observe(root, { childList: true, subtree: true });
+          sync();
+        }, { once: true });
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
