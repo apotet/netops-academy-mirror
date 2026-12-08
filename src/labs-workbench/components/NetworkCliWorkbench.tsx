@@ -704,8 +704,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
 
   const isDrill = training.mode === 'drill';
   const drill = useDrillGuidance(isDrill, activeBundle.scenario.id, resetIndex, observation.passed);
-  const isMinimalPilot = activeBundle.scenario.id === 'l3-router-on-a-stick';
-  const terminalLocked = isMinimalPilot ? false : (training.isExamLocked || drill.finished);
+  const terminalLocked = false;
 
   const persistCliNow = useCallback(
     (
@@ -2642,18 +2641,126 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
     </div>
   );
 
-  // Minimalist UI Pilot — scoped strictly to scenario 4.4 (l3-router-on-a-stick)
-  if (activeBundle.scenario.id === 'l3-router-on-a-stick') {
+  // Universal Minimalist Network CLI Workspace (all 57 scenarios: Cisco IOS, Eltex MES, Live Syslog, Sandbox)
+  if (activeBundle.scenario.id) {
     const pilotDevices = [...allCiscoDevices, ...allLinuxHosts];
+    const goalEvalState = eltexActive
+      ? projectEltexPilotGoalState(baseBundle.scenario, netState)
+      : netState;
+    const isLiveLogScenario = Boolean(
+      liveLogsEnabled ||
+      (!eltexActive &&
+        ((activeBundle.scenario.concepts ?? []).some((c) =>
+          /log|syslog|debug|triage|incident/i.test(c)
+        ) ||
+          /lives*syslog|лог/i.test(activeBundle.scenario.title) ||
+          selectedLogCount > 0))
+    );
+    const activeTierMeta =
+      activeTierFilter === "all"
+        ? undefined
+        : CLI_MASTERY_TIERS.find((t) => t.id === activeTierFilter);
+    const trackCatalogLabel = activeTierMeta ? activeTierMeta.shortLabel : `Треки (${scenarios.length})`;
+
+    const minimalVendorSwitch = eltexPilot ? (
+      <div
+        role="group"
+        aria-label="Вендор оборудования"
+        className="inline-flex items-center p-0.5 rounded-md bg-[#ede7da] dark:bg-stone-900 border border-[#dfd8c8] dark:border-stone-800 shrink-0"
+      >
+        {(["cisco-ios", "eltex-mes"] as const).map((id) => {
+          const active = id === (eltexActive ? "eltex-mes" : "cisco-ios");
+          return (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={active}
+              onClick={() => {
+                if (active) return;
+                vendorSwitchTarget.current = id === "eltex-mes" ? eltexPilot.id : baseBundle.scenario.id;
+                setSelectedVendor(id);
+              }}
+              className={`px-2 py-1 text-[11.5px] font-medium rounded whitespace-nowrap transition-colors ${
+                active
+                  ? "bg-[#fcfaf4] dark:bg-stone-800 text-stone-950 dark:text-white shadow-xs"
+                  : "text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200"
+              }`}
+            >
+              {id === "cisco-ios" ? "Cisco IOS" : "Eltex MES"}
+            </button>
+          );
+        })}
+      </div>
+    ) : undefined;
+
+    const minimalTrackCatalogPanel = (
+      <div className="space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-stone-500 dark:text-stone-400">
+          <span>Ступени обучения Network CLI</span>
+          <span className="font-mono tabular-nums">
+            Пройдено:{" "}
+            <strong className="text-stone-900 dark:text-stone-100">
+              {completedGradedCount}/{totalGradedScenarios}
+            </strong>
+          </span>
+        </div>
+        <div role="group" aria-label="Ступени обучения" className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setActiveTierFilter("all")}
+            className={`px-2.5 py-1 text-xs font-medium rounded-md border whitespace-nowrap transition-colors ${
+              activeTierFilter === "all"
+                ? "bg-stone-900 dark:bg-stone-100 text-stone-50 dark:text-stone-950 border-stone-900 dark:border-stone-100"
+                : "bg-[#fcfaf4] dark:bg-[#121212] text-stone-700 dark:text-stone-300 border-[#dfd8c8] dark:border-[#242424] hover:bg-[#ede7da] dark:hover:bg-[#1a1a1a]"
+            }`}
+          >
+            Все ({scenarios.length})
+          </button>
+          {CLI_MASTERY_TIERS.map((tier) => {
+            const tierItems = scenarios.filter((s) => s.category === tier.id);
+            if (!tierItems.length) return null;
+            const tierDone = tierItems.filter((s) => completedIds.has(s.scenario.id)).length;
+            const isSelected = activeTierFilter === tier.id;
+            return (
+              <button
+                key={tier.id}
+                type="button"
+                title={`${tier.id} — ${tier.rank}`}
+                onClick={() => {
+                  setActiveTierFilter(tier.id);
+                  if (!tierItems.some((item) => item.scenario.id === selectedId)) {
+                    setSelectedId(tierItems[0].scenario.id);
+                  }
+                }}
+                className={`px-2.5 py-1 text-xs font-medium rounded-md border whitespace-nowrap transition-colors ${
+                  isSelected
+                    ? "bg-stone-900 dark:bg-stone-100 text-stone-50 dark:text-stone-950 border-stone-900 dark:border-stone-100"
+                    : "bg-[#fcfaf4] dark:bg-[#121212] text-stone-700 dark:text-stone-300 border-[#dfd8c8] dark:border-[#242424] hover:bg-[#ede7da] dark:hover:bg-[#1a1a1a]"
+                }`}
+              >
+                {tier.shortLabel}
+                <span className="ml-1 font-mono tabular-nums text-[10.5px] opacity-75">
+                  {tier.id === "Свободная практика"
+                    ? `(${tierItems.length})`
+                    : `${tierDone}/${tierItems.length}`}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    );
+
     const handlePilotCiscoHelp = () => {
       if (isLinuxNode) return;
       const helpText = engineRef.current.help(input);
       appendLines([
-        { kind: 'cmd', prompt: currentPrompt, command: `${input}?`, text: '' },
-        { kind: 'output', text: helpText },
+        { kind: "cmd", prompt: currentPrompt, command: `${input}?`, text: "" },
+        { kind: "output", text: helpText },
       ]);
       inputRef.current?.focus();
     };
+
     const completePilotInput = (currentLine: string) => {
       if (isLinuxNode && currentLinuxState) {
         const comp = completeLinuxInput(currentLinuxState, currentLine);
@@ -2661,7 +2768,6 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
           setInput(comp.line);
           return;
         }
-        // Smart subcommand completion for common Linux network commands (ip addr / ip route / ip link)
         const mIp = currentLine.match(/^ip\s+([a-z]+)$/i);
         if (mIp) {
           const sub = mIp[1].toLowerCase();
@@ -2676,7 +2782,6 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
           }
         }
         if (comp.options.length > 1) {
-          // Complete longest common prefix if possible
           let common = comp.options[0];
           for (const w of comp.options.slice(1)) {
             let k = 0;
@@ -2692,7 +2797,6 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
         return;
       }
 
-      // Cisco IOS Tab completion: engine keywords first, then real device interface names!
       const comp = engineRef.current.complete(currentLine);
       if (comp.completed && comp.completed !== currentLine) {
         setInput(comp.completed);
@@ -2703,7 +2807,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
         return;
       }
 
-      // Interface-name Tab completion (e.g. "int gi" -> "int GigabitEthernet0/0 ", "int fa" -> "int FastEthernet0/")
+      // Hardware interface-name Tab completion (Cisco IOS & Eltex MES)
       if (selectedDevice && !currentLine.endsWith(" ")) {
         const tokens = currentLine.trimStart().split(/\s+/);
         if (tokens.length >= 2) {
@@ -2718,7 +2822,9 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
             const expandedPrefix = partialLow
               .replace(/^gi(g(a(b(i(t(e(t(h(e(r(n(e(t)?)?)?)?)?)?)?)?)?)?)?)?)?/, "gigabitethernet")
               .replace(/^fa(s(t(e(t(h(e(r(n(e(t)?)?)?)?)?)?)?)?)?)?/, "fastethernet")
-              .replace(/^lo(o(p(b(a(c(k)?)?)?)?)?)?/, "loopback");
+              .replace(/^po(r(t(-?(c(h(a(n(n(e(l)?)?)?)?)?)?)?)?)?)?/, "port-channel")
+              .replace(/^lo(o(p(b(a(c(k)?)?)?)?)?)?/, "loopback")
+              .replace(/^vl(a(n)?)?/, "vlan");
             const ifNames = Object.keys(selectedDevice.interfaces).sort();
             const matches = ifNames.filter((name) => {
               const low = name.toLowerCase();
@@ -2784,7 +2890,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
     const handlePilotMobileDown = () => {
       if (historyIdx <= 0) {
         setHistoryIdx(-1);
-        setInput('');
+        setInput("");
       } else {
         const nextIdx = historyIdx - 1;
         setHistoryIdx(nextIdx);
@@ -2792,11 +2898,15 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
       }
       inputRef.current?.focus();
     };
+
     return (
       <MinimalCliPilotWorkspace
-        scenarioId={activeBundle.scenario.id}
-        scenarioTitle={activeBundle.scenario.title}
+        scenario={activeBundle.scenario}
+        isSandbox={Boolean(activeBundle.isSandbox)}
         scenarioSelector={renderScenarioSelect(isMobile)}
+        trackCatalogPanel={minimalTrackCatalogPanel}
+        trackCatalogLabel={trackCatalogLabel}
+        vendorSwitch={minimalVendorSwitch}
         brief={taskBrief ?? taskDescription}
         description={taskDescription}
         mode={training.mode}
@@ -2808,6 +2918,8 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
         onReset={handleResetClick}
         initialState={activeBundle.scenario.initialState}
         netState={netState}
+        goalEvalState={goalEvalState}
+        completedStepIds={Array.from(completedStepIds)}
         devices={pilotDevices}
         selectedNodeId={selectedNodeId}
         isLinuxNode={isLinuxNode}
@@ -2828,12 +2940,19 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
         outputEndRef={outputEndRef}
         goals={displayedGoals}
         dynamicHint={dynamicHint}
-        stepReference={(activeBundle.scenario.steps ?? []).map((step) => step.hint ?? '').filter(Boolean)}
+        stepReference={(activeBundle.scenario.steps ?? []).map((step) => step.hint ?? "").filter(Boolean)}
+        vendorDrillHints={eltexActive && baseBundle.scenario.id === "cisco-trunk-basic" ? ELTEX_TRUNK_DRILL_HINTS : undefined}
         activeTrace={activeTrace}
+        showLiveLogsControl={isLiveLogScenario}
+        liveLogsEnabled={liveLogsEnabled}
+        onToggleLiveLogs={handleToggleLiveLogs}
+        terminalMonitorOn={Boolean(selectedDevice?.syslogRuntime?.terminalMonitor)}
+        onToggleTerminalMonitor={handleQuickMonitorToggle}
+        onTopologyEdit={activeBundle.isSandbox ? handleTopologyEdit : undefined}
         onNextScenario={
           nextBundle
             ? () => {
-                setActiveTierFilter('all');
+                setActiveTierFilter("all");
                 setSelectedId(nextBundle.scenario.id);
               }
             : undefined
