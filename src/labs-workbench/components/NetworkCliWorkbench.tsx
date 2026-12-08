@@ -84,6 +84,7 @@ import {
 } from './TrainingModeSystem';
 import { ConsoleCockpitOverlay, type CockpitDockTab } from './ConsoleCockpitOverlay';
 import { FullscreenMissionHud } from './FullscreenMissionHud';
+import { MinimalCliPilotWorkspace } from './MinimalCliPilotWorkspace';
 import { DrillGuidance, drillBrief, drillGoalLabel, useDrillGuidance } from './DrillGuidance';
 import {
   MobileLabShell,
@@ -2556,6 +2557,102 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
       </form>
     </div>
   );
+
+  // Minimalist UI Pilot — scoped strictly to scenario 4.4 (l3-router-on-a-stick)
+  if (activeBundle.scenario.id === 'l3-router-on-a-stick') {
+    const pilotDevices = [...allCiscoDevices, ...allLinuxHosts];
+    const handlePilotCiscoHelp = () => {
+      if (isLinuxNode) return;
+      const helpText = engineRef.current.help(input);
+      appendLines([
+        { kind: 'cmd', prompt: currentPrompt, command: `${input}?`, text: '' },
+        { kind: 'output', text: helpText },
+      ]);
+      inputRef.current?.focus();
+    };
+    const handlePilotMobileTab = () => {
+      if (isLinuxNode && currentLinuxState) {
+        const comp = completeLinuxInput(currentLinuxState, input);
+        if (comp.line !== input) setInput(comp.line);
+        else if (comp.options.length > 1) {
+          appendLines([{ kind: 'info', text: `Варианты: ${comp.options.join('  ')}` }]);
+        }
+      } else {
+        const comp = engineRef.current.complete(input);
+        if (comp.completed && comp.completed !== input) setInput(comp.completed);
+        else if (comp.candidates.length > 1) {
+          appendLines([{ kind: 'info', text: `Варианты: ${comp.candidates.join('  ')}` }]);
+        }
+      }
+      inputRef.current?.focus();
+    };
+    const handlePilotMobileUp = () => {
+      if (!history.length) return;
+      const nextIdx = Math.min(historyIdx + 1, history.length - 1);
+      setHistoryIdx(nextIdx);
+      setInput(history[nextIdx]);
+      inputRef.current?.focus();
+    };
+    const handlePilotMobileDown = () => {
+      if (historyIdx <= 0) {
+        setHistoryIdx(-1);
+        setInput('');
+      } else {
+        const nextIdx = historyIdx - 1;
+        setHistoryIdx(nextIdx);
+        setInput(history[nextIdx]);
+      }
+      inputRef.current?.focus();
+    };
+    return (
+      <MinimalCliPilotWorkspace
+        scenarioId={activeBundle.scenario.id}
+        scenarioTitle={activeBundle.scenario.title}
+        scenarioSelector={renderScenarioSelect(isMobile)}
+        brief={taskBrief ?? taskDescription}
+        description={taskDescription}
+        mode={training.mode}
+        onModeChange={training.switchMode}
+        isFullscreen={isFullscreen}
+        onToggleFullscreen={setFullscreen}
+        isMobile={isMobile}
+        resetIndex={resetIndex}
+        onReset={handleResetClick}
+        initialState={activeBundle.scenario.initialState}
+        netState={netState}
+        devices={pilotDevices}
+        selectedNodeId={selectedNodeId}
+        isLinuxNode={isLinuxNode}
+        onSelectNode={(devId) => handleSelectNode(devId)}
+        currentPrompt={currentPrompt}
+        lines={lines}
+        input={input}
+        onInputChange={setInput}
+        onRunCommand={runCommandLine}
+        onInputKeyDown={handleKeyDown}
+        onClearConsole={() => clearConsoleView()}
+        onCiscoHelp={handlePilotCiscoHelp}
+        onMobileTab={handlePilotMobileTab}
+        onMobileUp={handlePilotMobileUp}
+        onMobileDown={handlePilotMobileDown}
+        inputRef={inputRef}
+        scrollContainerRef={scrollContainerRef}
+        outputEndRef={outputEndRef}
+        goals={displayedGoals}
+        dynamicHint={dynamicHint}
+        stepReference={(activeBundle.scenario.steps ?? []).map((step) => step.hint ?? '').filter(Boolean)}
+        activeTrace={activeTrace}
+        onNextScenario={
+          nextBundle
+            ? () => {
+                setActiveTierFilter('all');
+                setSelectedId(nextBundle.scenario.id);
+              }
+            : undefined
+        }
+      />
+    );
+  }
 
   // Cockpit Fullscreen View
   if (isFullscreen) {
