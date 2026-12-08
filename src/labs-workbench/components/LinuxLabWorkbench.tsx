@@ -25,6 +25,7 @@ import {
   isLinuxInterfaceOperUp,
   LINUX_SCENARIO_CATALOG,
   LINUX_TRACKS,
+  resolveLinuxScenarioByParam,
   type LinuxHostState,
   type LinuxTrackId,
 } from '../engines/linuxEngine';
@@ -101,6 +102,10 @@ const LINUX_DRILL_BRIEFS: Readonly<Record<string, string>> = {
   'linux-sec-ssh-hardening': 'На bastion01 (пользователь netops) сначала исправьте права на каталог ключей (700) и файл authorized_keys (600) ДО отключения паролей. Затем переведите SSH на порт 2222, запретите вход root и вход по паролю (оставив вход по ключу), проверьте синтаксис конфига, перезагрузите службу и убедитесь, что слушается порт 2222.',
   'linux-sec-ufw-perimeter': 'На app-srv01 закройте периметр UFW: запретите входящие и разрешите исходящие по умолчанию, откройте SSH (22/tcp) строго для админской подсети 10.10.50.0/26, разрешите HTTPS (443/tcp), не открывайте порт 8080, активируйте файрвол без потери SSH и проверьте итоговые правила.',
   'linux-sec-nat-gateway': 'На шлюзе nat-gw01 (WAN eth0 203.0.113.2/30, LAN eth1 10.30.0.1/24) включите IPv4-форвардинг в рантайме и закрепите его в конфиге sysctl, добавьте NAT MASQUERADE в POSTROUTING для 10.30.0.0/24 с выходом через WAN eth0, проверьте таблицу NAT и подтвердите выход из LAN к 8.8.8.8.',
+  'linux-storage-lvm-extend': 'На db-srv01 том БД /var/lib/postgresql (/dev/vg_data/lv_pg, ext4) заполнен на 99% (9.9G/10G). Проведите диагностику дисков и LVM, добавьте новый диск /dev/sdb в vg_data, расширьте lv_pg минимум на +5G вместе с ФС ext4 и подтвердите свободное место (<70%) в lvs и df -h.',
+  'linux-net-ro-passport': 'На edge-host01 проведите безопасный read-only осмотр сети без единого изменения конфигурации: проверьте интерфейсы и IP, маршруты, таблицу соседей ARP, слушающие порты и доступность шлюза 10.10.4.1.',
+  'linux-net-up-ip-mask': 'На web-node01 интерфейс eth0 выключен и не имеет IPv4. Осмотрите интерфейс, назначьте 10.10.20.15/24 (без конфликта со шлюзом 10.10.20.1 и без /32), поднимите линк и проверьте конфиг и ping 10.10.20.1.',
+  'linux-net-stack-recovery': 'На app-node01 у eth0 неверная узкая маска 10.10.30.12/28 и битый шлюз 10.10.30.254. Проведите диагностику, переведите eth0 на чистую 10.10.30.12/24 без старой /28, замените default route на 10.10.30.1 и подтвердите связность со шлюзом, статус REACHABLE в ip neigh и ping 10.99.30.10.',
 };
 
 function createCrossTopologySwitchEngine(initialOverride?: NetworkState, scenarioId?: string): LabEngine {
@@ -174,6 +179,10 @@ function createCrossTopologySwitchEngine(initialOverride?: NetworkState, scenari
 
 function getDefaultPingTarget(scenarioId: string): string {
   if (scenarioId === 'linux-cross-topology-vlan') return '10.10.10.20';
+  if (scenarioId === 'linux-storage-lvm-extend') return '10.30.1.1';
+  if (scenarioId === 'linux-net-ro-passport') return '10.10.4.1';
+  if (scenarioId === 'linux-net-up-ip-mask') return '10.10.20.1';
+  if (scenarioId === 'linux-net-stack-recovery') return '10.99.30.10';
   if (scenarioId === 'linux-cisco-trunk-ssh-bridge') return '10.20.20.20';
   if (scenarioId === 'linux-perm-sudoers-delegation') return '10.20.1.1';
   if (scenarioId === 'linux-svc-cron-systemd-timers') return '172.18.0.1';
@@ -283,7 +292,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
     try {
       const labParam = new URLSearchParams(window.location.search).get('lab')?.trim();
       if (labParam) {
-        const hit = LINUX_SCENARIO_CATALOG.find((s) => s.id === labParam || s.code === labParam);
+        const hit = resolveLinuxScenarioByParam(labParam);
         if (hit) return hit.id;
       }
     } catch {
@@ -299,7 +308,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
       try {
         const labParam = new URLSearchParams(window.location.search).get('lab')?.trim();
         if (!labParam) return;
-        const hit = LINUX_SCENARIO_CATALOG.find((s) => s.id === labParam || s.code === labParam);
+        const hit = resolveLinuxScenarioByParam(labParam);
         if (hit) setScenarioId(hit.id);
       } catch {
         // ignore

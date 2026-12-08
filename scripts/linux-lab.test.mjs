@@ -11,6 +11,7 @@ const bundle = await build({
         buildLinuxObservation,
         buildLinuxSnapshot,
         executeLinuxCommand,
+        resolveLinuxScenarioByParam,
       } from './src/labs-workbench/engines/linuxEngine.ts';
       export { measureJsonStateBudget } from './src/labs-workbench/core/labCoreContract.ts';
       export { buildLinuxTaskSteps } from './src/labs-workbench/components/linuxTaskSteps.ts';
@@ -34,6 +35,7 @@ const {
   buildLinuxObservation,
   buildLinuxSnapshot,
   executeLinuxCommand,
+  resolveLinuxScenarioByParam,
   measureJsonStateBudget,
   buildLinuxTaskSteps,
   buildLinuxScenarioTopology,
@@ -1071,7 +1073,229 @@ console.log('PASS: Stage 2 PASS & FAIL checks for 2.1, 2.2, 3.1, 3.2');
 assert.equal(LINUX_LAB_ADAPTER_REF.id, 'netops-posix-vfs-net-adapter');
 assert.equal(LINUX_LAB_ADAPTER_REF.revision, 2);
 assert.equal(LINUX_TRACKS.length, 7);
-assert.equal(LINUX_SCENARIO_CATALOG.length, 24);
+// 5g. Wave 2 Batch 4 — 3.4 LVM extend: PASS + Traps 1, 2, 3
+{
+  const s34 = LINUX_SCENARIO_CATALOG.find((s) => s.id === 'linux-storage-lvm-extend');
+  assert(s34 && s34.code === '3.4' && s34.trackId === 'track-3-networking', '3.4 LVM scenario missing');
+  const opts = { peerTargets: s34.peerTargets };
+  const goalOf = (state, id) => {
+    const g = s34.goals.find((x) => x.id === id);
+    return { passed: g.check(state), failHint: g.failHint ? g.failHint(state) : undefined };
+  };
+  let st = s34.initialState();
+  for (const cmd of ['df -h', 'lsblk', 'pvs', 'vgs', 'lvs']) {
+    const r = executeLinuxCommand(st, cmd, opts);
+    assert.equal(r.result.exitCode, 0, '3.4 diag failed: ' + cmd);
+    st = r.nextState;
+  }
+  assert.equal(goalOf(st, 'lvm-diagnose-storage').passed, true, '3.4 goal 1');
+
+  // Trap 2: dangerous mkfs / lvreduce on live DB LV must be blocked
+  const trapMkfs = executeLinuxCommand(st, 'sudo mkfs.ext4 /dev/vg_data/lv_pg', opts);
+  assert.notEqual(trapMkfs.result.exitCode, 0, '3.4 Trap 2 mkfs must fail');
+  assert(trapMkfs.result.stderr.join(' ').includes('PostgreSQL'), '3.4 Trap 2 mkfs warning');
+  const trapReduce = executeLinuxCommand(st, 'sudo lvreduce -L -2G /dev/vg_data/lv_pg', opts);
+  assert.notEqual(trapReduce.result.exitCode, 0, '3.4 Trap 2 lvreduce must fail');
+  assert(trapReduce.result.stderr.join(' ').includes('PostgreSQL'), '3.4 Trap 2 lvreduce warning');
+
+  // PV + VG
+  st = executeLinuxCommand(st, 'sudo pvcreate /dev/sdb', opts).nextState;
+  st = executeLinuxCommand(st, 'sudo vgextend vg_data /dev/sdb', opts).nextState;
+  assert.equal(goalOf(st, 'lvm-pv-vg-extended').passed, true, '3.4 goal 2');
+
+  // Trap 1: lvextend without -r and without resize2fs -> lvs grows, df -h still 10G (99%), goal 3 blocked
+  const extNoFs = executeLinuxCommand(st, 'sudo lvextend -L +5G /dev/vg_data/lv_pg', opts);
+  assert.equal(extNoFs.result.exitCode, 0, '3.4 lvextend +5G');
+  st = extNoFs.nextState;
+  const dfStillFull = executeLinuxCommand(st, 'df -h /var/lib/postgresql', opts);
+  assert(dfStillFull.result.stdout.join('\n').includes('99%'), '3.4 Trap 1 df -h must still show 99% before resize2fs');
+  assert.equal(goalOf(st, 'lvm-lv-and-fs-extended').passed, false, '3.4 Trap 1 goal 3 blocked without resize2fs');
+  assert(goalOf(st, 'lvm-lv-and-fs-extended').failHint?.includes('Ловушка 1'), '3.4 Trap 1 failHint');
+
+  // Trap 3: xfs_growfs on ext4 -> clear error
+  const trapXfs = executeLinuxCommand(st, 'sudo xfs_growfs /var/lib/postgresql', opts);
+  assert.notEqual(trapXfs.result.exitCode, 0, '3.4 Trap 3 xfs_growfs must fail on ext4');
+  assert(trapXfs.result.stderr.join(' ').includes('ext4'), '3.4 Trap 3 mentions ext4');
+
+  // Fix with resize2fs + verify
+  const r2fs = executeLinuxCommand(st, 'sudo resize2fs /dev/vg_data/lv_pg', opts);
+  assert.equal(r2fs.result.exitCode, 0, '3.4 resize2fs');
+  st = r2fs.nextState;
+  assert.equal(goalOf(st, 'lvm-lv-and-fs-extended').passed, true, '3.4 goal 3 passed after resize2fs');
+
+  st = executeLinuxCommand(st, 'lvs', opts).nextState;
+  const dfAfter = executeLinuxCommand(st, 'df -h /var/lib/postgresql', opts);
+  assert.equal(dfAfter.result.exitCode, 0);
+  assert(!dfAfter.result.stdout.join('\n').includes('99%'), '3.4 df -h updated below 70%');
+  st = dfAfter.nextState;
+  assert.equal(buildLinuxObservation(s34, st, 'a', 0).observation.passed, true, '3.4 PASS (lvextend + resize2fs)');
+
+  // Also test lvextend -r -l +100%FREE path
+  let st2 = s34.initialState();
+  for (const cmd of ['df -h', 'lsblk', 'pvs', 'vgs', 'lvs', 'sudo pvcreate /dev/sdb', 'sudo vgextend vg_data /dev/sdb', 'sudo lvextend -r -l +100%FREE /dev/vg_data/lv_pg', 'lvs', 'df -h /var/lib/postgresql']) {
+    const r = executeLinuxCommand(st2, cmd, opts);
+    assert.equal(r.result.exitCode, 0, '3.4 -r +100%FREE cmd failed: ' + cmd);
+    st2 = r.nextState;
+  }
+  assert.equal(buildLinuxObservation(s34, st2, 'a', 0).observation.passed, true, '3.4 PASS (lvextend -r -l +100%FREE)');
+  console.log('PASS [Wave 2 · 3.4]: LVM extend PASS (+5G/resize2fs & -r +100%FREE) + Trap 1 (unresized FS) + Trap 2 (mkfs/lvreduce blocked) + Trap 3 (xfs_growfs on ext4)');
+}
+
+// 5h. Wave 2 Batch 4 — 4.1 Read-Only Network Passport: PASS + Traps 1, 2
+{
+  const s41 = LINUX_SCENARIO_CATALOG.find((s) => s.id === 'linux-net-ro-passport');
+  assert(s41 && s41.code === '4.1' && s41.trackId === 'track-4-cross-topology', '4.1 RO scenario missing');
+  const opts = { peerTargets: s41.peerTargets };
+  const goalOf = (state, id) => {
+    const g = s41.goals.find((x) => x.id === id);
+    return { passed: g.check(state), failHint: g.failHint ? g.failHint(state) : undefined };
+  };
+
+  // Trap 2: ping-only without routes/ARP/ss must fail
+  let stPingOnly = s41.initialState();
+  const pOnly = executeLinuxCommand(stPingOnly, 'ping -c 2 10.10.4.1', opts);
+  assert.equal(pOnly.result.exitCode, 0);
+  stPingOnly = pOnly.nextState;
+  assert.equal(buildLinuxObservation(s41, stPingOnly, 'a', 0).observation.passed, false, '4.1 Trap 2 ping-only must fail');
+
+  // Trap 1: mutating network or /etc/resolv.conf locks scenario until host reset
+  let stMut = s41.initialState();
+  const mutIp = executeLinuxCommand(stMut, 'ip link set eth0 down', opts);
+  assert.notEqual(mutIp.result.exitCode, 0, '4.1 Trap 1 ip link set down blocked');
+  stMut = mutIp.nextState;
+  for (const cmd of ['ip a', 'ip r', 'ip neigh', 'ss -tulpn', 'ping -c 2 10.10.4.1']) {
+    stMut = executeLinuxCommand(stMut, cmd, opts).nextState;
+  }
+  assert.equal(goalOf(stMut, 'ro-ping-gw-intact').passed, false, '4.1 Trap 1 remains locked after mutation');
+  assert(goalOf(stMut, 'ro-ping-gw-intact').failHint?.includes('Ловушка 1'), '4.1 Trap 1 failHint');
+
+  const mutResolv = executeLinuxCommand(s41.initialState(), 'echo "nameserver 8.8.8.8" > /etc/resolv.conf', opts);
+  assert.notEqual(mutResolv.result.exitCode, 0, '4.1 Trap 1 resolv.conf edit blocked');
+  assert(mutResolv.nextState.flags.readOnlyViolation, '4.1 Trap 1 sets readOnlyViolation on resolv.conf');
+
+  // Clean read-only pass (reset host)
+  let st = s41.initialState();
+  const ssRes = executeLinuxCommand(st, 'ss -tulpn', opts);
+  const ssOut = ssRes.result.stdout.join('\n');
+  assert(ssOut.includes(':22') && ssOut.includes(':80') && ssOut.includes(':443'), '4.1 ss shows :22, :80, :443');
+  st = ssRes.nextState;
+  for (const cmd of ['ip a', 'ip r', 'ip neigh', 'ping -c 2 10.10.4.1']) {
+    const r = executeLinuxCommand(st, cmd, opts);
+    assert.equal(r.result.exitCode, 0, '4.1 cmd failed: ' + cmd);
+    st = r.nextState;
+  }
+  assert.equal(buildLinuxObservation(s41, st, 'a', 0).observation.passed, true, '4.1 PASS');
+  console.log('PASS [Wave 2 · 4.1]: Read-Only passport PASS + Trap 1 (network/resolv mutation lock) + Trap 2 (ping-only)');
+}
+
+// 5i. Wave 2 Batch 4 — 4.2 Interface UP + IP/Mask: PASS + Traps 1, 2, 3
+{
+  const s42 = LINUX_SCENARIO_CATALOG.find((s) => s.id === 'linux-net-up-ip-mask');
+  assert(s42 && s42.code === '4.2' && s42.trackId === 'track-4-cross-topology', '4.2 scenario missing');
+  const opts = { peerTargets: s42.peerTargets };
+  const goalOf = (state, id) => {
+    const g = s42.goals.find((x) => x.id === id);
+    return { passed: g.check(state), failHint: g.failHint ? g.failHint(state) : undefined };
+  };
+
+  let st = s42.initialState();
+  st = executeLinuxCommand(st, 'ip a', opts).nextState;
+  assert.equal(goalOf(st, 'net42-inspect-down').passed, true, '4.2 goal 1');
+
+  // Trap 1: bare IP without /24 attaches /32 with warning
+  const bareIp = executeLinuxCommand(st, 'ip addr add 10.10.20.15 dev eth0', opts);
+  assert.equal(bareIp.result.exitCode, 0);
+  assert(bareIp.result.stdout.join(' ').includes('/32'), '4.2 Trap 1 warns about /32');
+  assert.equal(goalOf(bareIp.nextState, 'net42-assign-ip-24').passed, false, '4.2 Trap 1 /32 rejected');
+  assert(goalOf(bareIp.nextState, 'net42-assign-ip-24').failHint?.includes('Ловушка 1'), '4.2 Trap 1 failHint');
+
+  // Trap 3: gateway IP conflict 10.10.20.1/24
+  const conflictIp = executeLinuxCommand(st, 'ip addr add 10.10.20.1/24 dev eth0', opts);
+  assert.equal(goalOf(conflictIp.nextState, 'net42-assign-ip-24').passed, false, '4.2 Trap 3 conflict rejected');
+  assert(goalOf(conflictIp.nextState, 'net42-assign-ip-24').failHint?.includes('Ловушка 3'), '4.2 Trap 3 failHint');
+
+  // Trap 2: valid IP /24 while link is still DOWN -> ping fails
+  st = executeLinuxCommand(st, 'ip addr add 10.10.20.15/24 dev eth0', opts).nextState;
+  assert.equal(goalOf(st, 'net42-assign-ip-24').passed, true, '4.2 goal 2');
+  const pingDown = executeLinuxCommand(st, 'ping -c 2 10.10.20.1', opts);
+  assert.notEqual(pingDown.result.exitCode, 0, '4.2 Trap 2 ping fails while DOWN');
+  assert.equal(goalOf(st, 'net42-link-up').passed, false, '4.2 Trap 2 link still DOWN');
+
+  // Bring link UP + verify ip a + ping
+  st = executeLinuxCommand(st, 'ip link set eth0 up', opts).nextState;
+  assert.equal(goalOf(st, 'net42-link-up').passed, true, '4.2 goal 3');
+  st = executeLinuxCommand(st, 'ip a', opts).nextState;
+  const pingUp = executeLinuxCommand(st, 'ping -c 2 10.10.20.1', opts);
+  assert.equal(pingUp.result.exitCode, 0, '4.2 ping passes when UP');
+  st = pingUp.nextState;
+  assert.equal(buildLinuxObservation(s42, st, 'a', 0).observation.passed, true, '4.2 PASS');
+  console.log('PASS [Wave 2 · 4.2]: Interface UP + IP/24 PASS + Trap 1 (bare /32) + Trap 2 (DOWN) + Trap 3 (GW conflict)');
+}
+
+// 5j. Wave 2 Batch 4 — 4.3 Network Stack Recovery: PASS + Traps 1, 2, 3
+{
+  const s43 = LINUX_SCENARIO_CATALOG.find((s) => s.id === 'linux-net-stack-recovery');
+  assert(s43 && s43.code === '4.3' && s43.trackId === 'track-4-cross-topology', '4.3 scenario missing');
+  const opts = { peerTargets: s43.peerTargets };
+  const goalOf = (state, id) => {
+    const g = s43.goals.find((x) => x.id === id);
+    return { passed: g.check(state), failHint: g.failHint ? g.failHint(state) : undefined };
+  };
+
+  let st = s43.initialState();
+  for (const cmd of ['ip a', 'ip r', 'ip neigh']) {
+    st = executeLinuxCommand(st, cmd, opts).nextState;
+  }
+  assert.equal(goalOf(st, 'net43-diagnose').passed, true, '4.3 goal 1');
+
+  // Trap 1: add /24 without removing stale /28
+  st = executeLinuxCommand(st, 'ip addr add 10.10.30.12/24 dev eth0', opts).nextState;
+  assert.equal(goalOf(st, 'net43-fix-mask-clean').passed, false, '4.3 Trap 1 duplicate /28 must fail');
+  assert(goalOf(st, 'net43-fix-mask-clean').failHint?.includes('Ловушка 1'), '4.3 Trap 1 failHint');
+  st = executeLinuxCommand(st, 'ip addr del 10.10.30.12/28 dev eth0', opts).nextState;
+  assert.equal(goalOf(st, 'net43-fix-mask-clean').passed, true, '4.3 goal 2');
+
+  // Trap 2: ip route add default without del/replace returns RTNETLINK answers: File exists
+  const trapRoute = executeLinuxCommand(st, 'ip route add default via 10.10.30.1 dev eth0', opts);
+  assert.notEqual(trapRoute.result.exitCode, 0, '4.3 Trap 2 ip route add default must fail');
+  assert(trapRoute.result.stderr.join(' ').includes('RTNETLINK answers: File exists'), '4.3 Trap 2 RTNETLINK File exists');
+
+  st = executeLinuxCommand(st, 'ip route replace default via 10.10.30.1 dev eth0', opts).nextState;
+  assert.equal(goalOf(st, 'net43-fix-default-gw').passed, true, '4.3 goal 3');
+
+  // Trap 3: ping gateway only (without ip neigh REACHABLE and remote 10.99.30.10) must fail
+  const pGw = executeLinuxCommand(st, 'ping -c 2 10.10.30.1', opts);
+  assert.equal(pGw.result.exitCode, 0, '4.3 ping GW');
+  st = pGw.nextState;
+  assert.equal(goalOf(st, 'net43-verify-gw-neigh-remote').passed, false, '4.3 Trap 3 GW-only must fail');
+  assert(goalOf(st, 'net43-verify-gw-neigh-remote').failHint?.includes('Ловушка 3'), '4.3 Trap 3 failHint');
+
+  const neighRes = executeLinuxCommand(st, 'ip neigh', opts);
+  assert(neighRes.result.stdout.join('\n').includes('REACHABLE'), '4.3 ip neigh REACHABLE');
+  st = neighRes.nextState;
+  const pRem = executeLinuxCommand(st, 'ping -c 2 10.99.30.10', opts);
+  assert.equal(pRem.result.exitCode, 0, '4.3 remote ping 10.99.30.10');
+  st = pRem.nextState;
+  assert.equal(buildLinuxObservation(s43, st, 'a', 0).observation.passed, true, '4.3 PASS');
+  console.log('PASS [Wave 2 · 4.3]: Stack recovery PASS + Trap 1 (dup /28) + Trap 2 (RTNETLINK File exists) + Trap 3 (GW-only)');
+}
+
+// 5k. Wave 2 Batch 4 — 4.1 <-> 9.1 migration & legacy alias resolution
+{
+  const s91 = LINUX_SCENARIO_CATALOG.find((s) => s.id === 'linux-cross-topology-vlan');
+  assert(s91, 'Moved 9.1 scenario missing');
+  assert.equal(s91.code, '9.1', 'linux-cross-topology-vlan must now be code 9.1');
+  assert.equal(s91.trackId, 'track-9-integration', 'linux-cross-topology-vlan must be in track-9-integration');
+  assert.equal(resolveLinuxScenarioByParam('9.1')?.id, 'linux-cross-topology-vlan');
+  assert.equal(resolveLinuxScenarioByParam('4.1-sw1')?.id, 'linux-cross-topology-vlan');
+  assert.equal(resolveLinuxScenarioByParam('sw1')?.id, 'linux-cross-topology-vlan');
+  assert.equal(resolveLinuxScenarioByParam('linux-cross-topology-vlan')?.id, 'linux-cross-topology-vlan');
+  assert.equal(resolveLinuxScenarioByParam('4.1')?.id, 'linux-net-ro-passport');
+  assert.equal(LINUX_TRACKS.length, 7, '7 tracks expected');
+  console.log('PASS [Wave 2 · 4.1<->9.1]: SW1 moved to Track 9 as 9.1 with preserved scenarioRef + legacy aliases');
+}
+
+assert.equal(LINUX_SCENARIO_CATALOG.length, 28);
 for (const s of LINUX_SCENARIO_CATALOG) {
   const visibleBrief = s.brief ?? s.description;
   assert(
@@ -1095,6 +1319,10 @@ const preservedRefs = [
   'linux-perm-sudoers-delegation@1',
   'linux-svc-cron-systemd-timers@1',
   'linux-cisco-trunk-ssh-bridge@1',
+  'linux-storage-lvm-extend@1',
+  'linux-net-ro-passport@1',
+  'linux-net-up-ip-mask@1',
+  'linux-net-stack-recovery@1',
 ];
 const actualRefs = new Set(LINUX_SCENARIO_CATALOG.map((s) => `${s.id}@${s.revision}`));
 for (const ref of preservedRefs) {
@@ -1236,9 +1464,14 @@ for (const scenario of LINUX_SCENARIO_CATALOG) {
   const targetIds = [
     'linux-perm-sudoers-delegation',
     'linux-svc-cron-systemd-timers',
+    'linux-storage-lvm-extend',
+    'linux-net-ro-passport',
+    'linux-net-up-ip-mask',
+    'linux-net-stack-recovery',
     'linux-net-dns-tcpdump',
     'linux-sec-ssh-hardening',
     'linux-sec-nat-gateway',
+    'linux-cross-topology-vlan',
     'linux-cisco-trunk-ssh-bridge',
   ];
   const emptySwitchState = makeLinkedSwitch().getState();
@@ -1259,17 +1492,28 @@ for (const scenario of LINUX_SCENARIO_CATALOG) {
     const extR = swR
       ? (target) => {
           const ports = swR.getState().devices.sw1.interfaces;
-          const fa1 = ports['FastEthernet0/1'];
-          const fa2 = ports['FastEthernet0/2'];
-          const ta = fa1.switchport?.trunkAllowed;
+          if (scenario.id === 'linux-cisco-trunk-ssh-bridge') {
+            const fa1 = ports['FastEthernet0/1'];
+            const fa2 = ports['FastEthernet0/2'];
+            const ta = fa1.switchport?.trunkAllowed;
+            const ok =
+              ['10.20.20.1', '10.20.20.20', '10.99.20.5'].includes(target) &&
+              fa1.adminUp &&
+              fa1.switchport.mode === 'trunk' &&
+              (ta === undefined || ta.includes(20)) &&
+              fa2.adminUp &&
+              fa2.switchport.accessVlan === 20;
+            return { ok, detail: 'SW-EDGE trunk VLAN 20' };
+          }
           const ok =
-            ['10.20.20.1', '10.20.20.20', '10.99.20.5'].includes(target) &&
-            fa1.adminUp &&
-            fa1.switchport.mode === 'trunk' &&
-            (ta === undefined || ta.includes(20)) &&
-            fa2.adminUp &&
-            fa2.switchport.accessVlan === 20;
-          return { ok, detail: 'SW-EDGE trunk VLAN 20' };
+            target === '10.10.10.20' &&
+            ['FastEthernet0/1', 'FastEthernet0/2'].every(
+              (name) =>
+                ports[name].adminUp &&
+                ports[name].switchport.mode === 'access' &&
+                ports[name].switchport.accessVlan === 10
+            );
+          return { ok, detail: 'SW1 access VLAN 10' };
         }
       : undefined;
     for (let i = 0; i < 30; i += 1) {
@@ -1306,4 +1550,4 @@ for (const scenario of LINUX_SCENARIO_CATALOG) {
   }
 }
 
-console.log('PASS: 24/24 Linux Lab scenarios across 7 tracks + 24 Wave-1 traps + 9/9 audit hardening negative tests + topology link guards + completed 1.4/2.4/4.6/5.1/5.3/9.2 reopen + snapshot budgets OK');
+console.log('PASS: 28/28 Linux Lab scenarios across 7 tracks + Wave-1/Wave-2 traps + 9/9 audit hardening negative tests + topology link guards + completed 1.4/2.4/3.4/4.1-4.3/4.6/5.1/5.3/9.1/9.2 reopen + snapshot budgets OK');

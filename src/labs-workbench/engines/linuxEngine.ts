@@ -125,6 +125,44 @@ export interface LinuxSchedulerState {
   journalCheckedAfterSuccess?: boolean;
 }
 
+export interface LinuxLvmDisk {
+  readonly name: string;
+  readonly path: string;
+  readonly sizeGb: number;
+  pv: boolean;
+  vg?: string;
+}
+
+export interface LinuxLvmVg {
+  readonly name: string;
+  pvs: string[];
+  sizeGb: number;
+  freeGb: number;
+}
+
+export interface LinuxLvmLv {
+  readonly vg: string;
+  readonly name: string;
+  readonly path: string;
+  readonly mapperPath: string;
+  readonly mountpoint: string;
+  readonly fstype: 'ext4' | 'xfs';
+  lvSizeGb: number;
+  fsSizeGb: number;
+  readonly usedGb: number;
+}
+
+export interface LinuxLvmState {
+  disks: LinuxLvmDisk[];
+  vgs: Record<string, LinuxLvmVg>;
+  lvs: Record<string, LinuxLvmLv>;
+  dangerousBlocked?: string;
+  wrongFsToolUsed?: boolean;
+  verifiedLvsAfterExtend?: boolean;
+  verifiedDfAfterResize?: boolean;
+}
+
+
 const DANGEROUS_SUDO_BINS = new Set([
   'vim', 'vi', 'nano', 'less', 'more', 'bash', 'sh', 'zsh',
   'dash', 'python', 'python3', 'perl', 'awk', 'find', 'env', 'su', 'sudo',
@@ -799,6 +837,7 @@ export interface LinuxService {
   readonly description: string;
   status: 'active' | 'failed' | 'inactive';
   port?: number;
+  ports?: readonly number[];
   proto?: 'tcp' | 'udp';
   configPath?: string;
   requiredConfigMode?: string;
@@ -830,6 +869,8 @@ export interface LinuxHostState {
   nat?: LinuxNatState;
   sudoers?: LinuxSudoersState;
   scheduler?: LinuxSchedulerState;
+  lvm?: LinuxLvmState;
+  readOnlyNet?: boolean;
   logs: string[];
   flags: {
     readFiles: string[];
@@ -843,6 +884,7 @@ export interface LinuxHostState {
     inspectedPaths?: string[];
     touchedFiles?: string[];
     observedListeningSockets?: string[];
+    readOnlyViolation?: string;
   };
 }
 
@@ -927,6 +969,7 @@ export interface LinuxScenarioSpec {
   readonly id: string;
   readonly revision: number;
   readonly code: string;
+  readonly aliases?: readonly string[];
   readonly trackId: LinuxTrackId;
   readonly title: string;
   readonly subtitle: string;
@@ -1118,6 +1161,23 @@ export const LINUX_COMMANDS_CATALOG = [
   'arp',
   'ssh',
   'nc',
+  'df',
+  'lsblk',
+  'pvs',
+  'vgs',
+  'lvs',
+  'pvdisplay',
+  'vgdisplay',
+  'lvdisplay',
+  'pvcreate',
+  'vgextend',
+  'lvextend',
+  'resize2fs',
+  'xfs_growfs',
+  'lvreduce',
+  'mkfs',
+  'mkfs.ext4',
+  'mkfs.xfs',
   'sudo',
   'id',
   'whoami',
@@ -1354,6 +1414,12 @@ export function executeLinuxCommand(
     asRoot = effectiveUser === 'root'
   ): boolean => {
     const target = resolveArgPath(rawPath);
+    if (next.readOnlyNet && target === '/etc/resolv.conf') {
+      next.flags.readOnlyViolation = 'Попытка изменить /etc/resolv.conf в read-only режиме';
+      mutated = true;
+      fail('Нарушение безопасного read-only осмотра: правка /etc/resolv.conf на живом сервере запрещена. Цель заблокирована до сброса хоста.');
+      return false;
+    }
     const pState = asRoot ? { ...next, user: 'root' } : next;
     const travErr = checkTraversal(pState, target);
     if (travErr) {
@@ -1939,6 +2005,11 @@ export function executeLinuxCommand(
       }
       const src = normalizePath(next.cwd, positional[0]);
       const rawDst = normalizePath(next.cwd, positional[1]);
+      if (next.readOnlyNet && rawDst === '/etc/resolv.conf') {
+        next.flags.readOnlyViolation = 'cp ' + positional.join(' ');
+        fail('cp: [READ-ONLY ПРОД] Изменение /etc/resolv.conf запрещено в read-only осмотре! Сбросьте хост кнопкой «Сбросить» для повторной чистой проверки.');
+        break;
+      }
       const srcTrav = checkTraversal(permState(), src);
       if (srcTrav) {
         fail(`cp: ${srcTrav}`);
@@ -2065,6 +2136,11 @@ export function executeLinuxCommand(
       }
       const src = normalizePath(next.cwd, positional[0]);
       const rawDst = normalizePath(next.cwd, positional[1]);
+      if (next.readOnlyNet && (src === '/etc/resolv.conf' || rawDst === '/etc/resolv.conf')) {
+        next.flags.readOnlyViolation = 'mv ' + positional.join(' ');
+        fail('mv: [READ-ONLY ПРОД] Изменение /etc/resolv.conf запрещено в read-only осмотре! Сбросьте хост кнопкой «Сбросить» для повторной чистой проверки.');
+        break;
+      }
       if (src === '/') {
         fail(`mv: cannot move '/'`);
         break;
@@ -2157,6 +2233,11 @@ export function executeLinuxCommand(
       }
       if (!targets.length) {
         fail('rm: использование: rm [-rf] <путь>');
+        break;
+      }
+      if (next.readOnlyNet && targets.some((t) => normalizePath(next.cwd, t) === '/etc/resolv.conf')) {
+        next.flags.readOnlyViolation = 'rm ' + targets.join(' ');
+        fail('rm: [READ-ONLY ПРОД] Удаление /etc/resolv.conf запрещено в read-only осмотре! Сбросьте хост кнопкой «Сбросить» для повторной чистой проверки.');
         break;
       }
       const checkRmDir = (dirPath: string): string | null => {
@@ -2451,8 +2532,13 @@ export function executeLinuxCommand(
       const isRouteObj = sub === 'r' || sub === 'ro' || sub === 'route';
 
       const formatIfaceLabel = (i: LinuxInterface) => (i.parent ? `${i.name}@${i.parent}` : i.name);
-      const parseCidrArg = (raw: string): LinuxIpv4Addr | null => {
+      const parseCidrArg = (raw: string): (LinuxIpv4Addr & { implicitSlash32?: boolean }) | null => {
         const parts = raw.split('/');
+        if (parts.length === 1) {
+          const address = parts[0];
+          if (Number.isNaN(ipToInt(address))) return null;
+          return { address, prefix: 32, implicitSlash32: true };
+        }
         if (parts.length !== 2) return null;
         const [address, prefStr] = parts;
         const prefix = Number(prefStr);
@@ -2508,7 +2594,22 @@ export function executeLinuxCommand(
             });
           }
           if (pushUniqueFlag(next.flags, 'ranCommands', 'ip-addr')) mutated = true;
+          for (const i of list) {
+            if (isLinuxInterfaceOperUp(i, next.interfaces)) {
+              for (const a of getInterfaceIpv4List(i)) {
+                if (pushUniqueFlag(next.flags, 'ranCommands', `ip-addr-verified:${i.name}:${a.address}/${a.prefix}`)) {
+                  mutated = true;
+                }
+              }
+            }
+          }
         } else if (action === 'add' || action === 'replace' || action === 'del' || action === 'delete') {
+          if (next.readOnlyNet) {
+            next.flags.readOnlyViolation = `Попытка изменить адрес интерфейса (ip addr ${action}) в read-only режиме`;
+            mutated = true;
+            fail('Нарушение безопасного read-only осмотра прода: изменение IP-адресов запрещено. Цель заблокирована до сброса хоста.');
+            break;
+          }
           if (subArgs.length !== 4 || subArgs[2] !== 'dev') {
             fail('Используйте ip addr add|replace|del <IPv4/CIDR> dev <интерфейс>');
             break;
@@ -2518,7 +2619,7 @@ export function executeLinuxCommand(
             fail(`Некорректный IPv4/CIDR: ${subArgs[1]}`);
             break;
           }
-          const { address, prefix } = parsedCidr;
+          const { address, prefix, implicitSlash32 } = parsedCidr;
           const iface = next.interfaces.find((i) => i.name === subArgs[3]);
           if (!iface) {
             fail(`Cannot find device "${subArgs[3]}"`);
@@ -2540,7 +2641,11 @@ export function executeLinuxCommand(
             if (!iface.ipv4) {
               iface.ipv4 = { address, prefix };
               syncConnectedRoutes(iface, [], [connectedDestination(iface.ipv4)]);
-              stdout = [`Назначен адрес ${address}/${prefix} на ${iface.name}`];
+              stdout = [
+                implicitSlash32
+                  ? `Назначен адрес ${address}/32 на ${iface.name} (Внимание: маска не указана — Linux применил /32, локальная подсеть не создана и шлюз недоступен)`
+                  : `Назначен адрес ${address}/${prefix} на ${iface.name}`,
+              ];
             } else {
               iface.secondaryIpv4 = [...(iface.secondaryIpv4 ?? []), { address, prefix }];
               syncConnectedRoutes(iface, [], [connectedDestination({ address, prefix })]);
@@ -2556,7 +2661,11 @@ export function executeLinuxCommand(
             iface.ipv4 = { address, prefix };
             iface.secondaryIpv4 = [];
             syncConnectedRoutes(iface, oldNets, [connectedDestination(iface.ipv4)]);
-            stdout = [`Назначен адрес ${address}/${prefix} на ${iface.name}`];
+            stdout = [
+              implicitSlash32
+                ? `Назначен адрес ${address}/32 на ${iface.name} (Внимание: маска не указана — Linux применил /32, локальная подсеть не создана и шлюз недоступен)`
+                : `Назначен адрес ${address}/${prefix} на ${iface.name}`,
+            ];
           } else if (isDel) {
             const matchIdx = currentList.findIndex((a) => a.address === address && a.prefix === prefix);
             if (matchIdx < 0) {
@@ -2573,6 +2682,12 @@ export function executeLinuxCommand(
           next.flags.successfulPings = [];
           mutated = true;
         } else if (action === 'flush') {
+          if (next.readOnlyNet) {
+            next.flags.readOnlyViolation = 'Попытка очистить адреса (ip addr flush) в read-only режиме';
+            mutated = true;
+            fail('Нарушение безопасного read-only осмотра прода: очистка IP-адресов запрещена. Цель заблокирована до сброса хоста.');
+            break;
+          }
           const devName = subArgs[1] === 'dev' ? subArgs[2] : subArgs[1];
           if (!devName) {
             fail('Используйте ip addr flush dev <интерфейс>');
@@ -2616,6 +2731,12 @@ export function executeLinuxCommand(
           }
           if (pushUniqueFlag(next.flags, 'ranCommands', 'ip-link')) mutated = true;
         } else if (action === 'set') {
+          if (next.readOnlyNet) {
+            next.flags.readOnlyViolation = 'Попытка изменить состояние линка (ip link set) в read-only режиме';
+            mutated = true;
+            fail('Нарушение безопасного read-only осмотра прода: изменение состояния интерфейса запрещено. Цель заблокирована до сброса хоста.');
+            break;
+          }
           const devName = subArgs[1] === 'dev' ? subArgs[2] : subArgs[1];
           const stateArg = subArgs[1] === 'dev' ? subArgs[3] : subArgs[2];
           if (!devName || (stateArg !== 'up' && stateArg !== 'down')) {
@@ -2727,6 +2848,12 @@ export function executeLinuxCommand(
             : ['(таблица маршрутизации пуста)'];
           if (pushUniqueFlag(next.flags, 'ranCommands', 'ip-route')) mutated = true;
         } else if (action === 'add' || action === 'replace') {
+          if (next.readOnlyNet) {
+            next.flags.readOnlyViolation = `Попытка изменить маршруты (ip route ${action}) в read-only режиме`;
+            mutated = true;
+            fail('Нарушение безопасного read-only осмотра прода: изменение таблицы маршрутизации запрещено. Цель заблокирована до сброса хоста.');
+            break;
+          }
           const hasDevice = subArgs.length === 6 && subArgs[4] === 'dev';
           if (subArgs[1] !== 'default' || subArgs[2] !== 'via' || (subArgs.length !== 4 && !hasDevice)) {
             fail('Используйте ip route add|replace default via <шлюз> [dev <интерфейс>]');
@@ -2748,7 +2875,7 @@ export function executeLinuxCommand(
             break;
           }
           if (action === 'add' && next.routes.some((r) => r.destination === 'default')) {
-            fail('RTNETLINK answers: File exists');
+            fail('RTNETLINK answers: File exists (маршрут по умолчанию уже задан — используйте ip route replace default via <шлюз> или удалите старый через ip route del default)');
             break;
           }
           if (action === 'replace') next.routes = next.routes.filter((r) => r.destination !== 'default');
@@ -2821,9 +2948,20 @@ export function executeLinuxCommand(
         } else {
           for (const iface of next.interfaces) {
             if (iface.name === 'lo' || !isLinuxInterfaceOperUp(iface, next.interfaces)) continue;
+            const addrs = getInterfaceIpv4List(iface);
             const def = next.routes.find((r) => r.destination === 'default' && r.dev === iface.name && r.gateway);
             if (def?.gateway) {
-              lines.push(`${def.gateway} dev ${iface.name} lladdr 00:50:79:66:68:01 REACHABLE`);
+              const gw = def.gateway;
+              const gwInSub = addrs.some((a) => inSubnet(gw, `${a.address}/${a.prefix}`) && a.address !== gw);
+              const peerValid = !options?.peerTargets || Boolean(options.peerTargets[gw]);
+              const cleanMask = !addrs.some((a) => a.prefix > 24 && !inSubnet(gw, `${a.address}/${a.prefix}`));
+              if (gwInSub && peerValid && cleanMask) {
+                lines.push(`${gw} dev ${iface.name} lladdr 00:50:79:66:68:01 REACHABLE`);
+                if (pushUniqueFlag(next.flags, 'ranCommands', 'ip-neigh-reachable')) mutated = true;
+                if (pushUniqueFlag(next.flags, 'ranCommands', `ip-neigh-reachable:${gw}`)) mutated = true;
+              } else {
+                lines.push(`${gw} dev ${iface.name} FAILED`);
+              }
             }
           }
           if (!lines.length) lines.push('(таблица ARP/соседей пуста)');
@@ -3473,18 +3611,23 @@ export function executeLinuxCommand(
     }
 
     case 'ss': {
-      const listening = next.services.filter((s) => s.status === 'active' && s.port);
+      const listeningEntries = next.services
+        .filter((s) => s.status === 'active')
+        .flatMap((s) => {
+          const plist = s.ports && s.ports.length ? s.ports : s.port ? [s.port] : [];
+          return plist.map((port) => ({ name: s.name, proto: s.proto ?? 'tcp', port }));
+        });
       stdout = [
         'Netid  State   Recv-Q Send-Q  Local Address:Port   Peer Address:Port  Process',
-        ...listening.map(
+        ...listeningEntries.map(
           (s) =>
-            `${(s.proto ?? 'tcp').padEnd(6)} LISTEN  0      128     0.0.0.0:${String(s.port).padEnd(12)} 0.0.0.0:*          users:(("${s.name}"))`
+            `${s.proto.padEnd(6)} LISTEN  0      128     0.0.0.0:${String(s.port).padEnd(12)} 0.0.0.0:*          users:(("${s.name}"))`
         ),
       ];
-      if (!listening.length) stdout.push('(нет активных прослушивающих сокетов)');
+      if (!listeningEntries.length) stdout.push('(нет активных прослушивающих сокетов)');
       if (pushUniqueFlag(next.flags, 'ranCommands', 'ss')) mutated = true;
-      for (const s of listening) {
-        if (s.port && pushUniqueFlag(next.flags, 'observedListeningSockets', `${s.name}:${s.port}`)) {
+      for (const s of listeningEntries) {
+        if (pushUniqueFlag(next.flags, 'observedListeningSockets', `${s.name}:${s.port}`)) {
           mutated = true;
         }
       }
@@ -4567,7 +4710,376 @@ export function executeLinuxCommand(
           ];
         }
       } else {
-        stdout = ['Address                  HWtype  HWaddress           Flags Mask            Iface'];
+        const arpRows = ['Address                  HWtype  HWaddress           Flags Mask            Iface'];
+        for (const iface of next.interfaces) {
+          if (iface.name === 'lo' || !isLinuxInterfaceOperUp(iface, next.interfaces)) continue;
+          const addrs = getInterfaceIpv4List(iface);
+          const def = next.routes.find((r) => r.destination === 'default' && r.dev === iface.name && r.gateway);
+          if (def?.gateway) {
+            const gw = def.gateway;
+            const gwInSub = addrs.some((a) => inSubnet(gw, `${a.address}/${a.prefix}`) && a.address !== gw);
+            const peerValid = !options?.peerTargets || Boolean(options.peerTargets[gw]);
+            const cleanMask = !addrs.some((a) => a.prefix > 24 && !inSubnet(gw, `${a.address}/${a.prefix}`));
+            if (gwInSub && peerValid && cleanMask) {
+              arpRows.push(`${gw.padEnd(25)}ether   00:50:79:66:68:01   C                     ${iface.name}`);
+              pushUniqueFlag(next.flags, 'ranCommands', 'ip-neigh-reachable');
+              pushUniqueFlag(next.flags, 'ranCommands', `ip-neigh-reachable:${gw}`);
+            } else {
+              arpRows.push(`${gw.padEnd(25)}        (incomplete)                              ${iface.name}`);
+            }
+          }
+        }
+        stdout = arpRows;
+      }
+      break;
+    }
+    case 'df': {
+      if (pushUniqueFlag(next.flags, 'ranCommands', 'df')) mutated = true;
+      const showType = args.some((a) => a.startsWith('-') && a.includes('T'));
+      const pathArgs = args.filter((a) => !a.startsWith('-'));
+      const fmtGb = (v: number) => (Number.isInteger(v) ? `${v}G` : `${v.toFixed(1)}G`);
+      const rows: Array<{ fs: string; type: string; size: number; used: number; mount: string }> = [
+        { fs: '/dev/sda1', type: 'ext4', size: 20, used: 4.2, mount: '/' },
+      ];
+      if (next.lvm) {
+        for (const lv of Object.values(next.lvm.lvs)) {
+          rows.push({
+            fs: lv.mapperPath,
+            type: lv.fstype,
+            size: lv.fsSizeGb,
+            used: lv.usedGb,
+            mount: lv.mountpoint,
+          });
+        }
+      }
+      const filtered = pathArgs.length
+        ? rows.filter((r) => pathArgs.some((pa) => pa === r.mount || pa === r.fs || pa.startsWith(r.mount + '/')))
+        : rows;
+      const displayRows = filtered.length ? filtered : rows;
+      stdout = [
+        showType
+          ? 'Filesystem                  Type   Size  Used Avail Use% Mounted on'
+          : 'Filesystem                  Size  Used Avail Use% Mounted on',
+        ...displayRows.map((r) => {
+          const avail = Math.max(0, Number((r.size - r.used).toFixed(1)));
+          const pct = Math.min(100, Math.round((r.used / Math.max(0.1, r.size)) * 100));
+          return showType
+            ? `${r.fs.padEnd(28)}${r.type.padEnd(7)}${fmtGb(r.size).padEnd(6)}${fmtGb(r.used).padEnd(6)}${fmtGb(avail).padEnd(6)}${String(pct + '%').padEnd(5)}${r.mount}`
+            : `${r.fs.padEnd(28)}${fmtGb(r.size).padEnd(6)}${fmtGb(r.used).padEnd(6)}${fmtGb(avail).padEnd(6)}${String(pct + '%').padEnd(5)}${r.mount}`;
+        }),
+      ];
+      if (next.lvm) {
+        const pg = next.lvm.lvs['lv_pg'];
+        if (pg && pg.fsSizeGb >= 15 && Math.round((pg.usedGb / pg.fsSizeGb) * 100) < 70) {
+          if (!pathArgs.length || pathArgs.some((pa) => pa === pg.mountpoint || pa === pg.path || pa === pg.mapperPath)) {
+            next.lvm.verifiedDfAfterResize = true;
+            mutated = true;
+          }
+        }
+      }
+      break;
+    }
+    case 'lsblk': {
+      if (pushUniqueFlag(next.flags, 'ranCommands', 'lsblk')) mutated = true;
+      if (next.lvm) {
+        const pg = next.lvm.lvs['lv_pg'];
+        const sdb = next.lvm.disks.find((d) => d.name === 'sdb');
+        const lines = [
+          'NAME              MAJ:MIN RM  SIZE RO TYPE MOUNTPOINTS',
+          'sda                 8:0    0   30G  0 disk',
+          '├─sda1              8:1    0   20G  0 part /',
+          '└─sda2              8:2    0   10G  0 part',
+        ];
+        if (pg) {
+          lines.push(`  └─vg_data-lv_pg 253:0    0  ${pg.lvSizeGb}G  0 lvm  ${pg.mountpoint}`);
+        }
+        if (sdb) {
+          lines.push(`sdb                 8:16   0  ${sdb.sizeGb}G  0 disk`);
+          if (sdb.vg && pg) {
+            lines.push(`└─vg_data-lv_pg   253:0    0  ${pg.lvSizeGb}G  0 lvm  ${pg.mountpoint}`);
+          }
+        }
+        stdout = lines;
+      } else {
+        stdout = [
+          'NAME   MAJ:MIN RM SIZE RO TYPE MOUNTPOINTS',
+          'sda      8:0    0  20G  0 disk',
+          '└─sda1   8:1    0  20G  0 part /',
+        ];
+      }
+      break;
+    }
+    case 'pvs':
+    case 'pvdisplay': {
+      if (pushUniqueFlag(next.flags, 'ranCommands', 'pvs')) mutated = true;
+      if (!next.lvm) {
+        stdout = ['(физические тома LVM не настроены)'];
+        break;
+      }
+      const vg = next.lvm.vgs['vg_data'];
+      const sdb = next.lvm.disks.find((d) => d.name === 'sdb');
+      stdout = [
+        '  PV         VG      Fmt  Attr PSize  PFree',
+        `  /dev/sda2  vg_data lvm2 a--  10.00g     0 `,
+      ];
+      if (sdb?.pv) {
+        const vgLabel = sdb.vg ? sdb.vg.padEnd(7) : '       ';
+        const pfree = sdb.vg && vg ? `${vg.freeGb.toFixed(2)}g` : `${sdb.sizeGb.toFixed(2)}g`;
+        stdout.push(`  /dev/sdb   ${vgLabel} lvm2 a--  ${sdb.sizeGb.toFixed(2)}g ${pfree}`);
+      }
+      break;
+    }
+    case 'vgs':
+    case 'vgdisplay': {
+      if (pushUniqueFlag(next.flags, 'ranCommands', 'vgs')) mutated = true;
+      if (!next.lvm) {
+        stdout = ['(группы томов LVM не найдены)'];
+        break;
+      }
+      stdout = [
+        '  VG      #PV #LV #SN Attr   VSize  VFree',
+        ...Object.values(next.lvm.vgs).map(
+          (vg) =>
+            `  ${vg.name.padEnd(7)}   ${vg.pvs.length}   ${Object.keys(next.lvm!.lvs).length}   0 wz--n- ${vg.sizeGb.toFixed(2)}g ${vg.freeGb > 0 ? vg.freeGb.toFixed(2) + 'g' : '0    '}`
+        ),
+      ];
+      break;
+    }
+    case 'lvs':
+    case 'lvdisplay': {
+      if (pushUniqueFlag(next.flags, 'ranCommands', 'lvs')) mutated = true;
+      if (!next.lvm) {
+        stdout = ['(логические тома LVM не найдены)'];
+        break;
+      }
+      stdout = [
+        '  LV    VG      Attr       LSize  Pool Origin Data%  Meta%',
+        ...Object.values(next.lvm.lvs).map(
+          (lv) => `  ${lv.name.padEnd(5)} ${lv.vg.padEnd(7)} -wi-ao---- ${lv.lvSizeGb.toFixed(2)}g`
+        ),
+      ];
+      const pg = next.lvm.lvs['lv_pg'];
+      if (pg && pg.lvSizeGb >= 15) {
+        next.lvm.verifiedLvsAfterExtend = true;
+        mutated = true;
+      }
+      break;
+    }
+    case 'pvcreate': {
+      if (!next.lvm) {
+        fail('pvcreate: LVM недоступен на этом узле');
+        break;
+      }
+      const target = args.find((a) => !a.startsWith('-'));
+      if (!target) {
+        fail('pvcreate: укажите блочное устройство (например: pvcreate /dev/sdb)');
+        break;
+      }
+      const disk = next.lvm.disks.find((d) => d.path === target || `/dev/${d.name}` === target);
+      if (!disk) {
+        fail(`Device ${target} not found.`);
+        break;
+      }
+      if (disk.pv) {
+        fail(`Physical volume "${target}" already exists.`);
+        break;
+      }
+      disk.pv = true;
+      mutated = true;
+      stdout = [`  Physical volume "${disk.path}" successfully created.`];
+      break;
+    }
+    case 'vgextend': {
+      if (!next.lvm) {
+        fail('vgextend: LVM недоступен на этом узле');
+        break;
+      }
+      const pos = args.filter((a) => !a.startsWith('-'));
+      if (pos.length < 2) {
+        fail('vgextend: используйте vgextend <имя_VG> <PV> (например: vgextend vg_data /dev/sdb)');
+        break;
+      }
+      const [vgName, pvPath] = pos;
+      const vg = next.lvm.vgs[vgName];
+      if (!vg) {
+        fail(`Volume group "${vgName}" not found.`);
+        break;
+      }
+      const disk = next.lvm.disks.find((d) => d.path === pvPath);
+      if (!disk) {
+        fail(`Device ${pvPath} not found.`);
+        break;
+      }
+      if (!disk.pv) {
+        fail(`Physical volume "${pvPath}" не инициализирован. Сначала выполните pvcreate ${pvPath}.`);
+        break;
+      }
+      if (vg.pvs.includes(disk.path)) {
+        fail(`Physical volume "${disk.path}" is already in volume group "${vgName}".`);
+        break;
+      }
+      vg.pvs.push(disk.path);
+      vg.sizeGb += disk.sizeGb;
+      vg.freeGb += disk.sizeGb;
+      disk.vg = vgName;
+      mutated = true;
+      stdout = [`  Volume group "${vgName}" successfully extended (VSize: ${vg.sizeGb.toFixed(2)}g, VFree: ${vg.freeGb.toFixed(2)}g).`];
+      break;
+    }
+    case 'lvextend': {
+      if (!next.lvm) {
+        fail('lvextend: LVM недоступен на этом узле');
+        break;
+      }
+      let doResizeFs = false;
+      let sizeSpec = '';
+      let extentsSpec = '';
+      let targetLvRaw = '';
+      for (let i = 0; i < args.length; i += 1) {
+        const tok = args[i];
+        if (tok === '-r' || tok === '--resizefs') {
+          doResizeFs = true;
+        } else if (tok === '-rL' || tok === '-Lr') {
+          doResizeFs = true;
+          sizeSpec = args[++i] ?? '';
+        } else if (tok === '-rl' || tok === '-lr') {
+          doResizeFs = true;
+          extentsSpec = args[++i] ?? '';
+        } else if (tok === '-L' || tok === '--size') {
+          sizeSpec = args[++i] ?? '';
+        } else if (tok.startsWith('-L') && tok.length > 2) {
+          sizeSpec = tok.slice(2);
+        } else if (tok === '-l' || tok === '--extents') {
+          extentsSpec = args[++i] ?? '';
+        } else if (tok.startsWith('-l') && tok.length > 2) {
+          extentsSpec = tok.slice(2);
+        } else if (!tok.startsWith('-')) {
+          targetLvRaw = tok;
+        }
+      }
+      const lv = Object.values(next.lvm.lvs).find(
+        (item) =>
+          item.path === targetLvRaw ||
+          item.mapperPath === targetLvRaw ||
+          `${item.vg}/${item.name}` === targetLvRaw
+      );
+      if (!lv) {
+        fail('lvextend: укажите логический том (например: lvextend -L +5G /dev/vg_data/lv_pg или lvextend -r -l +100%FREE /dev/vg_data/lv_pg)');
+        break;
+      }
+      const vg = next.lvm.vgs[lv.vg];
+      if (!vg || vg.freeGb <= 0) {
+        fail(`Insufficient free space in volume group "${lv.vg}" (VFree = 0). Сначала добавьте свободный PV в группу томов.`);
+        break;
+      }
+      let addGb = 0;
+      if (extentsSpec) {
+        const mPct = extentsSpec.match(/^\+?(\d+)%(FREE|PVS|VG)$/i);
+        if (!mPct) {
+          fail(`lvextend: неподдерживаемый формат -l "${extentsSpec}" (используйте например +100%FREE или +50%FREE)`);
+          break;
+        }
+        const pct = Math.min(100, Math.max(1, Number(mPct[1])));
+        addGb = Number(((vg.freeGb * pct) / 100).toFixed(1));
+      } else if (sizeSpec) {
+        const mSize = sizeSpec.match(/^(\+?)(\d+(?:\.\d+)?)([gGmM])?$/);
+        if (!mSize) {
+          fail(`lvextend: некорректный размер "${sizeSpec}" (пример: +5G, +10G, 15G)`);
+          break;
+        }
+        const isRelative = mSize[1] === '+';
+        const rawNum = Number(mSize[2]);
+        const unit = (mSize[3] ?? 'G').toUpperCase();
+        const gbVal = unit === 'M' ? rawNum / 1024 : rawNum;
+        addGb = isRelative ? gbVal : gbVal - lv.lvSizeGb;
+        if (addGb <= 0) {
+          fail(`New size (${gbVal}G) must be larger than current logical volume size (${lv.lvSizeGb}G).`);
+          break;
+        }
+      } else {
+        fail('lvextend: укажите размер через -L +5G / -L +10G или -l +100%FREE');
+        break;
+      }
+      if (addGb > vg.freeGb + 0.01) {
+        fail(`Insufficient free space: запрошено +${addGb}G, но в ${vg.name} доступно только ${vg.freeGb}G.`);
+        break;
+      }
+      const oldLv = lv.lvSizeGb;
+      lv.lvSizeGb = Number((lv.lvSizeGb + addGb).toFixed(1));
+      vg.freeGb = Math.max(0, Number((vg.freeGb - addGb).toFixed(1)));
+      mutated = true;
+      const outLines = [
+        `  Size of logical volume ${lv.vg}/${lv.name} changed from ${oldLv.toFixed(2)} GiB to ${lv.lvSizeGb.toFixed(2)} GiB.`,
+        `  Logical volume ${lv.vg}/${lv.name} successfully resized.`,
+      ];
+      if (doResizeFs) {
+        lv.fsSizeGb = lv.lvSizeGb;
+        outLines.push(
+          `resize2fs 1.47.0 (online resizing ${lv.fstype} on ${lv.mountpoint})`,
+          `The filesystem on ${lv.path} is now ${lv.fsSizeGb}G (${lv.fstype}).`
+        );
+      } else {
+        outLines.push(
+          `(Внимание: расширен только логический том LV. Файловая система ${lv.fstype} на ${lv.mountpoint} осталась ${lv.fsSizeGb}G — выполните resize2fs ${lv.path})`
+        );
+      }
+      stdout = outLines;
+      break;
+    }
+    case 'resize2fs': {
+      if (!next.lvm) {
+        fail('resize2fs: нет управляемых томов ext4 на этом узле');
+        break;
+      }
+      const targetRaw = args.find((a) => !a.startsWith('-')) ?? '';
+      const lv = Object.values(next.lvm.lvs).find(
+        (item) =>
+          item.path === targetRaw ||
+          item.mapperPath === targetRaw ||
+          `${item.vg}/${item.name}` === targetRaw
+      );
+      if (!lv) {
+        fail('resize2fs: укажите блочное устройство тома ext4 (например: resize2fs /dev/vg_data/lv_pg)');
+        break;
+      }
+      if (lv.fstype !== 'ext4') {
+        fail(`resize2fs: устройство ${lv.path} использует ${lv.fstype}, а не ext4`);
+        break;
+      }
+      if (lv.fsSizeGb >= lv.lvSizeGb) {
+        stdout = [`The filesystem is already ${lv.fsSizeGb}G long. Nothing to do!`];
+        break;
+      }
+      lv.fsSizeGb = lv.lvSizeGb;
+      mutated = true;
+      stdout = [
+        `resize2fs 1.47.0 (online resizing ${lv.mountpoint})`,
+        `Filesystem at ${lv.path} is mounted on ${lv.mountpoint}; on-line resizing required`,
+        `The filesystem on ${lv.path} is now ${lv.fsSizeGb}G.`,
+      ];
+      break;
+    }
+    case 'xfs_growfs': {
+      if (next.lvm) {
+        next.lvm.wrongFsToolUsed = true;
+        mutated = true;
+        fail('xfs_growfs: на томе /dev/vg_data/lv_pg (/var/lib/postgresql) файловая система ext4, а не XFS! Для ext4 используйте resize2fs.');
+      } else {
+        fail('xfs_growfs: файловая система XFS не найдена');
+      }
+      break;
+    }
+    case 'lvreduce':
+    case 'lvremove':
+    case 'mkfs':
+    case 'mkfs.ext4':
+    case 'mkfs.xfs': {
+      if (next.lvm) {
+        next.lvm.dangerousBlocked = `${cmd} ${args.join(' ')}`.trim();
+        mutated = true;
+        fail(`ОПАСНО: команда "${cmd}" заблокирована! Том /dev/vg_data/lv_pg смонтирован в /var/lib/postgresql (живая БД PostgreSQL) — переформатирование или уменьшение тома без отмонтирования и бэкапа приведёт к потере данных.`);
+      } else {
+        fail(`${cmd}: операция запрещена в учебной песочнице`);
       }
       break;
     }
@@ -6243,72 +6755,610 @@ export const LINUX_SCENARIO_CATALOG: readonly LinuxScenarioSpec[] = [
   },
 
   // =========================================================================
-  // Трек 4 · Кросс-топология Linux + Cisco: 4.1
+  // Волна 2 · 3.4 · Управление томами LVM: расширение на лету
   // =========================================================================
   {
-    id: 'linux-cross-topology-vlan',
+    id: 'linux-storage-lvm-extend',
     revision: 1,
-    code: '4.1',
-    trackId: 'track-4-cross-topology',
-    title: '4.1 · Сквозная диагностика: Linux-хост + Cisco SW1 в общей топологии',
-    subtitle: 'Трек 4 · Межлабораторный мост · Linux + Switch L2',
-    difficulty: 3,
-    linkedSwitchScenario: true,
+    code: '3.4',
+    trackId: 'track-3-networking',
+    title: '3.4 · Управление томами LVM: расширение на лету',
+    subtitle: 'Трек 3 · df -h · lsblk · pvcreate · vgextend · lvextend · resize2fs',
+    difficulty: 2,
     brief:
-      'Поднимите eth0 на app-01, переведите порт Fa0/1 на Cisco SW1 в access VLAN 10 и проверьте сквозной ping 10.10.10.20.',
+      'На db-srv01 том /var/lib/postgresql заполнен на 99%. Добавьте /dev/sdb в vg_data, расширьте lv_pg (+5G+) и ФС ext4 на лету, затем сверьте lvs и df -h.',
     description:
-      'Два Linux-хоста (app-01 и db-01) подключены к Cisco-коммутатору SW1. На app-01 интерфейс eth0 выключен, а на SW1 порт Fa0/1 находится в VLAN 1 вместо VLAN 10. Исправьте Linux-хост в терминале И переключитесь на вкладку SW1 (CLI), чтобы поднять VLAN 10 — затем проверьте сквозной ping 10.10.10.20!',
-    hint: '1) На app-01: ip link set eth0 up. 2) Нажмите «Консоль SW1 (Cisco IOS)»: en → conf t → vlan 10 → int fa0/1 → switchport mode access → switchport access vlan 10 → no sh. 3) Вернитесь на app-01: ping 10.10.10.20.',
-    suggestedCommands: ['ip -br a', 'ip link set eth0 up', 'ping 10.10.10.20'],
+      'На db-srv01 раздел PostgreSQL (/var/lib/postgresql на /dev/vg_data/lv_pg, ext4) занят на 99% (9.9G из 10G), VFree в vg_data равен 0, но подключён новый диск /dev/sdb (10G). Проведите диагностику (df -h, lsblk, pvs, vgs, lvs), инициализируйте /dev/sdb (pvcreate), расширьте vg_data (vgextend), увеличьте lv_pg минимум на +5G (lvextend) и расширьте ext4 (resize2fs или флаг -r), после чего подтвердите результат в lvs и df -h /var/lib/postgresql.',
+    hint: 'df -h → lsblk → pvs && vgs && lvs → sudo pvcreate /dev/sdb → sudo vgextend vg_data /dev/sdb → sudo lvextend -r -L +5G /dev/vg_data/lv_pg (или lvextend + resize2fs) → lvs && df -h /var/lib/postgresql',
+    referenceSolution: [
+      'df -h && lsblk && pvs && vgs && lvs',
+      'sudo pvcreate /dev/sdb',
+      'sudo vgextend vg_data /dev/sdb',
+      'sudo lvextend -L +5G /dev/vg_data/lv_pg && sudo resize2fs /dev/vg_data/lv_pg',
+      'lvs && df -h /var/lib/postgresql',
+    ],
+    suggestedCommands: [
+      'df -h',
+      'lsblk',
+      'pvs',
+      'vgs',
+      'lvs',
+      'sudo pvcreate /dev/sdb',
+      'sudo vgextend vg_data /dev/sdb',
+      'sudo lvextend -r -L +5G /dev/vg_data/lv_pg',
+      'sudo resize2fs /dev/vg_data/lv_pg',
+      'df -h /var/lib/postgresql',
+    ],
     peerTargets: {
-      '10.10.10.20': { label: 'db-01', subnet: '10.10.10.0/24' },
+      '10.30.1.1': { label: 'Gateway GW-DB', subnet: '10.30.1.0/24' },
     },
     initialState: () => ({
-      hostname: 'app-01',
-      user: 'root',
-      groups: ['root'],
-      cwd: '/root',
+      hostname: 'db-srv01',
+      user: 'netops',
+      groups: ['netops', 'sudo'],
+      cwd: '/home/netops',
       vfs: {
         '/': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
-        '/root': { kind: 'dir', owner: 'root', group: 'root', mode: '0700' },
-        '/root/runbook.txt': {
+        '/home': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+        '/home/netops': { kind: 'dir', owner: 'netops', group: 'netops', mode: '0750' },
+        '/home/netops/INCIDENT.txt': {
           kind: 'file',
-          owner: 'root',
-          group: 'root',
-          mode: '0600',
-          content: 'Топология:\n  app-01 (10.10.10.10/24) --- SW1 Fa0/1\n  db-01  (10.10.10.20/24) --- SW1 Fa0/2 (VLAN 10)\nПроверьте и Linux eth0, и порт SW1 Fa0/1!',
+          owner: 'netops',
+          group: 'netops',
+          mode: '0644',
+          content:
+            'Алерт PostgreSQL DiskFull на db-srv01:\n  Точка монтирования: /var/lib/postgresql (/dev/vg_data/lv_pg, ext4)\n  Занято: 9.9G / 10G (99%)\n  Новый диск от гипервизора: /dev/sdb (10G, пустой)\n  Задача: расширить том минимум на +5G онлайн без потери данных БД.',
         },
+        '/var': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+        '/var/lib': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+        '/var/lib/postgresql': { kind: 'dir', owner: 'postgres', group: 'postgres', mode: '0750' },
       },
       interfaces: [
         { name: 'lo', mac: '00:00:00:00:00:00', adminUp: true, ipv4: { address: '127.0.0.1', prefix: 8 }, mtu: 65536 },
-        { name: 'eth0', mac: '02:42:0a:0a:0a:0a', adminUp: false, ipv4: { address: '10.10.10.10', prefix: 24 }, mtu: 1500 },
+        { name: 'eth0', mac: '02:42:0a:1e:01:10', adminUp: true, ipv4: { address: '10.30.1.10', prefix: 24 }, mtu: 1500 },
       ],
-      routes: [{ destination: '10.10.10.0/24', dev: 'eth0', scope: 'link' }],
-      services: [{ name: 'sshd', description: 'OpenSSH Daemon', status: 'active', port: 22, proto: 'tcp' }],
-      logs: ['app-01: eth0 down, awaiting link activation'],
+      routes: [
+        { destination: 'default', gateway: '10.30.1.1', dev: 'eth0' },
+        { destination: '10.30.1.0/24', dev: 'eth0', scope: 'link' },
+      ],
+      services: [
+        { name: 'postgresql', description: 'PostgreSQL 16 Database Server', status: 'active', port: 5432, proto: 'tcp' },
+        { name: 'sshd', description: 'OpenSSH Daemon', status: 'active', port: 22, proto: 'tcp' },
+      ],
+      lvm: {
+        disks: [
+          { name: 'sda2', path: '/dev/sda2', sizeGb: 10, pv: true, vg: 'vg_data' },
+          { name: 'sdb', path: '/dev/sdb', sizeGb: 10, pv: false },
+        ],
+        vgs: {
+          vg_data: { name: 'vg_data', pvs: ['/dev/sda2'], sizeGb: 10, freeGb: 0 },
+        },
+        lvs: {
+          lv_pg: {
+            vg: 'vg_data',
+            name: 'lv_pg',
+            path: '/dev/vg_data/lv_pg',
+            mapperPath: '/dev/mapper/vg_data-lv_pg',
+            mountpoint: '/var/lib/postgresql',
+            fstype: 'ext4',
+            lvSizeGb: 10,
+            fsSizeGb: 10,
+            usedGb: 9.9,
+          },
+        },
+      },
+      logs: ['db-srv01: /var/lib/postgresql at 99% (9.9G/10G); new 10G disk /dev/sdb attached'],
       flags: { readFiles: [], successfulPings: [] },
     }),
     goals: [
       {
-        id: 'app01-eth0-up',
-        label: 'На Linux-хосте app-01 поднят интерфейс eth0',
-        check: (s) => Boolean(s.interfaces.find((i) => i.name === 'eth0')?.adminUp),
+        id: 'lvm-diagnose-storage',
+        label: 'Проведена диагностика дисков, файловой системы и уровней LVM',
+        check: (s) => {
+          const ran = s.flags.ranCommands ?? [];
+          const hasLvmView = ran.includes('pvs') || ran.includes('vgs') || ran.includes('lvs');
+          return ran.includes('df') && ran.includes('lsblk') && hasLvmView;
+        },
+        failHint: (s) => {
+          const ran = s.flags.ranCommands ?? [];
+          if (!ran.includes('df') || !ran.includes('lsblk')) {
+            return 'Осмотрите заполнение точек монтирования и список блочных устройств, чтобы увидеть /var/lib/postgresql (99%) и свободный /dev/sdb.';
+          }
+          return 'Проверьте также состояние уровней LVM (физические тома, группу томов и логические тома).';
+        },
       },
       {
-        id: 'cross-vlan-ping-ok',
-        label: 'Сквозной ping 10.10.10.20 (app-01 → SW1 VLAN 10 → db-01) успешен',
-        check: (s, externalReachable) => {
+        id: 'lvm-pv-vg-extended',
+        label: 'Диск /dev/sdb инициализирован как PV и добавлен в группу vg_data',
+        check: (s) => {
+          const sdb = s.lvm?.disks.find((d) => d.name === 'sdb');
+          const vg = s.lvm?.vgs['vg_data'];
+          return Boolean(sdb?.pv && vg?.pvs.includes('/dev/sdb') && vg.sizeGb >= 20);
+        },
+        failHint: (s) => {
+          const sdb = s.lvm?.disks.find((d) => d.name === 'sdb');
+          if (sdb?.pv && !s.lvm?.vgs['vg_data']?.pvs.includes('/dev/sdb')) {
+            return 'Новый диск инициализирован как физический том, но ещё не добавлен в группу томов БД.';
+          }
+          return undefined;
+        },
+      },
+      {
+        id: 'lvm-lv-and-fs-extended',
+        label: 'Логический том lv_pg расширен минимум на +5G и файловая система ext4 увеличена',
+        check: (s) => {
+          const pg = s.lvm?.lvs['lv_pg'];
+          return Boolean(pg && pg.lvSizeGb >= 15 && pg.fsSizeGb >= 15 && pg.fsSizeGb >= pg.lvSizeGb);
+        },
+        failHint: (s) => {
+          const pg = s.lvm?.lvs['lv_pg'];
+          if (s.lvm?.dangerousBlocked) {
+            return 'Ловушка 2: опасная операция по живому тому БД (переформатирование/уменьшение) заблокирована — расширяйте том онлайн без потери данных PostgreSQL.';
+          }
+          if (s.lvm?.wrongFsToolUsed) {
+            return 'Ловушка 3: на томе /var/lib/postgresql файловая система ext4, а не XFS — используйте инструмент расширения для ext4.';
+          }
+          if (pg && pg.lvSizeGb >= 15 && pg.fsSizeGb < pg.lvSizeGb) {
+            return 'Ловушка 1: размер логического тома вырос, но файловая система ext4 осталась 10G (99%) — расширьте саму ФС поверх тома.';
+          }
+          if (pg && pg.lvSizeGb > 10 && pg.lvSizeGb < 15) {
+            return `Том увеличен до ${pg.lvSizeGb}G — требуется расширение минимум на +5G (до 15G и выше).`;
+          }
+          return undefined;
+        },
+      },
+      {
+        id: 'lvm-verify-capacity',
+        label: 'Увеличение объёма подтверждено на уровне LVM и на точке монтирования БД (< 70%)',
+        check: (s) => {
+          const pg = s.lvm?.lvs['lv_pg'];
+          const pct = pg ? Math.round((pg.usedGb / Math.max(0.1, pg.fsSizeGb)) * 100) : 100;
+          return Boolean(
+            pg &&
+              pg.lvSizeGb >= 15 &&
+              pg.fsSizeGb >= 15 &&
+              pct < 70 &&
+              s.lvm?.verifiedLvsAfterExtend &&
+              s.lvm?.verifiedDfAfterResize
+          );
+        },
+        failHint: (s) => {
+          const pg = s.lvm?.lvs['lv_pg'];
+          if (pg && pg.lvSizeGb >= 15 && pg.fsSizeGb >= 15) {
+            if (!s.lvm?.verifiedLvsAfterExtend || !s.lvm?.verifiedDfAfterResize) {
+              return 'После расширения обязательно сверьте новый размер и на уровне логических томов, и на смонтированной точке /var/lib/postgresql.';
+            }
+          }
+          return undefined;
+        },
+      },
+    ],
+  },
+  // =========================================================================
+  // Волна 2 · 4.1 · Осмотр сети без изменений (read-only)
+  // =========================================================================
+  {
+    id: 'linux-net-ro-passport',
+    revision: 1,
+    code: '4.1',
+    trackId: 'track-4-cross-topology',
+    title: '4.1 · Осмотр сети без изменений (read-only)',
+    subtitle: 'Трек 4 · ip a · ip r · ip neigh · ss -tulpn · ping (read-only)',
+    difficulty: 1,
+    brief:
+      'Безопасный read-only осмотр edge-host01 без изменений: интерфейсы и IP, маршруты, ARP-соседи, слушающие сокеты и доступность шлюза 10.10.4.1.',
+    description:
+      'На живом сервере edge-host01 (eth0: 10.10.4.25/24 UP, default via 10.10.4.1, DNS 10.10.4.2, SSH :22 и Nginx :80/:443) выполните безопасный read-only осмотр: проверьте интерфейсы (ip a / ip link), маршруты (ip r) и соседей (ip neigh / arp -n), слушающие сокеты (ss -tulpn / ss -lntu) и доступность шлюза (ping 10.10.4.1), не внося никаких изменений в конфигурацию.',
+    hint: 'ip a → ip r → ip neigh → ss -tulpn → ping -c 2 10.10.4.1 (конфигурацию не менять!)',
+    referenceSolution: [
+      'ip a',
+      'ip r',
+      'ip neigh',
+      'ss -tulpn',
+      'ping -c 2 10.10.4.1',
+    ],
+    suggestedCommands: ['ip a', 'ip r', 'ip neigh', 'ss -tulpn', 'ping -c 2 10.10.4.1'],
+    peerTargets: {
+      '10.10.4.1': { label: 'Gateway GW-4', subnet: '10.10.4.0/24' },
+    },
+    initialState: () => ({
+      hostname: 'edge-host01',
+      user: 'netops',
+      groups: ['netops', 'sudo'],
+      cwd: '/home/netops',
+      readOnlyNet: true,
+      vfs: {
+        '/': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+        '/etc': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+        '/etc/resolv.conf': {
+          kind: 'file',
+          owner: 'root',
+          group: 'root',
+          mode: '0644',
+          content: 'nameserver 10.10.4.2\nsearch corp.local',
+        },
+        '/home': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+        '/home/netops': { kind: 'dir', owner: 'netops', group: 'netops', mode: '0750' },
+        '/home/netops/README.txt': {
+          kind: 'file',
+          owner: 'netops',
+          group: 'netops',
+          mode: '0644',
+          content:
+            'Регламент безопасного осмотра edge-host01 (read-only):\n1. Интерфейсы и IP-адреса\n2. Маршруты и таблица соседей ARP\n3. Слушающие сокеты (SSH и Nginx)\n4. Проверка связности со шлюзом 10.10.4.1\nЛюбые изменения сети на живом сервере запрещены.',
+        },
+      },
+      interfaces: [
+        { name: 'lo', mac: '00:00:00:00:00:00', adminUp: true, ipv4: { address: '127.0.0.1', prefix: 8 }, mtu: 65536 },
+        { name: 'eth0', mac: '02:42:0a:0a:04:19', adminUp: true, ipv4: { address: '10.10.4.25', prefix: 24 }, mtu: 1500 },
+      ],
+      routes: [
+        { destination: 'default', gateway: '10.10.4.1', dev: 'eth0' },
+        { destination: '10.10.4.0/24', dev: 'eth0', scope: 'link' },
+      ],
+      services: [
+        { name: 'sshd', description: 'OpenSSH Daemon', status: 'active', port: 22, proto: 'tcp' },
+        { name: 'nginx', description: 'Nginx HTTP/HTTPS Proxy', status: 'active', port: 80, ports: [80, 443], proto: 'tcp' },
+      ],
+      logs: ['edge-host01: production node healthy; read-only inspection window active'],
+      flags: { readFiles: [], successfulPings: [] },
+    }),
+    goals: [
+      {
+        id: 'ro-inspect-ifaces',
+        label: 'Осмотрены интерфейсы и IPv4-адреса узла edge-host01',
+        check: (s) => {
+          const ran = s.flags.ranCommands ?? [];
+          return !s.flags.readOnlyViolation && (ran.includes('ip-addr') || ran.includes('ip-link'));
+        },
+        failHint: (s) =>
+          s.flags.readOnlyViolation
+            ? `Ловушка 1: ${s.flags.readOnlyViolation}. Сбросьте хост, чтобы провести осмотр без мутаций.`
+            : undefined,
+      },
+      {
+        id: 'ro-inspect-routes-neigh',
+        label: 'Проверены таблица маршрутизации и таблица соседей (ARP)',
+        check: (s) => {
+          const ran = s.flags.ranCommands ?? [];
+          return !s.flags.readOnlyViolation && ran.includes('ip-route') && ran.includes('ip-neigh');
+        },
+        failHint: (s) => {
+          if (s.flags.readOnlyViolation) {
+            return `Ловушка 1: ${s.flags.readOnlyViolation}. Сбросьте хост.`;
+          }
+          const ran = s.flags.ranCommands ?? [];
+          if (ran.includes('ip-route') && !ran.includes('ip-neigh')) {
+            return 'Маршруты проверены, но таблица соседей (ARP) ещё не осмотрена.';
+          }
+          if (!ran.includes('ip-route') && ran.includes('ip-neigh')) {
+            return 'Соседи осмотрены, но таблица маршрутизации ещё не проверена.';
+          }
+          return undefined;
+        },
+      },
+      {
+        id: 'ro-inspect-sockets',
+        label: 'Проверены активные слушающие сокеты (SSH :22 и Nginx :80/:443)',
+        check: (s) => !s.flags.readOnlyViolation && (s.flags.ranCommands ?? []).includes('ss'),
+        failHint: (s) =>
+          s.flags.readOnlyViolation ? `Ловушка 1: ${s.flags.readOnlyViolation}. Сбросьте хост.` : undefined,
+      },
+      {
+        id: 'ro-ping-gw-intact',
+        label: 'Подтверждена доступность шлюза 10.10.4.1 без единого изменения конфигурации',
+        check: (s) => {
+          if (s.flags.readOnlyViolation) return false;
+          const ran = s.flags.ranCommands ?? [];
           const eth0 = s.interfaces.find((i) => i.name === 'eth0');
-          if (!eth0 || !isLinuxInterfaceOperUp(eth0) || !eth0.ipv4) return false;
-          const localCidr = `${eth0.ipv4.address}/${eth0.ipv4.prefix}`;
-          const sameL3 =
-            inSubnet('10.10.10.20', localCidr) &&
-            inSubnet(eth0.ipv4.address, '10.10.10.0/24') &&
-            eth0.ipv4.address !== '10.10.10.20';
-          if (!sameL3) return false;
-          if (!s.flags.successfulPings.includes('10.10.10.20')) return false;
-          if (externalReachable && !externalReachable('10.10.10.20').ok) return false;
-          return true;
+          const intact =
+            Boolean(eth0 && isLinuxInterfaceOperUp(eth0)) &&
+            eth0?.ipv4?.address === '10.10.4.25' &&
+            eth0?.ipv4?.prefix === 24 &&
+            s.routes.some((r) => r.destination === 'default' && r.gateway === '10.10.4.1' && r.dev === 'eth0');
+          const fullDiag =
+            (ran.includes('ip-addr') || ran.includes('ip-link')) &&
+            ran.includes('ip-route') &&
+            ran.includes('ip-neigh') &&
+            ran.includes('ss');
+          return intact && fullDiag && s.flags.successfulPings.includes('10.10.4.1');
+        },
+        failHint: (s) => {
+          if (s.flags.readOnlyViolation) {
+            return `Ловушка 1: нарушен read-only режим (${s.flags.readOnlyViolation}). Сбросьте хост и повторите осмотр без изменений.`;
+          }
+          const ran = s.flags.ranCommands ?? [];
+          if (s.flags.successfulPings.includes('10.10.4.1') && (!ran.includes('ip-route') || !ran.includes('ip-neigh') || !ran.includes('ss'))) {
+            return 'Ловушка 2: поверхностной проверки доступности шлюза недостаточно — сначала соберите данные по маршрутам, таблице соседей ARP и слушающим сокетам.';
+          }
+          return undefined;
+        },
+      },
+    ],
+  },
+  // =========================================================================
+  // Волна 2 · 4.2 · Поднятие интерфейса и настройка IP
+  // =========================================================================
+  {
+    id: 'linux-net-up-ip-mask',
+    revision: 1,
+    code: '4.2',
+    trackId: 'track-4-cross-topology',
+    title: '4.2 · Поднятие интерфейса и настройка IP',
+    subtitle: 'Трек 4 · ip link · ip addr add /24 · ip link set up · ping',
+    difficulty: 1,
+    brief:
+      'На web-node01 eth0 выключен и без IP. Назначьте 10.10.20.15/24, поднимите интерфейс и подтвердите конфигурацию и доступность шлюза 10.10.20.1.',
+    description:
+      'На web-node01 интерфейс eth0 находится в DOWN без IPv4. Осмотрите интерфейсы (ip link / ip a), назначьте 10.10.20.15/24 на eth0, поднимите линк (ip link set eth0 up), затем проверьте конфигурацию (ip a show eth0) и доступность шлюза 10.10.20.1.',
+    hint: 'ip a → sudo ip addr add 10.10.20.15/24 dev eth0 → sudo ip link set eth0 up → ip a show eth0 → ping -c 2 10.10.20.1',
+    referenceSolution: [
+      'ip link',
+      'sudo ip addr add 10.10.20.15/24 dev eth0',
+      'sudo ip link set eth0 up',
+      'ip a show eth0 && ping -c 2 10.10.20.1',
+    ],
+    suggestedCommands: [
+      'ip link',
+      'ip a',
+      'sudo ip addr add 10.10.20.15/24 dev eth0',
+      'sudo ip link set eth0 up',
+      'ip a show eth0',
+      'ping -c 2 10.10.20.1',
+    ],
+    peerTargets: {
+      '10.10.20.1': { label: 'Gateway GW-20', subnet: '10.10.20.0/24' },
+    },
+    initialState: () => ({
+      hostname: 'web-node01',
+      user: 'netops',
+      groups: ['netops', 'sudo'],
+      cwd: '/home/netops',
+      vfs: {
+        '/': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+        '/home': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+        '/home/netops': { kind: 'dir', owner: 'netops', group: 'netops', mode: '0750' },
+        '/home/netops/net-plan.txt': {
+          kind: 'file',
+          owner: 'netops',
+          group: 'netops',
+          mode: '0644',
+          content:
+            'Параметры подключения web-node01:\n  Интерфейс: eth0\n  Целевой IPv4: 10.10.20.15/24\n  Шлюз сегмента: 10.10.20.1/24',
+        },
+      },
+      interfaces: [
+        { name: 'lo', mac: '00:00:00:00:00:00', adminUp: true, ipv4: { address: '127.0.0.1', prefix: 8 }, mtu: 65536 },
+        { name: 'eth0', mac: '02:42:0a:0a:14:0f', adminUp: false, mtu: 1500 },
+      ],
+      routes: [],
+      services: [{ name: 'nginx', description: 'Nginx Web Server', status: 'active', port: 80, proto: 'tcp' }],
+      logs: ['web-node01: eth0 administratively DOWN, no IPv4 configured'],
+      flags: { readFiles: [], successfulPings: [] },
+    }),
+    goals: [
+      {
+        id: 'net42-inspect-down',
+        label: 'Осмотрены интерфейсы и зафиксировано состояние eth0 (DOWN, без IPv4)',
+        check: (s) => {
+          const ran = s.flags.ranCommands ?? [];
+          return ran.includes('ip-link') || ran.includes('ip-addr');
+        },
+      },
+      {
+        id: 'net42-assign-ip-24',
+        label: 'На eth0 назначен точный адрес 10.10.20.15/24 без конфликта и ошибок маски',
+        check: (s) => {
+          const eth0 = s.interfaces.find((i) => i.name === 'eth0');
+          return eth0?.ipv4?.address === '10.10.20.15' && eth0?.ipv4?.prefix === 24;
+        },
+        failHint: (s) => {
+          const eth0 = s.interfaces.find((i) => i.name === 'eth0');
+          if (!eth0?.ipv4) return undefined;
+          if (eth0.ipv4.prefix === 32) {
+            return 'Ловушка 1: забыта маска подсети — Linux повесил одиночный адрес /32. Без маски /24 локальная подсеть не создана и шлюз недоступен.';
+          }
+          if (eth0.ipv4.address === '10.10.20.1') {
+            return 'Ловушка 3: конфликт IP-адресов — 10.10.20.1 принадлежит шлюзу подсети. Назначьте целевой адрес хоста 10.10.20.15/24.';
+          }
+          if (eth0.ipv4.prefix !== 24) {
+            return `Ловушка 3: указана неверная маска /${eth0.ipv4.prefix} вместо /24 — проверьте длину префикса подсети.`;
+          }
+          if (eth0.ipv4.address !== '10.10.20.15') {
+            return `Назначен адрес ${eth0.ipv4.address}/${eth0.ipv4.prefix} вместо целевого 10.10.20.15/24.`;
+          }
+          return undefined;
+        },
+      },
+      {
+        id: 'net42-link-up',
+        label: 'Интерфейс eth0 переведён в активное состояние UP',
+        check: (s) => {
+          const eth0 = s.interfaces.find((i) => i.name === 'eth0');
+          return Boolean(eth0 && isLinuxInterfaceOperUp(eth0));
+        },
+        failHint: (s) => {
+          const eth0 = s.interfaces.find((i) => i.name === 'eth0');
+          if (eth0?.ipv4 && !isLinuxInterfaceOperUp(eth0)) {
+            return 'Ловушка 2: IP-адрес назначен, но сам интерфейс eth0 остаётся в состоянии DOWN — поднимите линк.';
+          }
+          return undefined;
+        },
+      },
+      {
+        id: 'net42-verify-config-ping',
+        label: 'Конфигурация eth0 проверена после поднятия и подтверждена связность со шлюзом 10.10.20.1',
+        check: (s) => {
+          const eth0 = s.interfaces.find((i) => i.name === 'eth0');
+          const ready =
+            Boolean(eth0 && isLinuxInterfaceOperUp(eth0)) &&
+            eth0?.ipv4?.address === '10.10.20.15' &&
+            eth0?.ipv4?.prefix === 24;
+          const verifiedAfterUp = (s.flags.ranCommands ?? []).includes('ip-addr-verified:eth0:10.10.20.15/24');
+          return ready && verifiedAfterUp && s.flags.successfulPings.includes('10.10.20.1');
+        },
+        failHint: (s) => {
+          const eth0 = s.interfaces.find((i) => i.name === 'eth0');
+          const ready =
+            Boolean(eth0 && isLinuxInterfaceOperUp(eth0)) &&
+            eth0?.ipv4?.address === '10.10.20.15' &&
+            eth0?.ipv4?.prefix === 24;
+          if (ready && s.flags.successfulPings.includes('10.10.20.1') && !(s.flags.ranCommands ?? []).includes('ip-addr-verified:eth0:10.10.20.15/24')) {
+            return 'Шлюз отвечает — выполните итоговую сверку состояния и адреса интерфейса eth0.';
+          }
+          return undefined;
+        },
+      },
+    ],
+  },
+  // =========================================================================
+  // Волна 2 · 4.3 · Восстановление сетевого стека: интерфейс, маска и шлюз
+  // =========================================================================
+  {
+    id: 'linux-net-stack-recovery',
+    revision: 1,
+    code: '4.3',
+    trackId: 'track-4-cross-topology',
+    title: '4.3 · Восстановление сетевого стека: интерфейс, маска и шлюз',
+    subtitle: 'Трек 4 · ip a · ip r · /28 → /24 · default gateway · ip neigh · ping',
+    difficulty: 2,
+    brief:
+      'На app-node01 исправьте маску eth0 (10.10.30.12/24 без /28) и шлюз (10.10.30.1), затем проверьте шлюз, ARP REACHABLE и выход к 10.99.30.10.',
+    description:
+      'На app-node01 сбой одновременно на двух уровнях: на eth0 висит узкий префикс 10.10.30.12/28 вместо /24, а default route ведёт на 10.10.30.254 вместо 10.10.30.1. Проведите диагностику (ip a, ip r, ping), назначьте 10.10.30.12/24 и удалите 10.10.30.12/28, замените default route на 10.10.30.1 (replace или del+add) и подтвердите ping 10.10.30.1, ip neigh (REACHABLE) и ping 10.99.30.10.',
+    hint: 'ip a && ip r → sudo ip addr add 10.10.30.12/24 dev eth0 && sudo ip addr del 10.10.30.12/28 dev eth0 → sudo ip route replace default via 10.10.30.1 dev eth0 → ping -c 2 10.10.30.1 && ip neigh && ping -c 2 10.99.30.10',
+    referenceSolution: [
+      'ip a && ip r',
+      'sudo ip addr add 10.10.30.12/24 dev eth0 && sudo ip addr del 10.10.30.12/28 dev eth0',
+      'sudo ip route replace default via 10.10.30.1 dev eth0',
+      'ping -c 2 10.10.30.1 && ip neigh && ping -c 2 10.99.30.10',
+    ],
+    suggestedCommands: [
+      'ip a',
+      'ip r',
+      'sudo ip addr add 10.10.30.12/24 dev eth0',
+      'sudo ip addr del 10.10.30.12/28 dev eth0',
+      'sudo ip route replace default via 10.10.30.1 dev eth0',
+      'ping -c 2 10.10.30.1',
+      'ip neigh',
+      'ping -c 2 10.99.30.10',
+    ],
+    peerTargets: {
+      '10.10.30.1': { label: 'Gateway GW-30', subnet: '10.10.30.0/24' },
+      '10.99.30.10': {
+        label: 'Remote App Backend',
+        subnet: '10.10.30.0/24',
+        requiresGateway: true,
+        gatewayIp: '10.10.30.1',
+      },
+    },
+    initialState: () => ({
+      hostname: 'app-node01',
+      user: 'netops',
+      groups: ['netops', 'sudo'],
+      cwd: '/home/netops',
+      vfs: {
+        '/': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+        '/home': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+        '/home/netops': { kind: 'dir', owner: 'netops', group: 'netops', mode: '0750' },
+        '/home/netops/ticket.txt': {
+          kind: 'file',
+          owner: 'netops',
+          group: 'netops',
+          mode: '0644',
+          content:
+            'Инцидент на app-node01:\n  Подсеть узла: 10.10.30.0/24 (IP хоста: 10.10.30.12/24)\n  Основной шлюз: 10.10.30.1\n  Удалённый сервер за шлюзом: 10.99.30.10',
+        },
+      },
+      interfaces: [
+        { name: 'lo', mac: '00:00:00:00:00:00', adminUp: true, ipv4: { address: '127.0.0.1', prefix: 8 }, mtu: 65536 },
+        {
+          name: 'eth0',
+          mac: '02:42:0a:0a:1e:0c',
+          adminUp: true,
+          ipv4: { address: '10.10.30.12', prefix: 28 },
+          secondaryIpv4: [],
+          allowMultipleIpv4: true,
+          mtu: 1500,
+        },
+      ],
+      routes: [
+        { destination: 'default', gateway: '10.10.30.254', dev: 'eth0' },
+        { destination: '10.10.30.0/28', dev: 'eth0', scope: 'link' },
+      ],
+      services: [{ name: 'sshd', description: 'OpenSSH Daemon', status: 'active', port: 22, proto: 'tcp' }],
+      logs: ['app-node01: cannot reach backend 10.99.30.10; eth0 has /28 and gw 10.10.30.254'],
+      flags: { readFiles: [], successfulPings: [] },
+    }),
+    goals: [
+      {
+        id: 'net43-diagnose',
+        label: 'Проведена диагностика интерфейсов и маршрутов (обнаружены /28 и неверный шлюз)',
+        check: (s) => {
+          const ran = s.flags.ranCommands ?? [];
+          return (ran.includes('ip-addr') || ran.includes('ip-link')) && ran.includes('ip-route');
+        },
+      },
+      {
+        id: 'net43-fix-mask-clean',
+        label: 'На eth0 настроен ровно один адрес 10.10.30.12/24 (ошибочный /28 удалён)',
+        check: (s) => {
+          const eth0 = s.interfaces.find((i) => i.name === 'eth0');
+          if (!eth0 || !isLinuxInterfaceOperUp(eth0)) return false;
+          const addrs = getInterfaceIpv4List(eth0);
+          return addrs.length === 1 && addrs[0].address === '10.10.30.12' && addrs[0].prefix === 24;
+        },
+        failHint: (s) => {
+          const eth0 = s.interfaces.find((i) => i.name === 'eth0');
+          if (!eth0) return undefined;
+          const addrs = getInterfaceIpv4List(eth0);
+          const has24 = addrs.some((a) => a.address === '10.10.30.12' && a.prefix === 24);
+          const has28 = addrs.some((a) => a.address === '10.10.30.12' && a.prefix === 28);
+          if (has24 && has28) {
+            return 'Ловушка 1: добавлен адрес /24, но старый дубль 10.10.30.12/28 не удалён с интерфейса eth0 — удалите узкую маску /28.';
+          }
+          if (has24 && addrs.length > 1) {
+            return 'На eth0 остались лишние IPv4-адреса — должен остаться ровно один адрес 10.10.30.12/24.';
+          }
+          return undefined;
+        },
+      },
+      {
+        id: 'net43-fix-default-gw',
+        label: 'Маршрут по умолчанию заменён на основной шлюз 10.10.30.1 через eth0',
+        check: (s) =>
+          s.routes.some((r) => r.destination === 'default' && r.gateway === '10.10.30.1' && r.dev === 'eth0') &&
+          !s.routes.some((r) => r.destination === 'default' && r.gateway === '10.10.30.254'),
+        failHint: (s) => {
+          if (s.routes.some((r) => r.destination === 'default' && r.gateway === '10.10.30.254')) {
+            return 'В таблице маршрутизации всё ещё стоит неверный шлюз по умолчанию 10.10.30.254 (замените его на 10.10.30.1).';
+          }
+          return undefined;
+        },
+      },
+      {
+        id: 'net43-verify-gw-neigh-remote',
+        label: 'Подтверждены доступность шлюза 10.10.30.1, REACHABLE в ARP и выход к 10.99.30.10',
+        check: (s) => {
+          const eth0 = s.interfaces.find((i) => i.name === 'eth0');
+          const addrs = eth0 ? getInterfaceIpv4List(eth0) : [];
+          const cleanMask = addrs.length === 1 && addrs[0].address === '10.10.30.12' && addrs[0].prefix === 24;
+          const gwOk = s.routes.some((r) => r.destination === 'default' && r.gateway === '10.10.30.1' && r.dev === 'eth0');
+          const ran = s.flags.ranCommands ?? [];
+          return (
+            cleanMask &&
+            gwOk &&
+            s.flags.successfulPings.includes('10.10.30.1') &&
+            ran.includes('ip-neigh-reachable:10.10.30.1') &&
+            s.flags.successfulPings.includes('10.99.30.10')
+          );
+        },
+        failHint: (s) => {
+          const ran = s.flags.ranCommands ?? [];
+          if (s.flags.successfulPings.includes('10.10.30.1') && (!s.flags.successfulPings.includes('10.99.30.10') || !ran.includes('ip-neigh-reachable:10.10.30.1'))) {
+            return 'Ловушка 3: проверки только локального шлюза 10.10.30.1 недостаточно — проверьте таблицу соседей (статус REACHABLE) и доступность удалённого узла 10.99.30.10 за шлюзом.';
+          }
+          return undefined;
         },
       },
     ],
@@ -7384,6 +8434,79 @@ export const LINUX_SCENARIO_CATALOG: readonly LinuxScenarioSpec[] = [
   // =========================================================================
   // Трек 9 · Интеграция Linux + Cisco (кросс-слой): 9.2
   // =========================================================================
+  // =========================================================================
+  // Трек 9 · Интеграция Linux + Cisco: 9.1 (перенесена из 4.1 без потери ID/прогресса)
+  // =========================================================================
+  {
+    id: 'linux-cross-topology-vlan',
+    revision: 1,
+    code: '9.1',
+    aliases: ['9.1', '4.1-sw1', 'sw1', 'linux-cross-topology-vlan'],
+    trackId: 'track-9-integration',
+    title: '9.1 · Сквозная диагностика: Linux-хост + Cisco SW1 в общей топологии',
+    subtitle: 'Трек 9 · Межлабораторный мост · Linux + Switch L2',
+    difficulty: 3,
+    linkedSwitchScenario: true,
+    brief:
+      'Поднимите eth0 на app-01, переведите порт Fa0/1 на Cisco SW1 в access VLAN 10 и проверьте сквозной ping 10.10.10.20.',
+    description:
+      'Два Linux-хоста (app-01 и db-01) подключены к Cisco-коммутатору SW1. На app-01 интерфейс eth0 выключен, а на SW1 порт Fa0/1 находится в VLAN 1 вместо VLAN 10. Исправьте Linux-хост в терминале И переключитесь на вкладку SW1 (CLI), чтобы поднять VLAN 10 — затем проверьте сквозной ping 10.10.10.20!',
+    hint: '1) На app-01: ip link set eth0 up. 2) Нажмите «Консоль SW1 (Cisco IOS)»: en → conf t → vlan 10 → int fa0/1 → switchport mode access → switchport access vlan 10 → no sh. 3) Вернитесь на app-01: ping 10.10.10.20.',
+    suggestedCommands: ['ip -br a', 'ip link set eth0 up', 'ping 10.10.10.20'],
+    peerTargets: {
+      '10.10.10.20': { label: 'db-01', subnet: '10.10.10.0/24' },
+    },
+    initialState: () => ({
+      hostname: 'app-01',
+      user: 'root',
+      groups: ['root'],
+      cwd: '/root',
+      vfs: {
+        '/': { kind: 'dir', owner: 'root', group: 'root', mode: '0755' },
+        '/root': { kind: 'dir', owner: 'root', group: 'root', mode: '0700' },
+        '/root/runbook.txt': {
+          kind: 'file',
+          owner: 'root',
+          group: 'root',
+          mode: '0600',
+          content: 'Топология:\n  app-01 (10.10.10.10/24) --- SW1 Fa0/1\n  db-01  (10.10.10.20/24) --- SW1 Fa0/2 (VLAN 10)\nПроверьте и Linux eth0, и порт SW1 Fa0/1!',
+        },
+      },
+      interfaces: [
+        { name: 'lo', mac: '00:00:00:00:00:00', adminUp: true, ipv4: { address: '127.0.0.1', prefix: 8 }, mtu: 65536 },
+        { name: 'eth0', mac: '02:42:0a:0a:0a:0a', adminUp: false, ipv4: { address: '10.10.10.10', prefix: 24 }, mtu: 1500 },
+      ],
+      routes: [{ destination: '10.10.10.0/24', dev: 'eth0', scope: 'link' }],
+      services: [{ name: 'sshd', description: 'OpenSSH Daemon', status: 'active', port: 22, proto: 'tcp' }],
+      logs: ['app-01: eth0 down, awaiting link activation'],
+      flags: { readFiles: [], successfulPings: [] },
+    }),
+    goals: [
+      {
+        id: 'app01-eth0-up',
+        label: 'На Linux-хосте app-01 поднят интерфейс eth0',
+        check: (s) => Boolean(s.interfaces.find((i) => i.name === 'eth0')?.adminUp),
+      },
+      {
+        id: 'cross-vlan-ping-ok',
+        label: 'Сквозной ping 10.10.10.20 (app-01 → SW1 VLAN 10 → db-01) успешен',
+        check: (s, externalReachable) => {
+          const eth0 = s.interfaces.find((i) => i.name === 'eth0');
+          if (!eth0 || !isLinuxInterfaceOperUp(eth0) || !eth0.ipv4) return false;
+          const localCidr = `${eth0.ipv4.address}/${eth0.ipv4.prefix}`;
+          const sameL3 =
+            inSubnet('10.10.10.20', localCidr) &&
+            inSubnet(eth0.ipv4.address, '10.10.10.0/24') &&
+            eth0.ipv4.address !== '10.10.10.20';
+          if (!sameL3) return false;
+          if (!s.flags.successfulPings.includes('10.10.10.20')) return false;
+          if (externalReachable && !externalReachable('10.10.10.20').ok) return false;
+          return true;
+        },
+      },
+    ],
+  },
+
   {
     id: 'linux-cisco-trunk-ssh-bridge',
     revision: 1,
@@ -7548,6 +8671,18 @@ export const LINUX_SCENARIO_CATALOG: readonly LinuxScenarioSpec[] = [
     ],
   },
 ];
+
+
+export function resolveLinuxScenarioByParam(param: string | null | undefined): LinuxScenarioSpec | undefined {
+  const raw = param?.trim();
+  if (!raw) return undefined;
+  const lower = raw.toLowerCase();
+  return (
+    LINUX_SCENARIO_CATALOG.find((s) => s.id === raw || s.id.toLowerCase() === lower) ??
+    LINUX_SCENARIO_CATALOG.find((s) => s.code === raw || s.code.toLowerCase() === lower) ??
+    LINUX_SCENARIO_CATALOG.find((s) => s.aliases?.some((a) => a.toLowerCase() === lower))
+  );
+}
 
 export function buildLinuxObservation(
   scenario: LinuxScenarioSpec,

@@ -94,6 +94,22 @@ const commandsByGoal: Readonly<Record<string, string>> = {
   'bridge-diagnose-both-sides': 'ip a',
   'bridge-cisco-trunk-up': 'enable',
   'bridge-linux-l3-fixed': 'ip addr add 10.20.20.10/24 dev eth0.20',
+  'lvm-diagnose-storage': 'df -h && lsblk && pvs && vgs && lvs',
+  'lvm-pv-vg-extended': 'pvcreate /dev/sdb && vgextend vg_data /dev/sdb',
+  'lvm-lv-and-fs-extended': 'lvextend -r -L +10G /dev/vg_data/lv_pg',
+  'lvm-verify-capacity': 'lvs && df -h /var/lib/postgresql',
+  'ro-inspect-ifaces': 'ip a',
+  'ro-inspect-routes-neigh': 'ip r && ip neigh',
+  'ro-inspect-sockets': 'ss -tulpn',
+  'ro-ping-gw-intact': 'ping -c 2 10.10.4.1',
+  'net42-inspect-down': 'ip a',
+  'net42-assign-ip-24': 'ip addr add 10.10.20.15/24 dev eth0',
+  'net42-link-up': 'ip link set eth0 up',
+  'net42-verify-config-ping': 'ip a && ping -c 2 10.10.20.1',
+  'net43-diagnose': 'ip a && ip r && ip neigh',
+  'net43-fix-mask-clean': 'ip addr add 10.10.30.12/24 dev eth0 && ip addr del 10.10.30.12/28 dev eth0',
+  'net43-fix-default-gw': 'ip route replace default via 10.10.30.1 dev eth0',
+  'net43-verify-gw-neigh-remote': 'ping -c 2 10.10.30.1 && ip neigh && ping -c 2 10.99.30.10',
   'bridge-verify-l2-l3-ssh': 'ping -c 2 10.20.20.20',
 };
 
@@ -259,6 +275,62 @@ function resolveDynamicCommand(goalId: string, hostState?: LinuxHostState): stri
       : undefined;
     if (conflict) return `ip addr del ${conflict.address}/${conflict.prefix} dev eth0.20`;
     if (!l3.gwOk) return 'ip route replace default via 10.20.20.1 dev eth0.20';
+  }
+  if (goalId === 'lvm-diagnose-storage') {
+    if (!ran.includes('df')) return 'df -h';
+    if (!ran.includes('lsblk')) return 'lsblk';
+    if (!ran.includes('pvs')) return 'pvs';
+    if (!ran.includes('vgs')) return 'vgs';
+    return 'lvs';
+  }
+  if (goalId === 'lvm-pv-vg-extended') {
+    const sdb = hostState.lvm?.disks.find((d) => d.path === '/dev/sdb');
+    if (!sdb?.pv) return 'pvcreate /dev/sdb';
+    return 'vgextend vg_data /dev/sdb';
+  }
+  if (goalId === 'lvm-lv-and-fs-extended') {
+    const lv = hostState.lvm?.lvs['lv_pg'];
+    if (!lv || lv.lvSizeGb < 15) return 'lvextend -r -L +10G /dev/vg_data/lv_pg';
+    if (lv.fsSizeGb < 15) return 'resize2fs /dev/vg_data/lv_pg';
+    return 'lvs';
+  }
+  if (goalId === 'lvm-verify-capacity') {
+    if (!hostState.lvm?.verifiedLvsAfterExtend) return 'lvs';
+    return 'df -h /var/lib/postgresql';
+  }
+  if (goalId === 'ro-inspect-routes-neigh') {
+    if (!ran.includes('ip-route')) return 'ip r';
+    return 'ip neigh';
+  }
+  if (goalId === 'net42-assign-ip-24') {
+    const eth0 = hostState.interfaces.find((i) => i.name === 'eth0');
+    const addrs = eth0 ? getInterfaceIpv4List(eth0) : [];
+    const bad = addrs.find((a) => a.address !== '10.10.20.15' || a.prefix !== 24);
+    if (bad) return `ip addr del ${bad.address}/${bad.prefix} dev eth0`;
+    return 'ip addr add 10.10.20.15/24 dev eth0';
+  }
+  if (goalId === 'net42-verify-config-ping') {
+    if (!ran.includes('ip-addr-verified:eth0:10.10.20.15/24')) return 'ip a';
+    return 'ping -c 2 10.10.20.1';
+  }
+  if (goalId === 'net43-diagnose') {
+    if (!ran.includes('ip-addr') && !ran.includes('ip-link')) return 'ip a';
+    if (!ran.includes('ip-route')) return 'ip r';
+    return 'ip neigh';
+  }
+  if (goalId === 'net43-fix-mask-clean') {
+    const eth0 = hostState.interfaces.find((i) => i.name === 'eth0');
+    const addrs = eth0 ? getInterfaceIpv4List(eth0) : [];
+    const hasTarget = addrs.some((a) => a.address === '10.10.30.12' && a.prefix === 24);
+    if (!hasTarget) return 'ip addr add 10.10.30.12/24 dev eth0';
+    const extra = addrs.find((a) => !(a.address === '10.10.30.12' && a.prefix === 24));
+    if (extra) return `ip addr del ${extra.address}/${extra.prefix} dev eth0`;
+    return 'ip a';
+  }
+  if (goalId === 'net43-verify-gw-neigh-remote') {
+    if (!hostState.flags.successfulPings.includes('10.10.30.1')) return 'ping -c 2 10.10.30.1';
+    if (!ran.includes('ip-neigh-reachable:10.10.30.1')) return 'ip neigh';
+    return 'ping -c 2 10.99.30.10';
   }
   if (goalId === 'bridge-verify-l2-l3-ssh') {
     if (!hostState.flags.successfulPings.includes('10.20.20.20')) return 'ping -c 2 10.20.20.20';

@@ -49,18 +49,18 @@ function resolveMirrorRootBase(currentHref: string): string | null {
 }
 
 function resolveNet05LessonBase(currentHref: string, safeReferrer: URL | null): string {
+  const mirrorRoot = resolveMirrorRootBase(currentHref);
   if (safeReferrer && isTextbookUrl(safeReferrer)) {
     const base = new URL(safeReferrer.href);
     base.search = '';
     base.hash = '';
     if (!base.pathname.endsWith('/')) {
-      base.pathname = base.pathname.replace(/\/index\.html$/i, '/');
+      base.pathname = base.pathname.replace(/\/[^/]+\.html$/i, '/');
       if (!base.pathname.endsWith('/')) base.pathname += '/';
     }
     return base.href;
   }
 
-  const mirrorRoot = resolveMirrorRootBase(currentHref);
   if (mirrorRoot) {
     return `${mirrorRoot}net05-5-1-preview-v2/`;
   }
@@ -74,49 +74,73 @@ function buildNet05Target(
   currentHref: string,
   safeReferrer: URL | null
 ): LessonReturnTarget {
-  // § 5.3 grades its own VLSM exercise. IP Lab is only optional warm-up.
+  const currentUrl = parseSafeHttpUrl(currentHref);
+  const lessonBase = resolveNet05LessonBase(currentHref, safeReferrer);
+  const rawMode =
+    currentUrl?.searchParams.get('mode') ?? safeReferrer?.searchParams.get('mode') ?? null;
+  const preservedMode =
+    rawMode === 'practice' || rawMode === 'deep' || rawMode === 'base' ? rawMode : null;
+  const rawTheme =
+    currentUrl?.searchParams.get('theme') ?? safeReferrer?.searchParams.get('theme') ?? null;
+  const preservedTheme = rawTheme === 'dark' || rawTheme === 'light' ? rawTheme : null;
+
+  const applyPreserved = (url: URL) => {
+    if (preservedMode) url.searchParams.set('mode', preservedMode);
+    if (preservedTheme) url.searchParams.set('theme', preservedTheme);
+  };
+
+  // § 5.3 grades its own VLSM exercise.
   if (paragraph === '5.3') {
-    const root = resolveMirrorRootBase(currentHref);
-    let lessonBase = root ? `${root}net05-5-1-preview-v2/` : DEFAULT_NET05_LESSON_URL;
-    if (!root && safeReferrer && isTextbookUrl(safeReferrer)) {
-      const refBase = new URL(safeReferrer.href);
-      refBase.search = '';
-      refBase.hash = '';
-      refBase.pathname = refBase.pathname.replace(/\/[^/]+\.html$/i, '/');
-      if (!refBase.pathname.endsWith('/')) refBase.pathname += '/';
-      lessonBase = refBase.href;
-    }
-    const currentUrl = parseSafeHttpUrl(currentHref);
-    const isDeep =
-      currentUrl?.searchParams.get('mode') === 'deep' ||
-      safeReferrer?.searchParams.get('mode') === 'deep';
-    const modeQuery = isDeep ? '?mode=deep' : '';
+    const lesson = new URL('vlsm.html', lessonBase);
+    applyPreserved(lesson);
+    lesson.hash = 'practice-53';
     return {
-      href: `${lessonBase}vlsm.html${modeQuery}#practice-53`,
+      href: lesson.href,
       label: '← К § 5.3',
       title: 'Вернуться к самостоятельной нарезке § 5.3',
       source: 'from-param',
       paragraph,
+      fromId: 'net05-5.3',
+      goal,
     };
   }
-  let href: string;
-  const currentUrl = parseSafeHttpUrl(currentHref);
-  if (paragraph === '5.4' && currentUrl?.searchParams.get('tab') === 'ip-lab') {
-    const mirrorRoot = resolveMirrorRootBase(currentHref);
-    const lesson = new URL(
-      'special-ipv4.html',
-      mirrorRoot ? `${mirrorRoot}net05-5-1-preview-v2/` : DEFAULT_NET05_LESSON_URL,
-    );
+
+  if (paragraph === '5.4') {
+    const lesson = new URL('special-ipv4.html', lessonBase);
     lesson.searchParams.set('section', paragraph);
-    const mode = currentUrl.searchParams.get('mode');
-    if (mode === 'practice' || mode === 'deep') lesson.searchParams.set('mode', mode);
-    href = lesson.href;
-  } else {
-    const base = resolveNet05LessonBase(currentHref, safeReferrer);
-    href = paragraph === '5.1' ? base : `${base}?section=${encodeURIComponent(paragraph)}`;
+    applyPreserved(lesson);
+    return {
+      href: lesson.href,
+      label: '← К § 5.4',
+      title: 'Вернуться к параграфу § 5.4 урока NET-05',
+      source: 'from-param',
+      paragraph,
+      fromId: 'net05-5.4',
+      goal,
+    };
   }
+
+  if (paragraph === '5.5') {
+    const lesson = new URL('ipv6.html', lessonBase);
+    applyPreserved(lesson);
+    return {
+      href: lesson.href,
+      label: '← К § 5.5',
+      title: 'Вернуться к параграфу § 5.5 урока NET-05',
+      source: 'from-param',
+      paragraph,
+      fromId: 'net05-5.5',
+      goal,
+    };
+  }
+
+  const lesson = new URL(lessonBase);
+  if (paragraph !== '5.1') {
+    lesson.searchParams.set('section', paragraph);
+  }
+  applyPreserved(lesson);
   return {
-    href,
+    href: lesson.href,
     label: `← К § ${paragraph}`,
     title: `Вернуться к параграфу § ${paragraph} урока NET-05`,
     source: 'from-param',

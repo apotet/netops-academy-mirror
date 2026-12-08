@@ -36,7 +36,7 @@ type StudioTab =
 
 const LAB_ITEMS: readonly (LabNavItem<Exclude<StudioTab, 'hub'>> & { readonly shortMeta: string })[] = [
   { id: 'network-cli', label: 'Network CLI', shortMeta: '56 сценариев (Full-Stack + Capstone CCIE Boss-Fight) + полигон · 442 команды Cisco' },
-  { id: 'linux-lab', label: 'Linux Lab', shortMeta: '24 сценария (7 треков) · POSIX VFS + sudo/systemd/VLAN/DNS/SSH/ufw/NAT/Cisco' },
+  { id: 'linux-lab', label: 'Linux Lab', shortMeta: '28 сценариев (7 треков) · POSIX VFS + LVM/sudo/systemd/VLAN/DNS/SSH/ufw/NAT/Cisco' },
   {
     id: 'ip-lab',
     label: 'IP Lab',
@@ -138,8 +138,8 @@ export const LabsStudioApp: React.FC<LabsStudioAppProps> = ({
   const activeLessonReturn = lessonReturn?.source === 'from-param' && (
     lessonReturn.fromId?.startsWith('sys01-')
       ? activeTab === 'linux-lab'
-      : lessonReturn.paragraph === '5.3'
-        ? activeTab === 'ip-lab' || activeTab === 'linux-lab'
+      : lessonReturn.fromId?.startsWith('net05-') || /^5\.[1-5]$/.test(lessonReturn.paragraph ?? '')
+        ? activeTab === 'ip-lab' || activeTab === 'linux-lab' || activeTab === 'network-cli'
         : activeTab === 'ip-lab'
   ) ? lessonReturn : null;
 
