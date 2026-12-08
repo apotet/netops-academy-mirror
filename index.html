@@ -90,10 +90,10 @@
         display: none;
       }
       [data-netops-console-focus] [data-netops-task-toggle]::after {
-        content: "Задание";
+        content: "Панель";
       }
       [data-netops-console-focus] [data-netops-task-toggle][aria-expanded="true"]::after {
-        content: "Скрыть задание";
+        content: "Скрыть";
       }
       [data-netops-console-focus] > div > aside[aria-label="Боковая панель задания и инспектора"] {
         display: flex;
@@ -127,6 +127,38 @@
       [data-netops-console-focus][data-netops-short-view] aside[aria-label="Подсказка в консоли"] {
         display: none;
       }
+      [data-netops-console-focus] [data-netops-task-line] {
+        flex: 0 1 auto;
+        min-height: 1.55rem;
+        max-height: 32%;
+        overflow: auto;
+        overscroll-behavior: contain;
+        padding: .3rem .85rem;
+        border-bottom: 1px solid #293548;
+        color: #dbe4f0;
+        background: #0b1220;
+        font: .75rem/1.35 var(--font-mono, "JetBrains Mono", monospace);
+        overflow-wrap: anywhere;
+      }
+      [data-netops-task-line] strong { color: #93c5fd; }
+      [data-netops-goals-tab] { font-size: 0; }
+      [data-netops-goals-tab]::after { content: "Цели"; font-size: .75rem; }
+      [data-netops-task-panel] [data-netops-duplicate-task] { display: none; }
+      [data-netops-task-line] summary { cursor: pointer; position: relative; padding-right: 1.2rem; }
+      [data-netops-task-line] summary span {
+        display: inline;
+      }
+      [data-netops-task-line] details:not([open]) summary {
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+      [data-netops-task-line] details summary::after { content: "▾"; color: #93c5fd; position: absolute; right: 0; top: 0; }
+      [data-netops-task-line] details[open] summary::after { content: " ▴"; }
+      [data-netops-task-line] details[open] summary span { display: none; }
+      [data-netops-task-line] details p { margin: .35rem 0 0; white-space: pre-wrap; }
+      [data-netops-console-focus] [data-netops-replaced-mode-line] { display: none; }
       @media (max-width: 639px) {
         [data-netops-console-focus] > header { gap: .35rem; }
         [data-netops-console-focus] > header > div:first-child { flex: 1 1 100%; }
@@ -150,6 +182,55 @@
         };
         window.visualViewport?.addEventListener('resize', () => resize());
         window.visualViewport?.addEventListener('scroll', () => resize());
+        const renderTask = (dialog, dock) => {
+          const log = dialog.querySelector('[role="log"]');
+          const hud = dialog.querySelector('[aria-label="Контекст полноэкранного терминала"]');
+          const content = hud?.querySelector(':scope > div:not([role])');
+          const brief = content?.querySelector('p')?.textContent.trim();
+          if (!log || !brief) return;
+          const full = content.querySelector('details p')?.textContent.trim() || brief;
+          let line = log.previousElementSibling;
+          if (!line?.hasAttribute('data-netops-task-line') || line.dataset.brief !== brief || line.dataset.full !== full) {
+            const next = document.createElement('div');
+            next.setAttribute('data-netops-task-line', '');
+            next.dataset.brief = brief;
+            next.dataset.full = full;
+            const label = document.createElement('strong');
+            label.textContent = 'Задание: ';
+            if (brief.length > 80 || full !== brief) {
+              const details = document.createElement('details');
+              const summary = document.createElement('summary');
+              const preview = document.createElement('span');
+              preview.textContent = brief;
+              const body = document.createElement('p');
+              body.textContent = full;
+              summary.append(label, preview);
+              details.append(summary, body);
+              next.append(details);
+            } else {
+              next.append(label, brief);
+            }
+            if (line?.hasAttribute('data-netops-task-line')) line.replaceWith(next);
+            else log.before(next);
+          }
+          const row = log.firstElementChild;
+          const info = row?.firstElementChild;
+          row?.toggleAttribute('data-netops-replaced-mode-line', !!info?.classList.contains('text-slate-400') &&
+            /^Режим обучения: (?:все )?консоли и истори[ия] команд очищены\./u.test(info.textContent));
+          const goalsTab = [...(dock?.firstElementChild?.querySelectorAll('button') || [])].find(button =>
+            button.textContent.trim() === 'Задание');
+          if (goalsTab) {
+            goalsTab.setAttribute('data-netops-goals-tab', '');
+            goalsTab.setAttribute('aria-label', 'Цели');
+            const goalsContent = dock.lastElementChild?.firstElementChild;
+            if (goalsContent?.classList.contains('text-xs')) {
+              for (const section of goalsContent.children) {
+                const text = (section.matches('p') ? section : section.querySelector(':scope > p:first-child'))?.textContent.trim();
+                section.toggleAttribute('data-netops-duplicate-task', text === brief || text === full);
+              }
+            }
+          }
+        };
         const sync = () => {
           pending = false;
           const dialog = document.querySelector(selector);
@@ -163,10 +244,11 @@
           dialog.setAttribute('data-netops-console-focus', '');
           toggle.setAttribute('data-netops-task-toggle', '');
           toggle.setAttribute('aria-expanded', String(isOpen));
-          toggle.setAttribute('aria-label', isOpen ? 'Скрыть задание' : 'Задание');
+          toggle.setAttribute('aria-label', isOpen ? 'Скрыть панель' : 'Панель стенда');
           if (dock) dock.setAttribute('data-netops-task-panel', '');
-          toggle.title = 'Задание и схема (Ctrl+B)';
+          toggle.title = 'Схема и цели (Ctrl+B)';
           resize(dialog);
+          renderTask(dialog, dock);
           active = dialog;
           wasOpen = isOpen;
           if (focusTerminal) dialog.querySelector('input[aria-label="Строка ввода команды терминала"]:enabled, input[aria-label^="Команда Linux терминала"]:enabled, input[aria-label^="Команда консоли Cisco IOS"]:enabled')?.focus({ preventScroll: true });
