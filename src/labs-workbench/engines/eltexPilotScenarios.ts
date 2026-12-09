@@ -11,6 +11,8 @@ const INSPECT_UPLINK = 'show interfaces switchport gigabitethernet 1/0/1';
 
 const TRUNK_PILOT_ID = 'cisco-trunk-basic-eltex';
 const TWO_SWITCH_CISCO_ID = 'cisco-two-switch-vlan10';
+const THREE_SWITCH_CISCO_ID = 'cisco-three-switch-l2-diagnostics';
+const SELECTIVE_CISCO_ID = 'cisco-two-switch-vlan-selective-diagnostics';
 const TWO_SWITCH_TRUNK = 'GigabitEthernet1/0/24';
 
 /** Present tagged membership to the shared grader without changing the device or its configuration. */
@@ -44,6 +46,15 @@ export const ELTEX_TRUNK_DRILL_HINTS: readonly [string, string] = [
   'На MES1 сопоставьте таблицу VLAN с состоянием аплинка gi1/0/1. Новый сегмент не должен вытеснить уже работающий.',
   'VLAN 10 и 20 должны существовать. На gi1/0/1 проверьте режим trunk, список тегированных VLAN 10 и 20 и административное состояние порта.',
 ];
+
+export function getEltexDrillHints(id: string): readonly [string, string] | undefined {
+  if (id === 'cisco-trunk-basic') return ELTEX_TRUNK_DRILL_HINTS;
+  if (id === THREE_SWITCH_CISCO_ID) return [
+    'Проследите путь MES1 → MES2 → MES3. Сравните состояние портов и таблицы VLAN на каждом узле.',
+    'Недостаточно указать VLAN в списке тегов: она должна существовать на каждом коммутаторе пути. После ремонта сохраните изменения.',
+  ];
+  return undefined;
+}
 
 type EltexExercise = 'modes' | 'access' | 'trunk';
 
@@ -218,6 +229,7 @@ function trunkScenario(): ReturnType<typeof modesScenario> {
 const ELTEX_PORT_BY_CISCO_PORT: Readonly<Record<string, string>> = {
   'FastEthernet0/1': UPLINK,
   'FastEthernet0/2': 'GigabitEthernet1/0/2',
+  'FastEthernet0/23': 'GigabitEthernet1/0/23',
   'FastEthernet0/24': TWO_SWITCH_TRUNK,
 };
 
@@ -237,30 +249,43 @@ function withCiscoPilotTopology(cisco: Scenario, mes: NetworkState): NetworkStat
   };
 }
 
+function mesPort(port: string): string {
+  return ELTEX_PORT_BY_CISCO_PORT[port] ?? port;
+}
+
+function projectMesPredicate(goal: GoalPredicate): GoalPredicate {
+  if (goal.type === 'l2.vlanReachable') return { ...goal, fromIf: mesPort(goal.fromIf), toIf: mesPort(goal.toIf) };
+  if (goal.type === 'if.trunkAllowed') return { ...goal, ifName: mesPort(goal.ifName), taggedOnly: true };
+  if (goal.type === 'if.admin' || goal.type === 'if.accessVlan') return { ...goal, ifName: mesPort(goal.ifName) };
+  return goal;
+}
+
+function projectMesState(cisco: Scenario): NetworkState {
+  const state = structuredClone(cisco.initialState);
+  for (const device of Object.values(state.devices)) {
+    if (device.vendor !== 'cisco-ios') continue;
+    device.vendor = 'eltex-mes';
+    device.hostname = device.hostname.replace(/^SW(\d+)$/, 'MES$1');
+    device.interfaces = Object.fromEntries(Object.entries(device.interfaces).map(([port, iface]) => {
+      iface.name = mesPort(port);
+      if (iface.switchport?.mode === 'trunk' && iface.switchport.trunkAllowed) {
+        const native = iface.switchport.nativeVlan ?? 1;
+        iface.switchport.trunkAllowed = [...new Set([native, ...iface.switchport.trunkAllowed])].sort((a, b) => a - b);
+      }
+      return [iface.name, iface];
+    }));
+  }
+  return state;
+}
+
 function twoSwitchScenario(cisco: Scenario): ReturnType<typeof modesScenario> {
-  const mesPort = (port: string) => ELTEX_PORT_BY_CISCO_PORT[port] ?? port;
-  const projectPredicate = (goal: GoalPredicate): GoalPredicate => {
-    if (goal.type === 'l2.vlanReachable') return { ...goal, fromIf: mesPort(goal.fromIf), toIf: mesPort(goal.toIf) };
-    if (goal.type === 'if.trunkAllowed') return { ...goal, ifName: mesPort(goal.ifName), taggedOnly: true };
-    if (goal.type === 'if.admin' || goal.type === 'if.accessVlan') {
-      return { ...goal, ifName: mesPort(goal.ifName) };
-    }
-    return goal;
-  };
-  const devices = Object.fromEntries(Object.entries(cisco.initialState.devices).map(([id, device]) => [
-    id, { ...structuredClone(device), vendor: 'eltex-mes' as const, hostname: id === 'sw1' ? 'MES1' : 'MES2',
-      interfaces: Object.fromEntries(Object.entries(device.interfaces).map(([port, iface]) => [
-        mesPort(port), { ...structuredClone(iface), name: mesPort(port) },
-      ])),
-    },
-  ]));
   const steps = (cisco.steps ?? []).map((step): ScenarioStep => {
     const host = step.id.endsWith('sw1') || step.id.startsWith('sw1') ? 'MES1' : 'MES2';
     const access = step.id.endsWith('-access');
     const save = step.id.startsWith('save-');
     return {
       id: step.id,
-      accept: step.accept.map(projectPredicate),
+      accept: step.accept.map(projectMesPredicate),
       instruction: save ? `Сохраните конфигурацию ${host} в загрузочную.` : access
         ? `На ${host} создайте VLAN 10 и включите порт ПК в эту VLAN.`
         : `На ${host} включите межкоммутаторный порт и оставьте на транке только VLAN 10 с тегом.`,
@@ -276,21 +301,68 @@ function twoSwitchScenario(cisco: Scenario): ReturnType<typeof modesScenario> {
     title: '2.3 · Два коммутатора Eltex MES · VLAN 10',
     brief: 'Свяжите ПК через два Eltex MES в VLAN 10. Настройте access-порты ПК и транк между коммутаторами. Сохраните настройки на обоих.',
     description: 'MES1 и MES2 соединены портами gi1/0/24. ПК подключены к gi1/0/1 на своих коммутаторах. VLAN 10 должна быть единственной тегированной VLAN на транке; native VLAN 1 остаётся нетегированной. После настройки проверьте связь между ПК и сохраните конфигурацию на обоих коммутаторах.',
-    initialState: { ...cisco.initialState, devices },
-    steps, goals: cisco.goals.map(projectPredicate),
+    initialState: projectMesState(cisco),
+    steps, goals: cisco.goals.map(projectMesPredicate),
     examGoalLabels: ['На транке MES1 тегирована только VLAN 10', 'На транке MES2 тегирована только VLAN 10',
       'Сквозной путь VLAN 10 работает', 'Настройки MES1 сохранены', 'Настройки MES2 сохранены'],
     successMessage: 'Сквозной путь VLAN 10 подтверждён, конфигурации обоих MES сохранены. Проверьте связь командой ping с ПК1.',
   };
 }
 
+function selectiveTrunkScenario(cisco: Scenario): ReturnType<typeof modesScenario> & Partial<Scenario> {
+  return {
+    title: '2.4 · Два Eltex MES · частичная потеря связи',
+    brief: 'Восстановите путь VLAN 20 и сохраните рабочую связь в VLAN 10. Запишите исправленную конфигурацию на изменённом коммутаторе.',
+    description: 'MES1 и MES2 соединены портами gi1/0/24. На каждом MES ПК VLAN 10 подключён к gi1/0/1, ПК VLAN 20 — к gi1/0/2. Обе пары находятся каждая в своей подсети. Линк поднят, но связь в VLAN 20 пропала. Сравните состояние портов, таблицу VLAN и списки разрешённых VLAN на обоих концах транка. После ремонта проверьте обе пары и сохраните изменение.',
+    initialState: projectMesState(cisco),
+    diagnostic: true,
+    publicGoalLabels: [...(cisco.publicGoalLabels ?? [])],
+    examGoalLabels: [...(cisco.publicGoalLabels ?? [])],
+    goals: cisco.goals.map(projectMesPredicate),
+    steps: (cisco.steps ?? []).map((step): ScenarioStep => ({
+      ...step,
+      accept: step.accept.map(projectMesPredicate),
+      hint: step.id === 'save'
+        ? 'Вернитесь к приглашению # → copy running-config startup-config → Y.'
+        : 'На обоих MES: enable → show interfaces status → show vlan → show interfaces switchport gi1/0/24. Сопоставьте списки тегированных VLAN; для добавления используйте switchport trunk allowed vlan add <id>.',
+    })),
+    successMessage: 'L2-пути VLAN 10 и VLAN 20 работают; исправление сохранено. Проверьте обе пары ПК командой ping.',
+  };
+}
+
+function threeSwitchScenario(cisco: Scenario): ReturnType<typeof modesScenario> & Partial<Scenario> {
+  return {
+    title: '2.5 · Три Eltex MES · нет связи',
+    brief: 'Восстановите сквозной путь VLAN 10 между крайними коммутаторами и сохраните исправление там, где оно внесено.',
+    description: 'MES1 gi1/0/24 соединён с MES2 gi1/0/23, а MES2 gi1/0/24 — с MES3 gi1/0/23. ПК подключены к gi1/0/1 крайних коммутаторов. После частичного восстановления из резервной копии связь между ПК пропала. Выясните, что изменилось, проверьте сквозной путь и сохраните исправление.',
+    initialState: projectMesState(cisco),
+    diagnostic: true,
+    publicGoalLabels: [...(cisco.publicGoalLabels ?? [])],
+    examGoalLabels: [...(cisco.publicGoalLabels ?? [])],
+    goals: cisco.goals.map(projectMesPredicate),
+    steps: (cisco.steps ?? []).map((step): ScenarioStep => ({
+      ...step,
+      accept: step.accept.map(projectMesPredicate),
+      instruction: step.id === 'investigate-and-fix'
+        ? 'Сравните состояние линков, таблицу VLAN и настройки транков на MES1, MES2 и MES3. Устраните подтверждённую причину.'
+        : step.instruction,
+      hint: step.id === 'save-repair'
+        ? 'На устройстве с изменениями вернитесь к приглашению # → copy running-config startup-config → Y.'
+        : 'На каждом MES: enable → show interfaces status → show vlan → show interfaces switchport. Сверьте, что VLAN существует на всех узлах пути, а не только указана в настройках порта. Для работы с VLAN используется режим vlan database.',
+    })),
+    successMessage: 'Сквозной L2-путь VLAN 10 восстановлен, исправление сохранено. Проверьте связь командой ping с PC1.',
+  };
+}
+
 export function getEltexPilotScenario(cisco: Scenario): Scenario | undefined {
   if (cisco.vendor !== 'cisco-ios') return undefined;
-  let exercise: ReturnType<typeof modesScenario>;
+  let exercise: ReturnType<typeof modesScenario> & Partial<Scenario>;
   switch (cisco.id) {
     case 'cisco-ios-modes-basic': exercise = modesScenario(); break;
     case 'cisco-vlan-access-basic': exercise = accessScenario(); break;
     case 'cisco-trunk-basic': exercise = trunkScenario(); break;
+    case THREE_SWITCH_CISCO_ID: exercise = threeSwitchScenario(cisco); break;
+    case SELECTIVE_CISCO_ID: exercise = selectiveTrunkScenario(cisco); break;
     case TWO_SWITCH_CISCO_ID: exercise = twoSwitchScenario(cisco); break;
     default: return undefined;
   }

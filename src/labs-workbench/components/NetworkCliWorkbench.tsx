@@ -23,7 +23,7 @@ import {
 } from 'lucide-react';
 import type { DeviceState, NetworkState, Scenario, SyslogEntry } from '../../cli-lab/engine/types';
 import { createEltexLabEngine, formatEltexRunningConfig, isEltexSavePending } from '../../cli-lab/vendors/eltex-mes';
-import { getEltexPilotScenario, projectEltexPilotGoalState, ELTEX_TRUNK_DRILL_HINTS } from '../engines/eltexPilotScenarios';
+import { getEltexPilotScenario, projectEltexPilotGoalState, getEltexDrillHints } from '../engines/eltexPilotScenarios';
 import { findDirectIpv4Link } from '../../cli-lab/engine/DirectIpv4Reachability';
 import { describeGoalCriterion } from '../../cli-lab/engine/GoalEvaluator';
 import {
@@ -2494,7 +2494,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
         <DrillGuidance
           key={activeBundle.scenario.id + ':' + resetIndex}
           scenarioId={activeBundle.scenario.id}
-          vendorHints={eltexActive && baseBundle.scenario.id === 'cisco-trunk-basic' ? ELTEX_TRUNK_DRILL_HINTS : undefined}
+          vendorHints={eltexActive ? getEltexDrillHints(baseBundle.scenario.id) : undefined}
           finished={drill.finished}
           onFinish={drill.finish}
           onRestart={handleResetClick}
@@ -2939,7 +2939,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
         goals={displayedGoals}
         dynamicHint={dynamicHint}
         stepReference={(activeBundle.scenario.steps ?? []).map((step) => step.hint ?? "").filter(Boolean)}
-        vendorDrillHints={eltexActive && baseBundle.scenario.id === "cisco-trunk-basic" ? ELTEX_TRUNK_DRILL_HINTS : undefined}
+        vendorDrillHints={eltexActive ? getEltexDrillHints(baseBundle.scenario.id) : undefined}
         activeTrace={activeTrace}
         showLiveLogsControl={isLiveLogScenario}
         liveLogsEnabled={liveLogsEnabled}

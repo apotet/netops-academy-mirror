@@ -35,10 +35,28 @@ function makeSwitch(id: 'sw1' | 'sw2'): DeviceState {
   };
 }
 
+const hosts = [
+  { id: 'pc1', switchId: 'sw1', port: VLAN10, ip: '192.168.10.11' },
+  { id: 'pc2', switchId: 'sw2', port: VLAN10, ip: '192.168.10.12' },
+  { id: 'pc3', switchId: 'sw1', port: VLAN20, ip: '192.168.20.11' },
+  { id: 'pc4', switchId: 'sw2', port: VLAN20, ip: '192.168.20.12' },
+];
+
+function makeHost(id: string, ip: string): DeviceState {
+  return {
+    id, hostname: id.toUpperCase(), vendor: 'linux-host', privilege: 15, modeCtx: { mode: 'exec' },
+    interfaces: { eth0: { name: 'eth0', adminUp: true, ipv4: { address: ip, prefix: 24, mask: '255.255.255.0' } } },
+    vlans: {}, routes: [],
+  };
+}
+
 const initialState: NetworkState = {
   activeDeviceId: 'sw1',
-  devices: { sw1: makeSwitch('sw1'), sw2: makeSwitch('sw2') },
-  links: [{ a: 'sw1', aIf: UPLINK, b: 'sw2', bIf: UPLINK, up: true }],
+  devices: { sw1: makeSwitch('sw1'), sw2: makeSwitch('sw2'), ...Object.fromEntries(hosts.map(({ id, ip }) => [id, makeHost(id, ip)])) },
+  links: [
+    { a: 'sw1', aIf: UPLINK, b: 'sw2', bIf: UPLINK, up: true },
+    ...hosts.map(({ id, switchId, port }) => ({ a: id, aIf: 'eth0', b: switchId, bIf: port, up: true })),
+  ],
 };
 
 const vlan10Path: Scenario['goals'][number] = {
@@ -54,8 +72,8 @@ const vlan20Path: Scenario['goals'][number] = {
 export const ciscoTwoSwitchTrunkDiagnosticScenario: Scenario = {
   id: 'cisco-two-switch-vlan-selective-diagnostics',
   title: 'Два коммутатора · частичная потеря связи',
-  brief: 'Восстановите путь VLAN 20 через Fa0/24 между клиентами Fa0/2 на SW1 и SW2. Сохраните путь VLAN 10 между Fa0/1 и выполните wr на исправленном коммутаторе.',
-  description: 'SW1 Fa0/24 ↔ SW2 Fa0/24. На обоих коммутаторах Fa0/1 — клиенты VLAN 10, Fa0/2 — клиенты VLAN 20. После изменений VLAN 10 работает, VLAN 20 потеряла сквозную L2-связность. Линки физически подняты. Определите причину отказа и исправьте её. После исправления проверьте сквозные L2-пути VLAN 10 и VLAN 20 и сохраните конфигурацию на устройстве с изменениями. Проверяется модель L2-конфигурации, а не ICMP.',
+  brief: 'Восстановите путь VLAN 20 через Fa0/24 между клиентами Fa0/2 на SW1 и SW2. Сохраните путь VLAN 10 между Fa0/1 и сохраните конфигурацию на исправленном коммутаторе.',
+  description: 'SW1 Fa0/24 ↔ SW2 Fa0/24. На обоих коммутаторах Fa0/1 — клиенты VLAN 10, Fa0/2 — клиенты VLAN 20. После изменений VLAN 10 работает, VLAN 20 потеряла сквозную L2-связность. Линки физически подняты. Определите причину отказа и исправьте её. После исправления проверьте сквозные L2-пути VLAN 10 и VLAN 20 и сохраните конфигурацию на устройстве с изменениями. Доступность PC1 ↔ PC2 (VLAN 10) и PC3 ↔ PC4 (VLAN 20) можно проверить в консолях ПК. Зачёт проверяет L2-пути и сохранение.',
   diagnostic: true,
   publicGoalLabels: [
     'Восстановить сквозной L2-путь VLAN 20',
@@ -84,5 +102,5 @@ export const ciscoTwoSwitchTrunkDiagnosticScenario: Scenario = {
     },
   ],
   goals: [vlan20Path, vlan10Path, { type: 'config.saved', device: 'sw2' }],
-  successMessage: 'По модели L2-конфигурации VLAN 10 и VLAN 20 проходят между SW1 и SW2, изменения сохранены. ICMP и реальный трафик не эмулируются.',
+  successMessage: 'По модели L2-конфигурации VLAN 10 и VLAN 20 проходят между SW1 и SW2, изменения сохранены. Для проверки обеих пар выполните ping с ПК.',
 };

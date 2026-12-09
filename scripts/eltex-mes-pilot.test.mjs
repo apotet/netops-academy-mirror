@@ -15,11 +15,11 @@ const compiled = await build({
 const { CLI_SCENARIO_CATALOG, getEltexPilotScenario, createEltexLabEngine, buildCliObservation, createCiscoLabEngine, computeTopologyLayout, computeHostInterfaceCarrier, checkHostIpv4Reachability, traceNetworkPath } =
   await import('data:text/javascript;base64,' + Buffer.from(compiled.outputFiles[0].contents).toString('base64'));
 const variants = CLI_SCENARIO_CATALOG.flatMap(({ scenario }) => getEltexPilotScenario(scenario) ?? []);
-assert.deepEqual(variants.map(({ id }) => id), ['cisco-ios-modes-basic-eltex', 'cisco-vlan-access-basic-eltex', 'cisco-trunk-basic-eltex', 'cisco-two-switch-vlan10-eltex']);
-const [modes, access, trunk, twoSwitch] = variants;
+assert.deepEqual(variants.map(({ id }) => id), ['cisco-ios-modes-basic-eltex', 'cisco-vlan-access-basic-eltex', 'cisco-trunk-basic-eltex', 'cisco-two-switch-vlan10-eltex', 'cisco-two-switch-vlan-selective-diagnostics-eltex', 'cisco-three-switch-l2-diagnostics-eltex']);
+const [modes, access, trunk, twoSwitch, selective, threeSwitch] = variants;
 const port = 'GigabitEthernet1/0/1';
 const mapToCisco = name => name.replace(/^GigabitEthernet1\/0\//, 'FastEthernet0/');
-for (const [variant, expectedHosts] of [[modes, []], [access, ['pc1', 'pc2']], [trunk, ['pc1']], [twoSwitch, ['pc1', 'pc2']]]) {
+for (const [variant, expectedHosts] of [[modes, []], [access, ['pc1', 'pc2']], [trunk, ['pc1']], [twoSwitch, ['pc1', 'pc2']], [selective, ['pc1', 'pc2', 'pc3', 'pc4']], [threeSwitch, ['pc1', 'pc2']]]) {
   const { scenario } = CLI_SCENARIO_CATALOG.find(({ scenario }) => variant.id === scenario.id + '-eltex');
   const ios = createCiscoLabEngine(scenario).getState();
   const mes = createEltexLabEngine(variant).getState();
@@ -178,3 +178,81 @@ console.log('PASS Eltex pilot: 3/3 positive; unsaved/declined, missing VLAN, wro
   }
 }
 console.log('PASS 2.3 Cisco/Eltex: identical topology, ping OK → loss → OK, saves isolated');
+
+{
+  const source = CLI_SCENARIO_CATALOG.find(x => x.scenario.id === 'cisco-two-switch-vlan-selective-diagnostics').scenario;
+  for (const mes of [false, true]) {
+    const scenario = mes ? selective : source;
+    const engine = mes ? createEltexLabEngine(scenario) : createCiscoLabEngine(scenario);
+    const run = (...commands) => commands.map(command => {
+      const result = engine.execute(command);
+      assert.ok(!result.error, command + ': ' + result.output);
+      return result.output;
+    }).at(-1);
+    const pass = () => buildCliObservation(scenario, engine.getState(), 'selective', 0).observation.passed;
+    const vlan10 = () => traceNetworkPath(engine.getState(), 'pc1', 'pc2').reachable;
+    const vlan20 = () => traceNetworkPath(engine.getState(), 'pc3', 'pc4').reachable;
+    assert.ok(vlan10() && !vlan20());
+    assert.equal(scenario.diagnostic, true);
+    assert.ok(engine.selectDevice('sw2'));
+    run('enable');
+    assert.match(run(mes ? 'show vlan' : 'show vlan brief'), /CAMERAS/);
+    run(mes ? 'show interfaces switchport gi1/0/24' : 'show interfaces trunk');
+    const conf = mes ? 'configure' : 'configure terminal';
+    const port = mes ? 'interface gi1/0/24' : 'interface fa0/24';
+    run(conf, port, 'switchport trunk allowed vlan add 20', 'switchport trunk allowed vlan remove 10');
+    assert.ok(!vlan10() && vlan20());
+    run('end', 'copy running-config startup-config', ...(mes ? ['Y'] : []));
+    assert.equal(pass(), false, 'Saving a fix that breaks VLAN 10 cannot pass');
+    run(conf, port, 'switchport trunk allowed vlan add 10', 'end');
+    assert.ok(vlan10() && vlan20());
+    assert.equal(pass(), false, 'The final repair must be saved, not the earlier config');
+    run('copy running-config startup-config', ...(mes ? ['Y'] : []));
+    assert.equal(pass(), true);
+  }
+}
+console.log('PASS 2.4 Cisco/Eltex: VLAN 20 fixed, VLAN 10 preserved, final repair saved');
+
+{
+  const source = CLI_SCENARIO_CATALOG.find(x => x.scenario.id === 'cisco-three-switch-l2-diagnostics').scenario;
+  for (const mes of [false, true]) {
+    const scenario = mes ? threeSwitch : source;
+    const engine = mes ? createEltexLabEngine(scenario) : createCiscoLabEngine(scenario);
+    const run = (...commands) => commands.map(command => {
+      const result = engine.execute(command);
+      assert.ok(!result.error, command + ': ' + result.output);
+      return result.output;
+    }).at(-1);
+    const pass = () => buildCliObservation(scenario, engine.getState(), 'three-switch', 0).observation.passed;
+    const trace = () => traceNetworkPath(engine.getState(), 'pc1', 'pc2');
+    const conf = mes ? 'configure' : 'configure terminal';
+    const save = ['copy running-config startup-config', ...(mes ? ['Y'] : [])];
+    assert.equal(trace().reachable, false);
+    assert.ok(engine.selectDevice('sw2'));
+    run('enable');
+    assert.doesNotMatch(run(mes ? 'show vlan' : 'show vlan brief'), /^10\s/m);
+    for (const port of Object.values(engine.getState().devices.sw2.interfaces)) {
+      assert.equal(port.adminUp, true);
+      assert.ok(port.switchport.trunkAllowed.includes(10), 'Allowed does not imply the VLAN exists');
+    }
+    run(...save);
+    assert.equal(pass(), false, 'A saved broken config is not a repair');
+    run(conf, ...(mes ? ['vlan database'] : []), 'vlan 10', 'end');
+    assert.equal(trace().reachable, true);
+    assert.equal(trace().hops.length, 4);
+    assert.equal(pass(), false);
+    assert.ok(engine.selectDevice('sw3'));
+    run('enable', ...save);
+    assert.equal(pass(), false, 'Save must be on the switch that was fixed');
+    assert.ok(engine.selectDevice('sw2'));
+    run(...save);
+    assert.equal(pass(), true);
+    run(conf, mes ? 'interface gi1/0/23' : 'interface fa0/23', 'switchport trunk allowed vlan remove 10', 'end');
+    assert.equal(trace().reachable, false);
+    assert.equal(pass(), false);
+    run(conf, mes ? 'interface gi1/0/23' : 'interface fa0/23', 'switchport trunk allowed vlan add 10', 'end');
+    assert.equal(trace().reachable, true);
+    assert.equal(pass(), true);
+  }
+}
+console.log('PASS 2.5 Cisco/Eltex: missing VLAN despite allowed trunk, correct switch save, loss and recovery');
