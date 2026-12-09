@@ -1502,7 +1502,7 @@ export function createPracticeSurface(F, l) {
       const host = hostRef.current;
       if (!host) return undefined;
 
-      import('./practice-studio.js?v=20261209-eltex-two-switch')
+      import('./practice-studio.js?v=20261209-eltex-diagnostics')
         .then((mod) => {
           if (cancelled || !hostRef.current) return;
           handle = mod.mountPracticeStudio(hostRef.current, {
