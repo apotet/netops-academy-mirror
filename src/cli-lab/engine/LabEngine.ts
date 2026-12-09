@@ -9,6 +9,7 @@ import {
   GoalPredicate,
   NetworkState,
   VendorProfile,
+  VendorId,
 } from './types';
 
 function cloneState(state: NetworkState): NetworkState {
@@ -22,13 +23,20 @@ function activeDevice(state: NetworkState): DeviceState {
 }
 
 
+type CommandCatalog = { profile: VendorProfile; commands: CommandSpec[] };
+
 export class LabEngine {
   constructor(
     private profile: VendorProfile,
     private commands: CommandSpec[],
-    private state: NetworkState
+    private state: NetworkState,
+    private alternateCatalogs: Readonly<Partial<Record<VendorId, CommandCatalog>>> = {},
   ) {
     this.state = initializeStartupConfigs(state);
+  }
+
+  private catalogFor(device: DeviceState): CommandCatalog {
+    return this.alternateCatalogs[device.vendor] ?? { profile: this.profile, commands: this.commands };
   }
 
   getState(): NetworkState {
@@ -41,7 +49,8 @@ export class LabEngine {
 
   /** Switch console target without resetting either device's mode/configuration. */
   selectDevice(deviceId: string): boolean {
-    if (this.state.devices[deviceId]?.vendor !== this.profile.id) return false;
+    const vendor = this.state.devices[deviceId]?.vendor;
+    if (!vendor || (vendor !== this.profile.id && !this.alternateCatalogs[vendor])) return false;
     this.state = { ...this.state, activeDeviceId: deviceId };
     return true;
   }
@@ -57,7 +66,8 @@ export class LabEngine {
   }
 
   getPrompt(): string {
-    return this.profile.prompt(activeDevice(this.state));
+    const device = activeDevice(this.state);
+    return this.catalogFor(device).profile.prompt(device);
   }
 
   reset(initial: NetworkState) {
@@ -83,7 +93,7 @@ export class LabEngine {
     // In particular, repeated Tab presses must never construct a command.
     if (!partial) return { candidates: [] };
 
-    const parsed = inspectCommand(this.commands, tokens, mode, priv, device);
+    const parsed = inspectCommand(this.catalogFor(device).commands, tokens, mode, priv, device);
     if (parsed.ambiguous) return { candidates: parsed.ambiguous };
     if (parsed.status === 'invalid') return { candidates: [] };
     // Argument values are validated, never invented by TAB. Keywords after
@@ -116,7 +126,8 @@ export class LabEngine {
   /** Context-sensitive ? help, read-only and available independent of scenario. */
   help(line: string): string {
     const trimmedEnd = line.trimEnd();
-    return contextualHelp(this.commands, activeDevice(this.state), trimmedEnd.endsWith('?') ? trimmedEnd : line + '?');
+    const device = activeDevice(this.state);
+    return contextualHelp(this.catalogFor(device).commands, device, trimmedEnd.endsWith('?') ? trimmedEnd : line + '?');
   }
 
   execute(line: string): CommandResult {
@@ -126,28 +137,29 @@ export class LabEngine {
 
     const tokens = trimmed.split(/\s+/);
     const device = activeDevice(this.state);
-    const resolved = commandFor(this.commands, tokens, device.modeCtx.mode, device.privilege, device);
+    const { commands, profile } = this.catalogFor(device);
+    const resolved = commandFor(commands, tokens, device.modeCtx.mode, device.privilege, device);
     if (resolved.ambiguous) {
       return { output: '% Ambiguous command: ' + resolved.ambiguous.join(', '), error: true };
     }
     if (resolved.invalidReason) return { output: resolved.invalidReason, error: true };
-    if (resolved.status === 'incomplete') return { output: this.profile.messages.incomplete, error: true };
+    if (resolved.status === 'incomplete') return { output: profile.messages.incomplete, error: true };
     const spec = resolved.spec;
     if (!spec) {
       // Do not silently accept a command from another IOS configuration mode.
       // Only report wrong mode if a full command, including its arguments,
       // resolves in another mode. Matching leading keywords is insufficient.
-      const elsewhere = this.commands.some(s =>
+      const elsewhere = commands.some(s =>
         !s.modes.includes(device.modeCtx.mode) && s.modes.some(mode =>
-          inspectCommand(this.commands, tokens, mode, Math.max(device.privilege, s.minPrivilege ?? 0), device).spec === s
+          inspectCommand(commands, tokens, mode, Math.max(device.privilege, s.minPrivilege ?? 0), device).spec === s
         )
       );
-      return { output: elsewhere ? this.profile.messages.invalid + '\n(Команда недоступна в этом режиме)' : this.profile.messages.invalid, error: true };
+      return { output: elsewhere ? profile.messages.invalid + '\n(Команда недоступна в этом режиме)' : profile.messages.invalid, error: true };
     }
 
     const working = cloneState(this.state);
     const workingDevice = activeDevice(working);
-    const result = spec.handler(resolved.tokens, working, workingDevice, this.profile);
+    const result = spec.handler(resolved.tokens, working, workingDevice, profile);
 
     if (!result.error && result.state) {
       this.state = result.state;

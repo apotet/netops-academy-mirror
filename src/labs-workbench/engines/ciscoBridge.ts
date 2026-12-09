@@ -1,3 +1,5 @@
+import { createMixedCiscoEltexLabEngine } from '../../cli-lab/vendors/eltex-mes';
+import { ciscoEltexVlanDiagnosticScenario } from '../../cli-lab/scenarios/cisco-eltex-vlan-diagnostics';
 import { eltexPortDiagnosticScenario } from '../../cli-lab/scenarios/eltex-port-diagnostic';
 /**
  * Adapter bridging the REAL 39-command Cisco IOS simulator from legacy NetOps
@@ -268,6 +270,13 @@ export const CLI_SCENARIO_CATALOG: readonly CliScenarioBundle[] = [
     scenario: eltexPortDiagnosticScenario,
     category: '02 · L2 VLAN и Trunk',
     legacyFile: 'src/cli-lab/scenarios/eltex-port-diagnostic.ts',
+    revision: 1,
+  },
+
+  {
+    scenario: ciscoEltexVlanDiagnosticScenario,
+    category: '02 · L2 VLAN и Trunk',
+    legacyFile: 'src/cli-lab/scenarios/cisco-eltex-vlan-diagnostics.ts',
     revision: 1,
   },
 
@@ -771,7 +780,8 @@ export const CISCO_LAB_ADAPTER_REF: ContractRef = {
 const ELTEX_LAB_ADAPTER_REF: ContractRef = { id: 'eltex-mes-engine-adapter', revision: 1 };
 
 const cliAdapterRef = (scenario: Scenario) =>
-  scenario.vendor === 'eltex-mes' ? ELTEX_LAB_ADAPTER_REF : CISCO_LAB_ADAPTER_REF;
+  scenario.mixedConsole ? { id: 'mixed-cisco-eltex-engine-adapter', revision: 1 }
+    : scenario.vendor === 'eltex-mes' ? ELTEX_LAB_ADAPTER_REF : CISCO_LAB_ADAPTER_REF;
 
 function inferScenarioSubnets(scenario: Scenario, state: NetworkState): string[] {
   const usedIps = new Set<string>();
@@ -1627,6 +1637,7 @@ export function buildLinuxScenarioTopology(
 }
 
 export function createCiscoLabEngine(scenario: Scenario): LabEngine {
+  if (scenario.mixedConsole) return createMixedCiscoEltexLabEngine(scenario);
   const base = structuredClone(scenario.initialState);
   const augmented = augmentTopologyWithEndHosts(scenario, base);
   return new LabEngine(ciscoIosProfile, ciscoIosCommands, augmented);

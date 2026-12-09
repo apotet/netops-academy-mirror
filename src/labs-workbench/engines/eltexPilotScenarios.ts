@@ -355,7 +355,7 @@ function threeSwitchScenario(cisco: Scenario): ReturnType<typeof modesScenario> 
 }
 
 export function getEltexPilotScenario(cisco: Scenario): Scenario | undefined {
-  if (cisco.vendor !== 'cisco-ios') return undefined;
+  if (cisco.vendor !== 'cisco-ios' || cisco.mixedConsole) return undefined;
   let exercise: ReturnType<typeof modesScenario> & Partial<Scenario>;
   switch (cisco.id) {
     case 'cisco-ios-modes-basic': exercise = modesScenario(); break;

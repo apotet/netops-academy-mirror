@@ -924,6 +924,8 @@ export interface Scenario {
   brief?: string;
   description: string;
   vendor: VendorId;
+  /** Per-device Cisco IOS/Eltex MES consoles on a shared topology. */
+  mixedConsole?: true;
   concepts: string[];
   difficulty: 1 | 2 | 3;
   modesAllowed: LabMode[];

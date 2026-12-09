@@ -283,8 +283,7 @@ function bootstrapCliSession(
     fresh.setState(saved.netState);
     st = fresh.getState();
     restoredNodeId = st.devices[saved.selectedNodeId] ? saved.selectedNodeId : st.activeDeviceId;
-    if (st.devices[restoredNodeId]?.vendor === bundle.scenario.vendor) {
-      fresh.selectDevice(restoredNodeId);
+    if (fresh.selectDevice(restoredNodeId)) {
       st = fresh.getState();
     }
     restoredShells = saved.hostShells ?? {};
@@ -759,11 +758,13 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
 
   const selectedDevice = netState.devices[selectedNodeId] ?? netState.devices[netState.activeDeviceId];
   const isLinuxNode = selectedDevice?.vendor === 'linux-host';
+  const isEltexNode = selectedDevice?.vendor === 'eltex-mes';
+  const mixedConsole = Boolean(activeBundle.scenario.mixedConsole);
   const modelHostDefaultRoute = activeBundle.scenario.id === 'l3-router-on-a-stick';
 
   // Periodic live diagnostic syslog & active debug ticker (runs every 6s when Live Logs ON)
   useEffect(() => {
-    if (activeBundle.scenario.vendor !== 'cisco-ios' || !liveLogsEnabled || terminalLocked || isLinuxNode) return;
+    if (activeBundle.scenario.mixedConsole || activeBundle.scenario.vendor !== 'cisco-ios' || !liveLogsEnabled || terminalLocked || isLinuxNode) return;
     const timer = window.setInterval(() => {
       const curState = engineRef.current.getState();
       const devId = curState.activeDeviceId;
@@ -791,7 +792,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
   }, [liveLogsEnabled, terminalLocked, isLinuxNode, activeBundle.scenario, appendLines]);
 
   const handleToggleLiveLogs = useCallback(() => {
-    if (activeBundle.scenario.vendor !== 'cisco-ios' || drill.finished) return;
+    if (activeBundle.scenario.mixedConsole || activeBundle.scenario.vendor !== 'cisco-ios' || drill.finished) return;
     setLiveLogsEnabled((prev) => {
       const next = !prev;
       if (next) {
@@ -837,8 +838,9 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
   const stpSnapshot = useMemo(() => getSpanningTreeSnapshot(netState), [netState]);
 
   const allCiscoDevices = useMemo(
-    () => Object.values(netState.devices).filter((d) => d.vendor === activeBundle.scenario.vendor),
-    [netState, activeBundle.scenario.vendor]
+    () => Object.values(netState.devices).filter((d) =>
+      mixedConsole ? d.vendor === 'cisco-ios' || d.vendor === 'eltex-mes' : d.vendor === activeBundle.scenario.vendor),
+    [netState, activeBundle.scenario.vendor, mixedConsole]
   );
   const allLinuxHosts = useMemo(
     () => Object.values(netState.devices).filter((d) => d.vendor === 'linux-host'),
@@ -856,8 +858,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
     setInput('');
     setHistoryIdx(-1);
     setLastCommandError(null);
-    if (dev.vendor === activeBundle.scenario.vendor) {
-      engineRef.current.selectDevice(nodeId);
+    if (engineRef.current.selectDevice(nodeId)) {
       const st = engineRef.current.getState();
       setNetState(st);
       setCompletedStepIds((prev) => advanceWorkbenchStepProgress(activeBundle.scenario, st, prev));
@@ -1067,7 +1068,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
     const trimmed = raw.trim();
     if (!trimmed) {
       // At the Eltex overwrite prompt, bare Enter accepts the documented default N.
-      if (eltexActive && !isLinuxNode && isEltexSavePending(engineRef.current)) {
+      if (isEltexNode && isEltexSavePending(engineRef.current)) {
         appendLines([{ kind: 'output', text: engineRef.current.execute('').output }]);
         setInput('');
       }
@@ -1311,7 +1312,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
 
   const dynamicHint = useMemo(
     () =>
-      eltexActive
+      eltexActive || mixedConsole
         ? buildEltexTeachingHint(activeBundle.scenario, completedStepIds, engineRef.current.getPrompt(), lastCommandError)
         : computeDynamicCommandHint(
         activeBundle.scenario,
@@ -1320,7 +1321,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
         completedStepIds,
         lastCommandError
       ),
-    [activeBundle.scenario, netState, selectedNodeId, completedStepIds, lastCommandError, eltexActive]
+    [activeBundle.scenario, netState, selectedNodeId, completedStepIds, lastCommandError, eltexActive, mixedConsole]
   );
 
   // The command coach belongs to Learn. Drill only renders outcome milestones.
@@ -1431,7 +1432,8 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
 
   function renderLiveLogsControls() {
     if (isLinuxNode) return null;
-    if (eltexActive) {
+    if (mixedConsole) return null;
+    if (isEltexNode) {
       return <span className="shrink-0 text-[11px] text-slate-400">Живые логи: недоступны в пилоте Eltex</span>;
     }
     const isMonOn = Boolean(selectedDevice?.syslogRuntime?.terminalMonitor);
@@ -2014,7 +2016,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
                   key={iface.name}
                   className="border-b border-[#ece5d7] dark:border-slate-800/60 text-stone-800 dark:text-slate-200"
                 >
-                  <td className="py-1.5 pr-3 font-medium">{eltexActive ? iface.name.replace(/^GigabitEthernet/i, 'gi') : iface.name}</td>
+                  <td className="py-1.5 pr-3 font-medium">{isEltexNode ? iface.name.replace(/^GigabitEthernet/i, 'gi') : iface.name}</td>
                   <td className="py-1.5 pr-3">
                     <span className={iface.adminUp ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}>
                       {iface.adminUp ? 'UP' : 'DOWN'}
@@ -2024,7 +2026,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
                   <td className="py-1.5 pr-3">
                     {iface.switchport?.mode === 'access'
                       ? `VLAN ${iface.switchport.accessVlan ?? 1}`
-                      : eltexActive && iface.switchport
+                      : isEltexNode && iface.switchport
                       ? iface.switchport.trunkAllowed?.join(',') || (iface.switchport.trunkAllowed ? 'none' : '—')
                       : iface.switchport?.mode === 'trunk'
                       ? (iface.switchport.trunkAllowed ?? []).join(',') || 'none'
@@ -2086,7 +2088,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
                 }
               >
                 {hasUnsavedChanges(selectedDevice)
-                  ? eltexActive ? 'Есть несохранённые изменения (write)' : 'Есть несохранённые изменения (wr)'
+                  ? isEltexNode ? 'Есть несохранённые изменения (write)' : 'Есть несохранённые изменения (wr)'
                   : 'Синхронизировано со startup-config'}
               </span>
             )}
@@ -2101,12 +2103,12 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
         </div>
       )}
 
-      {tab === 'logs' && eltexActive && (
+      {tab === 'logs' && isEltexNode && (
         <p className="text-sm text-slate-500 dark:text-slate-400">
           В пилоте Eltex MES генерация живых логов и просмотр буфера пока не реализованы.
         </p>
       )}
-      {tab === 'logs' && selectedDevice && !eltexActive && (
+      {tab === 'logs' && selectedDevice && !isEltexNode && (
         <div className="space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-600 dark:text-slate-300">
@@ -2307,7 +2309,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
         data-console-device={selectedNodeId}
         className={`min-w-0 truncate font-mono text-[11px] font-semibold ${isLinuxNode ? 'text-emerald-300' : 'text-sky-300'}`}
       >
-        {isLinuxNode ? 'Linux' : eltexActive ? 'Eltex MES' : 'Cisco IOS'} · {selectedDevice?.hostname ?? selectedNodeId}
+        {isLinuxNode ? 'Linux' : isEltexNode ? 'Eltex MES' : 'Cisco IOS'} · {selectedDevice?.hostname ?? selectedNodeId}
       </span>
     );
   }
@@ -2651,7 +2653,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
     </div>
   );
 
-  // Universal Minimalist Network CLI Workspace (all 57 scenarios: Cisco IOS, Eltex MES, Live Syslog, Sandbox)
+  // Universal minimalist workspace for single-vendor, mixed and sandbox scenarios.
   if (activeBundle.scenario.id) {
     const pilotDevices = [...allCiscoDevices, ...allLinuxHosts];
     const goalEvalState = eltexActive

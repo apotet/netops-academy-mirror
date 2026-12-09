@@ -1,3 +1,5 @@
+import { ciscoIosCommands } from '../cisco-ios/commands';
+import { ciscoIosProfile } from '../cisco-ios/profile';
 import { activeLearnedMacs } from './traffic';
 import { LabEngine } from '../../engine/LabEngine';
 import { saveStartup } from '../../engine/ConfigPersistence';
@@ -319,15 +321,21 @@ export const eltexMesCommands: CommandSpec[] = [
 class EltexLabEngine extends LabEngine {
   private pending = new Map<string, string>();
 
-  constructor(state: NetworkState) {
-    super(eltexMesProfile, eltexMesCommands, state);
+  constructor(state: NetworkState, mixed = false) {
+    super(eltexMesProfile, eltexMesCommands, state,
+      mixed ? { 'cisco-ios': { profile: ciscoIosProfile, commands: ciscoIosCommands } } : {});
   }
-  isSavePending(): boolean { return this.pending.has(this.getState().activeDeviceId); }
+  private isEltexConsole(): boolean {
+    const state = this.getState();
+    return state.devices[state.activeDeviceId]?.vendor === 'eltex-mes';
+  }
+  isSavePending(): boolean { return this.isEltexConsole() && this.pending.has(this.getState().activeDeviceId); }
 
   override reset(initial: NetworkState) { this.pending.clear(); super.reset(initial); }
   override setState(state: NetworkState) { this.pending.clear(); super.setState(state); }
 
   override execute(line: string): CommandResult {
+    if (!this.isEltexConsole()) return super.execute(line);
     const state = this.getState();
     const id = state.activeDeviceId;
     const saveCommand = this.pending.get(id);
@@ -369,6 +377,7 @@ class EltexLabEngine extends LabEngine {
   }
 
   override complete(line: string): ReturnType<LabEngine['complete']> {
+    if (!this.isEltexConsole()) return super.complete(line);
     if (this.pending.has(this.getState().activeDeviceId)) return { candidates: [] };
     const normal = super.complete(line);
     if (/\s$/.test(line) || normal.candidates.length) return normal;
@@ -379,6 +388,7 @@ class EltexLabEngine extends LabEngine {
   }
 
   override help(line: string): string {
+    if (!this.isEltexConsole()) return super.help(line);
     if (this.pending.has(this.getState().activeDeviceId)) return '  Y  Confirm save\n  N  Cancel save (default)';
     const raw = line.trimEnd().replace(/\?$/, '');
     const choices = /\s$/.test(raw) ? [] : this.portCompletions(raw);
@@ -394,3 +404,8 @@ export function createEltexLabEngine(scenario: Scenario): LabEngine {
   return new EltexLabEngine(scenario.initialState);
 }
 
+
+/** Use one shared topology/state with real CLI resolution per node. */
+export function createMixedCiscoEltexLabEngine(scenario: Scenario): LabEngine {
+  return new EltexLabEngine(scenario.initialState, true);
+}
