@@ -50,7 +50,8 @@ import {
   saveLinuxSession,
 } from '../core/labPersistence';
 import { buildLinuxTaskSteps } from './linuxTaskSteps';
-import { DrillGuidance, drillBrief, drillGoalLabel, useDrillGuidance } from './DrillGuidance';
+import { LINUX_LEGACY_REFERENCES } from './linuxLegacyReferences';
+import { DrillGuidance, drillBrief, drillGoalLabel } from './DrillGuidance';
 import { MinimalLinuxLabWorkspace } from './MinimalLinuxLabWorkspace';
 import { TaskSteps, WorkbenchInspector, WorkbenchTaskSummary, taskButton } from './WorkbenchTaskSummary';
 import { useDesktopTopologySize } from './useDesktopTopologySize';
@@ -412,18 +413,20 @@ interface BootstrappedLinuxSession {
   readonly switchState: NetworkState;
   readonly activeConsole: ConsoleDeviceId;
   readonly restored: boolean;
+  readonly cableUp: boolean;
   readonly initialOutputByDevice: Record<ConsoleDeviceId, TermEntry[]>;
 }
 
 function bootstrapLinuxSession(
   scenario: (typeof LINUX_SCENARIO_CATALOG)[number],
-  nextSeq: () => number
+  nextSeq: () => number,
+  restoreLearning = true
 ): BootstrappedLinuxSession {
-  const saved = loadLinuxSession(scenario.id);
+  const saved = restoreLearning ? loadLinuxSession(scenario.id) : null;
   if (saved) {
     const swEng = createCrossTopologySwitchEngine(saved.switchState, scenario.id);
     if (scenario.id === 'linux-cisco-ipsec-s2s') {
-      applyIpsec93RuntimeToEngine(saved.hostState, swEng, true);
+      applyIpsec93RuntimeToEngine(saved.hostState, swEng, saved.cableUp !== false);
     }
     return {
       scenarioId: scenario.id,
@@ -432,6 +435,7 @@ function bootstrapLinuxSession(
       switchState: swEng.getState(),
       activeConsole: scenario.linkedSwitchScenario ? saved.activeConsole : 'linux',
       restored: true,
+      cableUp: saved.cableUp !== false,
       initialOutputByDevice: createInitialOutputByDevice(scenario, nextSeq, true),
     };
   }
@@ -443,6 +447,7 @@ function bootstrapLinuxSession(
     switchState: swEng.getState(),
     activeConsole: 'linux',
     restored: false,
+    cableUp: true,
     initialOutputByDevice: createInitialOutputByDevice(scenario, nextSeq, false),
   };
 }
@@ -567,7 +572,7 @@ const LinuxScenarioWorkbench: React.FC<LinuxLabWorkbenchProps & { onOpenSandbox:
 
   const [hostState, setHostState] = useState<LinuxHostState>(initialBoot.hostState);
   const [hostScenarioId, setHostScenarioId] = useState<string>(initialBoot.scenarioId);
-  const [cableUp, setCableUp] = useState<boolean>(true);
+  const [cableUp, setCableUp] = useState<boolean>(initialBoot.cableUp);
   const [overlay, setOverlay] = useState<TopologyOverlayMode>(() =>
     scenario.linkedSwitchScenario ? 'vlan' : 'l3'
   );
@@ -615,6 +620,7 @@ const LinuxScenarioWorkbench: React.FC<LinuxLabWorkbenchProps & { onOpenSandbox:
   const switchEngineRef = useRef(initialBoot.switchEngine);
   const [switchState, setSwitchState] = useState<NetworkState>(initialBoot.switchState);
   const [activeConsole, setActiveConsole] = useState<ConsoleDeviceId>(initialBoot.activeConsole);
+  const sessionModeRef = useRef<TrainingMode>('learn');
   const hydratedScenarioIdRef = useRef<string>(initialBoot.scenarioId);
   const hasPersistedEditsRef = useRef<boolean>(initialBoot.restored);
 
@@ -713,7 +719,7 @@ const LinuxScenarioWorkbench: React.FC<LinuxLabWorkbenchProps & { onOpenSandbox:
       // ignore history errors
     }
     if (hydratedScenarioIdRef.current === scenario.id) return;
-    const nextBoot = bootstrapLinuxSession(scenario, () => ++seqRef.current);
+    const nextBoot = bootstrapLinuxSession(scenario, () => ++seqRef.current, sessionModeRef.current === 'learn');
     hydratedScenarioIdRef.current = nextBoot.scenarioId;
     hasPersistedEditsRef.current = nextBoot.restored;
     setHostScenarioId(nextBoot.scenarioId);
@@ -722,7 +728,7 @@ const LinuxScenarioWorkbench: React.FC<LinuxLabWorkbenchProps & { onOpenSandbox:
     setSwitchState(nextBoot.switchState);
     setActiveConsole(nextBoot.activeConsole);
     setOutputHistoryByDevice(nextBoot.initialOutputByDevice);
-    setCableUp(true);
+    setCableUp(nextBoot.cableUp);
     setSelectedLinkIndex(null);
     setOverlay(scenario.linkedSwitchScenario && scenario.id !== 'linux-cisco-ipsec-s2s' ? 'vlan' : 'l3');
     setPingTarget(getDefaultPingTarget(scenario.id));
@@ -770,77 +776,63 @@ const LinuxScenarioWorkbench: React.FC<LinuxLabWorkbenchProps & { onOpenSandbox:
   const resetHostCore = useCallback(
     (
       bannerText = 'Хост сброшен в начальное состояние (консоли и история команд очищены).',
-      clearScreen = true
+      clearSavedLearning = false
     ) => {
-      clearLinuxSession(scenario.id);
+      if (clearSavedLearning) clearLinuxSession(scenario.id);
       hasPersistedEditsRef.current = false;
-      const freshHost = scenario.initialState();
-      setHostScenarioId(scenario.id);
-      setHostState(freshHost);
-      switchEngineRef.current = createCrossTopologySwitchEngine(undefined, scenario.id);
-      setSwitchState(switchEngineRef.current.getState());
-      setActiveConsole('linux');
-      setCableUp(true);
+      const fresh = bootstrapLinuxSession(scenario, () => ++seqRef.current, false);
+      setHostScenarioId(fresh.scenarioId);
+      setHostState(fresh.hostState);
+      switchEngineRef.current = fresh.switchEngine;
+      setSwitchState(fresh.switchState);
+      setActiveConsole(fresh.activeConsole);
+      setCableUp(fresh.cableUp);
       setSelectedLinkIndex(null);
       setResetIndex((r) => r + 1);
       setReceiptMsg(null);
       setInput('');
       setCommandHistoryByDevice({ linux: [], switch: [] });
       setHistIdxByDevice({ linux: -1, switch: -1 });
-      if (clearScreen) {
-        setOutputHistoryByDevice({
-          linux: [{ id: ++seqRef.current, kind: 'info', text: bannerText }],
-          switch: [
-            {
-              id: ++seqRef.current,
-              kind: 'info',
-              text: `Cisco IOS · ${getCiscoNodeLabel(scenario.id)} · Консоль устройства сброшена. Введите enable, conf t или ? для справки.`,
-            },
-          ],
-        });
-      } else {
-        pushEntries([{ kind: 'info', text: bannerText }], 'linux');
-      }
+      setOutputHistoryByDevice({
+        ...fresh.initialOutputByDevice,
+        linux: [{ id: ++seqRef.current, kind: 'info', text: bannerText }],
+      });
     },
-    [scenario, pushEntries]
+    [scenario]
   );
 
   const handleModeSwitch = useCallback(
     (nextMode: TrainingMode) => {
+      sessionModeRef.current = nextMode;
       if (nextMode === 'exam') {
         resetHostCore(
-          'Режим проверки: хост сброшен, консоли и история команд очищены. Выполните задание без подсказок и нажмите «Зафиксировать и проверить».',
-          true
+          'Режим проверки: хост сброшен, консоли и история команд очищены. Выполните задание без подсказок и нажмите «Зафиксировать и проверить».'
         );
       } else if (nextMode === 'drill') {
         resetHostCore(
-          'Режим отработки: хост сброшен, консоли и история команд очищены. Подсказки скрыты — выполняйте команды по памяти.',
-          true
+          'Режим отработки: хост сброшен, консоли и история команд очищены. Подсказки скрыты — выполняйте команды по памяти.'
         );
       } else {
+        const saved = bootstrapLinuxSession(scenario, () => ++seqRef.current);
+        hydratedScenarioIdRef.current = saved.scenarioId;
+        hasPersistedEditsRef.current = saved.restored;
+        setHostScenarioId(saved.scenarioId);
+        setHostState(saved.hostState);
+        switchEngineRef.current = saved.switchEngine;
+        setSwitchState(saved.switchState);
+        setCableUp(saved.cableUp);
+        setSelectedLinkIndex(null);
+        setActiveConsole(saved.activeConsole);
+        setResetIndex((r) => r + 1);
+        setReceiptMsg(null);
+        setInput('');
         setCommandHistoryByDevice({ linux: [], switch: [] });
         setHistIdxByDevice({ linux: -1, switch: -1 });
-        setInput('');
-        setOutputHistoryByDevice({
-          linux: [
-            {
-              id: ++seqRef.current,
-              kind: 'info',
-              text: 'Режим обучения: консоли и история команд очищены. Включены подсказки.',
-            },
-          ],
-          switch: [
-            {
-              id: ++seqRef.current,
-              kind: 'info',
-              text: `Cisco IOS · ${getCiscoNodeLabel(scenario.id)} · Режим обучения. Введите enable, conf t или ? для справки.`,
-            },
-          ],
-        });
+        setOutputHistoryByDevice(saved.initialOutputByDevice);
       }
       window.requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }));
     },
-    [resetHostCore]
+    [resetHostCore, scenario]
   );
 
   const evaluateCrossPingFor = useCallback(
@@ -1022,8 +1014,7 @@ const LinuxScenarioWorkbench: React.FC<LinuxLabWorkbenchProps & { onOpenSandbox:
     disableTimer: true,
     onResetLab: () =>
       resetHostCore(
-        'Режим проверки: хост сброшен, консоль и история команд очищены. Выполните задание без подсказок и нажмите «Зафиксировать и проверить».',
-        true
+        'Режим проверки: хост сброшен, консоль и история команд очищены. Выполните задание без подсказок и нажмите «Зафиксировать и проверить».'
       ),
     onModeSwitch: handleModeSwitch,
     getGoalsSnapshot,
@@ -1031,8 +1022,9 @@ const LinuxScenarioWorkbench: React.FC<LinuxLabWorkbenchProps & { onOpenSandbox:
   });
 
   const isDrill = training.mode === 'drill';
-  const drill = useDrillGuidance(isDrill, scenario.id, resetIndex, observation.passed);
-  const terminalLocked = training.isExamLocked || (isDrill && drill.finished);
+  const drillFinished = isDrill && observation.passed;
+  const referenceSolution = scenario.referenceSolution ?? LINUX_LEGACY_REFERENCES[scenario.id] ?? [];
+  const terminalLocked = training.isExamLocked || drillFinished;
   const drillTitle = (title: string) => isDrill ? drillBrief(title) : title;
   const drillCondition = isDrill
     ? drillBrief(LINUX_DRILL_BRIEFS[scenario.id] ?? scenario.brief ?? 'Выполните цели сценария.')
@@ -1040,22 +1032,22 @@ const LinuxScenarioWorkbench: React.FC<LinuxLabWorkbenchProps & { onOpenSandbox:
 
   const persistLinuxNow = useCallback(
     (nextHost: LinuxHostState, nextSwitch: NetworkState, nextConsole: 'linux' | 'switch') => {
-      if (training.mode !== 'learn') return;
+      if (training.mode !== 'learn' || sessionModeRef.current !== 'learn') return;
       if (hydratedScenarioIdRef.current !== scenario.id) return;
       hasPersistedEditsRef.current = true;
-      saveLinuxSession(scenario.id, nextHost, nextSwitch, nextConsole);
+      saveLinuxSession(scenario.id, nextHost, nextSwitch, nextConsole, cableUp);
     },
-    [scenario.id, training.mode]
+    [scenario.id, training.mode, cableUp]
   );
 
   // Backup persistence effect (strictly guarded against stale pre-hydration or pre-switch state)
   useEffect(() => {
-    if (training.mode !== 'learn') return;
+    if (training.mode !== 'learn' || sessionModeRef.current !== 'learn') return;
     if (!hasPersistedEditsRef.current) return;
     if (hydratedScenarioIdRef.current !== scenario.id) return;
     if (hostScenarioId !== scenario.id) return;
-    saveLinuxSession(scenario.id, hostState, switchState, activeConsole);
-  }, [training.mode, scenario.id, hostScenarioId, hostState, switchState, activeConsole]);
+    saveLinuxSession(scenario.id, hostState, switchState, activeConsole, cableUp);
+  }, [training.mode, scenario.id, hostScenarioId, hostState, switchState, activeConsole, cableUp]);
 
   const prompt =
     activeConsole === 'switch'
@@ -1070,7 +1062,7 @@ const LinuxScenarioWorkbench: React.FC<LinuxLabWorkbenchProps & { onOpenSandbox:
     } else if (isDrill) {
       resetHostCore('Новая попытка: хост сброшен, консоли и история команд очищены.');
     } else {
-      resetHostCore();
+      resetHostCore(undefined, true);
     }
   }
 
@@ -1512,6 +1504,7 @@ const LinuxScenarioWorkbench: React.FC<LinuxLabWorkbenchProps & { onOpenSandbox:
                 disabled={terminalLocked}
                 onClick={() => {
                   const next = !cableUp;
+                  if (sessionModeRef.current === 'learn') hasPersistedEditsRef.current = true;
                   setCableUp(next);
                   pushEntries([
                     {
@@ -2063,10 +2056,9 @@ const LinuxScenarioWorkbench: React.FC<LinuxLabWorkbenchProps & { onOpenSandbox:
         <DrillGuidance
           key={`${scenario.id}:${resetIndex}`}
           scenarioId={scenario.id}
-          finished={drill.finished}
-          onFinish={drill.finish}
+          finished={drillFinished}
           onRestart={handleResetClick}
-          reference={scenario.referenceSolution ?? [scenario.hint]}
+          reference={referenceSolution}
         />
       )}
 
@@ -2268,6 +2260,7 @@ const LinuxScenarioWorkbench: React.FC<LinuxLabWorkbenchProps & { onOpenSandbox:
   const handleToggleCable = () => {
     if (terminalLocked) return;
     const next = !cableUp;
+    if (sessionModeRef.current === 'learn') hasPersistedEditsRef.current = true;
     setCableUp(next);
     if (scenario.id === CAPSTONE_102_ID && !next) {
       setHostState((host) => recordCapstone102SwitchStep(host, switchEngineRef.current.getState(), false, '', false));
@@ -2437,7 +2430,7 @@ const LinuxScenarioWorkbench: React.FC<LinuxLabWorkbenchProps & { onOpenSandbox:
         showDetailsInDrill={scenario.showDetailsInDrill}
         compatNote={scenario.compatNote}
         hintText={scenario.hint}
-        referenceSolution={scenario.referenceSolution ?? []}
+        referenceSolution={referenceSolution}
         scenarioSelector={renderScenarioSelect(true)}
         trackCatalogPanel={minimalTrackCatalogPanel}
         trackCatalogLabel={`Треки (${LINUX_SCENARIO_CATALOG.length})`}
@@ -2449,8 +2442,7 @@ const LinuxScenarioWorkbench: React.FC<LinuxLabWorkbenchProps & { onOpenSandbox:
         examVerdict={training.verdict}
         onExamSubmit={training.finalizeExam}
         onExamRestart={training.restartExam}
-        drillFinished={scenario.reviewRequiresAllGoals ? isDrill && observation.passed : drill.finished}
-        onDrillFinish={scenario.reviewRequiresAllGoals ? undefined : drill.finish}
+        drillFinished={drillFinished}
         receiptMsg={receiptMsg}
         isFullscreen={isFullscreen}
         onToggleFullscreen={setFullscreen}

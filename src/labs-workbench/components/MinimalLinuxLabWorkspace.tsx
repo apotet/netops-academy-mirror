@@ -68,7 +68,6 @@ export interface MinimalLinuxLabWorkspaceProps {
   readonly onExamSubmit: () => void;
   readonly onExamRestart: () => void;
   readonly drillFinished: boolean;
-  readonly onDrillFinish?: () => void;
   readonly receiptMsg: string | null;
   readonly isFullscreen: boolean;
   readonly onToggleFullscreen: (next: boolean) => void;
@@ -159,7 +158,6 @@ export const MinimalLinuxLabWorkspace: React.FC<MinimalLinuxLabWorkspaceProps> =
   onExamSubmit,
   onExamRestart,
   drillFinished,
-  onDrillFinish,
   receiptMsg,
   isFullscreen,
   onToggleFullscreen,
@@ -749,15 +747,6 @@ export const MinimalLinuxLabWorkspace: React.FC<MinimalLinuxLabWorkspaceProps> =
                       Отработка · концептуальные подсказки без CLI-синтаксиса (2 уровня)
                     </span>
                     <div className="flex items-center gap-2">
-                      {onDrillFinish && (
-                        <button
-                          type="button"
-                          onClick={onDrillFinish}
-                          className={`px-2.5 py-1 text-xs font-medium rounded border transition-colors ${cardBtn}`}
-                        >
-                          Завершить и посмотреть разбор
-                        </button>
-                      )}
                       {darkOnly && (
                         <button
                           type="button"

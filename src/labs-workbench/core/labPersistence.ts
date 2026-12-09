@@ -32,6 +32,7 @@ export interface PersistedLinuxSession {
   readonly hostState: LinuxHostState;
   readonly switchState: NetworkState;
   readonly activeConsole: 'linux' | 'switch';
+  readonly cableUp?: boolean;
   readonly savedAt: number;
 }
 
@@ -318,7 +319,8 @@ export function saveLinuxSession(
   scenarioId: string,
   hostState: LinuxHostState,
   switchState: NetworkState,
-  activeConsole: 'linux' | 'switch'
+  activeConsole: 'linux' | 'switch',
+  cableUp = true
 ): void {
   const storage = getStorage();
   if (!storage) return;
@@ -329,6 +331,7 @@ export function saveLinuxSession(
       hostState,
       switchState,
       activeConsole,
+      cableUp,
       savedAt: Date.now(),
     };
     storage.setItem(`${LINUX_STATE_PREFIX}${scenarioId}`, JSON.stringify(payload));

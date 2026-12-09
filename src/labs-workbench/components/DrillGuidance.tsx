@@ -116,7 +116,7 @@ export function drillGoalLabel(id: string, label: string): string {
 interface DrillGuidanceProps {
   scenarioId: string;
   finished: boolean;
-  onFinish: () => void;
+  onFinish?: () => void;
   onRestart: () => void;
   reference: readonly string[];
   vendorHints?: readonly [string, string];
@@ -150,9 +150,11 @@ export function DrillGuidance({ scenarioId, finished, onFinish, onRestart, refer
                 Застрял?
               </button>
             )}
-            <button type="button" className={quiet + ' ml-auto text-slate-300'} onClick={onFinish}>
-              Завершить и посмотреть разбор
-            </button>
+            {onFinish && (
+              <button type="button" className={quiet + ' ml-auto text-slate-300'} onClick={onFinish}>
+                Завершить и посмотреть разбор
+              </button>
+            )}
           </div>
           {hints && reveal > 0 && (
             <div className="space-y-1 px-2 pb-1 break-words" aria-live="polite">
