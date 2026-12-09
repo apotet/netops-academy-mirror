@@ -3,20 +3,21 @@
   "commit": "66e582faa5f37e39cf9d388f3dac3d940a968a46",
   "tree": "2090a9aab88860c1e1ccee9977dc0956a066de89",
   "base": "/netops-academy-mirror/",
-  "sourceDelta": "Linux Lab Wave 2 Batch 6: 35/35 scenarios across 9 tracks (Track 7 WireGuard S2S 7.1 + FORWARD/PMTUD 7.2, Track 9 strongSwan <-> Cisco ISR IPsec 9.3), dual-console ISR-BRANCH ISAKMP/crypto-map emulation, textbook catalog sync (SYS-02, SYS-03, NET-08)",
+  "sourceDelta": "Linux Lab Batch 7a: two Track 8 labs (8.1 log pipelines, 8.2 Bash backup check), 37 scenarios across 10 tracks.",
   "surface": "public test mirror, no course credit",
   "interactiveReview": true,
   "manifestSha256": "8068360e1c0f2d2ac1ba2cb12bdf32b45cb9e695dd038ff7c8ddd9cc11aefaf5",
   "scenarioCount": 12,
   "reviewVersion": 3,
-  "updatedAt": "2026-12-09T10:56:37.865Z",
+  "updatedAt": "2026-12-09T11:47:44.257Z",
   "studioSourceBranch": "gennady-labs-src",
   "studioDrill": {
     "networkCli": 56,
-    "linuxLab": 35,
+    "linuxLab": 37,
     "linuxNegative": 55,
     "pilotLabs": 12,
-    "notes": "Live milestones; six two-level conceptual hints; command examples after attempt completion only."
+    "notes": "Track 8: live goals, two conceptual hint levels and worked solutions only after all goals pass.",
+    "linuxTracks": 10
   },
   "studioManualInput": true,
   "studioConfigDisplay": "Shows preconfigured and empty allowed-VLAN lists, with accurate native VLAN verification in lab 2.6.",
@@ -24,13 +25,22 @@
     "scenarios": [
       "1.1",
       "2.1",
-      "2.2"
+      "2.2",
+      "2.3",
+      "2.4",
+      "2.5",
+      "2.7"
     ],
     "firmwareReference": "MES 4.0.22",
     "credit": "none"
   },
-  "studioSourceCommit": "a3a1ecd1db3b10261ce7a1fbb4102d36368dea4c",
-  "version": "20261209-linux-b6",
-  "studioCommit": "a3a1ecd1db3b10261ce7a1fbb4102d36368dea4c",
-  "notes": "Linux Lab Wave 2 Batch 6: 35/35 scenarios across 9 tracks — added Track 7 (7.1 WireGuard Site-to-Site VLSM, 7.2 WireGuard iptables FORWARD DROP + PMTUD/MTU blackhole) and completed Track 9 (9.3 Linux strongSwan <-> Cisco ISR-BRANCH IPsec Phase 1 & Phase 2), synced #textbook links (SYS-02, SYS-03, NET-08, 35 лаб · 9 треков), preserved all 32 existing labs, mixed Cisco/Eltex labs, Network CLI 56/56, and Eltex 3/3."
+  "studioSourceCommit": "928166ec2ee2144d2a1471855157a9dd0a70c2c6",
+  "version": "20261209-linux-b7a",
+  "studioCommit": "928166ec2ee2144d2a1471855157a9dd0a70c2c6",
+  "notes": "Added 8.1/8.2, linked both labs in AUT-01, and corrected Linux and mixed-stand counts. Mirror only.",
+  "studioMixedScenarios": [
+    "2.8",
+    "3.4",
+    "3.5"
+  ]
 }

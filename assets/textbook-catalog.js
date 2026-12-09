@@ -806,8 +806,15 @@ const TEXTBOOK_STAGES = [
             label: 'Code Lab',
             href: './?tab=code-lab#practice',
           },
+          {
+            label: 'Linux Lab · 8.1 · Разбор логов конвейерами',
+            href: './?tab=linux-lab&lab=8.1#practice',
+          },
+          {
+            label: 'Linux Lab · 8.2 · Ремонт Bash-скрипта',
+            href: './?tab=linux-lab&lab=8.2#practice',
+          },
         ],
-        practiceWipNote: 'Linux Lab · Трек 8 — в разработке',
       },
       {
         id: 'industrial-networks',
@@ -1358,13 +1365,13 @@ export function createTextbookCatalog(F, l) {
                       className: 'tb-ready-meta',
                       children: [
                         jsx('span', { children: 'SYS-01 / SYS-02 · NetOps' }),
-                        jsx('span', { className: 'tb-ready-state', children: '35 лаб' }),
+                        jsx('span', { className: 'tb-ready-state', children: '37 лаб' }),
                       ],
                     }),
                     jsxs('span', {
                       className: 'tb-ready-title',
                       children: [
-                        jsx('span', { children: 'Linux Lab · 9 треков' }),
+                        jsx('span', { children: 'Linux Lab · 10 треков' }),
                         jsx('span', {
                           className: 'tb-ready-arrow',
                           'aria-hidden': 'true',
@@ -1511,7 +1518,7 @@ export function createPracticeSurface(F, l) {
       const host = hostRef.current;
       if (!host) return undefined;
 
-      import('./practice-studio.js?v=20261209-linux-b6')
+      import('./practice-studio.js?v=20261209-linux-b7a')
         .then((mod) => {
           if (cancelled || !hostRef.current) return;
           handle = mod.mountPracticeStudio(hostRef.current, {
