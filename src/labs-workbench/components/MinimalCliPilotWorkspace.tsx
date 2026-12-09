@@ -177,6 +177,62 @@ function buildShortStageTitle(
   return words.length > 24 ? words.slice(0, 23).trim() + '…' : words || `Этап ${index + 1}`;
 }
 
+// Lab 2.1: stage titles and conceptual hints name the goal, not the commands.
+const ACCESS_VLAN_STAGE_COPY: Readonly<Partial<Record<
+  string,
+  Readonly<Partial<Record<string, readonly [shortTitle: string, title: string, idea: string]>>>
+>>> = {
+  'cisco-vlan-access-basic': {
+    's1': [
+      'Привилегированный режим',
+      'Войдите в привилегированный режим.',
+      'Для начала настройки нужны повышенные права.',
+    ],
+    's2': [
+      'Глобальная конфигурация',
+      'Перейдите в режим глобальной конфигурации.',
+      'Общие настройки меняются в отдельном режиме после повышения прав.',
+    ],
+    's3': [
+      'VLAN 10 Users',
+      'Создайте VLAN 10 и задайте ей имя Users.',
+      'Сначала добавьте VLAN в таблицу коммутатора, затем задайте ей имя.',
+    ],
+    's4': [
+      'Порт FastEthernet0/1',
+      'Настройте FastEthernet0/1 как access-порт VLAN 10 и административно включите его.',
+      'Проверьте отдельно принадлежность порта к VLAN и его административное состояние.',
+    ],
+  },
+  'cisco-vlan-access-basic-eltex': {
+    'mes-enable': [
+      'Привилегированный режим',
+      'Войдите в привилегированный режим.',
+      'Для начала настройки нужны повышенные права.',
+    ],
+    'mes-configure': [
+      'Глобальная конфигурация',
+      'Перейдите в режим глобальной конфигурации.',
+      'Общие настройки меняются в отдельном режиме после повышения прав.',
+    ],
+    'mes-access-create-vlan': [
+      'VLAN 10 Users',
+      'Создайте VLAN 10 с именем Users и вернитесь в глобальную конфигурацию.',
+      'На Eltex создание VLAN и назначение имени выполняются в разных контекстах.',
+    ],
+    'mes-access-mode': [
+      'Режим порта gi1/0/1',
+      'Настройте gi1/0/1 как access-порт.',
+      'Порт конечного устройства переносит кадры без тега.',
+    ],
+    'mes-access-membership': [
+      'VLAN и состояние порта',
+      'Назначьте порту VLAN 10, включите его и проверьте параметры из привилегированного режима.',
+      'Проверьте отдельно принадлежность порта к VLAN и его административное состояние.',
+    ],
+  },
+};
+
 function buildUniversalStages(
   scenario: Scenario,
   devices: readonly DeviceState[],
@@ -227,14 +283,15 @@ function buildUniversalStages(
       step.hint?.trim() ||
       'Используйте контекстную справку ? и Tab в консоли для уточнения синтаксиса.';
 
+    const copy = ACCESS_VLAN_STAGE_COPY[scenario.id]?.[step.id];
     return {
       id: step.id || `step-${idx + 1}`,
-      shortTitle: buildShortStageTitle(step.instruction, deviceLabel, idx, multiDevice),
-      title: drillBrief(step.instruction),
+      shortTitle: copy?.[0] ?? buildShortStageTitle(step.instruction, deviceLabel, idx, multiDevice),
+      title: copy?.[1] ?? drillBrief(step.instruction),
       deviceId,
       deviceLabel,
       predicates: step.accept ?? [],
-      hints: [level1, level2, level3],
+      hints: [copy?.[2] ?? level1, level2, level3],
       fallbackStepId: step.id,
     };
   });
@@ -1803,7 +1860,7 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
                 : 'Команда, ? или Tab'
               : isLinuxNode
               ? 'ip -br a, ping …, help'
-              : selectedDevice?.vendor === 'eltex-mes'
+              : selectedDevice?.vendor === 'eltex-mes' || ACCESS_VLAN_STAGE_COPY[scenarioId]
               ? 'Команда, ? или Tab'
               : 'show ip int brief, conf t, ? или Tab'
           }
