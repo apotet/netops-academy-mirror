@@ -457,6 +457,10 @@ const TEXTBOOK_STAGES = [
             label: 'Linux Lab · 10.2 · Итоговый стык Linux + Cisco',
             href: './?tab=linux-lab&lab=10.2#practice',
           },
+          {
+            label: 'Linux Lab · Sandbox · 4 узла',
+            href: './?tab=linux-lab&lab=sandbox#practice',
+          },
         ],
       },
     ],
@@ -1559,7 +1563,7 @@ export function createPracticeSurface(F, l) {
       const host = hostRef.current;
       if (!host) return undefined;
 
-      import('./practice-studio.js?v=20261209-linux-b9a')
+      import('./practice-studio.js?v=20261209-linux-b9b')
         .then((mod) => {
           if (cancelled || !hostRef.current) return;
           handle = mod.mountPracticeStudio(hostRef.current, {
