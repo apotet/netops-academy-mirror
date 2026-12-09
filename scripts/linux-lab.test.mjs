@@ -10,6 +10,7 @@ const bundle = await build({
         LINUX_TRACKS,
         buildLinuxObservation,
         buildLinuxSnapshot,
+        evaluateStrongSwanLocal,
         executeLinuxCommand,
         resolveLinuxScenarioByParam,
       } from './src/labs-workbench/engines/linuxEngine.ts';
@@ -34,6 +35,7 @@ const {
   LINUX_TRACKS,
   buildLinuxObservation,
   buildLinuxSnapshot,
+  evaluateStrongSwanLocal,
   executeLinuxCommand,
   resolveLinuxScenarioByParam,
   measureJsonStateBudget,
@@ -1072,7 +1074,7 @@ console.log('PASS: Stage 2 PASS & FAIL checks for 2.1, 2.2, 3.1, 3.2');
 // 6. Track catalog integrity & preserved scenarioRef contracts
 assert.equal(LINUX_LAB_ADAPTER_REF.id, 'netops-posix-vfs-net-adapter');
 assert.equal(LINUX_LAB_ADAPTER_REF.revision, 2);
-assert.equal(LINUX_TRACKS.length, 8);
+assert.equal(LINUX_TRACKS.length, 9);
 // 5g. Wave 2 Batch 4 — 3.4 LVM extend: PASS + Traps 1, 2, 3
 {
   const s34 = LINUX_SCENARIO_CATALOG.find((s) => s.id === 'linux-storage-lvm-extend');
@@ -1291,7 +1293,7 @@ assert.equal(LINUX_TRACKS.length, 8);
   assert.equal(resolveLinuxScenarioByParam('sw1')?.id, 'linux-cross-topology-vlan');
   assert.equal(resolveLinuxScenarioByParam('linux-cross-topology-vlan')?.id, 'linux-cross-topology-vlan');
   assert.equal(resolveLinuxScenarioByParam('4.1')?.id, 'linux-net-ro-passport');
-  assert.equal(LINUX_TRACKS.length, 8, '8 tracks expected');
+  assert.equal(LINUX_TRACKS.length, 9, '9 tracks expected');
   console.log('PASS [Wave 2 · 4.1<->9.1]: SW1 moved to Track 9 as 9.1 with preserved scenarioRef + legacy aliases');
 }
 
@@ -1553,7 +1555,209 @@ assert.equal(LINUX_TRACKS.length, 8);
   console.log('PASS [Wave 2 · 6.4]: Squid Forward Proxy PASS + Trap 1 (allow all) + Trap 2 (ACL order/IMDS leak) + Trap 3 (no parse/direct curl)');
 }
 
-assert.equal(LINUX_SCENARIO_CATALOG.length, 32);
+
+// ── Wave 2 · Batch 6 · Lab 7.1: WireGuard Site-to-Site (VLSM AllowedIPs + 3 Traps) ──
+{
+  const s71 = LINUX_SCENARIO_CATALOG.find((s) => s.id === 'linux-vpn-wireguard-s2s');
+  assert(s71, '7.1 scenario present');
+  assert.equal(s71.code, '7.1');
+  assert.equal(s71.trackId, 'track-7-vpn');
+
+  // Trap 1: AllowedIPs only 10.255.0.2/32 (tunnel pings, branch LAN 10.10.0.140 unreachable)
+  let st = s71.initialState();
+  st = executeLinuxCommand(st, 'cat /etc/wireguard/hq.key').nextState;
+  st = executeLinuxCommand(st, 'cat /etc/wireguard/branch.pub').nextState;
+  st = executeLinuxCommand(st, 'ip r').nextState;
+  st = executeLinuxCommand(
+    st,
+    'printf "[Interface]\nAddress = 10.255.0.1/30\nListenPort = 51820\nPrivateKey = qK7mN3pR9vX2cB5fH8jL1nP4sT7wY0zA3dG6kM9qV2U=\n\n[Peer]\nPublicKey = B4rT8nM2qX6cV9fH1jL5pS7wY3zA0dG4kN8mP2vU9E4=\nEndpoint = 198.51.100.10:51820\nAllowedIPs = 10.255.0.2/32\n" > /etc/wireguard/wg0.conf'
+  ).nextState;
+  st = executeLinuxCommand(st, 'wg-quick up wg0').nextState;
+  const pTun = executeLinuxCommand(st, 'ping -c 2 10.255.0.2', { peerTargets: s71.peerTargets });
+  assert.equal(pTun.result.exitCode, 0, '7.1 Trap 1: tunnel ping succeeds');
+  const pLanFail = executeLinuxCommand(pTun.nextState, 'ping -c 2 10.10.0.140', { peerTargets: s71.peerTargets });
+  assert(pLanFail.result.stdout.join('\n').includes('Ловушка 1'), '7.1 Trap 1: branch LAN ping fails with Trap 1');
+  assert.equal(buildLinuxObservation(s71, pLanFail.nextState, 'a', 0).observation.passed, false, '7.1 Trap 1 must NOT pass');
+
+  // Trap 2: AllowedIPs = 0.0.0.0/0 (WAN hijack)
+  let st2 = s71.initialState();
+  st2 = executeLinuxCommand(
+    st2,
+    'printf "[Interface]\nAddress = 10.255.0.1/30\nListenPort = 51820\nPrivateKey = qK7mN3pR9vX2cB5fH8jL1nP4sT7wY0zA3dG6kM9qV2U=\n\n[Peer]\nPublicKey = B4rT8nM2qX6cV9fH1jL5pS7wY3zA0dG4kN8mP2vU9E4=\nEndpoint = 198.51.100.10:51820\nAllowedIPs = 0.0.0.0/0\n" > /etc/wireguard/wg0.conf'
+  ).nextState;
+  const up2 = executeLinuxCommand(st2, 'wg-quick up wg0');
+  assert(up2.result.stdout.join('\n').includes('Ловушка 2'), '7.1 Trap 2 warning on 0.0.0.0/0');
+  assert.equal(buildLinuxObservation(s71, up2.nextState, 'a', 0).observation.passed, false, '7.1 Trap 2 must NOT pass');
+
+  // Trap 3a: /24 overlap with HQ 10.10.0.0/25
+  let st3 = s71.initialState();
+  st3 = executeLinuxCommand(
+    st3,
+    'printf "[Interface]\nAddress = 10.255.0.1/30\nListenPort = 51820\nPrivateKey = qK7mN3pR9vX2cB5fH8jL1nP4sT7wY0zA3dG6kM9qV2U=\n\n[Peer]\nPublicKey = B4rT8nM2qX6cV9fH1jL5pS7wY3zA0dG4kN8mP2vU9E4=\nEndpoint = 198.51.100.10:51820\nAllowedIPs = 10.255.0.2/32, 10.10.0.0/24\n" > /etc/wireguard/wg0.conf'
+  ).nextState;
+  const up3 = executeLinuxCommand(st3, 'wg-quick up wg0');
+  assert(up3.result.stdout.join('\n').includes('Ловушка 3'), '7.1 Trap 3 warning on /24 overlap');
+  assert.equal(buildLinuxObservation(s71, up3.nextState, 'a', 0).observation.passed, false, '7.1 Trap 3a must NOT pass');
+
+  // Trap 3b: swapped keys -> no handshake
+  let st3b = s71.initialState();
+  st3b = executeLinuxCommand(
+    st3b,
+    'printf "[Interface]\nAddress = 10.255.0.1/30\nListenPort = 51820\nPrivateKey = qK7mN3pR9vX2cB5fH8jL1nP4sT7wY0zA3dG6kM9qV2U=\n\n[Peer]\nPublicKey = H8pL4mN9qR2vX5cB7fJ1kT3wY6zA0dG8sM2nP5vU1W0=\nEndpoint = 198.51.100.10:51820\nAllowedIPs = 10.255.0.2/32, 10.10.0.128/26\n" > /etc/wireguard/wg0.conf'
+  ).nextState;
+  const up3b = executeLinuxCommand(st3b, 'wg-quick up wg0');
+  assert(up3b.result.stdout.join('\n').includes('Ловушка 3'), '7.1 Trap 3b swapped keys warning');
+  assert.equal(buildLinuxObservation(s71, up3b.nextState, 'a', 0).observation.passed, false, '7.1 Trap 3b must NOT pass');
+
+  // Happy path (also verifies legacy 10.10.128/26 & 10.10.140 graceful normalization)
+  let ok = s71.initialState();
+  ok = executeLinuxCommand(ok, 'cat /etc/wireguard/hq.key').nextState;
+  ok = executeLinuxCommand(ok, 'cat /etc/wireguard/branch.pub').nextState;
+  ok = executeLinuxCommand(ok, 'ip r').nextState;
+  ok = executeLinuxCommand(
+    ok,
+    'printf "[Interface]\nAddress = 10.255.0.1/30\nListenPort = 51820\nPrivateKey = qK7mN3pR9vX2cB5fH8jL1nP4sT7wY0zA3dG6kM9qV2U=\n\n[Peer]\nPublicKey = B4rT8nM2qX6cV9fH1jL5pS7wY3zA0dG4kN8mP2vU9E4=\nEndpoint = 198.51.100.10:51820\nAllowedIPs = 10.255.0.2/32, 10.10.0.128/26\n" > /etc/wireguard/wg0.conf'
+  ).nextState;
+  ok = executeLinuxCommand(ok, 'wg-quick up wg0').nextState;
+  ok = executeLinuxCommand(ok, 'wg show').nextState;
+  ok = executeLinuxCommand(ok, 'ping -c 2 10.255.0.2', { peerTargets: s71.peerTargets }).nextState;
+  ok = executeLinuxCommand(ok, 'ping -c 2 10.10.0.140', { peerTargets: s71.peerTargets }).nextState;
+  assert.equal(buildLinuxObservation(s71, ok, 'a', 0).observation.passed, true, '7.1 PASS');
+  console.log('PASS [Wave 2 · 7.1]: WireGuard S2S VLSM PASS + Trap 1 (tunnel-only) + Trap 2 (0.0.0.0/0) + Trap 3 (/24 overlap & swapped keys)');
+}
+
+// ── Wave 2 · Batch 6 · Lab 7.2: WireGuard FORWARD DROP + PMTUD/MTU blackhole + 3 Traps ──
+{
+  const s72 = LINUX_SCENARIO_CATALOG.find((s) => s.id === 'linux-vpn-wireguard-mtu-forward');
+  assert(s72, '7.2 scenario present');
+  assert.equal(s72.code, '7.2');
+
+  let st = s72.initialState();
+  st = executeLinuxCommand(st, 'wg show').nextState;
+  st = executeLinuxCommand(st, 'iptables -L -nv').nextState;
+  st = executeLinuxCommand(st, 'ip a').nextState;
+
+  // Trap 3a: useless restart of wg0 without fixing FORWARD/MTU
+  const useless = executeLinuxCommand(st, 'systemctl restart wg-quick@wg0');
+  assert(useless.result.stdout.join('\n').includes('Ловушка 3'), '7.2 Trap 3a useless wg0 restart');
+
+  // Trap 3b: iptables -P FORWARD ACCEPT (blanket policy open)
+  const wideOpen = executeLinuxCommand(st, 'iptables -P FORWARD ACCEPT');
+  assert(wideOpen.result.stdout.join('\n').includes('Ловушка 3'), '7.2 Trap 3b policy ACCEPT warning');
+  assert.equal(buildLinuxObservation(s72, wideOpen.nextState, 'a', 0).observation.passed, false, '7.2 Trap 3b must NOT pass');
+
+  // Trap 2: one-way FORWARD only
+  let st2 = executeLinuxCommand(st, 'iptables -A FORWARD -i eth1 -o wg0 -j ACCEPT').nextState;
+  const oneWayPing = executeLinuxCommand(st2, 'ping -c 2 10.40.2.20', { peerTargets: s72.peerTargets });
+  assert(oneWayPing.result.stdout.join('\n').includes('Ловушка 2'), '7.2 Trap 2 one-way FORWARD');
+
+  // Trap 1: bidirectional FORWARD ok, small ping succeeds, but MTU 1500 still breaks HTTPS & DF-1400
+  st2 = executeLinuxCommand(st2, 'iptables -A FORWARD -i wg0 -o eth1 -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT').nextState;
+  const smallOk = executeLinuxCommand(st2, 'ping -c 2 10.40.2.20', { peerTargets: s72.peerTargets });
+  assert.equal(smallOk.result.exitCode, 0, '7.2 small ping succeeds');
+  assert(smallOk.result.stdout.join('\n').includes('Ловушка 1'), '7.2 Trap 1 warns about MTU 1500 / HTTPS');
+  const curlFail = executeLinuxCommand(smallOk.nextState, 'curl -i https://10.40.2.20');
+  assert.notEqual(curlFail.result.exitCode, 0, '7.2 Trap 1: HTTPS times out under PMTUD blackhole');
+  assert.equal(buildLinuxObservation(s72, curlFail.nextState, 'a', 0).observation.passed, false, '7.2 Trap 1 must NOT pass');
+
+  // Fix MTU (1420) + verify HTTPS 200 OK -> PASS
+  let fixed = executeLinuxCommand(curlFail.nextState, 'ip link set wg0 mtu 1420').nextState;
+  const curlOk = executeLinuxCommand(fixed, 'curl -i https://10.40.2.20');
+  assert.equal(curlOk.result.exitCode, 0, '7.2 HTTPS succeeds after MTU 1420');
+  assert(curlOk.result.stdout.join('\n').includes('HTTP/1.1 200 OK'), '7.2 HTTP/1.1 200 OK');
+  assert.equal(buildLinuxObservation(s72, curlOk.nextState, 'a', 0).observation.passed, true, '7.2 PASS (MTU fix)');
+
+  // Alternate valid path: TCPMSS clamp in mangle table also passes
+  let fixedMss = executeLinuxCommand(
+    curlFail.nextState,
+    'iptables -t mangle -A FORWARD -p tcp --tcp-flags SYN,RST SYN -j TCPMSS --clamp-mss-to-pmtu'
+  ).nextState;
+  fixedMss = executeLinuxCommand(fixedMss, 'curl -i https://10.40.2.20').nextState;
+  assert.equal(buildLinuxObservation(s72, fixedMss, 'a', 0).observation.passed, true, '7.2 PASS (TCPMSS clamp)');
+  console.log('PASS [Wave 2 · 7.2]: WireGuard FORWARD+PMTUD PASS (MTU & TCPMSS) + Trap 1 (small ping) + Trap 2 (one-way) + Trap 3 (ACCEPT/restart)');
+}
+
+// ── Wave 2 · Batch 6 · Lab 9.3: strongSwan ↔ Cisco ISR IPsec S2S + 3 Traps ──
+{
+  const s93 = LINUX_SCENARIO_CATALOG.find((s) => s.id === 'linux-cisco-ipsec-s2s');
+  assert(s93, '9.3 scenario present');
+  assert.equal(s93.code, '9.3');
+  assert.equal(s93.trackId, 'track-9-integration');
+  assert.equal(s93.linkedSwitchScenario, true);
+
+  const sw93 = makeLinkedSwitch('linux-cisco-ipsec-s2s');
+  const evalIpsecRt = (host) => {
+    const isr = sw93.getState().devices.sw1;
+    const gi00 = isr.interfaces['GigabitEthernet0/0'];
+    const ciscoCryptoMapApplied = gi00?.cryptoMap === 'VPN-MAP';
+    const pol = Object.values(isr.natVpn?.isakmpPolicies ?? {}).find(
+      (p) => (p.encryption === 'aes 256' || p.encryption === 'aes-256') && p.hash === 'sha256' && p.authentication === 'pre-share' && p.group === 14
+    );
+    const ciscoPolicyOk = Boolean(pol);
+    const local = evaluateStrongSwanLocal(host.ipsec, host.vfs['/etc/ipsec.conf']?.content, host.vfs['/etc/ipsec.secrets']?.content);
+    const phase1Up = Boolean(gi00?.adminUp && ciscoCryptoMapApplied && ciscoPolicyOk && host.ipsec.serviceActive && local.loadedIkeOk && local.pskOk);
+    const phase2Up = Boolean(phase1Up && local.phase2SelectorsMatch);
+    const failureReason = !ciscoCryptoMapApplied ? 'NO_CRYPTO_MAP_APPLIED' : !ciscoPolicyOk ? 'NO_PROPOSAL_CHOSEN' : !phase2Up ? 'TS_UNACCEPTABLE' : undefined;
+    isr.natVpn.ipsecRuntime = {
+      phase1Up, phase2Up, failureReason,
+      localAddr: '203.0.113.2', peerAddr: '203.0.113.1',
+      localIdent: '10.60.2.0/255.255.255.0/0/0', remoteIdent: '10.60.1.0/255.255.255.0/0/0',
+      pktsEncaps: host.ipsec.pktsEncaps, pktsDecaps: host.ipsec.pktsDecaps,
+    };
+    return { phase1Up, phase2Up, failureReason, ciscoPolicyOk, ciscoCryptoMapApplied };
+  };
+  const makeExt93 = (host) => (target) => {
+    const rt = evalIpsecRt(host);
+    if (target === '__ipsec_p1__') return { ok: rt.ciscoPolicyOk && rt.ciscoCryptoMapApplied, detail: rt.failureReason ?? 'ok' };
+    return { ok: rt.phase2Up, detail: rt.failureReason ?? 'ok' };
+  };
+
+  let st = s93.initialState();
+  // Trap 1: Linux-only diagnosis does NOT satisfy diagnose-both
+  st = executeLinuxCommand(st, 'ipsec statusall', { externalIpsec: evalIpsecRt(st) }).nextState;
+  st = executeLinuxCommand(st, 'cat /etc/ipsec.conf', { externalIpsec: evalIpsecRt(st) }).nextState;
+  assert.equal(buildLinuxObservation(s93, st, 'a', 0, makeExt93(st)).goalResults[0].passed, false, '9.3 Trap 1: one-sided diag must fail');
+
+  // Inspect Cisco side -> Goal 1 passes
+  const sh1 = sw93.execute('show crypto isakmp sa');
+  assert(!sh1.error && sh1.output.includes('MM_NO_STATE'), '9.3 ISR initial MM_NO_STATE');
+  st = { ...st, ipsec: { ...st.ipsec, inspectedCiscoSide: true }, flags: { ...st.flags, ranCommands: [...(st.flags.ranCommands ?? []), 'cisco-ipsec-diag'] } };
+  assert.equal(buildLinuxObservation(s93, st, 'a', 0, makeExt93(st)).goalResults[0].passed, true, '9.3 Goal 1 PASS');
+
+  // Fix Cisco Phase 1 + crypto map on Gi0/0
+  for (const c of ['enable', 'configure terminal', 'crypto isakmp policy 10', 'encryption aes 256', 'group 14', 'exit', 'interface GigabitEthernet0/0', 'crypto map VPN-MAP', 'end']) {
+    const r = sw93.execute(c);
+    assert(!r.error, '9.3 Cisco cmd failed: ' + c + ' -> ' + r.output);
+  }
+  const rtAfterCisco = evalIpsecRt(st);
+  assert.equal(rtAfterCisco.phase1Up, true, '9.3 Phase 1 UP after Cisco fix');
+  assert.equal(rtAfterCisco.phase2Up, false, '9.3 Trap 2: Phase 2 still DOWN (TS_UNACCEPTABLE)');
+  const shIsakmpUp = sw93.execute('show crypto isakmp sa');
+  assert(shIsakmpUp.output.includes('QM_IDLE'), '9.3 Cisco QM_IDLE after Phase 1 fix');
+  const pingTrap2 = executeLinuxCommand(st, 'ping -c 2 10.60.2.10', { externalIpsec: rtAfterCisco, peerTargets: s93.peerTargets });
+  assert(pingTrap2.result.stdout.join('\n').includes('TS_UNACCEPTABLE'), '9.3 Trap 2 TS_UNACCEPTABLE on ping');
+
+  // Fix Linux rightsubnet=10.60.2.0/24 and reload strongSwan -> Phase 2 UP
+  st = executeLinuxCommand(st, "sed -i 's|10.60.20.0/24|10.60.2.0/24|' /etc/ipsec.conf", { externalIpsec: evalIpsecRt(st) }).nextState;
+  st = executeLinuxCommand(st, 'ipsec reload', { externalIpsec: evalIpsecRt(st) }).nextState;
+  assert.equal(evalIpsecRt(st).phase2Up, true, '9.3 Phase 2 UP after Linux fix');
+
+  // Trap 3: ping + ipsec statusall WITHOUT Cisco show crypto ipsec sa -> Goal 4 still false!
+  st = executeLinuxCommand(st, 'ping -c 2 -I 10.60.1.1 10.60.2.10', { externalIpsec: evalIpsecRt(st), peerTargets: s93.peerTargets }).nextState;
+  st = executeLinuxCommand(st, 'ipsec statusall', { externalIpsec: evalIpsecRt(st) }).nextState;
+  assert.equal(buildLinuxObservation(s93, st, 'a', 0, makeExt93(st)).goalResults[3].passed, false, '9.3 Trap 3: must verify Cisco encaps/decaps > 0');
+
+  // Verify show crypto ipsec sa on ISR-BRANCH -> encaps/decaps > 0 -> PASS!
+  evalIpsecRt(st);
+  const shIpsec = sw93.execute('show crypto ipsec sa');
+  assert(shIpsec.output.includes('#pkts encaps: 2') && shIpsec.output.includes('#pkts decaps: 2'), '9.3 Cisco show crypto ipsec sa encaps/decaps > 0');
+  st = { ...st, ipsec: { ...st.ipsec, verifiedCiscoEncaps: true }, flags: { ...st.flags, ranCommands: [...(st.flags.ranCommands ?? []), 'cisco-ipsec-encaps-verified'] } };
+  assert.equal(buildLinuxObservation(s93, st, 'a', 0, makeExt93(st)).observation.passed, true, '9.3 PASS');
+  console.log('PASS [Wave 2 · 9.3]: strongSwan <-> Cisco ISR IPsec S2S PASS + Trap 1 (one-sided) + Trap 2 (QM_IDLE + TS_UNACCEPTABLE) + Trap 3 (encaps/decaps both sides)');
+}
+
+assert.equal(LINUX_SCENARIO_CATALOG.length, 35);
+assert.equal(LINUX_TRACKS.length, 9);
 for (const s of LINUX_SCENARIO_CATALOG) {
   const visibleBrief = s.brief ?? s.description;
   assert(
@@ -1585,6 +1789,9 @@ const preservedRefs = [
   'linux-web-502-504-postgres@1',
   'linux-web-https-tls-redirect@1',
   'linux-web-squid-forward-proxy@1',
+  'linux-vpn-wireguard-s2s@1',
+  'linux-vpn-wireguard-mtu-forward@1',
+  'linux-cisco-ipsec-s2s@1',
 ];
 const actualRefs = new Set(LINUX_SCENARIO_CATALOG.map((s) => `${s.id}@${s.revision}`));
 for (const ref of preservedRefs) {
@@ -1592,12 +1799,32 @@ for (const ref of preservedRefs) {
 }
 
 function makeLinkedSwitch(scenarioId) {
+  const is93 = scenarioId === 'linux-cisco-ipsec-s2s';
   const is92 = scenarioId === 'linux-cisco-trunk-ssh-bridge';
   return new LabEngine(ciscoIosProfile, ciscoIosCommands, {
     activeDeviceId: 'sw1',
     links: [],
     devices: {
-      sw1: is92
+      sw1: is93
+        ? {
+            id: 'sw1', hostname: 'ISR-BRANCH', vendor: 'cisco-ios', privilege: 0, modeCtx: { mode: 'exec' },
+            interfaces: {
+              'GigabitEthernet0/0': { name: 'GigabitEthernet0/0', adminUp: true, ipv4: { address: '203.0.113.2', mask: '255.255.255.252', prefix: 30 } },
+              'GigabitEthernet0/1': { name: 'GigabitEthernet0/1', adminUp: true, ipv4: { address: '10.60.2.1', mask: '255.255.255.0', prefix: 24 } },
+            },
+            vlans: {},
+            routes: [{ prefix: '0.0.0.0', prefixLen: 0, nextHop: '203.0.113.1' }],
+            acls: { 100: [{ action: 'permit', protocol: 'ip', src: '10.60.2.0 0.0.0.255', dst: '10.60.1.0 0.0.0.255' }] },
+            natVpn: {
+              ikev2Proposals: {}, ikev2Policies: {}, ipsecProfiles: {},
+              transformSets: { 'ESP-AES256-SHA256': { name: 'ESP-AES256-SHA256', enc: 'esp-aes 256', auth: 'esp-sha256-hmac' } },
+              isakmpPolicies: { 10: { id: 10, encryption: 'aes 128', hash: 'sha256', authentication: 'pre-share', group: 2 } },
+              isakmpKeys: [{ key: 'NetOpsS2S!2026', address: '203.0.113.1' }],
+              cryptoMaps: { 'VPN-MAP': { name: 'VPN-MAP', seq: 10, peer: '203.0.113.1', transformSet: 'ESP-AES256-SHA256', matchAcl: '100' } },
+              ipsecRuntime: { phase1Up: false, phase2Up: false, failureReason: 'NO_CRYPTO_MAP_APPLIED', localAddr: '203.0.113.2', peerAddr: '203.0.113.1', pktsEncaps: 0, pktsDecaps: 0 },
+            },
+          }
+        : is92
         ? {
             id: 'sw1', hostname: 'SW-EDGE', vendor: 'cisco-ios', privilege: 0, modeCtx: { mode: 'exec' },
             interfaces: {
@@ -1627,8 +1854,34 @@ function makeLinkedSwitch(scenarioId) {
 for (const scenario of LINUX_SCENARIO_CATALOG) {
   let state = scenario.initialState();
   const sw = scenario.linkedSwitchScenario ? makeLinkedSwitch(scenario.id) : undefined;
+  const getIpsecRt = () => {
+    if (!sw || scenario.id !== 'linux-cisco-ipsec-s2s') return undefined;
+    const isr = sw.getState().devices.sw1;
+    const gi00 = isr.interfaces['GigabitEthernet0/0'];
+    const ciscoCryptoMapApplied = gi00?.cryptoMap === 'VPN-MAP';
+    const pol = Object.values(isr.natVpn?.isakmpPolicies ?? {}).find(
+      (p) => (p.encryption === 'aes 256' || p.encryption === 'aes-256') && p.hash === 'sha256' && p.authentication === 'pre-share' && p.group === 14
+    );
+    const ciscoPolicyOk = Boolean(pol);
+    const local = evaluateStrongSwanLocal(state.ipsec, state.vfs['/etc/ipsec.conf']?.content, state.vfs['/etc/ipsec.secrets']?.content);
+    const phase1Up = Boolean(gi00?.adminUp && ciscoCryptoMapApplied && ciscoPolicyOk && state.ipsec.serviceActive && local.loadedIkeOk && local.pskOk);
+    const phase2Up = Boolean(phase1Up && local.phase2SelectorsMatch);
+    const failureReason = !ciscoCryptoMapApplied ? 'NO_CRYPTO_MAP_APPLIED' : !ciscoPolicyOk ? 'NO_PROPOSAL_CHOSEN' : !phase2Up ? 'TS_UNACCEPTABLE' : undefined;
+    isr.natVpn.ipsecRuntime = {
+      phase1Up, phase2Up, failureReason,
+      localAddr: '203.0.113.2', peerAddr: '203.0.113.1',
+      localIdent: '10.60.2.0/255.255.255.0/0/0', remoteIdent: '10.60.1.0/255.255.255.0/0/0',
+      pktsEncaps: state.ipsec.pktsEncaps, pktsDecaps: state.ipsec.pktsDecaps,
+    };
+    return { phase1Up, phase2Up, failureReason, ciscoPolicyOk, ciscoCryptoMapApplied };
+  };
   const evalSwitchReachable = sw
     ? (target) => {
+        if (scenario.id === 'linux-cisco-ipsec-s2s') {
+          const rt = getIpsecRt();
+          if (target === '__ipsec_p1__') return { ok: rt.ciscoPolicyOk && rt.ciscoCryptoMapApplied, detail: rt.failureReason ?? 'ok' };
+          return { ok: rt.phase2Up, detail: rt.failureReason ?? 'ok' };
+        }
         const ports = sw.getState().devices.sw1.interfaces;
         if (scenario.id === 'linux-cisco-trunk-ssh-bridge') {
           const fa1 = ports['FastEthernet0/1'];
@@ -1664,12 +1917,24 @@ for (const scenario of LINUX_SCENARIO_CATALOG) {
     if (step.console === 'switch') {
       const result = sw.execute(step.command);
       assert(!result.error, `${step.command}: ${result.output}`);
-      if (/^show\b/i.test(step.command)) {
+      if (/^(?:do\s+)?show\b/i.test(step.command)) {
+        const extra = ['cisco-diag'];
+        let nextIpsec = state.ipsec ? { ...state.ipsec } : undefined;
+        if (scenario.id === 'linux-cisco-ipsec-s2s' && nextIpsec) {
+          extra.push('cisco-ipsec-diag');
+          nextIpsec.inspectedCiscoSide = true;
+          const rtNow = getIpsecRt();
+          if (/show\s+crypto\s+ipsec\s+sa/i.test(step.command) && rtNow?.phase2Up && nextIpsec.pktsEncaps > 0 && nextIpsec.pktsDecaps > 0) {
+            extra.push('cisco-ipsec-encaps-verified');
+            nextIpsec.verifiedCiscoEncaps = true;
+          }
+        }
         state = {
           ...state,
+          ...(nextIpsec ? { ipsec: nextIpsec } : {}),
           flags: {
             ...state.flags,
-            ranCommands: Array.from(new Set([...(state.flags.ranCommands ?? []), 'cisco-diag'])),
+            ranCommands: Array.from(new Set([...(state.flags.ranCommands ?? []), ...extra])),
           },
         };
       }
@@ -1677,6 +1942,7 @@ for (const scenario of LINUX_SCENARIO_CATALOG) {
       const { nextState, result } = executeLinuxCommand(state, step.command, {
         peerTargets: scenario.peerTargets,
         externalPing: evalSwitchReachable,
+        externalIpsec: getIpsecRt(),
       });
       const isExpectedDenyTest =
         scenario.id === 'linux-perm-sudoers-delegation' && step.command.includes('/etc/shadow');
@@ -1739,6 +2005,9 @@ for (const scenario of LINUX_SCENARIO_CATALOG) {
     'linux-web-squid-forward-proxy',
     'linux-cross-topology-vlan',
     'linux-cisco-trunk-ssh-bridge',
+    'linux-vpn-wireguard-s2s',
+    'linux-vpn-wireguard-mtu-forward',
+    'linux-cisco-ipsec-s2s',
   ];
   const emptySwitchState = makeLinkedSwitch().getState();
   const prevHosts = [
@@ -1755,8 +2024,34 @@ for (const scenario of LINUX_SCENARIO_CATALOG) {
     assert(scenario, `Scenario not found: ${id}`);
     let state = scenario.initialState();
     const swR = scenario.linkedSwitchScenario ? makeLinkedSwitch(scenario.id) : undefined;
+    const getIpsecRtR = () => {
+      if (!swR || scenario.id !== 'linux-cisco-ipsec-s2s') return undefined;
+      const isr = swR.getState().devices.sw1;
+      const gi00 = isr.interfaces['GigabitEthernet0/0'];
+      const ciscoCryptoMapApplied = gi00?.cryptoMap === 'VPN-MAP';
+      const pol = Object.values(isr.natVpn?.isakmpPolicies ?? {}).find(
+        (p) => (p.encryption === 'aes 256' || p.encryption === 'aes-256') && p.hash === 'sha256' && p.authentication === 'pre-share' && p.group === 14
+      );
+      const ciscoPolicyOk = Boolean(pol);
+      const local = evaluateStrongSwanLocal(state.ipsec, state.vfs['/etc/ipsec.conf']?.content, state.vfs['/etc/ipsec.secrets']?.content);
+      const phase1Up = Boolean(gi00?.adminUp && ciscoCryptoMapApplied && ciscoPolicyOk && state.ipsec.serviceActive && local.loadedIkeOk && local.pskOk);
+      const phase2Up = Boolean(phase1Up && local.phase2SelectorsMatch);
+      const failureReason = !ciscoCryptoMapApplied ? 'NO_CRYPTO_MAP_APPLIED' : !ciscoPolicyOk ? 'NO_PROPOSAL_CHOSEN' : !phase2Up ? 'TS_UNACCEPTABLE' : undefined;
+      isr.natVpn.ipsecRuntime = {
+        phase1Up, phase2Up, failureReason,
+        localAddr: '203.0.113.2', peerAddr: '203.0.113.1',
+        localIdent: '10.60.2.0/255.255.255.0/0/0', remoteIdent: '10.60.1.0/255.255.255.0/0/0',
+        pktsEncaps: state.ipsec.pktsEncaps, pktsDecaps: state.ipsec.pktsDecaps,
+      };
+      return { phase1Up, phase2Up, failureReason, ciscoPolicyOk, ciscoCryptoMapApplied };
+    };
     const extR = swR
       ? (target) => {
+          if (scenario.id === 'linux-cisco-ipsec-s2s') {
+            const rt = getIpsecRtR();
+            if (target === '__ipsec_p1__') return { ok: rt.ciscoPolicyOk && rt.ciscoCryptoMapApplied, detail: rt.failureReason ?? 'ok' };
+            return { ok: rt.phase2Up, detail: rt.failureReason ?? 'ok' };
+          }
           const ports = swR.getState().devices.sw1.interfaces;
           if (scenario.id === 'linux-cisco-trunk-ssh-bridge') {
             const fa1 = ports['FastEthernet0/1'];
@@ -1789,13 +2084,25 @@ for (const scenario of LINUX_SCENARIO_CATALOG) {
       if (nextStep.console === 'switch') {
         const res = swR.execute(nextStep.command);
         assert(!res.error, `Re-open switch failed ${id}: ${nextStep.command}`);
-        if (/^show\b/i.test(nextStep.command)) {
-          state = { ...state, flags: { ...state.flags, ranCommands: Array.from(new Set([...(state.flags.ranCommands ?? []), 'cisco-diag'])) } };
+        if (/^(?:do\s+)?show\b/i.test(nextStep.command)) {
+          const extra = ['cisco-diag'];
+          let nextIpsec = state.ipsec ? { ...state.ipsec } : undefined;
+          if (scenario.id === 'linux-cisco-ipsec-s2s' && nextIpsec) {
+            extra.push('cisco-ipsec-diag');
+            nextIpsec.inspectedCiscoSide = true;
+            const rtNow = getIpsecRtR();
+            if (/show\s+crypto\s+ipsec\s+sa/i.test(nextStep.command) && rtNow?.phase2Up && nextIpsec.pktsEncaps > 0 && nextIpsec.pktsDecaps > 0) {
+              extra.push('cisco-ipsec-encaps-verified');
+              nextIpsec.verifiedCiscoEncaps = true;
+            }
+          }
+          state = { ...state, ...(nextIpsec ? { ipsec: nextIpsec } : {}), flags: { ...state.flags, ranCommands: Array.from(new Set([...(state.flags.ranCommands ?? []), ...extra])) } };
         }
       } else {
         const { nextState, result } = executeLinuxCommand(state, nextStep.command, {
           peerTargets: scenario.peerTargets,
           externalPing: extR,
+          externalIpsec: getIpsecRtR(),
         });
         if (!(id === 'linux-perm-sudoers-delegation' && nextStep.command.includes('/etc/shadow'))) {
           assert.equal(result.exitCode, 0, `Re-open test solve failed ${id}: ${nextStep.command}`);
@@ -1816,4 +2123,4 @@ for (const scenario of LINUX_SCENARIO_CATALOG) {
   }
 }
 
-console.log('PASS: 32/32 Linux Lab scenarios across 8 tracks + Wave-1/Wave-2 traps + 9/9 audit hardening negative tests + topology link guards + completed 1.4/2.4/3.4/4.1-4.3/4.6/5.1/5.3/6.1-6.4/9.1/9.2 reopen + snapshot budgets OK');
+console.log('PASS: 35/35 Linux Lab scenarios across 9 tracks + Wave-1/Wave-2 traps (incl. 7.1/7.2/9.3) + 9/9 audit hardening negative tests + topology link guards + completed reopen (incl. 7.1/7.2/9.3/5.3/6.1) + snapshot budgets OK');

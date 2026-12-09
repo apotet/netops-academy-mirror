@@ -10,6 +10,7 @@
  */
 
 import type { ContractRef, LabObservation, LabSnapshot } from '../core/labCoreContract';
+import { LINUX_IPSEC_93_SCENARIO, LINUX_TRACK7_VPN_SCENARIOS } from './linuxVpnScenarios';
 
 export interface VfsNode {
   readonly kind: 'dir' | 'file';
@@ -438,12 +439,16 @@ interface ParsedPingArgs {
   target?: string;
   count: number;
   sourceIface?: string;
+  packetSize?: number;
+  pmtuMode?: string;
   error?: string;
 }
 
 function parsePingArgs(args: string[]): ParsedPingArgs {
   let count = 2;
   let sourceIface: string | undefined;
+  let packetSize: number | undefined;
+  let pmtuMode: string | undefined;
   let target: string | undefined;
   const valueFlags = new Set(['-c', '-W', '-w', '-i', '-s', '-t', '-I', '-M', '-Q', '-S']);
   const boolFlags = new Set(['-n', '-q', '-4', '-6', '-v', '-a', '-A', '-D', '-O', '-f', '-R', '-b']);
@@ -470,6 +475,13 @@ function parsePingArgs(args: string[]): ParsedPingArgs {
           count = Math.min(20, Number(val));
         } else if (shortFlag === '-I') {
           sourceIface = val;
+        } else if (shortFlag === '-s') {
+          if (!/^\d+$/.test(val)) {
+            return { count, error: `ping: invalid packet size: '${val}'` };
+          }
+          packetSize = Number(val);
+        } else if (shortFlag === '-M') {
+          pmtuMode = val.toLowerCase();
         }
         continue;
       }
@@ -481,7 +493,7 @@ function parsePingArgs(args: string[]): ParsedPingArgs {
       target = token;
     }
   }
-  return { target, count, sourceIface };
+  return { target, count, sourceIface, packetSize, pmtuMode };
 }
 
 function resolveEtcHostsTarget(state: LinuxHostState, rawTarget: string): string {
@@ -872,6 +884,11 @@ export interface LinuxHostState {
   lvm?: LinuxLvmState;
   webProxy?: LinuxWebProxyState;
   squid?: LinuxSquidState;
+  wireguard?: LinuxWireGuardState;
+  ipsec?: LinuxIpsecState;
+  filterForwardPolicy?: 'ACCEPT' | 'DROP';
+  filterRules?: LinuxIptablesFilterRule[];
+  mangleRules?: LinuxIptablesMangleRule[];
   readOnlyNet?: boolean;
   logs: string[];
   flags: {
@@ -921,6 +938,309 @@ export interface LinuxSquidState {
   curlVerifiedMetadataBlocked?: boolean;
 }
 
+
+export interface LinuxIptablesFilterRule {
+  chain: 'INPUT' | 'FORWARD' | 'OUTPUT';
+  inInterface?: string;
+  outInterface?: string;
+  source?: string;
+  destination?: string;
+  protocol?: string;
+  ctstate?: string[];
+  target: 'ACCEPT' | 'DROP' | 'REJECT';
+  pkts: number;
+  bytes: number;
+}
+
+export interface LinuxIptablesMangleRule {
+  chain: 'PREROUTING' | 'FORWARD' | 'POSTROUTING' | 'OUTPUT';
+  inInterface?: string;
+  outInterface?: string;
+  protocol?: string;
+  tcpFlags?: string;
+  target: 'TCPMSS';
+  clampMssToPmtu?: boolean;
+  setMss?: number;
+  pkts: number;
+  bytes: number;
+}
+
+export interface LinuxWireGuardState {
+  readonly mode: 's2s-vlsm' | 'mtu-forward';
+  readonly iface: string;
+  readonly confPath: string;
+  readonly expectedPrivateKey: string;
+  readonly expectedLocalPublicKey: string;
+  readonly expectedPeerPublicKey: string;
+  readonly expectedEndpoint: string;
+  readonly localTunnelCidr: string;
+  readonly peerTunnelIp: string;
+  readonly remoteLanCidr: string;
+  readonly remoteTestIp: string;
+  readonly hqLanCidr: string;
+  readonly pathMtu: number;
+  loadedConf: string;
+  interfaceUp: boolean;
+  handshakeEstablished: boolean;
+  uselessRestartAttempted?: boolean;
+  pmtudReproduced?: boolean;
+  httpsVerifiedOk?: boolean;
+  largePingVerifiedOk?: boolean;
+  smallPingOk?: boolean;
+  forwardPolicyOpenedWide?: boolean;
+}
+
+export interface LinuxIpsecState {
+  readonly confPath: string;
+  readonly secretsPath: string;
+  readonly connName: string;
+  readonly leftIp: string;
+  readonly rightIp: string;
+  readonly expectedLeftSubnet: string;
+  readonly expectedRightSubnet: string;
+  readonly expectedPsk: string;
+  readonly remoteLanTestIp: string;
+  loadedConf: string;
+  loadedSecrets: string;
+  serviceActive: boolean;
+  phase1Up: boolean;
+  phase2Up: boolean;
+  failureReason?: string;
+  pktsEncaps: number;
+  pktsDecaps: number;
+  inspectedLinuxSide?: boolean;
+  inspectedCiscoSide?: boolean;
+  verifiedLinuxSa?: boolean;
+  verifiedCiscoEncaps?: boolean;
+}
+
+export interface ExternalIpsecRuntime {
+  phase1Up: boolean;
+  phase2Up: boolean;
+  failureReason?: string;
+  ciscoPolicyOk: boolean;
+  ciscoCryptoMapApplied: boolean;
+}
+
+export function normalizeLegacyBranchIpv4(raw: string): string {
+  const trimmed = raw.trim();
+  if (trimmed === '10.10.128/26') return '10.10.0.128/26';
+  if (trimmed === '10.10.140') return '10.10.0.140';
+  return trimmed;
+}
+
+export interface ParsedWireGuardConf {
+  address?: string;
+  listenPort?: number;
+  privateKey?: string;
+  mtu?: number;
+  peerPublicKey?: string;
+  endpoint?: string;
+  allowedIps: string[];
+  persistentKeepalive?: number;
+  syntaxErrors: string[];
+}
+
+export function parseWireGuardConf(content: string): ParsedWireGuardConf {
+  const res: ParsedWireGuardConf = { allowedIps: [], syntaxErrors: [] };
+  let section: 'none' | 'interface' | 'peer' = 'none';
+  for (const rawLine of content.split('\n')) {
+    const line = rawLine.replace(/#.*$/, '').trim();
+    if (!line) continue;
+    if (/^\[Interface\]$/i.test(line)) {
+      section = 'interface';
+      continue;
+    }
+    if (/^\[Peer\]$/i.test(line)) {
+      section = 'peer';
+      continue;
+    }
+    const eq = line.indexOf('=');
+    if (eq === -1) {
+      res.syntaxErrors.push(`Некорректная строка в wg0.conf: ${line}`);
+      continue;
+    }
+    const key = line.slice(0, eq).trim().toLowerCase();
+    const val = line.slice(eq + 1).trim();
+    if (section === 'interface') {
+      if (key === 'address') res.address = val;
+      else if (key === 'listenport') res.listenPort = Number(val);
+      else if (key === 'privatekey') res.privateKey = val;
+      else if (key === 'mtu') res.mtu = Number(val);
+    } else if (section === 'peer') {
+      if (key === 'publickey') res.peerPublicKey = val;
+      else if (key === 'endpoint') res.endpoint = val;
+      else if (key === 'allowedips') {
+        const items = val
+          .split(',')
+          .map((x) => normalizeLegacyBranchIpv4(x))
+          .filter(Boolean);
+        res.allowedIps.push(...items);
+      } else if (key === 'persistentkeepalive') {
+        res.persistentKeepalive = Number(val);
+      }
+    }
+  }
+  return res;
+}
+
+export function evaluateWireGuardS2s(wg: LinuxWireGuardState, confContent?: string) {
+  const parsed = parseWireGuardConf(confContent ?? wg.loadedConf);
+  const addressOk = (parsed.address ?? '').replace(/\s+/g, '') === wg.localTunnelCidr;
+  const listenPortOk = parsed.listenPort === 51820;
+  const privateKeyOk = parsed.privateKey === wg.expectedPrivateKey;
+  const peerPublicKeyOk = parsed.peerPublicKey === wg.expectedPeerPublicKey;
+  const keysSwapped =
+    parsed.peerPublicKey === wg.expectedLocalPublicKey ||
+    parsed.privateKey === wg.expectedPeerPublicKey ||
+    parsed.privateKey === wg.expectedLocalPublicKey;
+  const endpointOk = parsed.endpoint === wg.expectedEndpoint;
+  const hasDefaultZero = parsed.allowedIps.some((c) => c === '0.0.0.0/0' || c === '::/0');
+  const hasSlash24Overlap = parsed.allowedIps.some((c) => c === '10.10.0.0/24' || c === '10.10.0.0/16');
+  const hasPeerTunnel = parsed.allowedIps.some((c) => c === `${wg.peerTunnelIp}/32` || c === '10.255.0.0/30');
+  const hasRemoteLan = parsed.allowedIps.some((c) => c === wg.remoteLanCidr);
+  const onlyPeerTunnel = hasPeerTunnel && !hasRemoteLan && !hasDefaultZero && !hasSlash24Overlap;
+  const allowedIpsExact = hasPeerTunnel && hasRemoteLan && !hasDefaultZero && !hasSlash24Overlap;
+  const handshakeOk = wg.interfaceUp && privateKeyOk && peerPublicKeyOk && endpointOk && !keysSwapped;
+  const configComplete = addressOk && listenPortOk && privateKeyOk && peerPublicKeyOk && endpointOk && allowedIpsExact;
+  return {
+    parsed,
+    addressOk,
+    listenPortOk,
+    privateKeyOk,
+    peerPublicKeyOk,
+    keysSwapped,
+    endpointOk,
+    hasDefaultZero,
+    hasSlash24Overlap,
+    hasPeerTunnel,
+    hasRemoteLan,
+    onlyPeerTunnel,
+    allowedIpsExact,
+    handshakeOk,
+    configComplete,
+  };
+}
+
+export function evaluateWireGuardForward(state: LinuxHostState) {
+  const policy = state.filterForwardPolicy ?? 'ACCEPT';
+  const rules = (state.filterRules ?? []).filter((r) => r.chain === 'FORWARD' && r.target === 'ACCEPT');
+  const hasLanToWg = rules.some((r) => {
+    const inOk = r.inInterface === 'eth1' || (!r.inInterface && r.source === '10.40.1.0/24');
+    const outOk = r.outInterface === 'wg0' || (!r.outInterface && r.destination === '10.40.2.0/24');
+    return inOk && outOk;
+  });
+  const hasWgToLan = rules.some((r) => {
+    const inOk = r.inInterface === 'wg0' || (!r.inInterface && r.source === '10.40.2.0/24');
+    const outOk = r.outInterface === 'eth1' || (!r.outInterface && r.destination === '10.40.1.0/24');
+    return inOk && outOk;
+  });
+  const hasGlobalEstablished = rules.some(
+    (r) =>
+      (!r.inInterface || r.inInterface === 'wg0') &&
+      (!r.outInterface || r.outInterface === 'eth1') &&
+      (r.ctstate ?? []).some((s) => s === 'ESTABLISHED' || s === 'RELATED')
+  );
+  const returnAllowed = hasWgToLan || hasGlobalEstablished;
+  const bidirectionalTargeted = policy === 'DROP' && hasLanToWg && returnAllowed;
+  const oneWayOnly = policy === 'DROP' && ((hasLanToWg && !returnAllowed) || (!hasLanToWg && returnAllowed));
+  const trafficPermitted = policy === 'ACCEPT' || (hasLanToWg && returnAllowed);
+  const insecurePolicyAccept = policy === 'ACCEPT';
+  return {
+    policy,
+    hasLanToWg,
+    returnAllowed,
+    bidirectionalTargeted,
+    oneWayOnly,
+    trafficPermitted,
+    insecurePolicyAccept,
+  };
+}
+
+export function evaluateWireGuardMtuFix(state: LinuxHostState) {
+  const wgIface = state.interfaces.find((i) => i.name === 'wg0');
+  const currentMtu = wgIface?.mtu ?? 1500;
+  const pathMtu = state.wireguard?.pathMtu ?? 1420;
+  const mtuReduced = currentMtu <= pathMtu && currentMtu >= 1280;
+  const mangleRules = state.mangleRules ?? [];
+  const hasMssClamp = mangleRules.some(
+    (r) =>
+      r.chain === 'FORWARD' &&
+      r.target === 'TCPMSS' &&
+      (r.clampMssToPmtu === true || (r.setMss !== undefined && r.setMss >= 1200 && r.setMss <= 1380))
+  );
+  return {
+    currentMtu,
+    pathMtu,
+    mtuReduced,
+    hasMssClamp,
+    pmtudFixedForHttps: mtuReduced || hasMssClamp,
+  };
+}
+
+export interface ParsedStrongSwanConf {
+  connName?: string;
+  left?: string;
+  leftsubnet?: string;
+  right?: string;
+  rightsubnet?: string;
+  ike?: string;
+  esp?: string;
+  authby?: string;
+  auto?: string;
+}
+
+export function parseStrongSwanConf(content: string): ParsedStrongSwanConf {
+  const out: ParsedStrongSwanConf = {};
+  for (const rawLine of content.split('\n')) {
+    const line = rawLine.replace(/#.*$/, '').trim();
+    if (!line) continue;
+    const connM = line.match(/^conn\s+(\S+)/i);
+    if (connM && connM[1] !== '%default') {
+      out.connName = connM[1];
+      continue;
+    }
+    const eq = line.indexOf('=');
+    if (eq === -1) continue;
+    const k = line.slice(0, eq).trim().toLowerCase();
+    const v = line.slice(eq + 1).trim();
+    if (k === 'left') out.left = v;
+    else if (k === 'leftsubnet') out.leftsubnet = v;
+    else if (k === 'right') out.right = v;
+    else if (k === 'rightsubnet') out.rightsubnet = v;
+    else if (k === 'ike') out.ike = v;
+    else if (k === 'esp') out.esp = v;
+    else if (k === 'authby') out.authby = v;
+    else if (k === 'auto') out.auto = v;
+  }
+  return out;
+}
+
+export function evaluateStrongSwanLocal(ipsec: LinuxIpsecState, diskConf?: string, diskSecrets?: string) {
+  const loaded = parseStrongSwanConf(ipsec.loadedConf);
+  const onDisk = parseStrongSwanConf(diskConf ?? ipsec.loadedConf);
+  const secretsText = diskSecrets ?? ipsec.loadedSecrets;
+  const pskOk = secretsText.includes(ipsec.expectedPsk);
+  const loadedLeftOk = loaded.left === ipsec.leftIp && loaded.leftsubnet === ipsec.expectedLeftSubnet;
+  const loadedRightOk = loaded.right === ipsec.rightIp && loaded.rightsubnet === ipsec.expectedRightSubnet;
+  const loadedIkeOk = /aes256/i.test(loaded.ike ?? '') && /sha256/i.test(loaded.ike ?? '') && /modp2048/i.test(loaded.ike ?? '');
+  const loadedEspOk = /aes256/i.test(loaded.esp ?? '') && /sha256/i.test(loaded.esp ?? '');
+  const diskRightOk = onDisk.rightsubnet === ipsec.expectedRightSubnet;
+  const needsReload = diskRightOk && !loadedRightOk;
+  return {
+    loaded,
+    onDisk,
+    pskOk,
+    loadedLeftOk,
+    loadedRightOk,
+    loadedIkeOk,
+    loadedEspOk,
+    diskRightOk,
+    needsReload,
+    phase2SelectorsMatch: loadedLeftOk && loadedRightOk && loadedIkeOk && loadedEspOk && pskOk,
+  };
+}
+
 export type LinuxTrackId =
   | 'track-0-first-steps'
   | 'track-1-permissions'
@@ -929,6 +1249,7 @@ export type LinuxTrackId =
   | 'track-4-cross-topology'
   | 'track-5-security-firewall'
   | 'track-6-web-proxy'
+  | 'track-7-vpn'
   | 'track-9-integration';
 
 export interface LinuxTrackMeta {
@@ -990,6 +1311,13 @@ export const LINUX_TRACKS: readonly LinuxTrackMeta[] = [
     description: 'Reverse Proxy на Nginx, разбор инцидентов 502/504 с бэкендом и PostgreSQL, HTTPS/TLS и Forward Proxy Squid.',
   },
   {
+    id: 'track-7-vpn',
+    code: 'Трек 7',
+    shortLabel: 'Трек 7 · VPN и туннели',
+    title: 'Трек 7 · VPN и защищённые туннели',
+    description: 'Site-to-Site WireGuard с VLSM AllowedIPs, FORWARD firewall и устранение PMTUD/MTU blackhole.',
+  },
+  {
     id: 'track-9-integration',
     code: 'Трек 9',
     shortLabel: 'Трек 9 · Linux + Cisco',
@@ -1003,7 +1331,7 @@ export interface LinuxGoalSpec {
   readonly label: string;
   readonly check: (state: LinuxHostState, externalReachable?: (targetIp: string) => { ok: boolean; detail: string }) => boolean;
   /** Optional diagnostic notice shown when a specific negative trap causes this goal to fail (no CLI syntax). */
-  readonly failHint?: (state: LinuxHostState) => string | undefined;
+  readonly failHint?: (state: LinuxHostState, externalReachable?: (targetIp: string) => { ok: boolean; detail: string }) => string | undefined;
 }
 
 export interface LinuxScenarioSpec {
@@ -1523,6 +1851,9 @@ export const LINUX_COMMANDS_CATALOG = [
   'nginx',
   'curl',
   'openssl',
+  'wg',
+  'wg-quick',
+  'ipsec',
   'squid',
   'ufw',
   'sysctl',
@@ -1704,6 +2035,7 @@ export function executeLinuxCommand(
   options?: {
     peerTargets?: LinuxScenarioSpec['peerTargets'];
     externalPing?: (targetIp: string) => { ok: boolean; detail: string };
+    externalIpsec?: ExternalIpsecRuntime;
   }
 ): { nextState: LinuxHostState; result: LinuxExecResult } {
   const trimmed = rawLine.trim();
@@ -3112,9 +3444,11 @@ export function executeLinuxCommand(
             break;
           }
           const devName = subArgs[1] === 'dev' ? subArgs[2] : subArgs[1];
-          const stateArg = subArgs[1] === 'dev' ? subArgs[3] : subArgs[2];
-          if (!devName || (stateArg !== 'up' && stateArg !== 'down')) {
-            fail('Используйте ip link set [dev] <интерфейс> up|down');
+          const restSet = subArgs[1] === 'dev' ? subArgs.slice(3) : subArgs.slice(2);
+          const mtuIdx = restSet.indexOf('mtu');
+          const stateArg = restSet.find((t) => t === 'up' || t === 'down');
+          if (!devName || (mtuIdx === -1 && !stateArg)) {
+            fail('Используйте ip link set [dev] <интерфейс> up|down | mtu <576..9000>');
             break;
           }
           const iface = next.interfaces.find((i) => i.name === devName);
@@ -3122,15 +3456,29 @@ export function executeLinuxCommand(
             fail(`Cannot find device "${devName}"`);
             break;
           }
-          iface.adminUp = stateArg === 'up';
-          next.flags.successfulPings = [];
+          const msgs: string[] = [];
+          if (mtuIdx !== -1) {
+            const mtuVal = Number(restSet[mtuIdx + 1]);
+            if (!Number.isInteger(mtuVal) || mtuVal < 576 || mtuVal > 9000) {
+              fail(`Error: argument "${restSet[mtuIdx + 1] ?? ''}" is wrong: invalid MTU (допустимо 576..9000)`);
+              break;
+            }
+            iface.mtu = mtuVal;
+            pushUniqueFlag(next.flags, 'ranCommands', `ip-link-mtu:${iface.name}:${mtuVal}`);
+            msgs.push(`MTU интерфейса ${iface.name} установлен на ${mtuVal}.`);
+          }
+          if (stateArg) {
+            iface.adminUp = stateArg === 'up';
+            next.flags.successfulPings = [];
+            const oper = isLinuxInterfaceOperUp(iface, next.interfaces);
+            msgs.push(
+              iface.adminUp && !oper
+                ? `Интерфейс ${iface.name} административно UP, но физический линк отсутствует (NO-CARRIER, state DOWN)`
+                : `Интерфейс ${iface.name} переведён в состояние ${oper ? 'UP' : 'DOWN'}`
+            );
+          }
           mutated = true;
-          const oper = isLinuxInterfaceOperUp(iface, next.interfaces);
-          stdout = [
-            iface.adminUp && !oper
-              ? `Интерфейс ${iface.name} административно UP, но физический линк отсутствует (NO-CARRIER, state DOWN)`
-              : `Интерфейс ${iface.name} переведён в состояние ${oper ? 'UP' : 'DOWN'}`,
-          ];
+          stdout = msgs;
         } else if (action === 'add') {
           let parentName = '';
           let subName = '';
@@ -3341,11 +3689,53 @@ export function executeLinuxCommand(
           if (!lines.length) lines.push('(таблица ARP/соседей пуста)');
         }
         stdout = lines;
+      } else if (sub === 'xfrm') {
+        const xObj = subArgs[0] ?? 'state';
+        pushUniqueFlag(next.flags, 'ranCommands', `ip-xfrm-${xObj}`);
+        mutated = true;
+        if (!next.ipsec) {
+          stdout = ['(нет активных записей XFRM IPsec)'];
+        } else {
+          const rt = options?.externalIpsec;
+          const p2Up = rt ? rt.phase2Up : next.ipsec.phase2Up;
+          if (next.ipsec) {
+            next.ipsec.inspectedLinuxSide = true;
+            if (p2Up) next.ipsec.verifiedLinuxSa = true;
+          }
+          if (xObj === 'policy' || xObj === 'pol') {
+            const parsed = parseStrongSwanConf(next.ipsec.loadedConf);
+            stdout = [
+              `src ${parsed.leftsubnet ?? next.ipsec.expectedLeftSubnet} dst ${parsed.rightsubnet ?? '10.60.20.0/24'}`,
+              `	dir out priority 371839 ptype main`,
+              `	tmpl src ${next.ipsec.leftIp} dst ${next.ipsec.rightIp} proto esp reqid 1 mode tunnel`,
+              `src ${parsed.rightsubnet ?? '10.60.20.0/24'} dst ${parsed.leftsubnet ?? next.ipsec.expectedLeftSubnet}`,
+              `	dir in priority 371839 ptype main`,
+              `	tmpl src ${next.ipsec.rightIp} dst ${next.ipsec.leftIp} proto esp reqid 1 mode tunnel`,
+            ];
+          } else if (p2Up) {
+            stdout = [
+              `src ${next.ipsec.leftIp} dst ${next.ipsec.rightIp}`,
+              `	proto esp spi 0xc4a19f02 reqid 1 mode tunnel`,
+              `	auth-trunc hmac(sha256) 0x9f2c... 128`,
+              `	enc cbc(aes) 0x7b4a... (256-bit)`,
+              `	sel src ${next.ipsec.expectedLeftSubnet} dst ${next.ipsec.expectedRightSubnet}`,
+              `src ${next.ipsec.rightIp} dst ${next.ipsec.leftIp}`,
+              `	proto esp spi 0x8e31b410 reqid 1 mode tunnel`,
+              `	auth-trunc hmac(sha256) 0x41da... 128`,
+              `	enc cbc(aes) 0x3e91... (256-bit)`,
+              `	sel src ${next.ipsec.expectedRightSubnet} dst ${next.ipsec.expectedLeftSubnet}`,
+            ];
+          } else {
+            stdout = [
+              `(XFRM state пуст — Phase 2 ESP SA не установлена: ${rt?.failureReason ?? next.ipsec.failureReason ?? 'INACTIVE'})`,
+            ];
+          }
+        }
       } else {
         fail(
           sub
             ? `Object "${sub}" is unknown, try "ip help".`
-            : 'ip: используйте ip a|addr | ip l|link | ip r|route | ip n|neigh'
+            : 'ip: используйте ip a|addr | ip l|link | ip r|route | ip n|neigh | ip xfrm state|policy'
         );
       }
       break;
@@ -3361,7 +3751,7 @@ export function executeLinuxCommand(
         fail('ping: укажите целевой IP-адрес (например: ping -c 3 192.168.10.14)');
         break;
       }
-      const rawHostTarget = parsedPing.target.replace(/\.$/, '');
+      const rawHostTarget = normalizeLegacyBranchIpv4(parsedPing.target.replace(/\.$/, ''));
       const isLiteralIp = /^\d+\.\d+\.\d+\.\d+$/.test(rawHostTarget);
       let targetIp = resolveEtcHostsTarget(next, rawHostTarget);
       let resolvedViaDns = false;
@@ -3389,6 +3779,7 @@ export function executeLinuxCommand(
         });
       if (targetIp === '127.0.0.1' || targetIp === 'localhost') {
         pingOk = true;
+        if (!next.flags.successfulPings.includes(targetIp)) { next.flags.successfulPings.push(targetIp); mutated = true; }
         stdout = [
           `PING 127.0.0.1 (127.0.0.1) 56(84) bytes of data.`,
           ...buildReplies('127.0.0.1', 0.04),
@@ -3400,6 +3791,189 @@ export function executeLinuxCommand(
       if (Number.isNaN(ipToInt(targetIp))) {
         pingOk = false;
         fail(`ping: ${parsedPing.target}: Temporary failure in name resolution (проверьте /etc/hosts и /etc/resolv.conf)`);
+        break;
+      }
+
+      // WireGuard Lab 7.1 (Site-to-Site VLSM) & Lab 7.2 (FORWARD + PMTUD/MTU)
+      if (next.wireguard && (targetIp === next.wireguard.peerTunnelIp || targetIp === next.wireguard.remoteTestIp)) {
+        const wg = next.wireguard;
+        const pSize = parsedPing.packetSize ?? 56;
+        const dfSet = parsedPing.pmtuMode === 'do';
+        if (wg.mode === 's2s-vlsm') {
+          const ev = evaluateWireGuardS2s(wg, wg.loadedConf);
+          if (!wg.interfaceUp) {
+            pingOk = false;
+            stdout = [
+              `PING ${targetIp} (${targetIp}) ${pSize}(${pSize + 28}) bytes of data.`,
+              `--- ${targetIp} ping statistics ---`,
+              `${count} packets transmitted, 0 received, 100% packet loss`,
+              `Причина: интерфейс wg0 не поднят. Настройте /etc/wireguard/wg0.conf и выполните wg-quick up wg0.`,
+            ];
+            break;
+          }
+          if (!ev.handshakeOk) {
+            pingOk = false;
+            stdout = [
+              `PING ${targetIp} (${targetIp}) ${pSize}(${pSize + 28}) bytes of data.`,
+              `--- ${targetIp} ping statistics ---`,
+              `${count} packets transmitted, 0 received, 100% packet loss`,
+              ev.keysSwapped
+                ? `Причина (Ловушка 3): перепутаны ключи в /etc/wireguard/wg0.conf (handshake не установлен).`
+                : `Причина: WireGuard handshake с ${wg.expectedEndpoint} не установлен (проверьте PrivateKey, PublicKey, Endpoint).`,
+            ];
+            break;
+          }
+          if (targetIp === wg.remoteTestIp && !ev.hasRemoteLan && !ev.hasDefaultZero && !ev.hasSlash24Overlap) {
+            pingOk = false;
+            stdout = [
+              `PING ${targetIp} (${targetIp}) ${pSize}(${pSize + 28}) bytes of data.`,
+              `From ${wg.localTunnelCidr.split('/')[0]} icmp_seq=1 Destination Host Unreachable`,
+              `--- ${targetIp} ping statistics ---`,
+              `${count} packets transmitted, 0 received, 100% packet loss`,
+              `Причина (Ловушка 1): в AllowedIPs указан только туннельный адрес ${wg.peerTunnelIp}/32 без подсети филиала ${wg.remoteLanCidr}.`,
+            ];
+            break;
+          }
+          if (ev.hasDefaultZero) {
+            pingOk = false;
+            stdout = [
+              `PING ${targetIp} (${targetIp}) ${pSize}(${pSize + 28}) bytes of data.`,
+              `--- ${targetIp} ping statistics ---`,
+              `${count} packets transmitted, 0 received, 100% packet loss`,
+              `Причина (Ловушка 2): AllowedIPs = 0.0.0.0/0 перехватил default-маршрут и сломал WAN-связность HQ. Укажите узкие префиксы: ${wg.peerTunnelIp}/32, ${wg.remoteLanCidr}.`,
+            ];
+            break;
+          }
+          if (ev.hasSlash24Overlap) {
+            pingOk = false;
+            stdout = [
+              `PING ${targetIp} (${targetIp}) ${pSize}(${pSize + 28}) bytes of data.`,
+              `--- ${targetIp} ping statistics ---`,
+              `${count} packets transmitted, 0 received, 100% packet loss`,
+              `Причина (Ловушка 3): 10.10.0.0/24 в AllowedIPs перекрывает локальную подсеть HQ 10.10.0.0/25! Укажите точную VLSM-маску ${wg.remoteLanCidr}.`,
+            ];
+            break;
+          }
+          pingOk = true;
+          if (!next.flags.successfulPings.includes(targetIp)) { next.flags.successfulPings.push(targetIp); mutated = true; }
+          stdout = [
+            `PING ${targetIp} (${targetIp}) ${pSize}(${pSize + 28}) bytes of data.`,
+            ...buildReplies(targetIp, targetIp === wg.peerTunnelIp ? 11.4 : 13.8, ' (via wg0)'),
+            `--- ${targetIp} ping statistics ---`,
+            `${count} packets transmitted, ${count} received, 0% packet loss`,
+          ];
+          break;
+        }
+        // Lab 7.2: mtu-forward
+        const fwd = evaluateWireGuardForward(next);
+        const mtuFix = evaluateWireGuardMtuFix(next);
+        if (targetIp === wg.peerTunnelIp) {
+          pingOk = true;
+          if (!next.flags.successfulPings.includes(targetIp)) { next.flags.successfulPings.push(targetIp); mutated = true; }
+          stdout = [
+            `PING ${targetIp} (${targetIp}) ${pSize}(${pSize + 28}) bytes of data.`,
+            ...buildReplies(targetIp, 9.2, ' (via wg0)'),
+            `--- ${targetIp} ping statistics ---`,
+            `${count} packets transmitted, ${count} received, 0% packet loss`,
+          ];
+          break;
+        }
+        // Target is remote branch host 10.40.2.20
+        const ipPacketLen = pSize + 28;
+        if (!fwd.trafficPermitted) {
+          pingOk = false;
+          if (dfSet && pSize >= 1393) wg.pmtudReproduced = true;
+          mutated = true;
+          stdout = [
+            `PING ${targetIp} (${targetIp}) ${pSize}(${ipPacketLen}) bytes of data.`,
+            `--- ${targetIp} ping statistics ---`,
+            `${count} packets transmitted, 0 received, 100% packet loss`,
+            fwd.oneWayOnly
+              ? `Причина (Ловушка 2): в iptables FORWARD разрешено только одно направление — ответные пакеты с wg0 на eth1 отбрасываются политикой DROP.`
+              : `Причина: цепочка iptables FORWARD имеет политику DROP и не пропускает транзит eth1 <-> wg0.`,
+          ];
+          break;
+        }
+        if (dfSet && ipPacketLen > mtuFix.currentMtu) {
+          pingOk = false;
+          wg.pmtudReproduced = true;
+          mutated = true;
+          stdout = [
+            `PING ${targetIp} (${targetIp}) ${pSize}(${ipPacketLen}) bytes of data.`,
+            `ping: local error: message too long, mtu=${mtuFix.currentMtu}`,
+            `--- ${targetIp} ping statistics ---`,
+            `${count} packets transmitted, 0 received, +${count} errors, 100% packet loss`,
+          ];
+          break;
+        }
+        if (ipPacketLen > wg.pathMtu) {
+          pingOk = false;
+          wg.pmtudReproduced = true;
+          mutated = true;
+          stdout = [
+            `PING ${targetIp} (${targetIp}) ${pSize}(${ipPacketLen}) bytes of data.`,
+            `--- ${targetIp} ping statistics ---`,
+            `${count} packets transmitted, 0 received, 100% packet loss`,
+            `Причина (PMTUD blackhole): размер IP-пакета ${ipPacketLen} байт превышает полезный MTU WireGuard (${wg.pathMtu}), а wg0 имеет завышенный MTU ${mtuFix.currentMtu}.`,
+          ];
+          break;
+        }
+        pingOk = true;
+        if (!next.flags.successfulPings.includes(targetIp)) { next.flags.successfulPings.push(targetIp); mutated = true; }
+        if (pSize <= 100) wg.smallPingOk = true;
+        if (pSize >= 1200 && pSize <= 1392) wg.largePingVerifiedOk = true;
+        mutated = true;
+        stdout = [
+          `PING ${targetIp} (${targetIp}) ${pSize}(${ipPacketLen}) bytes of data.`,
+          ...buildReplies(targetIp, 14.5, ' (via eth1 -> wg0)'),
+          `--- ${targetIp} ping statistics ---`,
+          `${count} packets transmitted, ${count} received, 0% packet loss`,
+        ];
+        if (pSize <= 100 && !mtuFix.pmtudFixedForHttps) {
+          stdout.push('Внимание (Ловушка 1): малые ICMP-пакеты проходят, но крупный трафик (HTTPS/TLS) по-прежнему упирается в PMTUD blackhole из-за MTU 1500 на wg0! Проверьте ping -M do -s 1400 10.40.2.20 и curl https://10.40.2.20.');
+        }
+        break;
+      }
+
+      // IPsec Lab 9.3: vpn-gw01 <-> ISR-BRANCH (10.60.2.10)
+      if (next.ipsec && targetIp === next.ipsec.remoteLanTestIp) {
+        const ipsec = next.ipsec;
+        const rt = options?.externalIpsec;
+        const p1 = rt ? rt.phase1Up : ipsec.phase1Up;
+        const p2 = rt ? rt.phase2Up : ipsec.phase2Up;
+        if (!p1) {
+          pingOk = false;
+          stdout = [
+            `PING ${targetIp} (${targetIp}) 56(84) bytes of data.`,
+            `--- ${targetIp} ping statistics ---`,
+            `${count} packets transmitted, 0 received, 100% packet loss`,
+            `Причина: IPsec Phase 1 (IKE) с ISR-BRANCH (${ipsec.rightIp}) не установлена (${rt?.failureReason ?? ipsec.failureReason ?? 'NO_PROPOSAL_CHOSEN'}). Проверьте обе стороны!`,
+          ];
+          break;
+        }
+        if (!p2) {
+          pingOk = false;
+          stdout = [
+            `PING ${targetIp} (${targetIp}) 56(84) bytes of data.`,
+            `--- ${targetIp} ping statistics ---`,
+            `${count} packets transmitted, 0 received, 100% packet loss`,
+            `Причина (Ловушка 2): Phase 1 активна (QM_IDLE), но Phase 2 (ESP Child SA) отклонена (${rt?.failureReason ?? ipsec.failureReason ?? 'TS_UNACCEPTABLE'}) — сверьте rightsubnet в /etc/ipsec.conf с подсетью филиала 10.60.2.0/24.`,
+          ];
+          break;
+        }
+        pingOk = true;
+        if (!next.flags.successfulPings.includes(targetIp)) { next.flags.successfulPings.push(targetIp); mutated = true; }
+        ipsec.phase1Up = true;
+        ipsec.phase2Up = true;
+        ipsec.pktsEncaps += count;
+        ipsec.pktsDecaps += count;
+        mutated = true;
+        stdout = [
+          `PING ${targetIp} (${targetIp}) 56(84) bytes of data.`,
+          ...buildReplies(targetIp, 12.1, ' (ESP tunnel -> ISR-BRANCH)'),
+          `--- ${targetIp} ping statistics ---`,
+          `${count} packets transmitted, ${count} received, 0% packet loss`,
+        ];
         break;
       }
       // Select egress NIC via -I (supports interface name, local interface IP, or LAN subnet client IP), then LPM
@@ -3611,6 +4185,7 @@ export function executeLinuxCommand(
               pushUniqueFlag(next.flags, 'ranCommands', 'nat-ping-lan-ok');
               mutated = true;
               pingOk = true;
+              if (!next.flags.successfulPings.includes(targetIp)) { next.flags.successfulPings.push(targetIp); mutated = true; }
               stdout = [
                 `PING ${targetIp} (${targetIp}) from ${primaryAddr.address} (${primaryNic.name}) 56(84) bytes of data.`,
                 ...buildReplies(targetIp, 11.4, wanAddr ? ` [NAT MASQUERADE via eth0 ${wanAddr}]` : ''),
@@ -4347,17 +4922,28 @@ export function executeLinuxCommand(
       if (!next.nat) {
         next.nat = { ipForward: 0, natRules: [] };
       }
+      if (!next.filterRules) next.filterRules = [];
+      if (!next.mangleRules) next.mangleRules = [];
+      if (!next.filterForwardPolicy) next.filterForwardPolicy = 'ACCEPT';
+
       let table = 'filter';
-      let action: 'list' | 'save' | 'append' | 'insert' | 'delete' | 'flush' | null = null;
+      let action: 'list' | 'save' | 'append' | 'insert' | 'delete' | 'flush' | 'policy' | null = null;
       let chain = '';
+      let policyTarget: 'ACCEPT' | 'DROP' | undefined;
       let deleteNum: number | null = null;
       let source: string | undefined;
+      let destination: string | undefined;
+      let inIface: string | undefined;
       let outIface: string | undefined;
+      let protocol: string | undefined;
+      let ctstate: string[] | undefined;
+      let tcpFlags: string | undefined;
+      let clampMssToPmtu = false;
+      let setMss: number | undefined;
       let target: string | undefined;
       let verbose = false;
       let lineNumbers = false;
 
-      // Expand combined short flags like -Lnv, -nvL, -nL
       const expandedArgs: string[] = [];
       for (const a of args) {
         if (/^-[LnSvF]+$/.test(a) && a.length > 2) {
@@ -4381,6 +4967,11 @@ export function executeLinuxCommand(
           if (expandedArgs[i + 1] && !expandedArgs[i + 1].startsWith('-')) {
             chain = expandedArgs[++i].toUpperCase();
           }
+        } else if (a === '-P' || a === '--policy') {
+          action = 'policy';
+          chain = (expandedArgs[++i] ?? '').toUpperCase();
+          const pt = (expandedArgs[++i] ?? '').toUpperCase();
+          if (pt === 'ACCEPT' || pt === 'DROP') policyTarget = pt;
         } else if (a === '-A' || a === '--append') {
           action = 'append';
           chain = (expandedArgs[++i] ?? '').toUpperCase();
@@ -4401,26 +4992,43 @@ export function executeLinuxCommand(
           }
         } else if (a === '-s' || a === '--source') {
           source = expandedArgs[++i];
+        } else if (a === '-d' || a === '--destination') {
+          destination = expandedArgs[++i];
+        } else if (a === '-i' || a === '--in-interface') {
+          inIface = expandedArgs[++i];
         } else if (a === '-o' || a === '--out-interface') {
           outIface = expandedArgs[++i];
+        } else if (a === '-p' || a === '--protocol') {
+          protocol = (expandedArgs[++i] ?? '').toLowerCase();
+        } else if (a === '-m' && expandedArgs[i + 1]) {
+          i += 1; // e.g. conntrack, state, tcp
+        } else if ((a === '--ctstate' || a === '--state') && expandedArgs[i + 1]) {
+          ctstate = expandedArgs[++i].toUpperCase().split(',').map((x) => x.trim()).filter(Boolean);
+        } else if (a === '--tcp-flags' && expandedArgs[i + 1] && expandedArgs[i + 2]) {
+          tcpFlags = `${expandedArgs[++i]} ${expandedArgs[++i]}`;
+        } else if (a === '--clamp-mss-to-pmtu') {
+          clampMssToPmtu = true;
+        } else if (a === '--set-mss' && expandedArgs[i + 1]) {
+          setMss = Number(expandedArgs[++i]);
         } else if (a === '-j' || a === '--jump') {
           target = (expandedArgs[++i] ?? '').toUpperCase();
         } else if (a === '-v' || a === '--verbose') {
           verbose = true;
         } else if (a === '-n' || a === '--numeric') {
-          // numeric output (always used)
+          // numeric output
         } else if (a === '--line-numbers') {
           lineNumbers = true;
-        } else if (a === '-i' && expandedArgs[i + 1]) {
-          i += 1; // ignore -i for POSTROUTING error handled below
-          fail('iptables: Can\'t use -i with POSTROUTING (для исходящего интерфейса используйте -o)');
-          break;
         }
       }
       if (exitCode !== 0) break;
 
+      if (table === 'nat' && inIface && chain === 'POSTROUTING') {
+        fail("iptables: Can't use -i with POSTROUTING (для исходящего интерфейса используйте -o)");
+        break;
+      }
+
       if (!action) {
-        fail('iptables: укажите действие (-L, -S, -A POSTROUTING ..., -D POSTROUTING ..., -F)');
+        fail('iptables: укажите действие (-L, -S, -A ..., -I ..., -D ..., -F, -P ...)');
         break;
       }
 
@@ -4449,14 +5057,15 @@ export function executeLinuxCommand(
                 ),
             ];
           } else {
-            for (const ch of chains) {
-              const rules = next.nat.natRules.filter((r) => r.chain === ch);
-              stdout.push(`Chain ${ch} (policy ACCEPT 0 packets, 0 bytes)`);
+            stdout = [];
+            for (const c of chains) {
+              stdout.push(`Chain ${c} (policy ACCEPT${verbose ? ' 0 packets, 0 bytes' : ''})`);
               stdout.push(
                 verbose
                   ? `${lineNumbers ? 'num  ' : ''}pkts bytes target     prot opt in     out     source               destination`
                   : `${lineNumbers ? 'num  ' : ''}target     prot opt source               destination`
               );
+              const rules = next.nat.natRules.filter((r) => r.chain === c);
               rules.forEach((r, idx) => {
                 const numCol = lineNumbers ? `${String(idx + 1).padEnd(5)}` : '';
                 if (verbose) {
@@ -4471,18 +5080,222 @@ export function executeLinuxCommand(
               });
             }
           }
+        } else if (table === 'mangle') {
+          if (pushUniqueFlag(next.flags, 'ranCommands', 'iptables-mangle-list')) mutated = true;
+          if (action === 'save') {
+            stdout = [
+              '-P PREROUTING ACCEPT',
+              '-P FORWARD ACCEPT',
+              '-P POSTROUTING ACCEPT',
+              ...next.mangleRules
+                .filter((r) => !chain || r.chain === chain)
+                .map(
+                  (r) =>
+                    `-A ${r.chain}${r.inInterface ? ` -i ${r.inInterface}` : ''}${r.outInterface ? ` -o ${r.outInterface}` : ''}${r.protocol ? ` -p ${r.protocol}` : ''}${r.tcpFlags ? ` --tcp-flags ${r.tcpFlags}` : ''} -j TCPMSS${r.clampMssToPmtu ? ' --clamp-mss-to-pmtu' : r.setMss ? ` --set-mss ${r.setMss}` : ''}`
+                ),
+            ];
+          } else {
+            const mChains: Array<'PREROUTING' | 'FORWARD' | 'POSTROUTING'> = chain
+              ? ([chain] as Array<'PREROUTING' | 'FORWARD' | 'POSTROUTING'>)
+              : ['PREROUTING', 'FORWARD', 'POSTROUTING'];
+            stdout = [];
+            for (const c of mChains) {
+              stdout.push(`Chain ${c} (policy ACCEPT)`);
+              stdout.push('target     prot opt in     out     source               destination');
+              for (const r of next.mangleRules.filter((x) => x.chain === c)) {
+                stdout.push(
+                  `TCPMSS     ${(r.protocol ?? 'tcp').padEnd(4)} --  ${(r.inInterface ?? '*').padEnd(6)} ${(r.outInterface ?? '*').padEnd(7)} 0.0.0.0/0            0.0.0.0/0            ${r.clampMssToPmtu ? 'TCPMSS clamp to PMTU' : `TCPMSS set ${r.setMss}`}`
+                );
+              }
+            }
+          }
         } else {
+          if (pushUniqueFlag(next.flags, 'ranCommands', 'iptables-filter-list')) mutated = true;
+          const fChains: Array<'INPUT' | 'FORWARD' | 'OUTPUT'> = chain
+            ? ([chain] as Array<'INPUT' | 'FORWARD' | 'OUTPUT'>)
+            : ['INPUT', 'FORWARD', 'OUTPUT'];
+          if (action === 'save') {
+            stdout = [
+              '-P INPUT ACCEPT',
+              `-P FORWARD ${next.filterForwardPolicy}`,
+              '-P OUTPUT ACCEPT',
+              ...next.filterRules
+                .filter((r) => !chain || r.chain === chain)
+                .map(
+                  (r) =>
+                    `-A ${r.chain}${r.inInterface ? ` -i ${r.inInterface}` : ''}${r.outInterface ? ` -o ${r.outInterface}` : ''}${r.source ? ` -s ${r.source}` : ''}${r.destination ? ` -d ${r.destination}` : ''}${r.ctstate?.length ? ` -m conntrack --ctstate ${r.ctstate.join(',')}` : ''} -j ${r.target}`
+                ),
+            ];
+          } else {
+            stdout = [];
+            for (const c of fChains) {
+              const pol = c === 'FORWARD' ? next.filterForwardPolicy : 'ACCEPT';
+              stdout.push(`Chain ${c} (policy ${pol}${verbose ? ' 0 packets, 0 bytes' : ''})`);
+              stdout.push(
+                verbose
+                  ? `${lineNumbers ? 'num  ' : ''}pkts bytes target     prot opt in     out     source               destination`
+                  : `${lineNumbers ? 'num  ' : ''}target     prot opt source               destination`
+              );
+              const rules = next.filterRules.filter((r) => r.chain === c);
+              rules.forEach((r, idx) => {
+                const numCol = lineNumbers ? `${String(idx + 1).padEnd(5)}` : '';
+                const extra = r.ctstate?.length ? ` ctstate ${r.ctstate.join(',')}` : '';
+                if (verbose) {
+                  stdout.push(
+                    `${numCol}${String(r.pkts).padStart(4)} ${String(r.bytes).padStart(5)} ${r.target.padEnd(10)} ${(r.protocol ?? 'all').padEnd(4)} --  ${(r.inInterface ?? '*').padEnd(6)} ${(r.outInterface ?? '*').padEnd(7)} ${(r.source ?? '0.0.0.0/0').padEnd(20)} ${r.destination ?? '0.0.0.0/0'}${extra}`
+                  );
+                } else {
+                  stdout.push(
+                    `${numCol}${r.target.padEnd(10)} ${(r.protocol ?? 'all').padEnd(4)} --  ${(r.source ?? '0.0.0.0/0').padEnd(20)} ${r.destination ?? '0.0.0.0/0'}${r.inInterface || r.outInterface ? `  /* in:${r.inInterface ?? '*'} out:${r.outInterface ?? '*'} */` : ''}${extra}`
+                  );
+                }
+              });
+            }
+          }
+        }
+        break;
+      }
+
+      if (action === 'policy') {
+        if (table !== 'filter' || chain !== 'FORWARD' || !policyTarget) {
+          fail('iptables: используйте iptables -P FORWARD ACCEPT|DROP');
+          break;
+        }
+        next.filterForwardPolicy = policyTarget;
+        mutated = true;
+        if (policyTarget === 'ACCEPT' && next.wireguard?.mode === 'mtu-forward') {
+          next.wireguard.forwardPolicyOpenedWide = true;
           stdout = [
-            'Chain INPUT (policy ACCEPT)',
-            'Chain FORWARD (policy ACCEPT)',
-            'Chain OUTPUT (policy ACCEPT)',
+            'Политика FORWARD изменена на ACCEPT.',
+            'ПРЕДУПРЕЖДЕНИЕ БЕЗОПАСНОСТИ (Ловушка 3): открытие всей цепочки FORWARD политикой ACCEPT нарушает принцип минимальных привилегий! Верните iptables -P FORWARD DROP и добавьте целевые правила для eth1 <-> wg0.',
           ];
+        } else {
+          if (next.wireguard?.mode === 'mtu-forward') next.wireguard.forwardPolicyOpenedWide = false;
+          stdout = [`Политика цепочки filter/FORWARD установлена в ${policyTarget}.`];
+        }
+        break;
+      }
+
+      if (table === 'filter') {
+        if (action === 'flush') {
+          next.filterRules = chain ? next.filterRules.filter((r) => r.chain !== chain) : [];
+          mutated = true;
+          stdout = [`Таблица filter${chain ? ` (${chain})` : ''} очищена.`];
+          break;
+        }
+        if (action === 'delete') {
+          const chainRules = next.filterRules.filter((r) => r.chain === chain);
+          if (deleteNum !== null) {
+            if (deleteNum < 1 || deleteNum > chainRules.length) {
+              fail(`iptables: Index of deletion too big (${deleteNum})`);
+              break;
+            }
+            const toRemove = chainRules[deleteNum - 1];
+            const idx = next.filterRules.indexOf(toRemove);
+            if (idx >= 0) next.filterRules.splice(idx, 1);
+            mutated = true;
+            stdout = [`Правило #${deleteNum} удалено из filter/${chain}.`];
+          } else {
+            const idx = next.filterRules.findIndex(
+              (r) =>
+                r.chain === chain &&
+                (!inIface || r.inInterface === inIface) &&
+                (!outIface || r.outInterface === outIface) &&
+                (!target || r.target === target)
+            );
+            if (idx === -1) {
+              fail('iptables: Bad rule (does a matching rule exist in that chain?).');
+              break;
+            }
+            next.filterRules.splice(idx, 1);
+            mutated = true;
+            stdout = [`Правило удалено из filter/${chain}.`];
+          }
+          break;
+        }
+        if (action === 'append' || action === 'insert') {
+          if (chain !== 'INPUT' && chain !== 'FORWARD' && chain !== 'OUTPUT') {
+            fail(`iptables: No chain/target/match by that name ('${chain}')`);
+            break;
+          }
+          if (target !== 'ACCEPT' && target !== 'DROP' && target !== 'REJECT') {
+            fail('iptables: укажите корректный target (-j ACCEPT|DROP|REJECT)');
+            break;
+          }
+          if (inIface && !next.interfaces.some((x) => x.name === inIface)) {
+            fail(`iptables: неизвестный интерфейс '${inIface}' (проверьте ip a)`);
+            break;
+          }
+          if (outIface && !next.interfaces.some((x) => x.name === outIface)) {
+            fail(`iptables: неизвестный интерфейс '${outIface}' (проверьте ip a)`);
+            break;
+          }
+          const rule: LinuxIptablesFilterRule = {
+            chain,
+            inInterface: inIface,
+            outInterface: outIface,
+            source,
+            destination,
+            protocol,
+            ctstate,
+            target,
+            pkts: 0,
+            bytes: 0,
+          };
+          if (action === 'insert') next.filterRules.unshift(rule);
+          else next.filterRules.push(rule);
+          pushUniqueFlag(next.flags, 'ranCommands', `iptables-filter-add:${chain}`);
+          mutated = true;
+          stdout = [
+            `Правило добавлено в filter/${chain}${inIface ? ` -i ${inIface}` : ''}${outIface ? ` -o ${outIface}` : ''}${ctstate?.length ? ` --ctstate ${ctstate.join(',')}` : ''} -j ${target}.`,
+          ];
+          break;
+        }
+        break;
+      }
+
+      if (table === 'mangle') {
+        if (action === 'flush') {
+          next.mangleRules = chain ? next.mangleRules.filter((r) => r.chain !== chain) : [];
+          mutated = true;
+          stdout = [`Таблица mangle${chain ? ` (${chain})` : ''} очищена.`];
+          break;
+        }
+        if (action === 'append' || action === 'insert') {
+          if (chain !== 'FORWARD' && chain !== 'POSTROUTING' && chain !== 'PREROUTING' && chain !== 'OUTPUT') {
+            fail(`iptables: No chain by that name in mangle ('${chain}')`);
+            break;
+          }
+          if (target !== 'TCPMSS' || (!clampMssToPmtu && setMss === undefined)) {
+            fail('iptables -t mangle: укажите -p tcp --tcp-flags SYN,RST SYN -j TCPMSS --clamp-mss-to-pmtu (или --set-mss <N>)');
+            break;
+          }
+          const mRule: LinuxIptablesMangleRule = {
+            chain,
+            inInterface: inIface,
+            outInterface: outIface,
+            protocol: protocol ?? 'tcp',
+            tcpFlags: tcpFlags ?? 'SYN,RST SYN',
+            target: 'TCPMSS',
+            clampMssToPmtu,
+            setMss,
+            pkts: 0,
+            bytes: 0,
+          };
+          if (action === 'insert') next.mangleRules.unshift(mRule);
+          else next.mangleRules.push(mRule);
+          pushUniqueFlag(next.flags, 'ranCommands', 'iptables-mangle-tcpmss');
+          mutated = true;
+          stdout = [
+            `Правило TCPMSS добавлено в mangle/${chain} (${clampMssToPmtu ? '--clamp-mss-to-pmtu' : `--set-mss ${setMss}`}).`,
+          ];
+          break;
         }
         break;
       }
 
       if (table !== 'nat') {
-        fail('iptables: для NAT используйте таблицу nat (-t nat)');
+        fail(`iptables: неподдерживаемая таблица '${table}' (доступны filter, nat, mangle)`);
         break;
       }
 
@@ -4916,6 +5729,88 @@ export function executeLinuxCommand(
           if (!testedFresh) {
             stdout.push('Внимание: Squid перезагружен без предварительной проверки (squid -k parse). Выполните sudo squid -k parse и повторите reload.');
           }
+          break;
+        }
+
+        if (svc.name === 'wg-quick@wg0' && next.wireguard) {
+          const wg = next.wireguard;
+          const diskConf = next.vfs[wg.confPath]?.content ?? '';
+          const parsed = parseWireGuardConf(diskConf);
+          if (parsed.syntaxErrors.length) {
+            fail(`Job for wg-quick@wg0.service failed: ${parsed.syntaxErrors[0]}`);
+            break;
+          }
+          if (wg.mode === 'mtu-forward') {
+            const fwd = evaluateWireGuardForward(next);
+            const mtuFix = evaluateWireGuardMtuFix(next);
+            const confMtuReduced = parsed.mtu !== undefined && parsed.mtu <= wg.pathMtu && parsed.mtu >= 1280;
+            if (confMtuReduced) {
+              const wgIf = next.interfaces.find((x) => x.name === wg.iface);
+              if (wgIf) wgIf.mtu = parsed.mtu!;
+            }
+            wg.loadedConf = diskConf;
+            wg.interfaceUp = true;
+            svc.status = 'active';
+            pushUniqueFlag(next.flags, 'ranCommands', `systemctl-${action}:wg-quick@wg0`);
+            mutated = true;
+            if (!fwd.trafficPermitted && !mtuFix.pmtudFixedForHttps && !confMtuReduced) {
+              wg.uselessRestartAttempted = true;
+              stdout = [
+                'Сервис wg-quick@wg0 перезапущен, но сбой НЕ устранён!',
+                'Предупреждение (Ловушка 3): WireGuard handshake уже был активен — перезапуск wg0 не чинит политику iptables FORWARD DROP и завышенный MTU 1500.',
+              ];
+            } else {
+              stdout = [`Сервис wg-quick@wg0 успешно ${action === 'reload' ? 'перечитан' : 'запущен'} (MTU ${next.interfaces.find((x) => x.name === wg.iface)?.mtu ?? 1420}).`];
+            }
+            break;
+          }
+          // 7.1 s2s-vlsm
+          const ev = evaluateWireGuardS2s(wg, diskConf);
+          wg.loadedConf = diskConf;
+          wg.interfaceUp = true;
+          wg.handshakeEstablished = ev.handshakeOk;
+          let wgIf = next.interfaces.find((x) => x.name === wg.iface);
+          const addrParts = (parsed.address ?? wg.localTunnelCidr).split('/');
+          const parsedIp = addrParts[0] && !Number.isNaN(ipToInt(addrParts[0])) ? { address: addrParts[0], prefix: Number(addrParts[1] || 30) } : undefined;
+          if (!wgIf) {
+            wgIf = {
+              name: wg.iface,
+              mac: '00:00:00:00:00:00',
+              adminUp: true,
+              carrierUp: true,
+              mtu: parsed.mtu ?? 1420,
+              ipv4: parsedIp,
+            };
+            next.interfaces.push(wgIf);
+          } else {
+            wgIf.adminUp = true;
+            wgIf.mtu = parsed.mtu ?? 1420;
+            if (parsedIp) wgIf.ipv4 = parsedIp;
+          }
+          next.routes = next.routes.filter((r) => r.dev !== wg.iface);
+          if (parsedIp) {
+            next.routes.push({ destination: connectedDestination(parsedIp), dev: wg.iface, scope: 'link' });
+          }
+          for (const cidr of parsed.allowedIps) {
+            if (!next.routes.some((r) => r.destination === cidr && r.dev === wg.iface)) {
+              next.routes.push({ destination: cidr, dev: wg.iface, scope: 'link' });
+            }
+          }
+          svc.status = 'active';
+          pushUniqueFlag(next.flags, 'ranCommands', `systemctl-${action}:wg-quick@wg0`);
+          mutated = true;
+          stdout = [`Сервис wg-quick@wg0 запущен (${wg.iface} UP, ${ev.handshakeOk ? 'handshake OK' : 'handshake не установлен — проверьте ключи и Endpoint'}).${ev.hasDefaultZero ? ' ВНИМАНИЕ (Ловушка 2): AllowedIPs = 0.0.0.0/0 перехватил default route!' : ''}`];
+          break;
+        }
+        if ((svc.name === 'strongswan' || svc.name === 'strongswan-starter') && next.ipsec) {
+          const ipsec = next.ipsec;
+          ipsec.loadedConf = next.vfs[ipsec.confPath]?.content ?? ipsec.loadedConf;
+          ipsec.loadedSecrets = next.vfs[ipsec.secretsPath]?.content ?? ipsec.loadedSecrets;
+          ipsec.serviceActive = true;
+          svc.status = 'active';
+          pushUniqueFlag(next.flags, 'ranCommands', `systemctl-${action}:strongswan`);
+          mutated = true;
+          stdout = [`Сервис strongswan.service ${action === 'reload' ? 'перечитал конфигурацию' : 'перезапущен'} (инициирована пересборка IKE/IPsec SA для ${ipsec.connName}).`];
           break;
         }
 
@@ -5855,6 +6750,40 @@ export function executeLinuxCommand(
       const effectiveHost = (headers['host'] || parsedUrl.hostname).toLowerCase();
       const port = parsedUrl.port ? Number(parsedUrl.port) : parsedUrl.protocol === 'https:' ? 443 : 80;
 
+      // Mode 7.2: WireGuard HTTPS PMTUD verification (https://10.40.2.20)
+      if (next.wireguard?.mode === 'mtu-forward' && (parsedUrl.hostname === next.wireguard.remoteTestIp || parsedUrl.hostname === 'branch-web.corp.local')) {
+        const wg = next.wireguard;
+        const fwd = evaluateWireGuardForward(next);
+        const mtuFix = evaluateWireGuardMtuFix(next);
+        if (!fwd.trafficPermitted) {
+          wg.pmtudReproduced = true;
+          fail(
+            fwd.oneWayOnly
+              ? `curl: (28) Failed to connect to ${parsedUrl.hostname} port ${port}: Connection timed out (Ловушка 2: FORWARD открыт только в одну сторону — нет возврата wg0 -> eth1)`
+              : `curl: (28) Failed to connect to ${parsedUrl.hostname} port ${port}: Connection timed out (iptables FORWARD DROP блокирует трафик eth1 <-> wg0)`
+          );
+          break;
+        }
+        if (!mtuFix.pmtudFixedForHttps) {
+          wg.pmtudReproduced = true;
+          fail(
+            `curl: (28) Operation timed out during TLS handshake with ${parsedUrl.hostname}:${port} (PMTUD blackhole: TCP SYN прошёл, но крупный TLS ServerHello > ${wg.pathMtu} байт теряется из-за wg0 MTU ${mtuFix.currentMtu} без TCPMSS clamp!)`
+          );
+          break;
+        }
+        wg.httpsVerifiedOk = true;
+        pushUniqueFlag(next.flags, 'ranCommands', 'curl-wg-https-ok');
+        stdout = [
+          'HTTP/1.1 200 OK',
+          'Server: nginx/1.24.0',
+          'Content-Type: application/json',
+          `X-Tunnel-Path: eth1 -> wg0 (MTU ${mtuFix.currentMtu}${mtuFix.hasMssClamp ? ', TCPMSS clamped' : ''}) -> ${wg.remoteTestIp}`,
+          '',
+          ...(headOnly ? [] : ['{"service":"branch-web20","tls":"TLSv1.3","status":"ok"}']),
+        ];
+        break;
+      }
+
       // Mode 6.4: Squid Forward Proxy
       if (next.squid) {
         const sq = next.squid;
@@ -6150,6 +7079,278 @@ export function executeLinuxCommand(
       } else {
         fail(`${cmd}: connect to host ${hostArg} port ${portArg}: Connection timed out`);
       }
+      break;
+    }
+
+    case 'wg': {
+      const sub = args[0] ?? 'show';
+      if (!next.wireguard) {
+        stdout = ['(нет активных интерфейсов WireGuard)'];
+        break;
+      }
+      const wg = next.wireguard;
+      pushUniqueFlag(next.flags, 'ranCommands', `wg-${sub}`);
+      mutated = true;
+      if (sub === 'show' || sub === 'showconf') {
+        if (!wg.interfaceUp) {
+          stdout = ['(интерфейс wg0 не поднят — настройте /etc/wireguard/wg0.conf и выполните wg-quick up wg0)'];
+          break;
+        }
+        if (wg.mode === 'mtu-forward') {
+          const wgIf = next.interfaces.find((x) => x.name === wg.iface);
+          stdout = [
+            `interface: ${wg.iface}`,
+            `  public key: ${wg.expectedLocalPublicKey}`,
+            `  private key: (hidden)`,
+            `  listening port: 51820`,
+            '',
+            `peer: ${wg.expectedPeerPublicKey}`,
+            `  endpoint: ${wg.expectedEndpoint}`,
+            `  allowed ips: ${wg.peerTunnelIp}/32, ${wg.remoteLanCidr}`,
+            `  latest handshake: 18 seconds ago`,
+            `  transfer: 42.18 KiB received, 58.90 KiB sent`,
+            `  persistent keepalive: every 25 seconds`,
+            `  # interface mtu: ${wgIf?.mtu ?? 1500} (path MTU: ${wg.pathMtu})`,
+          ];
+          break;
+        }
+        const ev = evaluateWireGuardS2s(wg, wg.loadedConf);
+        stdout = [
+          `interface: ${wg.iface}`,
+          `  public key: ${ev.privateKeyOk ? wg.expectedLocalPublicKey : '(key mismatch)'}`,
+          `  private key: (hidden)`,
+          `  listening port: ${ev.parsed.listenPort ?? 51820}`,
+          '',
+          `peer: ${ev.parsed.peerPublicKey ?? '(none)'}`,
+          `  endpoint: ${ev.parsed.endpoint ?? '(none)'}`,
+          `  allowed ips: ${ev.parsed.allowedIps.length ? ev.parsed.allowedIps.join(', ') : '(none)'}`,
+          ...(ev.handshakeOk
+            ? [
+                '  latest handshake: 6 seconds ago',
+                '  transfer: 1.48 KiB received, 1.92 KiB sent',
+              ]
+            : ['  # latest handshake: (none — ключи или endpoint не совпадают)']),
+        ];
+        if (ev.handshakeOk) {
+          pushUniqueFlag(next.flags, 'ranCommands', 'wg-show-handshake-ok');
+        }
+      } else {
+        fail(`wg: неизвестная подкоманда '${sub}' (используйте wg show)`);
+      }
+      break;
+    }
+
+    case 'wg-quick': {
+      const action = args[0];
+      const ifaceArg = args[1] ?? 'wg0';
+      if (!next.wireguard) {
+        fail('wg-quick: WireGuard не установлен в этом сценарии');
+        break;
+      }
+      const wg = next.wireguard;
+      if (ifaceArg !== wg.iface && ifaceArg !== wg.confPath) {
+        fail(`wg-quick: '/etc/wireguard/${ifaceArg}.conf' does not exist`);
+        break;
+      }
+      if (action === 'down') {
+        wg.interfaceUp = false;
+        wg.handshakeEstablished = false;
+        const wgIf = next.interfaces.find((x) => x.name === wg.iface);
+        if (wgIf) wgIf.adminUp = false;
+        next.routes = next.routes.filter((r) => r.dev !== wg.iface);
+        const svc = next.services.find((x) => x.name === 'wg-quick@wg0');
+        if (svc) svc.status = 'inactive';
+        pushUniqueFlag(next.flags, 'ranCommands', 'wg-quick-down');
+        mutated = true;
+        stdout = [`[#] ip link delete dev ${wg.iface}`];
+        break;
+      }
+      if (action === 'up') {
+        const diskConf = next.vfs[wg.confPath]?.content ?? '';
+        const parsed = parseWireGuardConf(diskConf);
+        if (parsed.syntaxErrors.length) {
+          fail(`wg-quick: ошибка в ${wg.confPath}: ${parsed.syntaxErrors[0]}`);
+          break;
+        }
+        if (wg.mode === 'mtu-forward') {
+          const fwd = evaluateWireGuardForward(next);
+          const mtuFix = evaluateWireGuardMtuFix(next);
+          const confMtuReduced = parsed.mtu !== undefined && parsed.mtu <= wg.pathMtu && parsed.mtu >= 1280;
+          if (confMtuReduced) {
+            const wgIf = next.interfaces.find((x) => x.name === wg.iface);
+            if (wgIf) wgIf.mtu = parsed.mtu!;
+          }
+          wg.loadedConf = diskConf;
+          wg.interfaceUp = true;
+          mutated = true;
+          pushUniqueFlag(next.flags, 'ranCommands', 'wg-quick-up');
+          if (!fwd.trafficPermitted && !mtuFix.pmtudFixedForHttps && !confMtuReduced) {
+            wg.uselessRestartAttempted = true;
+            stdout = [
+              `[#] wg0 уже активен (handshake установлен).`,
+              'Предупреждение (Ловушка 3): перезапуск wg-quick не устраняет политику iptables FORWARD DROP и завышенный MTU 1500.',
+            ];
+          } else {
+            stdout = [`[#] ip link set mtu ${next.interfaces.find((x) => x.name === wg.iface)?.mtu ?? 1420} up dev ${wg.iface}`];
+          }
+          break;
+        }
+        const ev = evaluateWireGuardS2s(wg, diskConf);
+        if (!parsed.address || !parsed.privateKey) {
+          fail('wg-quick: в [Interface] не заданы Address или PrivateKey (проверьте /etc/wireguard/wg0.conf)');
+          break;
+        }
+        wg.loadedConf = diskConf;
+        wg.interfaceUp = true;
+        wg.handshakeEstablished = ev.handshakeOk;
+        const addrParts = parsed.address.split('/');
+        const parsedIp =
+          addrParts[0] && !Number.isNaN(ipToInt(addrParts[0]))
+            ? { address: addrParts[0], prefix: Number(addrParts[1] || 30) }
+            : { address: '10.255.0.1', prefix: 30 };
+        let wgIf = next.interfaces.find((x) => x.name === wg.iface);
+        if (!wgIf) {
+          wgIf = {
+            name: wg.iface,
+            mac: '00:00:00:00:00:00',
+            adminUp: true,
+            carrierUp: true,
+            mtu: parsed.mtu ?? 1420,
+            ipv4: parsedIp,
+          };
+          next.interfaces.push(wgIf);
+        } else {
+          wgIf.adminUp = true;
+          wgIf.mtu = parsed.mtu ?? 1420;
+          wgIf.ipv4 = parsedIp;
+        }
+        next.routes = next.routes.filter((r) => r.dev !== wg.iface);
+        next.routes.push({ destination: connectedDestination(parsedIp), dev: wg.iface, scope: 'link' });
+        for (const cidr of parsed.allowedIps) {
+          if (!next.routes.some((r) => r.destination === cidr && r.dev === wg.iface)) {
+            next.routes.push({ destination: cidr, dev: wg.iface, scope: 'link' });
+          }
+        }
+        const svc = next.services.find((x) => x.name === 'wg-quick@wg0');
+        if (svc) svc.status = 'active';
+        pushUniqueFlag(next.flags, 'ranCommands', 'wg-quick-up');
+        mutated = true;
+        stdout = [
+          `[#] ip link add ${wg.iface} type wireguard`,
+          `[#] wg setconf ${wg.iface} /dev/fd/63`,
+          `[#] ip -4 address add ${parsed.address} dev ${wg.iface}`,
+          `[#] ip link set mtu ${wgIf.mtu} up dev ${wg.iface}`,
+          ...parsed.allowedIps.map((c) => `[#] ip -4 route add ${c} dev ${wg.iface}`),
+        ];
+        if (ev.hasDefaultZero) {
+          stdout.push('ПРЕДУПРЕЖДЕНИЕ (Ловушка 2): AllowedIPs = 0.0.0.0/0 перехватил маршрут по умолчанию! Оставьте только узкие префиксы: 10.255.0.2/32, 10.10.0.128/26.');
+        } else if (ev.hasSlash24Overlap) {
+          stdout.push('ПРЕДУПРЕЖДЕНИЕ (Ловушка 3): 10.10.0.0/24 перекрывает локальную подсеть HQ 10.10.0.0/25! Используйте точную VLSM-маску 10.10.0.128/26.');
+        } else if (ev.keysSwapped) {
+          stdout.push('ПРЕДУПРЕЖДЕНИЕ (Ловушка 3): обнаружены перепутанные ключи (PrivateKey / PublicKey) — handshake с филиалом не установится.');
+        }
+        break;
+      }
+      fail('wg-quick: используйте wg-quick up wg0 | wg-quick down wg0');
+      break;
+    }
+
+    case 'ipsec': {
+      const sub = args[0] ?? 'statusall';
+      if (!next.ipsec) {
+        fail('ipsec: strongSwan не установлен на этом узле');
+        break;
+      }
+      const ipsec = next.ipsec;
+      const rt = options?.externalIpsec;
+      pushUniqueFlag(next.flags, 'ranCommands', `ipsec-${sub}`);
+      mutated = true;
+
+      if (sub === 'status' || sub === 'statusall') {
+        ipsec.inspectedLinuxSide = true;
+        const localEval = evaluateStrongSwanLocal(ipsec, next.vfs[ipsec.confPath]?.content, next.vfs[ipsec.secretsPath]?.content);
+        const p1 = rt ? rt.phase1Up : ipsec.phase1Up;
+        const p2 = rt ? rt.phase2Up : ipsec.phase2Up;
+        if (p2) ipsec.verifiedLinuxSa = true;
+        stdout = [
+          'Status of IKE charon daemon (strongSwan 5.9.13, Linux 6.8.0):',
+          '  uptime: 42 minutes, listening IP addresses: 203.0.113.1, 10.60.1.1',
+          'Connections:',
+          `${ipsec.connName}:  ${localEval.loaded.left ?? ipsec.leftIp}...${localEval.loaded.right ?? ipsec.rightIp}  IKEv1/2`,
+          `${ipsec.connName}:   local:  [${localEval.loaded.left ?? ipsec.leftIp}] uses pre-shared key authentication`,
+          `${ipsec.connName}:   remote: [${localEval.loaded.right ?? ipsec.rightIp}] uses pre-shared key authentication`,
+          `${ipsec.connName}:   child:  ${localEval.loaded.leftsubnet ?? ipsec.expectedLeftSubnet} === ${localEval.loaded.rightsubnet ?? '10.60.20.0/24'} TUNNEL`,
+          `Security Associations (${p1 ? 1 : 0} up, ${p1 ? 0 : 1} connecting):`,
+          ...(p1
+            ? [
+                `${ipsec.connName}[1]: ESTABLISHED 24 seconds ago, ${ipsec.leftIp}[${ipsec.leftIp}]...${ipsec.rightIp}[${ipsec.rightIp}]`,
+                `${ipsec.connName}[1]: IKE proposal: AES_CBC_256/HMAC_SHA2_256_128/MODP_2048`,
+                ...(p2
+                  ? [
+                      `${ipsec.connName}{1}:  INSTALLED, TUNNEL, reqid 1, ESP SPIs: c4a19f02_i 8e31b410_o`,
+                      `${ipsec.connName}{1}:  AES_CBC_256/HMAC_SHA2_256_128, ${ipsec.pktsDecaps * 84} bytes_i (${ipsec.pktsDecaps} pkts), ${ipsec.pktsEncaps * 84} bytes_o (${ipsec.pktsEncaps} pkts)`,
+                      `${ipsec.connName}{1}:   ${ipsec.expectedLeftSubnet} === ${ipsec.expectedRightSubnet}`,
+                    ]
+                  : [
+                      `${ipsec.connName}[1]: Phase 2 CHILD_SA FAILED — ${rt?.failureReason ?? 'TS_UNACCEPTABLE'} (local rightsubnet=${localEval.loaded.rightsubnet ?? '10.60.20.0/24'}, ISR-BRANCH VPN-ACL ждёт 10.60.2.0/24)`,
+                    ]),
+              ]
+            : [
+                `${ipsec.connName}[1]: CONNECTING, ${ipsec.leftIp}...${ipsec.rightIp}`,
+                `  Last IKE error: ${rt?.failureReason ?? ipsec.failureReason ?? 'NO_PROPOSAL_CHOSEN'} (проверьте политику ISAKMP и crypto map на Cisco ISR-BRANCH)`,
+              ]),
+        ];
+        if (localEval.needsReload) {
+          stdout.push('Внимание: /etc/ipsec.conf изменён на диске, но strongSwan ещё не перечитал конфиг — выполните sudo ipsec reload или sudo ipsec restart.');
+        }
+        break;
+      }
+
+      if (sub === 'reload' || sub === 'restart' || sub === 'rereadall' || sub === 'update' || sub === 'up') {
+        ipsec.loadedConf = next.vfs[ipsec.confPath]?.content ?? ipsec.loadedConf;
+        ipsec.loadedSecrets = next.vfs[ipsec.secretsPath]?.content ?? ipsec.loadedSecrets;
+        ipsec.serviceActive = true;
+        const svc = next.services.find((x) => x.name === 'strongswan');
+        if (svc) svc.status = 'active';
+        const localEval = evaluateStrongSwanLocal(ipsec, ipsec.loadedConf, ipsec.loadedSecrets);
+        const ciscoP1Ok = rt ? (rt.ciscoPolicyOk && rt.ciscoCryptoMapApplied) : ipsec.phase1Up;
+        const nextP1 = ciscoP1Ok && localEval.loadedIkeOk && localEval.pskOk;
+        const nextP2 = nextP1 && localEval.phase2SelectorsMatch;
+        ipsec.phase1Up = nextP1;
+        ipsec.phase2Up = nextP2;
+        if (!ciscoP1Ok) {
+          ipsec.failureReason = rt?.failureReason ?? 'NO_PROPOSAL_CHOSEN';
+          stdout = [
+            `strongSwan: конфигурация ${ipsec.connName} загружена (${localEval.loaded.leftsubnet} === ${localEval.loaded.rightsubnet}).`,
+            `initiating IKE_SA ${ipsec.connName}[2] to ${ipsec.rightIp}... FAILED (${ipsec.failureReason}). Проверьте настройки Phase 1 и crypto map на Cisco ISR-BRANCH.`,
+          ];
+        } else if (!nextP2) {
+          ipsec.failureReason = 'TS_UNACCEPTABLE';
+          stdout = [
+            `strongSwan: конфигурация ${ipsec.connName} загружена (${localEval.loaded.leftsubnet} === ${localEval.loaded.rightsubnet}).`,
+            `IKE_SA ${ipsec.connName}[2] established between ${ipsec.leftIp}...${ipsec.rightIp}`,
+            `received TS_UNACCEPTABLE notify, no CHILD_SA built (ожидается rightsubnet=10.60.2.0/24 вместо ${localEval.loaded.rightsubnet}).`,
+          ];
+        } else {
+          ipsec.failureReason = undefined;
+          stdout = [
+            `strongSwan: конфигурация ${ipsec.connName} загружена (${localEval.loaded.leftsubnet} === ${localEval.loaded.rightsubnet}).`,
+            `IKE_SA ${ipsec.connName}[2] established between ${ipsec.leftIp}...${ipsec.rightIp}`,
+            `CHILD_SA ${ipsec.connName}{1} established with SPIs c4a19f02_i 8e31b410_o and TS ${ipsec.expectedLeftSubnet} === ${ipsec.expectedRightSubnet}`,
+            `connection '${ipsec.connName}' established successfully`,
+          ];
+        }
+        break;
+      }
+
+      if (sub === 'down') {
+        ipsec.phase1Up = false;
+        ipsec.phase2Up = false;
+        stdout = [`closing IKE_SA ${ipsec.connName}`];
+        break;
+      }
+
+      fail(`ipsec: неизвестная команда '${sub}' (используйте ipsec statusall | ipsec reload | ipsec restart | ipsec up hq-to-branch)`);
       break;
     }
 
@@ -10247,6 +11448,7 @@ export const LINUX_SCENARIO_CATALOG: readonly LinuxScenarioSpec[] = [
   // =========================================================================
   // Трек 9 · Интеграция Linux + Cisco: 9.1 (перенесена из 4.1 без потери ID/прогресса)
   // =========================================================================
+  ...LINUX_TRACK7_VPN_SCENARIOS,
   {
     id: 'linux-cross-topology-vlan',
     revision: 1,
@@ -10480,6 +11682,7 @@ export const LINUX_SCENARIO_CATALOG: readonly LinuxScenarioSpec[] = [
       },
     ],
   },
+  LINUX_IPSEC_93_SCENARIO,
 ];
 
 
@@ -10510,7 +11713,7 @@ export function buildLinuxObservation(
       id: g.id,
       label: g.label,
       passed,
-      failHint: passed ? undefined : g.failHint?.(state),
+      failHint: passed ? undefined : g.failHint?.(state, externalReachable),
     };
   });
   const goalIds = goalResults.filter((g) => g.passed).map((g) => g.id);

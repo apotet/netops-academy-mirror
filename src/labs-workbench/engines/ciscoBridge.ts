@@ -1057,6 +1057,204 @@ export function buildLinuxScenarioTopology(
       .map((r) => ({ prefix: '0.0.0.0', mask: '0.0.0.0', prefixLen: 0, nextHop: r.gateway! })),
   };
 
+  if (scenario.id === 'linux-cisco-ipsec-s2s') {
+    if (!hostDevice.interfaces.eth0) {
+      hostDevice.interfaces.eth0 = { name: 'eth0', adminUp: true };
+    }
+    const isr = switchState.devices.sw1;
+    const isrClone: DeviceState = isr
+      ? structuredClone(isr)
+      : {
+          id: 'sw1',
+          hostname: 'ISR-BRANCH',
+          vendor: 'cisco-ios',
+          privilege: 0,
+          modeCtx: { mode: 'exec' },
+          interfaces: {
+            'GigabitEthernet0/0': {
+              name: 'GigabitEthernet0/0',
+              adminUp: true,
+              ipv4: { address: '203.0.113.2', mask: '255.255.255.252', prefix: 30 },
+            },
+            'GigabitEthernet0/1': {
+              name: 'GigabitEthernet0/1',
+              adminUp: true,
+              ipv4: { address: '10.60.2.1', mask: '255.255.255.0', prefix: 24 },
+            },
+          },
+          vlans: {},
+          routes: [{ prefix: '0.0.0.0', prefixLen: 0, nextHop: '203.0.113.1' }],
+        };
+    if (!isrClone.interfaces['GigabitEthernet0/0']) {
+      isrClone.interfaces['GigabitEthernet0/0'] = {
+        name: 'GigabitEthernet0/0',
+        adminUp: true,
+        ipv4: { address: '203.0.113.2', mask: '255.255.255.252', prefix: 30 },
+      };
+    }
+    if (!isrClone.interfaces['GigabitEthernet0/1']) {
+      isrClone.interfaces['GigabitEthernet0/1'] = {
+        name: 'GigabitEthernet0/1',
+        adminUp: true,
+        ipv4: { address: '10.60.2.1', mask: '255.255.255.0', prefix: 24 },
+      };
+    }
+    const branchApp: DeviceState = {
+      id: 'branch-app01',
+      hostname: 'branch-app01',
+      vendor: 'linux-host',
+      privilege: 15,
+      modeCtx: { mode: 'exec' },
+      interfaces: {
+        eth0: {
+          name: 'eth0',
+          adminUp: true,
+          ipv4: { address: '10.60.2.10', mask: '255.255.255.0', prefix: 24 },
+        },
+      },
+      vlans: {},
+      routes: [],
+    };
+    return {
+      activeDeviceId: 'linux-host',
+      devices: {
+        'linux-host': hostDevice,
+        sw1: isrClone,
+        'branch-app01': branchApp,
+      },
+      links: [
+        {
+          a: 'linux-host',
+          aIf: 'eth0',
+          b: 'sw1',
+          bIf: 'GigabitEthernet0/0',
+          up: cableUp && Boolean(isrClone.interfaces['GigabitEthernet0/0']?.adminUp),
+        },
+        { a: 'sw1', aIf: 'GigabitEthernet0/1', b: 'branch-app01', bIf: 'eth0', up: true },
+      ],
+    };
+  }
+
+  if (scenario.id === 'linux-vpn-wireguard-s2s') {
+    if (!hostDevice.interfaces.eth0) {
+      hostDevice.interfaces.eth0 = { name: 'eth0', adminUp: true };
+    }
+    const wgBranch: DeviceState = {
+      id: 'wg-branch01',
+      hostname: 'wg-branch01',
+      vendor: 'linux-host',
+      privilege: 15,
+      modeCtx: { mode: 'exec' },
+      interfaces: {
+        eth0: {
+          name: 'eth0',
+          adminUp: true,
+          ipv4: { address: '198.51.100.10', mask: '255.255.255.252', prefix: 30 },
+        },
+        wg0: {
+          name: 'wg0',
+          adminUp: true,
+          ipv4: { address: '10.255.0.2', mask: '255.255.255.252', prefix: 30 },
+        },
+        eth1: {
+          name: 'eth1',
+          adminUp: true,
+          ipv4: { address: '10.10.0.129', mask: '255.255.255.192', prefix: 26 },
+        },
+      },
+      vlans: {},
+      routes: [],
+    };
+    const branchSrv: DeviceState = {
+      id: 'branch-srv',
+      hostname: 'branch-srv (10.10.0.140)',
+      vendor: 'linux-host',
+      privilege: 15,
+      modeCtx: { mode: 'exec' },
+      interfaces: {
+        eth0: {
+          name: 'eth0',
+          adminUp: true,
+          ipv4: { address: '10.10.0.140', mask: '255.255.255.192', prefix: 26 },
+        },
+      },
+      vlans: {},
+      routes: [],
+    };
+    return {
+      activeDeviceId: 'linux-host',
+      devices: {
+        'linux-host': hostDevice,
+        'wg-branch01': wgBranch,
+        'branch-srv': branchSrv,
+      },
+      links: [
+        { a: 'linux-host', aIf: 'eth0', b: 'wg-branch01', bIf: 'eth0', up: cableUp },
+        { a: 'wg-branch01', aIf: 'eth1', b: 'branch-srv', bIf: 'eth0', up: true },
+      ],
+    };
+  }
+
+  if (scenario.id === 'linux-vpn-wireguard-mtu-forward') {
+    if (!hostDevice.interfaces.wg0) {
+      hostDevice.interfaces.wg0 = { name: 'wg0', adminUp: true };
+    }
+    const wgBranch: DeviceState = {
+      id: 'wg-branch02',
+      hostname: 'wg-branch02',
+      vendor: 'linux-host',
+      privilege: 15,
+      modeCtx: { mode: 'exec' },
+      interfaces: {
+        eth0: {
+          name: 'eth0',
+          adminUp: true,
+          ipv4: { address: '203.0.113.20', mask: '255.255.255.252', prefix: 30 },
+        },
+        wg0: {
+          name: 'wg0',
+          adminUp: true,
+          ipv4: { address: '10.255.10.2', mask: '255.255.255.252', prefix: 30 },
+        },
+        eth1: {
+          name: 'eth1',
+          adminUp: true,
+          ipv4: { address: '10.40.2.1', mask: '255.255.255.0', prefix: 24 },
+        },
+      },
+      vlans: {},
+      routes: [],
+    };
+    const branchWeb: DeviceState = {
+      id: 'branch-web20',
+      hostname: 'branch-web20 (:443)',
+      vendor: 'linux-host',
+      privilege: 15,
+      modeCtx: { mode: 'exec' },
+      interfaces: {
+        eth0: {
+          name: 'eth0',
+          adminUp: true,
+          ipv4: { address: '10.40.2.20', mask: '255.255.255.0', prefix: 24 },
+        },
+      },
+      vlans: {},
+      routes: [],
+    };
+    return {
+      activeDeviceId: 'linux-host',
+      devices: {
+        'linux-host': hostDevice,
+        'wg-branch02': wgBranch,
+        'branch-web20': branchWeb,
+      },
+      links: [
+        { a: 'linux-host', aIf: 'wg0', b: 'wg-branch02', bIf: 'wg0', up: cableUp },
+        { a: 'wg-branch02', aIf: 'eth1', b: 'branch-web20', bIf: 'eth0', up: true },
+      ],
+    };
+  }
+
   if (scenario.id === 'linux-cisco-trunk-ssh-bridge') {
     if (!hostDevice.interfaces.eth0) {
       hostDevice.interfaces.eth0 = { name: 'eth0', adminUp: true };

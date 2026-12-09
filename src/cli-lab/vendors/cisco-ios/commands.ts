@@ -93,6 +93,8 @@ const baseCommands: CommandSpec[] = [
       'config-ikev2-prop',
       'config-ikev2-pol',
       'config-crypto-prof',
+      'config-isakmp',
+      'config-crypto-map',
       'config-cp',
       'config-cmap-inspect',
       'config-pmap-inspect',
@@ -145,6 +147,8 @@ const baseCommands: CommandSpec[] = [
         m === 'config-ikev2-prop' ||
         m === 'config-ikev2-pol' ||
         m === 'config-crypto-prof' ||
+        m === 'config-isakmp' ||
+        m === 'config-crypto-map' ||
         m === 'config-cp' ||
         m === 'config-cmap-inspect' ||
         m === 'config-pmap-inspect' ||
@@ -203,6 +207,8 @@ const baseCommands: CommandSpec[] = [
       'config-ikev2-prop',
       'config-ikev2-pol',
       'config-crypto-prof',
+      'config-isakmp',
+      'config-crypto-map',
       'config-cp',
       'config-cmap-inspect',
       'config-pmap-inspect',
@@ -323,6 +329,8 @@ const baseCommands: CommandSpec[] = [
       'config-ikev2-prop',
       'config-ikev2-pol',
       'config-crypto-prof',
+      'config-isakmp',
+      'config-crypto-map',
       'config-cp',
       'config-cmap-inspect',
       'config-pmap-inspect',
@@ -574,6 +582,8 @@ const baseCommands: CommandSpec[] = [
       'config-ikev2-prop',
       'config-ikev2-pol',
       'config-crypto-prof',
+      'config-isakmp',
+      'config-crypto-map',
       'config-cp',
       'config-cmap-inspect',
       'config-pmap-inspect',

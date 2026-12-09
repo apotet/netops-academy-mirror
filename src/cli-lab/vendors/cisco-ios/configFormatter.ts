@@ -414,6 +414,24 @@ export function formatDeviceConfig(config: SavedDeviceConfig): string {
       if (prof.transformSet) lines.push(` set transform-set ${prof.transformSet}`);
       lines.push('!');
     }
+    for (const pol of Object.values(config.natVpn.isakmpPolicies ?? {})) {
+      lines.push(`crypto isakmp policy ${pol.id}`);
+      if (pol.encryption) lines.push(` encryption ${pol.encryption}`);
+      if (pol.hash) lines.push(` hash ${pol.hash}`);
+      if (pol.authentication) lines.push(` authentication ${pol.authentication}`);
+      if (pol.group !== undefined) lines.push(` group ${pol.group}`);
+      lines.push('!');
+    }
+    for (const k of config.natVpn.isakmpKeys ?? []) {
+      lines.push(`crypto isakmp key ${k.key} address ${k.address}`);
+    }
+    for (const cm of Object.values(config.natVpn.cryptoMaps ?? {})) {
+      lines.push(`crypto map ${cm.name} ${cm.seq} ipsec-isakmp`);
+      if (cm.peer) lines.push(` set peer ${cm.peer}`);
+      if (cm.transformSet) lines.push(` set transform-set ${cm.transformSet}`);
+      if (cm.matchAcl) lines.push(` match address ${cm.matchAcl}`);
+      lines.push('!');
+    }
   }
   if (config.secEdge) {
     if (config.secEdge.dhcpSnooping) lines.push('ip dhcp snooping');

@@ -69,6 +69,10 @@ export const ciscoIosProfile: VendorProfile = {
         return `${host}(config-ikev2-policy)#`;
       case 'config-crypto-prof':
         return `${host}(ipsec-profile)#`;
+      case 'config-isakmp':
+        return `${host}(config-isakmp)#`;
+      case 'config-crypto-map':
+        return `${host}(config-crypto-map)#`;
       case 'config-cp':
         return `${host}(config-cp)#`;
       case 'config-cmap-inspect':

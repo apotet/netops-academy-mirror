@@ -42,6 +42,8 @@ export type DeviceMode =
   | 'config-ikev2-prop'
   | 'config-ikev2-pol'
   | 'config-crypto-prof'
+  | 'config-isakmp'
+  | 'config-crypto-map'
   | 'config-cp'
   | 'config-cmap-inspect'
   | 'config-pmap-inspect'
@@ -85,6 +87,9 @@ export interface ModeContext {
   ikev2ProposalName?: string;
   ikev2PolicyName?: string;
   ipsecProfileName?: string;
+  isakmpPolicyId?: number;
+  cryptoMapName?: string;
+  cryptoMapSeq?: number;
   inspectClassMapName?: string;
   inspectPolicyMapName?: string;
   inspectPolicyClassName?: string;
@@ -459,6 +464,20 @@ export interface NatVpnConfig {
   ikev2Policies: Record<string, { name: string; proposal?: string }>;
   transformSets: Record<string, { name: string; enc: string; auth: string }>;
   ipsecProfiles: Record<string, { name: string; transformSet?: string }>;
+  isakmpPolicies?: Record<number, { id: number; encryption?: string; hash?: string; authentication?: string; group?: number }>;
+  isakmpKeys?: Array<{ key: string; address: string }>;
+  cryptoMaps?: Record<string, { name: string; seq: number; peer?: string; transformSet?: string; matchAcl?: string }>;
+  ipsecRuntime?: {
+    phase1Up: boolean;
+    phase2Up: boolean;
+    failureReason?: string;
+    localAddr?: string;
+    peerAddr?: string;
+    localIdent?: string;
+    remoteIdent?: string;
+    pktsEncaps: number;
+    pktsDecaps: number;
+  };
 }
 
 export interface SecurityEdgeConfig {

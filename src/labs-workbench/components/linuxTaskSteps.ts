@@ -407,6 +407,58 @@ function resolveDynamicCommand(goalId: string, hostState?: LinuxHostState): stri
     if (!hostState.squid?.curlVerifiedAllowedOk) return 'curl -x http://127.0.0.1:3128 http://example.org';
     return 'curl -x http://127.0.0.1:3128 http://169.254.169.254/latest/meta-data';
   }
+  if (goalId === 'wg71-inspect-keys') {
+    if (!hostState.flags.readFiles.includes('/etc/wireguard/hq.key')) return 'cat /etc/wireguard/hq.key';
+    if (!hostState.flags.readFiles.includes('/etc/wireguard/branch.pub')) return 'cat /etc/wireguard/branch.pub';
+    return 'ip r';
+  }
+  if (goalId === 'wg71-config-vlsm') {
+    return 'printf "[Interface]\nAddress = 10.255.0.1/30\nListenPort = 51820\nPrivateKey = qK7mN3pR9vX2cB5fH8jL1nP4sT7wY0zA3dG6kM9qV2U=\n\n[Peer]\nPublicKey = B4rT8nM2qX6cV9fH1jL5pS7wY3zA0dG4kN8mP2vU9E4=\nEndpoint = 198.51.100.10:51820\nAllowedIPs = 10.255.0.2/32, 10.10.0.128/26\nPersistentKeepalive = 25\n" > /etc/wireguard/wg0.conf';
+  }
+  if (goalId === 'wg71-bring-up-handshake') {
+    if (!hostState.wireguard?.interfaceUp) return 'wg-quick up wg0';
+    if (!ran.includes('wg-show-handshake-ok')) return 'wg show';
+    return 'ip r';
+  }
+  if (goalId === 'wg71-verify-tunnel-and-lan') {
+    if (!hostState.flags.successfulPings.includes('10.255.0.2')) return 'ping -c 2 10.255.0.2';
+    return 'ping -c 2 10.10.0.140';
+  }
+  if (goalId === 'wg72-diagnose') {
+    if (!ran.includes('wg-show')) return 'wg show';
+    if (!ran.includes('iptables-filter-list')) return 'iptables -L -nv';
+    return 'ip a';
+  }
+  if (goalId === 'wg72-forward-rules') {
+    if (hostState.filterForwardPolicy !== 'DROP') return 'iptables -P FORWARD DROP';
+    const hasOut = (hostState.filterRules ?? []).some((r) => r.chain === 'FORWARD' && r.inInterface === 'eth1' && r.outInterface === 'wg0' && r.target === 'ACCEPT');
+    if (!hasOut) return 'iptables -A FORWARD -i eth1 -o wg0 -j ACCEPT';
+    return 'iptables -A FORWARD -i wg0 -o eth1 -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT';
+  }
+  if (goalId === 'wg72-fix-mtu-mss') {
+    return 'ip link set wg0 mtu 1420';
+  }
+  if (goalId === 'wg72-verify-forward-and-https') {
+    if (!hostState.flags.successfulPings.includes('10.40.2.20')) return 'ping -c 2 -M do -s 1360 10.40.2.20';
+    return 'curl -i https://10.40.2.20';
+  }
+  if (goalId === 'ipsec93-diagnose-both') {
+    if (!hostState.ipsec?.inspectedLinuxSide) return 'ipsec statusall';
+    if (!hostState.flags.readFiles.includes('/etc/ipsec.conf')) return 'cat /etc/ipsec.conf';
+    return 'ipsec statusall';
+  }
+  if (goalId === 'ipsec93-fix-linux-phase2') {
+    const conf = hostState.vfs['/etc/ipsec.conf']?.content ?? '';
+    if (!conf.includes('rightsubnet=10.60.2.0/24')) {
+      return "sed -i 's|10.60.20.0/24|10.60.2.0/24|' /etc/ipsec.conf";
+    }
+    return 'ipsec reload';
+  }
+  if (goalId === 'ipsec93-verify-both-sides') {
+    if (!hostState.flags.successfulPings.includes('10.60.2.10')) return 'ping -c 2 -I 10.60.1.1 10.60.2.10';
+    if (!hostState.ipsec?.verifiedLinuxSa) return 'ipsec statusall';
+    return 'ip xfrm state';
+  }
   if (goalId === 'bridge-verify-l2-l3-ssh') {
     if (!hostState.flags.successfulPings.includes('10.20.20.20')) return 'ping -c 2 10.20.20.20';
     if (!ran.includes('ip-neigh-reachable')) return 'ip neigh';
@@ -437,6 +489,63 @@ export function buildLinuxTaskSteps(
       command: resolveDynamicCommand(goal.id, hostState),
       console: 'linux',
     };
+    if (goal.id === 'ipsec93-diagnose-both' && switchDevice && hostState) {
+      const linuxDiag = Boolean(hostState.ipsec?.inspectedLinuxSide) || hostState.flags.readFiles.includes('/etc/ipsec.conf');
+      const ciscoDiag = Boolean(hostState.ipsec?.inspectedCiscoSide) || (hostState.flags.ranCommands ?? []).includes('cisco-ipsec-diag');
+      if (linuxDiag && !ciscoDiag) {
+        return [{
+          ...step,
+          command: 'show crypto isakmp sa',
+          console: 'switch',
+        }];
+      }
+      return [step];
+    }
+    if (goal.id === 'ipsec93-fix-cisco-phase1' && switchDevice) {
+      const pol10 = switchDevice.natVpn?.isakmpPolicies?.[10];
+      const polOk =
+        (pol10?.encryption === 'aes 256' || pol10?.encryption === 'aes-256') &&
+        pol10?.group === 14;
+      const gi00 = switchDevice.interfaces['GigabitEthernet0/0'];
+      const mapOk = gi00?.cryptoMap === 'VPN-MAP';
+      const { mode, ifName } = switchDevice.modeCtx;
+      let command;
+      if (mode === 'exec') command = 'enable';
+      else if (mode === 'privileged') command = 'configure terminal';
+      else if (!polOk) {
+        if (mode === 'config') command = 'crypto isakmp policy 10';
+        else if (mode !== 'config-isakmp') command = 'exit';
+        else if (pol10?.encryption !== 'aes 256' && pol10?.encryption !== 'aes-256') command = 'encryption aes 256';
+        else command = 'group 14';
+      } else if (!mapOk) {
+        if (mode === 'config') command = 'interface GigabitEthernet0/0';
+        else if (mode !== 'config-if' || ifName !== 'GigabitEthernet0/0') command = 'exit';
+        else command = 'crypto map VPN-MAP';
+      } else {
+        command = 'end';
+      }
+      return [{
+        ...step,
+        command,
+        console: 'switch',
+      }];
+    }
+    if (goal.id === 'ipsec93-verify-both-sides' && switchDevice && hostState) {
+      const pingOk = hostState.flags.successfulPings.includes('10.60.2.10');
+      const linuxOk = Boolean(hostState.ipsec?.verifiedLinuxSa);
+      const ciscoOk = Boolean(hostState.ipsec?.verifiedCiscoEncaps) || (hostState.flags.ranCommands ?? []).includes('cisco-ipsec-encaps-verified');
+      if (pingOk && linuxOk && !ciscoOk) {
+        const cmd = switchDevice.modeCtx.mode === 'exec' || switchDevice.modeCtx.mode === 'privileged'
+          ? 'show crypto ipsec sa'
+          : 'do show crypto ipsec sa';
+        return [{
+          ...step,
+          command: cmd,
+          console: 'switch',
+        }];
+      }
+      return [step];
+    }
     if (goal.id === 'bridge-diagnose-both-sides' && switchDevice && hostState) {
       const ran = hostState.flags.ranCommands ?? [];
       const linuxDiag = (ran.includes('ip-addr') || ran.includes('ip-link')) && ran.includes('ip-route') && ran.includes('ip-neigh');

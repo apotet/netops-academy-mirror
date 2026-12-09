@@ -113,6 +113,189 @@ export const ciscoSecurityCommands: CommandSpec[] = [
     },
   },
   {
+    id: 'cisco.crypto_isakmp_policy',
+    match: ['crypto', 'isakmp', 'policy'],
+    modes: ['config'],
+    arguments: [[{ name: '<1-10000>', description: 'ISAKMP policy priority', validate: (v) => /^\d+$/.test(v) && Number(v) >= 1 && Number(v) <= 10000 }]],
+    handler: (tokens, state, device) => {
+      const id = Number(tokens[3]);
+      if (!Number.isInteger(id) || id < 1 || id > 10000) return { output: '% Invalid ISAKMP policy priority (1-10000).', error: true };
+      const nv = ensureNatVpn(device);
+      if (!nv.isakmpPolicies) nv.isakmpPolicies = {};
+      if (!nv.isakmpPolicies[id]) nv.isakmpPolicies[id] = { id };
+      device.modeCtx = { mode: 'config-isakmp', isakmpPolicyId: id };
+      return { output: '', state: commitDevice(state, device) };
+    },
+  },
+  {
+    id: 'cisco.isakmp_encryption',
+    match: ['encryption'],
+    modes: ['config-isakmp'],
+    arguments: [
+      [{ keyword: 'aes', description: 'AES encryption' }],
+      [{ keyword: 'aes', description: 'AES encryption' }, { keyword: '128', description: '128-bit key' }],
+      [{ keyword: 'aes', description: 'AES encryption' }, { keyword: '192', description: '192-bit key' }],
+      [{ keyword: 'aes', description: 'AES encryption' }, { keyword: '256', description: '256-bit key' }],
+      [{ keyword: '3des', description: '3DES encryption' }],
+      [{ keyword: 'des', description: 'DES encryption' }],
+    ],
+    handler: (tokens, state, device) => {
+      const id = device.modeCtx.isakmpPolicyId;
+      if (id === undefined) return { output: '% Not in ISAKMP policy mode.', error: true };
+      const enc = tokens.slice(1).join(' ').toLowerCase();
+      if (!enc) return { output: '% Incomplete command.', error: true };
+      const nv = ensureNatVpn(device);
+      if (!nv.isakmpPolicies) nv.isakmpPolicies = {};
+      const pol = nv.isakmpPolicies[id] ?? { id };
+      pol.encryption = enc === 'aes' ? 'aes 128' : enc;
+      nv.isakmpPolicies[id] = pol;
+      return { output: '', state: commitDevice(state, device) };
+    },
+  },
+  {
+    id: 'cisco.isakmp_hash',
+    match: ['hash'],
+    modes: ['config-isakmp'],
+    arguments: [
+      [{ keyword: 'sha256', description: 'SHA-256 hash' }],
+      [{ keyword: 'sha', description: 'SHA-1 hash' }],
+      [{ keyword: 'sha384', description: 'SHA-384 hash' }],
+      [{ keyword: 'sha512', description: 'SHA-512 hash' }],
+      [{ keyword: 'md5', description: 'MD5 hash' }],
+    ],
+    handler: (tokens, state, device) => {
+      const id = device.modeCtx.isakmpPolicyId;
+      if (id === undefined) return { output: '% Not in ISAKMP policy mode.', error: true };
+      const nv = ensureNatVpn(device);
+      if (!nv.isakmpPolicies) nv.isakmpPolicies = {};
+      const pol = nv.isakmpPolicies[id] ?? { id };
+      pol.hash = (tokens[1] ?? '').toLowerCase();
+      nv.isakmpPolicies[id] = pol;
+      return { output: '', state: commitDevice(state, device) };
+    },
+  },
+  {
+    id: 'cisco.isakmp_auth',
+    match: ['authentication'],
+    modes: ['config-isakmp'],
+    arguments: [
+      [{ keyword: 'pre-share', description: 'Pre-shared key authentication' }],
+      [{ keyword: 'rsa-sig', description: 'RSA signature authentication' }],
+    ],
+    handler: (tokens, state, device) => {
+      const id = device.modeCtx.isakmpPolicyId;
+      if (id === undefined) return { output: '% Not in ISAKMP policy mode.', error: true };
+      const nv = ensureNatVpn(device);
+      if (!nv.isakmpPolicies) nv.isakmpPolicies = {};
+      const pol = nv.isakmpPolicies[id] ?? { id };
+      pol.authentication = (tokens[1] ?? '').toLowerCase();
+      nv.isakmpPolicies[id] = pol;
+      return { output: '', state: commitDevice(state, device) };
+    },
+  },
+  {
+    id: 'cisco.isakmp_group',
+    match: ['group'],
+    modes: ['config-isakmp'],
+    arguments: [[{ name: '<group>', description: 'Diffie-Hellman group (2, 5, 14, 15, 16, 19, 20, 21)', validate: (v) => ['1', '2', '5', '14', '15', '16', '19', '20', '21'].includes(v) }]],
+    handler: (tokens, state, device) => {
+      const id = device.modeCtx.isakmpPolicyId;
+      if (id === undefined) return { output: '% Not in ISAKMP policy mode.', error: true };
+      const grp = Number(tokens[1]);
+      if (!Number.isInteger(grp)) return { output: '% Invalid Diffie-Hellman group.', error: true };
+      const nv = ensureNatVpn(device);
+      if (!nv.isakmpPolicies) nv.isakmpPolicies = {};
+      const pol = nv.isakmpPolicies[id] ?? { id };
+      pol.group = grp;
+      nv.isakmpPolicies[id] = pol;
+      return { output: '', state: commitDevice(state, device) };
+    },
+  },
+  {
+    id: 'cisco.crypto_isakmp_key',
+    match: ['crypto', 'isakmp', 'key'],
+    modes: ['config'],
+    arguments: [[
+      { name: '<key>', description: 'Pre-shared key', validate: (v) => v.length > 0 },
+      { keyword: 'address', description: 'Peer IPv4 address' },
+      { name: '<ip>', description: 'Peer IPv4 address', validate: (v) => /^(\d{1,3}\.){3}\d{1,3}$/.test(v) },
+    ]],
+    handler: (tokens, state, device) => {
+      const key = tokens[3];
+      const addr = tokens[5];
+      if (!key || !addr) return { output: '% Usage: crypto isakmp key <key> address <peer-ip>', error: true };
+      const nv = ensureNatVpn(device);
+      if (!nv.isakmpKeys) nv.isakmpKeys = [];
+      const existing = nv.isakmpKeys.find((k) => k.address === addr);
+      if (existing) existing.key = key;
+      else nv.isakmpKeys.push({ key, address: addr });
+      return { output: '', state: commitDevice(state, device) };
+    },
+  },
+  {
+    id: 'cisco.crypto_map_create',
+    match: ['crypto', 'map'],
+    modes: ['config'],
+    arguments: [[
+      { name: '<name>', description: 'Crypto map name', validate: (v) => /^[A-Za-z0-9._-]+$/.test(v) },
+      { name: '<seq>', description: 'Sequence number', validate: (v) => /^\d+$/.test(v) && Number(v) >= 1 && Number(v) <= 65535 },
+      { keyword: 'ipsec-isakmp', description: 'IPsec with ISAKMP/IKE' },
+    ]],
+    handler: (tokens, state, device) => {
+      const name = tokens[2];
+      const seq = Number(tokens[3]);
+      if (!name || !Number.isInteger(seq)) return { output: '% Usage: crypto map <name> <seq> ipsec-isakmp', error: true };
+      const nv = ensureNatVpn(device);
+      if (!nv.cryptoMaps) nv.cryptoMaps = {};
+      if (!nv.cryptoMaps[name]) nv.cryptoMaps[name] = { name, seq };
+      else nv.cryptoMaps[name].seq = seq;
+      device.modeCtx = { mode: 'config-crypto-map', cryptoMapName: name, cryptoMapSeq: seq };
+      return { output: '', state: commitDevice(state, device) };
+    },
+  },
+  {
+    id: 'cisco.crypto_map_set_peer',
+    match: ['set', 'peer'],
+    modes: ['config-crypto-map'],
+    arguments: [[{ name: '<ip>', description: 'Peer IPv4 address', validate: (v) => /^(\d{1,3}\.){3}\d{1,3}$/.test(v) }]],
+    handler: (tokens, state, device) => {
+      const name = device.modeCtx.cryptoMapName;
+      if (!name) return { output: '% Not in crypto map mode.', error: true };
+      const nv = ensureNatVpn(device);
+      if (!nv.cryptoMaps?.[name]) return { output: '% Crypto map not found.', error: true };
+      nv.cryptoMaps[name].peer = tokens[2];
+      return { output: '', state: commitDevice(state, device) };
+    },
+  },
+  {
+    id: 'cisco.crypto_map_set_ts',
+    match: ['set', 'transform-set'],
+    modes: ['config-crypto-map'],
+    arguments: [[{ name: '<name>', description: 'Transform set name', validate: (v) => /^[A-Za-z0-9._-]+$/.test(v) }]],
+    handler: (tokens, state, device) => {
+      const name = device.modeCtx.cryptoMapName;
+      if (!name) return { output: '% Not in crypto map mode.', error: true };
+      const nv = ensureNatVpn(device);
+      if (!nv.cryptoMaps?.[name]) return { output: '% Crypto map not found.', error: true };
+      nv.cryptoMaps[name].transformSet = tokens[2];
+      return { output: '', state: commitDevice(state, device) };
+    },
+  },
+  {
+    id: 'cisco.crypto_map_match_addr',
+    match: ['match', 'address'],
+    modes: ['config-crypto-map'],
+    arguments: [[{ name: '<acl>', description: 'ACL name or number', validate: (v) => /^[A-Za-z0-9._-]+$/.test(v) }]],
+    handler: (tokens, state, device) => {
+      const name = device.modeCtx.cryptoMapName;
+      if (!name) return { output: '% Not in crypto map mode.', error: true };
+      const nv = ensureNatVpn(device);
+      if (!nv.cryptoMaps?.[name]) return { output: '% Crypto map not found.', error: true };
+      nv.cryptoMaps[name].matchAcl = tokens[2];
+      return { output: '', state: commitDevice(state, device) };
+    },
+  },
+  {
     id: 'cisco.crypto_ikev2_proposal',
     match: ['crypto', 'ikev2', 'proposal'],
     arguments: [[anyTokenArg('NAME', 'IKEv2 proposal name')]],
@@ -903,6 +1086,41 @@ export const ciscoSecurityCommands: CommandSpec[] = [
     },
   },
   {
+    id: 'cisco.show_crypto_isakmp_sa',
+    match: ['show', 'crypto', 'isakmp', 'sa'],
+    modes: ['exec', 'privileged'],
+    handler: (_t, _s, device) => {
+      const rt = device.natVpn?.ipsecRuntime;
+      const cm = Object.values(device.natVpn?.cryptoMaps ?? {})[0];
+      const wanIf = Object.values(device.interfaces).find((i) => i.cryptoMap);
+      const localIp = rt?.localAddr ?? wanIf?.ipv4?.address ?? '203.0.113.2';
+      const peerIp = rt?.peerAddr ?? cm?.peer ?? '203.0.113.1';
+      if (rt?.phase1Up) {
+        return {
+          output: [
+            'IPv4 Crypto ISAKMP SA',
+            'dst             src             state          conn-id status',
+            `${peerIp.padEnd(15)} ${localIp.padEnd(15)} QM_IDLE           1001 ACTIVE`,
+            '',
+            'IPv6 Crypto ISAKMP SA',
+          ].join('\n'),
+        };
+      }
+      const pol = Object.values(device.natVpn?.isakmpPolicies ?? {})[0];
+      const reason = rt?.failureReason ?? (!wanIf ? 'NO_CRYPTO_MAP_APPLIED' : 'NO_PROPOSAL_CHOSEN');
+      return {
+        output: [
+          'IPv4 Crypto ISAKMP SA',
+          'dst             src             state          conn-id status',
+          `${peerIp.padEnd(15)} ${localIp.padEnd(15)} MM_NO_STATE          0 ACTIVE (deleted)`,
+          `  % Reason: ${reason}${pol ? ` (local policy ${pol.id}: ${pol.encryption ?? 'aes 128'}, ${pol.hash ?? 'sha256'}, group ${pol.group ?? 2})` : ''}`,
+          '',
+          'IPv6 Crypto ISAKMP SA',
+        ].join('\n'),
+      };
+    },
+  },
+  {
     id: 'cisco.show_crypto_ikev2_sa',
     match: ['show', 'crypto', 'ikev2', 'sa'],
     modes: ['exec', 'privileged'],
@@ -934,7 +1152,57 @@ export const ciscoSecurityCommands: CommandSpec[] = [
       const prof = tun?.tunnel?.ipsecProfile ? device.natVpn?.ipsecProfiles[tun.tunnel.ipsecProfile] : undefined;
       const ts = prof?.transformSet ? device.natVpn?.transformSets[prof.transformSet] : undefined;
       if (!tun || !prof) {
-        return { output: '% No active IPsec Security Associations.' };
+        const wanIf = Object.values(device.interfaces).find((i) => i.cryptoMap);
+        const cm = wanIf?.cryptoMap ? device.natVpn?.cryptoMaps?.[wanIf.cryptoMap] : Object.values(device.natVpn?.cryptoMaps ?? {})[0];
+        const rt = device.natVpn?.ipsecRuntime;
+        const tsCm = cm?.transformSet ? device.natVpn?.transformSets[cm.transformSet] : undefined;
+        if (!cm && !rt) {
+          return { output: '% No active IPsec Security Associations.' };
+        }
+        if (!wanIf) {
+          return {
+            output: [
+              '% Crypto map defined (' + (cm?.name ?? 'VPN-MAP') + '), но не привязан ни к одному WAN-интерфейсу (interface GigabitEthernet0/0 -> crypto map ' + (cm?.name ?? 'VPN-MAP') + ').',
+              '% No active IPsec Security Associations.',
+            ].join('\n'),
+          };
+        }
+        const localAddr = rt?.localAddr ?? wanIf.ipv4?.address ?? '203.0.113.2';
+        const peerAddr = rt?.peerAddr ?? cm?.peer ?? '203.0.113.1';
+        const localIdent = rt?.localIdent ?? '10.60.2.0/255.255.255.0/0/0';
+        const remoteIdent = rt?.remoteIdent ?? '10.60.1.0/255.255.255.0/0/0';
+        const enc = rt?.pktsEncaps ?? 0;
+        const dec = rt?.pktsDecaps ?? 0;
+        if (!rt?.phase2Up) {
+          return {
+            output: [
+              `interface: ${wanIf.name}`,
+              `    Crypto map tag: ${wanIf.cryptoMap}, local addr ${localAddr}`,
+              `   protected vrf: (none)`,
+              `   local  ident (addr/mask/prot/port): (${localIdent})`,
+              `   remote ident (addr/mask/prot/port): (${remoteIdent})`,
+              `   current_peer ${peerAddr} port 500`,
+              `   #pkts encaps: 0, #pkts encrypt: 0, #pkts digest: 0`,
+              `   #pkts decaps: 0, #pkts decrypt: 0, #pkts verify: 0`,
+              `   inbound esp sas:  (none)  Status: ${rt?.failureReason ?? 'INACTIVE'}`,
+              `   outbound esp sas: (none)  Status: ${rt?.failureReason ?? 'INACTIVE'}`,
+            ].join('\n'),
+          };
+        }
+        return {
+          output: [
+            `interface: ${wanIf.name}`,
+            `    Crypto map tag: ${wanIf.cryptoMap}, local addr ${localAddr}`,
+            `   protected vrf: (none)`,
+            `   local  ident (addr/mask/prot/port): (${localIdent})`,
+            `   remote ident (addr/mask/prot/port): (${remoteIdent})`,
+            `   current_peer ${peerAddr} port 500`,
+            `   #pkts encaps: ${enc}, #pkts encrypt: ${enc}, #pkts digest: ${enc}`,
+            `   #pkts decaps: ${dec}, #pkts decrypt: ${dec}, #pkts verify: ${dec}`,
+            `   inbound esp sas:  transform: ${tsCm ? `${tsCm.enc} ${tsCm.auth}` : 'esp-aes 256 esp-sha256-hmac'}  Status: ACTIVE(ACTIVE)`,
+            `   outbound esp sas: transform: ${tsCm ? `${tsCm.enc} ${tsCm.auth}` : 'esp-aes 256 esp-sha256-hmac'}  Status: ACTIVE(ACTIVE)`,
+          ].join('\n'),
+        };
       }
       return {
         output: [

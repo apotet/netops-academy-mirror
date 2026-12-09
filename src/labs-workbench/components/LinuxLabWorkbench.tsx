@@ -19,7 +19,9 @@ import {
   buildLinuxObservation,
   buildLinuxSnapshot,
   completeLinuxInput,
+  evaluateStrongSwanLocal,
   executeLinuxCommand,
+  type ExternalIpsecRuntime,
   formatModeSymbolic,
   getInterfaceIpv4List,
   isLinuxInterfaceOperUp,
@@ -111,13 +113,159 @@ const LINUX_DRILL_BRIEFS: Readonly<Record<string, string>> = {
   'linux-web-502-504-postgres': 'На prod-web01 цепочка Nginx (:80) → app-backend (:9000) → PostgreSQL (:5432) отдаёт 502 и 504. Изучите error.log, порты и логи бэкенда, исправьте порт upstream и proxy_read_timeout, проверьте nginx -t + reload, поднимите postgresql и подтвердите 200 OK на /api/orders и /api/reports.',
   'linux-web-https-tls-redirect': 'На tls-gw01 у portal.corp.local просрочен TLS-сертификат, а порт 80 не редиректит на HTTPS. Подключите новую пару portal-new.crt/key в блоке 443, настройте 301-редирект на :80 (без петли в 443), проверьте nginx -t + reload и подтвердите HTTP 301, HTTPS 200 и даты нового сертификата.',
   'linux-web-squid-forward-proxy': 'На proxy-gw01 Squid (:3128) блокирует корпоративную подсеть 10.50.0.0/24 (403). Настройте ACL так, чтобы запрет облачных метаданных 169.254.169.254/32 стоял ВЫШЕ разрешения 10.50.0.0/24 и финального deny all (без allow all), проверьте squid -k parse, перезагрузите и протестируйте оба URL через curl -x.',
+  'linux-vpn-wireguard-s2s': 'Поднимите Site-to-Site WireGuard (wg0) между HQ (10.10.0.0/25) и филиалом (10.10.0.128/26): укажите ключи, Endpoint 198.51.100.10:51820 и узкие VLSM AllowedIPs (10.255.0.2/32, 10.10.0.128/26 — без 0.0.0.0/0 и /24), поднимите туннель и подтвердите handshake + ping до 10.255.0.2 и 10.10.0.140.',
+  'linux-vpn-wireguard-mtu-forward': 'На wg-gw02 WireGuard handshake активен, но транзит eth1 ↔ wg0 режется iptables FORWARD DROP, а MTU 1500 на wg0 вызывает PMTUD blackhole на HTTPS (10.40.2.20). Добавьте двусторонние правила FORWARD (оставив policy DROP), исправьте MTU/TCPMSS и проверьте ping + curl https://10.40.2.20.',
+  'linux-cisco-ipsec-s2s': 'Восстановите Site-to-Site IPsec между vpn-gw01 (strongSwan) и Cisco ISR-BRANCH: на ISR-BRANCH согласуйте Phase 1 (AES-256, group 14) и привяжите crypto map VPN-MAP к Gi0/0; на Linux исправьте rightsubnet=10.60.2.0/24 и перечитайте strongSwan; подтвердите ping 10.60.2.10, ipsec statusall/ip xfrm state и encaps/decaps > 0 в show crypto ipsec sa.',
 };
 
+function getCiscoNodeLabel(scenarioId: string): string {
+  if (scenarioId === 'linux-cisco-ipsec-s2s') return 'ISR-BRANCH';
+  if (scenarioId === 'linux-cisco-trunk-ssh-bridge') return 'SW-EDGE';
+  return 'SW1';
+}
+
+function evaluateIpsec93State(
+  host: LinuxHostState,
+  swState: NetworkState,
+  isCableUp: boolean
+): ExternalIpsecRuntime {
+  const isr = swState.devices.sw1;
+  const gi00 = isr?.interfaces['GigabitEthernet0/0'];
+  const ciscoWanUp = isCableUp && Boolean(gi00?.adminUp);
+  const ciscoCryptoMapApplied = gi00?.cryptoMap === 'VPN-MAP';
+  const pol = Object.values(isr?.natVpn?.isakmpPolicies ?? {}).find(
+    (p) =>
+      (p.encryption === 'aes 256' || p.encryption === 'aes-256') &&
+      (p.hash === 'sha256' || p.hash === 'sha-256') &&
+      p.authentication === 'pre-share' &&
+      p.group === 14
+  );
+  const ciscoPolicyOk = Boolean(pol);
+  const local = host.ipsec
+    ? evaluateStrongSwanLocal(
+        host.ipsec,
+        host.vfs[host.ipsec.confPath]?.content,
+        host.vfs[host.ipsec.secretsPath]?.content
+      )
+    : null;
+  const ciscoP1Ok = ciscoWanUp && ciscoCryptoMapApplied && ciscoPolicyOk;
+  const phase1Up = Boolean(ciscoP1Ok && host.ipsec?.serviceActive && local?.loadedIkeOk && local?.pskOk);
+  const phase2Up = Boolean(phase1Up && local?.phase2SelectorsMatch);
+  let failureReason: string | undefined;
+  if (!ciscoWanUp) failureReason = 'WAN_LINK_DOWN';
+  else if (!ciscoCryptoMapApplied) failureReason = 'NO_CRYPTO_MAP_APPLIED';
+  else if (!ciscoPolicyOk) failureReason = 'NO_PROPOSAL_CHOSEN';
+  else if (!phase1Up) failureReason = 'IKE_AUTH_OR_PROPOSAL_MISMATCH';
+  else if (!phase2Up) failureReason = 'TS_UNACCEPTABLE';
+  return { phase1Up, phase2Up, failureReason, ciscoPolicyOk, ciscoCryptoMapApplied };
+}
+
+function applyIpsec93RuntimeToEngine(
+  host: LinuxHostState,
+  swEngine: LabEngine,
+  isCableUp: boolean
+): { rt: ExternalIpsecRuntime; nextSwState: NetworkState } {
+  const curSw = swEngine.getState();
+  const rt = evaluateIpsec93State(host, curSw, isCableUp);
+  const isr = curSw.devices.sw1;
+  if (isr) {
+    if (!isr.natVpn) {
+      isr.natVpn = { ikev2Proposals: {}, ikev2Policies: {}, transformSets: {}, ipsecProfiles: {} };
+    }
+    isr.natVpn.ipsecRuntime = {
+      phase1Up: rt.phase1Up,
+      phase2Up: rt.phase2Up,
+      failureReason: rt.failureReason,
+      localAddr: '203.0.113.2',
+      peerAddr: '203.0.113.1',
+      localIdent: '10.60.2.0/255.255.255.0/0/0',
+      remoteIdent: '10.60.1.0/255.255.255.0/0/0',
+      pktsEncaps: host.ipsec?.pktsEncaps ?? 0,
+      pktsDecaps: host.ipsec?.pktsDecaps ?? 0,
+    };
+  }
+  return { rt, nextSwState: swEngine.getState() };
+}
+
 function createCrossTopologySwitchEngine(initialOverride?: NetworkState, scenarioId?: string): LabEngine {
+  const isIpsec93 = scenarioId === 'linux-cisco-ipsec-s2s';
   const isBridge92 = scenarioId === 'linux-cisco-trunk-ssh-bridge';
   const initial: NetworkState = initialOverride
     ? structuredClone(initialOverride)
-    : isBridge92
+    : isIpsec93
+      ? {
+          activeDeviceId: 'sw1',
+          devices: {
+            sw1: {
+              id: 'sw1',
+              hostname: 'ISR-BRANCH',
+              vendor: 'cisco-ios',
+              privilege: 0,
+              modeCtx: { mode: 'exec' },
+              interfaces: {
+                'GigabitEthernet0/0': {
+                  name: 'GigabitEthernet0/0',
+                  adminUp: true,
+                  ipv4: { address: '203.0.113.2', mask: '255.255.255.252', prefix: 30 },
+                },
+                'GigabitEthernet0/1': {
+                  name: 'GigabitEthernet0/1',
+                  adminUp: true,
+                  ipv4: { address: '10.60.2.1', mask: '255.255.255.0', prefix: 24 },
+                },
+              },
+              vlans: {},
+              routes: [{ prefix: '0.0.0.0', prefixLen: 0, nextHop: '203.0.113.1' }],
+              acls: {
+                100: [{ action: 'permit', protocol: 'ip', src: '10.60.2.0 0.0.0.255', dst: '10.60.1.0 0.0.0.255' }],
+              },
+              natVpn: {
+                ikev2Proposals: {},
+                ikev2Policies: {},
+                ipsecProfiles: {},
+                transformSets: {
+                  'ESP-AES256-SHA256': {
+                    name: 'ESP-AES256-SHA256',
+                    enc: 'esp-aes 256',
+                    auth: 'esp-sha256-hmac',
+                  },
+                },
+                isakmpPolicies: {
+                  10: {
+                    id: 10,
+                    encryption: 'aes 128',
+                    hash: 'sha256',
+                    authentication: 'pre-share',
+                    group: 2,
+                  },
+                },
+                isakmpKeys: [{ key: 'NetOpsS2S!2026', address: '203.0.113.1' }],
+                cryptoMaps: {
+                  'VPN-MAP': {
+                    name: 'VPN-MAP',
+                    seq: 10,
+                    peer: '203.0.113.1',
+                    transformSet: 'ESP-AES256-SHA256',
+                    matchAcl: '100',
+                  },
+                },
+                ipsecRuntime: {
+                  phase1Up: false,
+                  phase2Up: false,
+                  failureReason: 'NO_CRYPTO_MAP_APPLIED',
+                  localAddr: '203.0.113.2',
+                  peerAddr: '203.0.113.1',
+                  localIdent: '10.60.2.0/255.255.255.0/0/0',
+                  remoteIdent: '10.60.1.0/255.255.255.0/0/0',
+                  pktsEncaps: 0,
+                  pktsDecaps: 0,
+                },
+              },
+            },
+          },
+          links: [],
+        }
+      : isBridge92
       ? {
           activeDeviceId: 'sw1',
           devices: {
@@ -193,6 +341,9 @@ function getDefaultPingTarget(scenarioId: string): string {
   if (scenarioId === 'linux-web-https-tls-redirect') return '10.60.3.1';
   if (scenarioId === 'linux-web-squid-forward-proxy') return '10.50.0.1';
   if (scenarioId === 'linux-cisco-trunk-ssh-bridge') return '10.20.20.20';
+  if (scenarioId === 'linux-vpn-wireguard-s2s') return '10.10.0.140';
+  if (scenarioId === 'linux-vpn-wireguard-mtu-forward') return '10.40.2.20';
+  if (scenarioId === 'linux-cisco-ipsec-s2s') return '10.60.2.10';
   if (scenarioId === 'linux-perm-sudoers-delegation') return '10.20.1.1';
   if (scenarioId === 'linux-svc-cron-systemd-timers') return '172.18.0.1';
   if (scenarioId === 'linux-net-vlsm-mask-expand') return '10.20.4.70';
@@ -235,7 +386,7 @@ function createInitialOutputByDevice(
         id: nextSeq(),
         kind: 'info',
         text: (() => {
-          const swLabel = scenario.id === 'linux-cisco-trunk-ssh-bridge' ? 'SW-EDGE' : 'SW1';
+          const swLabel = getCiscoNodeLabel(scenario.id);
           return restored
             ? `Cisco IOS · ${swLabel} · Состояние коммутатора восстановлено. Введите enable или ? для справки.`
             : `Cisco IOS · ${swLabel} · Консоль коммутатора. Введите enable, conf t или ? для справки.`;
@@ -262,6 +413,9 @@ function bootstrapLinuxSession(
   const saved = loadLinuxSession(scenario.id);
   if (saved) {
     const swEng = createCrossTopologySwitchEngine(saved.switchState, scenario.id);
+    if (scenario.id === 'linux-cisco-ipsec-s2s') {
+      applyIpsec93RuntimeToEngine(saved.hostState, swEng, true);
+    }
     return {
       scenarioId: scenario.id,
       hostState: saved.hostState,
@@ -444,8 +598,9 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
   const primaryCarrierUp = useMemo(() => {
     if (!cableUp) return false;
     if (scenario.linkedSwitchScenario) {
-      const fa1 = switchState.devices.sw1?.interfaces['FastEthernet0/1'];
-      if (fa1 && !fa1.adminUp) return false;
+      const peerIfName = scenario.id === 'linux-cisco-ipsec-s2s' ? 'GigabitEthernet0/0' : 'FastEthernet0/1';
+      const peerIf = switchState.devices.sw1?.interfaces[peerIfName];
+      if (peerIf && !peerIf.adminUp) return false;
     }
     return true;
   }, [cableUp, scenario.linkedSwitchScenario, switchState]);
@@ -518,7 +673,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
     setOutputHistoryByDevice(nextBoot.initialOutputByDevice);
     setCableUp(true);
     setSelectedLinkIndex(null);
-    setOverlay(scenario.linkedSwitchScenario ? 'vlan' : 'l3');
+    setOverlay(scenario.linkedSwitchScenario && scenario.id !== 'linux-cisco-ipsec-s2s' ? 'vlan' : 'l3');
     setPingTarget(getDefaultPingTarget(scenario.id));
     setAttemptId(createAttemptId('linux'));
     setResetIndex(0);
@@ -588,7 +743,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
             {
               id: ++seqRef.current,
               kind: 'info',
-              text: `Cisco IOS · ${scenario.id === 'linux-cisco-trunk-ssh-bridge' ? 'SW-EDGE' : 'SW1'} · Консоль коммутатора сброшена. Введите enable, conf t или ? для справки.`,
+              text: `Cisco IOS · ${getCiscoNodeLabel(scenario.id)} · Консоль устройства сброшена. Введите enable, conf t или ? для справки.`,
             },
           ],
         });
@@ -627,7 +782,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
             {
               id: ++seqRef.current,
               kind: 'info',
-              text: `Cisco IOS · ${scenario.id === 'linux-cisco-trunk-ssh-bridge' ? 'SW-EDGE' : 'SW1'} · Режим обучения. Введите enable, conf t или ? для справки.`,
+              text: `Cisco IOS · ${getCiscoNodeLabel(scenario.id)} · Режим обучения. Введите enable, conf t или ? для справки.`,
             },
           ],
         });
@@ -639,6 +794,35 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
 
   const evaluateCrossPingFor = useCallback(
     (swState: NetworkState, isCableUp: boolean, targetIp: string): { ok: boolean; detail: string } => {
+      if (scenario.id === 'linux-cisco-ipsec-s2s') {
+        const rt = evaluateIpsec93State(effectiveHostStateRef.current, swState, isCableUp);
+        if (targetIp === '__ipsec_p1__') {
+          if (!isCableUp) return { ok: false, detail: 'WAN-линк между vpn-gw01 (eth0) и ISR-BRANCH (Gi0/0) разомкнут.' };
+          if (!rt.ciscoPolicyOk) {
+            return {
+              ok: false,
+              detail: 'На ISR-BRANCH в crypto isakmp policy 10 всё ещё aes 128 / group 2 (нужно encryption aes 256 и group 14 для совпадения с Linux).',
+            };
+          }
+          if (!rt.ciscoCryptoMapApplied) {
+            return {
+              ok: false,
+              detail: 'На ISR-BRANCH политика ISAKMP согласована, но crypto map VPN-MAP не привязан к interface GigabitEthernet0/0.',
+            };
+          }
+          return { ok: true, detail: 'ISR-BRANCH Phase 1 (AES-256, SHA-256, DH14) и crypto map VPN-MAP на Gi0/0 активны (QM_IDLE).' };
+        }
+        if (targetIp === '__ipsec_p2__' || targetIp === '10.60.2.10') {
+          if (!rt.phase1Up) {
+            return { ok: false, detail: `IPsec Phase 1 не установлена (${rt.failureReason ?? 'NO_PROPOSAL_CHOSEN'}).`, };
+          }
+          if (!rt.phase2Up) {
+            return { ok: false, detail: 'IPsec Phase 2 отклонена (TS_UNACCEPTABLE): исправьте rightsubnet=10.60.2.0/24 в /etc/ipsec.conf и выполните ipsec reload.' };
+          }
+          return { ok: true, detail: 'vpn-gw01 (10.60.1.0/24) === ESP Tunnel === ISR-BRANCH (10.60.2.0/24) -> branch-app01 (10.60.2.10)' };
+        }
+        return { ok: true, detail: 'WAN direct' };
+      }
       if (scenario.id === 'linux-cisco-trunk-ssh-bridge') {
         if (!isCableUp) {
           return {
@@ -859,22 +1043,64 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
         setInput('');
         return;
       }
+      const isIpsec93 = scenario.id === 'linux-cisco-ipsec-s2s';
+      if (isIpsec93) {
+        applyIpsec93RuntimeToEngine(effectiveHostStateRef.current, switchEngineRef.current, cableUp);
+      }
       const pBefore = switchEngineRef.current.getPrompt();
       const res = switchEngineRef.current.execute(trimmed);
-      const nextSwState = switchEngineRef.current.getState();
+      let nextSwState = switchEngineRef.current.getState();
+      let ipsecRt93: ExternalIpsecRuntime | null = null;
+      if (isIpsec93) {
+        const synced = applyIpsec93RuntimeToEngine(effectiveHostStateRef.current, switchEngineRef.current, cableUp);
+        ipsecRt93 = synced.rt;
+        nextSwState = synced.nextSwState;
+      }
       setSwitchState(nextSwState);
       let nextHostForPersist = hostState;
       const isBridge92 = scenario.id === 'linux-cisco-trunk-ssh-bridge';
-      const probeTarget = isBridge92 ? '10.20.20.20' : '10.10.10.20';
+      const probeTarget = isIpsec93 ? '10.60.2.10' : isBridge92 ? '10.20.20.20' : '10.10.10.20';
       const isCiscoShowDiag =
         !res.error &&
-        /^(?:do\s+)?sh(?:ow)?\s+(?:int|vlan|mac|run|ip|ver)/i.test(trimmed);
+        /^(?:do\s+)?sh(?:ow)?\s+(?:int|vlan|mac|run|ip|ver|cry)/i.test(trimmed);
+      const isCiscoShowIpsecSa =
+        !res.error &&
+        /^(?:do\s+)?sh(?:ow)?\s+cry(?:pto)?\s+ipsec\s+sa/i.test(trimmed);
       let hostChanged = false;
       let updatedRan = hostState.flags.ranCommands ?? [];
       let updatedPings = hostState.flags.successfulPings;
+      let updatedIpsec = hostState.ipsec ? { ...hostState.ipsec } : undefined;
       if (isBridge92 && isCiscoShowDiag && !updatedRan.includes('cisco-diag')) {
         updatedRan = [...updatedRan, 'cisco-diag'];
         hostChanged = true;
+      }
+      if (isIpsec93 && updatedIpsec && ipsecRt93) {
+        if (
+          updatedIpsec.phase1Up !== ipsecRt93.phase1Up ||
+          updatedIpsec.phase2Up !== ipsecRt93.phase2Up ||
+          updatedIpsec.failureReason !== ipsecRt93.failureReason
+        ) {
+          updatedIpsec.phase1Up = ipsecRt93.phase1Up;
+          updatedIpsec.phase2Up = ipsecRt93.phase2Up;
+          updatedIpsec.failureReason = ipsecRt93.failureReason;
+          hostChanged = true;
+        }
+        if (isCiscoShowDiag && !updatedRan.includes('cisco-ipsec-diag')) {
+          updatedRan = [...updatedRan, 'cisco-ipsec-diag'];
+          updatedIpsec.inspectedCiscoSide = true;
+          hostChanged = true;
+        }
+        if (
+          isCiscoShowIpsecSa &&
+          ipsecRt93.phase2Up &&
+          updatedIpsec.pktsEncaps > 0 &&
+          updatedIpsec.pktsDecaps > 0 &&
+          !updatedRan.includes('cisco-ipsec-encaps-verified')
+        ) {
+          updatedRan = [...updatedRan, 'cisco-ipsec-encaps-verified'];
+          updatedIpsec.verifiedCiscoEncaps = true;
+          hostChanged = true;
+        }
       }
       if (scenario.linkedSwitchScenario && !evaluateCrossPingFor(nextSwState, cableUp, probeTarget).ok) {
         if (updatedPings.length > 0) {
@@ -889,6 +1115,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
       if (hostChanged) {
         nextHostForPersist = {
           ...hostState,
+          ...(updatedIpsec ? { ipsec: updatedIpsec } : {}),
           flags: { ...hostState.flags, successfulPings: updatedPings, ranCommands: updatedRan },
         };
         setHostState(nextHostForPersist);
@@ -897,6 +1124,11 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
       const out: Omit<TermEntry, 'id'>[] = [{ kind: 'cmd', prompt: pBefore, cmd: trimmed, text: '' }];
       if (res.output) out.push({ kind: res.error ? 'stderr' : 'stdout', text: res.output });
       pushEntries(out, 'switch');
+      if (training.mode !== 'exam' && !receiptMsg) {
+        effectiveHostStateRef.current = nextHostForPersist;
+        crossExternalReachableRef.current = (t: string) => evaluateCrossPingFor(nextSwState, cableUp, t);
+        recordReceiptNow(nextHostForPersist);
+      }
       setInput('');
       return;
     }
@@ -905,12 +1137,35 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
       effectiveHostStateRef.current.cwd
     }${effectiveHostStateRef.current.user === 'root' ? '#' : '$'}`;
 
+    const isIpsec93 = scenario.id === 'linux-cisco-ipsec-s2s';
+    const currentIpsecRt = isIpsec93
+      ? evaluateIpsec93State(effectiveHostStateRef.current, switchEngineRef.current.getState(), cableUp)
+      : undefined;
     const { nextState, result } = executeLinuxCommand(effectiveHostStateRef.current, trimmed, {
       peerTargets: scenario.peerTargets,
       externalPing: scenario.linkedSwitchScenario ? evaluateCrossPing : undefined,
+      externalIpsec: currentIpsecRt,
     });
-    setHostState(nextState);
-    persistLinuxNow(nextState, switchEngineRef.current.getState(), 'linux');
+    let swAfterLinux = switchEngineRef.current.getState();
+    let finalHostState = nextState;
+    if (isIpsec93) {
+      const synced = applyIpsec93RuntimeToEngine(nextState, switchEngineRef.current, cableUp);
+      swAfterLinux = synced.nextSwState;
+      setSwitchState(swAfterLinux);
+      if (nextState.ipsec) {
+        finalHostState = {
+          ...nextState,
+          ipsec: {
+            ...nextState.ipsec,
+            phase1Up: synced.rt.phase1Up,
+            phase2Up: synced.rt.phase2Up,
+            failureReason: synced.rt.failureReason,
+          },
+        };
+      }
+    }
+    setHostState(finalHostState);
+    persistLinuxNow(finalHostState, swAfterLinux, 'linux');
 
     if (result.cleared) {
       clearConsoleView(undefined, 'linux');
@@ -922,7 +1177,8 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
     }
 
     if (training.mode !== 'exam' && !receiptMsg) {
-      recordReceiptNow(nextState);
+      effectiveHostStateRef.current = finalHostState;
+      recordReceiptNow(finalHostState);
     }
     setInput('');
   }
@@ -2135,7 +2391,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
         linuxHostname={effectiveHostState.hostname}
         linuxUser={effectiveHostState.user}
         linuxCwd={effectiveHostState.cwd}
-        switchHostname={switchState.devices.sw1?.hostname ?? (scenario.id === 'linux-cisco-trunk-ssh-bridge' ? 'SW-EDGE' : 'SW1')}
+        switchHostname={switchState.devices.sw1?.hostname ?? getCiscoNodeLabel(scenario.id)}
         prompt={prompt}
         entries={minimalEntries}
         input={input}
