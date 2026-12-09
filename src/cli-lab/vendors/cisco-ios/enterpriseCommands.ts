@@ -1,3 +1,4 @@
+import { pilotMemberFlag } from '../../engine/Lacp';
 import {
   interfaceArgument,
   ipv4Argument,
@@ -486,6 +487,18 @@ export const ciscoEnterpriseCommands: CommandSpec[] = [
         output: `Creating/updating port-channel interface ${poName}`,
         state: commitDevice(state, device),
       };
+    },
+  },
+
+  {
+    id: 'cisco.no_channel_group',
+    available: l2InterfaceAvailable,
+    match: ['no', 'channel-group'],
+    modes: ['config-if'],
+    minPrivilege: 15,
+    handler: (_tokens, state, device) => {
+      delete device.interfaces[device.modeCtx.ifName!].channelGroup;
+      return { output: '', state: commitDevice(state, device) };
     },
   },
 
@@ -985,7 +998,7 @@ export const ciscoEnterpriseCommands: CommandSpec[] = [
     id: 'cisco.show_etherchannel_summary',
     match: ['show', 'etherchannel', 'summary'],
     modes: ['exec', 'privileged'],
-    handler: (_tokens, _state, device) => {
+    handler: (_tokens, state, device) => {
       const groups = new Map<number, { proto: string; members: string[] }>();
       for (const iface of Object.values(device.interfaces)) {
         if (!iface.channelGroup) continue;
@@ -993,11 +1006,11 @@ export const ciscoEnterpriseCommands: CommandSpec[] = [
           proto: iface.channelGroup.mode === 'on' ? '-' : 'LACP',
           members: [],
         };
-        g.members.push(`${iface.name.replace('FastEthernet', 'Fa').replace('GigabitEthernet', 'Gi')}(${iface.adminUp ? 'P' : 'D'})`);
+        g.members.push(`${iface.name.replace('FastEthernet', 'Fa').replace('GigabitEthernet', 'Gi')}(${pilotMemberFlag(state, device.id, iface.name) ?? (iface.adminUp ? 'P' : 'D')})`);
         groups.set(iface.channelGroup.id, g);
       }
       const lines = [
-        'Flags:  D - down  P - bundled in port-channel  S - Layer2  U - in use',
+        'Flags:  D - down  P - bundled in port-channel  s - suspended  S - Layer2  U - in use',
         'Group  Port-channel  Protocol    Ports',
         '------+-------------+-----------+---------------------------------------',
       ];
@@ -1006,7 +1019,7 @@ export const ciscoEnterpriseCommands: CommandSpec[] = [
       } else {
         for (const [id, info] of [...groups.entries()].sort((a, b) => a[0] - b[0])) {
           const po = device.interfaces[`Port-channel${id}`];
-          const status = po?.adminUp && info.members.length > 0 ? 'SU' : 'SD';
+          const status = po?.adminUp && info.members.some(member => member.endsWith('(P)')) ? 'SU' : 'SD';
           lines.push(
             `${String(id).padEnd(6)} Po${id}(${status})`.padEnd(21) +
               `${info.proto.padEnd(12)}${info.members.join(' ')}`

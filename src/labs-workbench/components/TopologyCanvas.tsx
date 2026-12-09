@@ -1,3 +1,4 @@
+import { derivePilotChannel, pilotMemberFlag } from '../../cli-lab/engine/Lacp';
 import React, { useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { loadTopologyPositions, saveTopologyPositions } from '../core/labPersistence';
@@ -164,6 +165,10 @@ function formatPortPlate(
     return { text: `${short} DOWN`, tone: 'down' };
   }
 
+  const member = pilotMemberFlag(state, deviceId, ifaceName);
+  if (member === 's') return { text: `${short} SUSP`, tone: 'stp-blk' };
+  if (member === 'P') return { text: `${short} Po${iface.channelGroup?.id}`, tone: 'trunk' };
+
   const stpPort = stpTree.bridges[deviceId]?.ports[ifaceName];
   if (stpPort?.portState === 'blocking') {
     return {
@@ -263,6 +268,7 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
   }
 
   const stpTree = useMemo(() => deriveSpanningTree(state), [state]);
+  const channel = useMemo(() => derivePilotChannel(state), [state]);
   const switchCount = useMemo(
     () => Object.values(state.devices).filter((d) => d.vendor === 'cisco-ios' || d.vendor === 'eltex-mes').length,
     [state]
@@ -475,6 +481,7 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
 
             const stpA = stpTree.bridges[link.a]?.ports[link.aIf];
             const stpB = stpTree.bridges[link.b]?.ports[link.bIf];
+            const suspended = phyUp && channel?.members.has(link) && !channel.selected.has(link);
             const isStpBlocked = phyUp && (stpA?.portState === 'blocking' || stpB?.portState === 'blocking');
 
             const traceStatus = traceLinkMap.get(ll.index);
@@ -487,6 +494,9 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
             if (!phyUp) {
               strokeColor = '#e11d48'; // PHY Down: red dashed + (×)
               strokeDash = '7 5';
+            } else if (suspended) {
+              strokeColor = '#9a650c'; // Physical link up, not selected by the aggregation.
+              strokeDash = '3 5';
             } else if (isStpBlocked) {
               strokeColor = '#d97706'; // STP Blocking: orange dashed + (•)
               strokeDash = '6 4';
@@ -530,6 +540,7 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
                   }
                 }}
               >
+                {suspended && <title>Линк поднят, порт не вошёл в агрегацию</title>}
                 {/* Wide clickable hit area */}
                 <path d={ll.pathD} fill="none" stroke="transparent" strokeWidth={18} />
 

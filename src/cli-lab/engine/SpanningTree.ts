@@ -1,3 +1,4 @@
+import { derivePilotChannel } from './Lacp';
 import type { InterfaceState, NetworkLink, NetworkState } from './types';
 import { carriesLocalVlan } from './VlanMembership';
 
@@ -88,6 +89,25 @@ function compareCandidates(a: Candidate, b: Candidate): number {
  */
 export function deriveSpanningTree(state: NetworkState, instance: StpInstance = { kind: 'cst' }): SpanningTreeResult {
   if (instance.kind !== 'cst') throw new Error('Only CST is implemented');
+  const channel = derivePilotChannel(state);
+  if (channel) {
+    // CST sees one logical segment, never parallel physical members or suspended ports.
+    const links = state.links.filter(link => !channel.members.has(link));
+    if (channel.logical.up) links.push(channel.logical);
+    const memberPorts = new Map<string, Set<string>>();
+    for (const link of channel.members.keys()) {
+      for (const [id, name] of [[link.a, link.aIf], [link.b, link.bIf]]) {
+        const names = memberPorts.get(id) ?? new Set<string>();
+        names.add(name);
+        memberPorts.set(id, names);
+      }
+    }
+    return deriveCst({ ...state, links }, memberPorts);
+  }
+  return deriveCst(state);
+}
+
+function deriveCst(state: NetworkState, memberPorts = new Map<string, Set<string>>()): SpanningTreeResult {
   const bridges: Record<string, StpBridgeResult> = {};
   const ids = Object.keys(state.devices).filter(id => state.devices[id].stp !== undefined ||
     Object.values(state.devices[id].interfaces).some(isL2)).sort(cmp);
@@ -97,7 +117,7 @@ export function deriveSpanningTree(state: NetworkState, instance: StpInstance = 
     if (seenMacs.has(bid.mac)) throw new Error(`Duplicate STP bridge MAC: ${bid.mac}; configure unique MACs`);
     seenMacs.add(bid.mac);
     const ports: Record<string, StpPortResult> = {};
-    const names = Object.keys(state.devices[id].interfaces).filter(p => isL2(state.devices[id].interfaces[p])).sort(portOrder);
+    const names = Object.keys(state.devices[id].interfaces).filter(p => !memberPorts.get(id)?.has(p) && isL2(state.devices[id].interfaces[p])).sort(portOrder);
     // Reserve explicit numbers first, so automatic defaults cannot collide with overrides.
     const numbers = new Set<number>();
     for (const name of names) {
@@ -198,6 +218,12 @@ export function isStpForwarding(state: NetworkState, tree: SpanningTreeResult, d
 
 /** Both ends must forward the same VLAN in addition to their physical link being up. */
 export function isStpLinkForwarding(state: NetworkState, tree: SpanningTreeResult, link: NetworkLink, vlan: number): boolean {
+  const channel = derivePilotChannel(state);
+  if (channel?.members.has(link)) {
+    if (!channel.selected.has(link)) return false;
+    // Resolve the logical trunk's VLAN and CST flags; trace keeps the original member index.
+    return isStpLinkForwarding({ ...state, channelPilot: undefined }, tree, channel.logical, vlan);
+  }
   const a = state.devices[link.a]?.interfaces[link.aIf], b = state.devices[link.b]?.interfaces[link.bIf];
   return link.up && !!a && !!b && a.switchport?.mode === b.switchport?.mode &&
     isStpForwarding(state, tree, link.a, link.aIf, vlan) && isStpForwarding(state, tree, link.b, link.bIf, vlan);

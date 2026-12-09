@@ -1,3 +1,4 @@
+import { derivePilotChannel } from './Lacp';
 import { DeviceState, InterfaceState, NetworkState } from './types';
 import { localSviPortUp } from './VlanForwarding';
 
@@ -18,7 +19,10 @@ export function interfaceStatus(state: NetworkState, device: DeviceState, iface:
       protocol: operUp ? 'up' : 'down',
     };
   }
-  const operUp = iface.adminUp && state.links.some(link => {
+  const aggregate = state.channelPilot && /^Port-channel\d+$/.test(iface.name)
+    ? derivePilotChannel(state)?.logical : undefined;
+  const links = aggregate ? [...state.links, aggregate] : state.links;
+  const operUp = iface.adminUp && links.some(link => {
     if (!link.up) return false;
     const peer = link.a === device.id && link.aIf === iface.name
       ? { device: link.b, iface: link.bIf }

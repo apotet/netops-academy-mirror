@@ -1,3 +1,4 @@
+import { pilotMemberFlag } from '../../engine/Lacp';
 import { deriveSpanningTree } from '../../engine/SpanningTree';
 import { ciscoIosCommands } from '../cisco-ios/commands';
 import { ciscoIosProfile } from '../cisco-ios/profile';
@@ -122,8 +123,11 @@ function formatConfig(device: ConfigView): string {
     }
   }
   for (const iface of Object.values(device.interfaces)) {
-    if (!/^GigabitEthernet/.test(iface.name)) continue;
-    lines.push('interface ' + cliPort(iface.name));
+    const group = /^Port-channel(\d+)$/.exec(iface.name);
+    if (!group && !/^GigabitEthernet/.test(iface.name)) continue;
+    lines.push('interface ' + (group ? 'port-channel ' + group[1] : cliPort(iface.name)));
+    if (iface.channelGroup) lines.push(' channel-group ' + iface.channelGroup.id + ' mode ' +
+      (iface.channelGroup.mode === 'on' ? 'on' : 'auto'));
     if (iface.description) lines.push(' description ' + iface.description);
     const sw = iface.switchport;
     if (sw?.mode === 'trunk') lines.push(' switchport mode trunk');
@@ -309,6 +313,18 @@ export const eltexMesCommands: CommandSpec[] = [
     lines.push('', 'CLI Lab: stable CST only; no BPDU exchange, timers or per-VLAN instances.');
     return { output: lines.join('\n') };
   }),
+  // MES 4.0.22 §5.13, table 94. Read-only view of the modeled group.
+  make('show_interfaces_channel_group', 'show interfaces channel-group', EXEC, (tokens, state, device) => {
+    const group = tokens[3] ? Number(tokens[3]) : undefined;
+    const rows = physical(device).filter(port => port.channelGroup &&
+      (group === undefined || port.channelGroup.id === group)).map(port => {
+      const flag = pilotMemberFlag(state, device.id, port.name);
+      const status = flag === 'P' ? 'Selected' : flag === 'D' ? 'Down' : flag === 's' ? 'Suspended' : 'Not modeled';
+      return [String(port.channelGroup!.id).padEnd(8), shortPort(port.name).padEnd(15),
+        (port.channelGroup!.mode === 'on' ? 'on' : 'auto (active)').padEnd(17), status].join('');
+    });
+    return { output: rows.length ? ['Group   Port           Mode             Member', ...rows].join('\n') : 'No channel groups configured.' };
+  }, { arguments: [[], [{ name: '<1-48>', description: 'Channel group', validate: v => /^\d+$/.test(v) && +v >= 1 && +v <= 48 }]] }),
   make('show_vlan', 'show vlan', PRIV, (_, __, device) => ({ output: showVlans(device) })),
   make('show_vlan_tag', 'show vlan tag', PRIV, (tokens, _, device) => ({ output: showVlans(device, Number(tokens[3])) }), { arguments: [[vlanIdArg]] }),
   make('show_interface', 'show interfaces', EXEC, (tokens, state, device) => ({ output: showPorts(state, device, targetPort(tokens)) }), { arguments: portArgs }),

@@ -60,11 +60,11 @@ function autoSolveScenario(scenario, maxSteps = 260) {
 
 // ── 1. Catalog Integrity & Initial Snapshot Budgets ──────────────────────────
 const graded = CLI_SCENARIO_CATALOG.filter((b) => !b.isSandbox);
-assert.equal(CLI_SCENARIO_CATALOG.length, 60, 'Catalog must have 60 entries (59 graded + 1 sandbox)');
-assert.equal(graded.length, 59, 'Catalog must have 59 graded scenarios');
+assert.equal(CLI_SCENARIO_CATALOG.length, 61, 'Catalog must have 61 entries (60 graded + 1 sandbox)');
+assert.equal(graded.length, 60, 'Catalog must have 60 graded scenarios');
 const ciscoGraded = graded.filter(b => b.scenario.vendor === "cisco-ios" && !b.scenario.mixedConsole);
 assert.equal(ciscoGraded.length, 56);
-assert.equal(graded.filter(b => b.scenario.mixedConsole).length, 2);
+assert.equal(graded.filter(b => b.scenario.mixedConsole).length, 3);
 assert.equal(graded.filter(b => b.scenario.vendor === "eltex-mes").length, 1);
 
 const commandIds = new Set();

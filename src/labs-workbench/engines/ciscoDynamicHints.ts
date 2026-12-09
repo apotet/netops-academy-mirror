@@ -1841,6 +1841,8 @@ function suggestForPredicate(
 
     case 'link.physicalDown':
       return { reason: 'Выберите кабель основного пути и разорвите его в схеме.', explanation: '' };
+    case 'lacp.pilotPath':
+      return { reason: 'Сверьте согласование группы на обоих концах и связь ПК.', explanation: '' };
     case 'stp.failover':
       return { reason: 'Проверьте роли резервного транка и сквозной путь VLAN между ПК.', explanation: '' };
     case 'stp.bridgePriority': {

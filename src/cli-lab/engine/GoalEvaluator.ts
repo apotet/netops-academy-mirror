@@ -1,3 +1,4 @@
+import { derivePilotChannel } from './Lacp';
 import { deriveSpanningTree, isStpLinkForwarding } from './SpanningTree';
 import { activeLearnedMacs } from '../vendors/eltex-mes/traffic';
 import { hasUnsavedChanges } from './ConfigPersistence';
@@ -167,6 +168,19 @@ export function evaluatePredicate(state: NetworkState, p: GoalPredicate): GoalCh
     case 'link.physicalDown': {
       const passed = state.links[p.linkIndex]?.up === false;
       return { predicate: p, passed, detail: passed ? 'Линк основного пути физически отключён' : 'Линк основного пути ещё подключён' };
+    }
+    case 'lacp.pilotPath': {
+      const channel = derivePilotChannel(state);
+      const count = channel?.selected.size ?? 0;
+      const cableCuts = channel && [...channel.members.keys()].filter(link => !link.up).length;
+      const path = checkHostIpv4Reachability(state, p.fromHost, p.toHost);
+      const passed = channel?.protocol === 'LACP' && channel.members.size === 2 &&
+        [...channel.members.values()].every(member => member.configured === 'LACP') && path.reachable && path.vlanId === p.vlanId &&
+        (p.oneCableDown ? count === 1 && cableCuts === 1 : count + (cableCuts ?? 0) === 2);
+      return { predicate: p, passed, detail: passed
+        ? `VLAN ${p.vlanId} проходит через согласованный LACP (портов: ${count})`
+        : 'Нужен согласованный LACP с рабочим путём VLAN' +
+          (p.oneCableDown ? ' и ровно одним физически отключённым кабелем' : '') };
     }
     case 'stp.failover': {
       const failed = state.links[p.failedLinkIndex];
@@ -1942,6 +1956,8 @@ export function describeGoalCriterion(p: GoalPredicate, initialState: NetworkSta
       return `${devLabel}: настроить маршрут ${p.prefix}/${p.prefixLen}${p.nextHop ? ` via ${p.nextHop}` : ''}`;
     case 'link.physicalDown':
       return 'Отключить линк основного пути';
+    case 'lacp.pilotPath':
+      return p.oneCableDown ? 'Связь VLAN сохраняется после обрыва одного кабеля' : 'Согласован LACP; VLAN проходит между ПК';
     case 'stp.failover':
       return 'Резервный порт ведёт к прежнему корню; VLAN проходит между ПК';
     case 'stp.bridgePriority':

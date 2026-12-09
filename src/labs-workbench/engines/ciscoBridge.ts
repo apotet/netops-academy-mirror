@@ -1,3 +1,4 @@
+import { ciscoEltexLacpScenario } from '../../cli-lab/scenarios/cisco-eltex-lacp';
 import { ciscoEltexStpFailoverScenario } from '../../cli-lab/scenarios/cisco-eltex-stp-failover';
 import { createMixedCiscoEltexLabEngine } from '../../cli-lab/vendors/eltex-mes';
 import { ciscoEltexVlanDiagnosticScenario } from '../../cli-lab/scenarios/cisco-eltex-vlan-diagnostics';
@@ -305,6 +306,13 @@ export const CLI_SCENARIO_CATALOG: readonly CliScenarioBundle[] = [
     scenario: ciscoEltexStpFailoverScenario,
     category: '03 · Агрегация и STP',
     legacyFile: 'src/cli-lab/scenarios/cisco-eltex-stp-failover.ts',
+    revision: 1,
+  },
+
+  {
+    scenario: ciscoEltexLacpScenario,
+    category: '03 · Агрегация и STP',
+    legacyFile: 'src/cli-lab/scenarios/cisco-eltex-lacp.ts',
     revision: 1,
   },
 

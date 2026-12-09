@@ -818,6 +818,8 @@ export interface NetworkState {
   devices: Record<string, DeviceState>;
   links: NetworkLink[];
   activeDeviceId: string;
+  /** One two-switch aggregation fixture; link indexes identify members even after unconfiguring them. */
+  channelPilot?: { a: string; aGroup: number; b: string; bGroup: number; links: readonly number[] };
 }
 
 export interface CommandResult {
@@ -846,6 +848,7 @@ export type GoalPredicate =
   | { type: 'ipv4.sviReachable'; device: string; destination: string }
   | { type: 'ipv4.hostReachable'; fromHost: string; toHost: string; viaRouter?: string }
   | { type: 'link.physicalDown'; linkIndex: number }
+  | { type: 'lacp.pilotPath'; fromHost: string; toHost: string; vlanId: number; oneCableDown?: boolean }
   | { type: 'stp.failover'; failedLinkIndex: number; backupLinkIndex: number; rootDevice: string; backupDevice: string;
       vlanId: number; fromHost: string; toHost: string }
   | { type: 'stp.bridgePriority'; device: string; priority: number }
