@@ -1760,7 +1760,7 @@ assert.equal(LINUX_TRACKS.length, 11);
   console.log('PASS [Wave 2 · 9.3]: strongSwan <-> Cisco ISR IPsec S2S PASS + Trap 1 (one-sided) + Trap 2 (QM_IDLE + TS_UNACCEPTABLE) + Trap 3 (encaps/decaps both sides)');
 }
 
-assert.equal(LINUX_SCENARIO_CATALOG.length, 43);
+assert.equal(LINUX_SCENARIO_CATALOG.length, 45);
 assert.deepEqual(LINUX_SCENARIO_CATALOG.filter(s => s.trackId === 'track-10-capstone').map(s => s.code), ['10.1', '10.2']);
 assert.equal(LINUX_SCENARIO_CATALOG.filter(s => s.linkedSwitchScenario).length, 4);
 
@@ -1945,7 +1945,7 @@ for (const scenario of LINUX_SCENARIO_CATALOG) {
         return { ok, detail: 'SW1 access VLAN 10' };
       }
     : undefined;
-  if (scenario.trackId === 'track-8-automation' || scenario.code === '10.1') {
+  if (['0.6', '1.5'].includes(scenario.code) || scenario.trackId === 'track-8-automation' || scenario.code === '10.1') {
     assert.equal(scenario.suggestedCommands.length, 0, 'New labs are manual input only');
     assert.equal(scenario.reviewRequiresAllGoals, true);
     assert(!buildLinuxObservation(scenario, state, 'test-attempt', 0).observation.passed);
@@ -1953,7 +1953,10 @@ for (const scenario of LINUX_SCENARIO_CATALOG) {
       const { nextState, result } = executeLinuxCommand(state, command);
       const expectedBrokenRun = (scenario.code === '8.2' && command === 'bash scripts/backup_check.sh') ||
         (scenario.code === '10.1' && stepIndex === 0);
-      if (expectedBrokenRun) assert.notEqual(result.exitCode, 0, command);
+      // Intro labs intentionally reproduce a failed check/write and diff exits 1 for changed files.
+      if (scenario.code === '0.6' || scenario.code === '1.5') {
+        assert([0, 1].includes(result.exitCode), command + ': ' + result.stderr.join('; '));
+      } else if (expectedBrokenRun) assert.notEqual(result.exitCode, 0, command);
       else assert.equal(result.exitCode, 0, command + ': ' + result.stderr.join('; '));
       state = nextState;
     }
@@ -2179,4 +2182,4 @@ for (const scenario of LINUX_SCENARIO_CATALOG) {
   }
 }
 
-console.log('PASS: Linux Lab catalog 43/43 across 10 tracks plus intro + Wave-1/Wave-2 traps (incl. 7.1/7.2/9.3) + 9/9 audit hardening negative tests + topology link guards + completed reopen (incl. 7.1/7.2/9.3/5.3/6.1) + snapshot budgets OK');
+console.log('PASS: Linux Lab catalog 45/45 across 10 tracks plus intro + Wave-1/Wave-2 traps (incl. 7.1/7.2/9.3) + 9/9 audit hardening negative tests + topology link guards + completed reopen (incl. 7.1/7.2/9.3/5.3/6.1) + snapshot budgets OK');

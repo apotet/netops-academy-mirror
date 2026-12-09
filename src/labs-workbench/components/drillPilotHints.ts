@@ -1,5 +1,10 @@
+import { CONFIG_SAFE_EDIT_HINTS } from '../engines/linuxConfigSafeEdit';
+import { LINUX_FILE_WRITE_INODES_HINTS } from '../engines/linuxFileWriteInodes';
+
 /** Author-written drill nudges. Unlisted scenarios do not offer a nudge button. */
 export const DRILL_PILOT_HINTS: Readonly<Record<string, readonly [string, string]>> = {
+  'linux-config-safe-edit': CONFIG_SAFE_EDIT_HINTS,
+  'linux-file-write-inodes': LINUX_FILE_WRITE_INODES_HINTS,
   'cisco-trunk-basic': [
     'Начните со стороны SW1: сопоставьте настройки межкоммутаторного порта со списком VLAN.',
     'На Fa0/1 проверьте административное состояние и режим trunk. VLAN 10 и 20 должны существовать; на порту разрешены только они.',

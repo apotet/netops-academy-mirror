@@ -51,6 +51,7 @@ import {
 } from '../core/labPersistence';
 import { buildLinuxTaskSteps } from './linuxTaskSteps';
 import { LINUX_LEGACY_REFERENCES } from './linuxLegacyReferences';
+import { LINUX_BEGINNER_ROUTE, LINUX_BEGINNER_ROUTE_PARAM } from './linuxBeginnerRoute';
 import { DrillGuidance, drillBrief, drillGoalLabel } from './DrillGuidance';
 import { MinimalLinuxLabWorkspace } from './MinimalLinuxLabWorkspace';
 import { TaskSteps, WorkbenchInspector, WorkbenchTaskSummary, taskButton } from './WorkbenchTaskSummary';
@@ -461,6 +462,14 @@ interface LinuxLabWorkbenchProps {
 
 const LINUX_SANDBOX_PARAM = 'sandbox';
 
+const isBeginnerRoute = () =>
+  new URLSearchParams(window.location.search).get('route') === LINUX_BEGINNER_ROUTE_PARAM;
+
+const beginnerScenarios = LINUX_BEGINNER_ROUTE.flatMap((step) => {
+  const spec = LINUX_SCENARIO_CATALOG.find((item) => item.code === step.code);
+  return spec ? [{ ...step, spec }] : [];
+});
+
 function isLinuxSandboxUrl() {
   const lab = new URLSearchParams(window.location.search).get('lab')?.trim().toLowerCase();
   return lab === LINUX_SANDBOX_PARAM || lab === 'linux-sandbox';
@@ -507,16 +516,18 @@ const LinuxScenarioWorkbench: React.FC<LinuxLabWorkbenchProps & { onOpenSandbox:
   mobileStudioProps,
   onOpenSandbox,
 }) => {
+  const [beginnerRoute, setBeginnerRoute] = useState(isBeginnerRoute);
   const [scenarioId, setScenarioId] = useState<string>(() => {
     try {
       const labParam = new URLSearchParams(window.location.search).get('lab')?.trim();
       if (labParam) {
         const hit = resolveLinuxScenarioByParam(labParam);
-        if (hit) return hit.id;
+        if (hit && (!isBeginnerRoute() || beginnerScenarios.some(({ spec }) => spec.id === hit.id))) return hit.id;
       }
     } catch {
       // ignore
     }
+    if (isBeginnerRoute()) return beginnerScenarios[0].spec.id;
     const saved = loadActiveLinuxScenarioId();
     if (saved && LINUX_SCENARIO_CATALOG.some((s) => s.id === saved)) return saved;
     return LINUX_SCENARIO_CATALOG[0].id;
@@ -525,10 +536,12 @@ const LinuxScenarioWorkbench: React.FC<LinuxLabWorkbenchProps & { onOpenSandbox:
   useEffect(() => {
     const syncLabFromUrl = () => {
       try {
+        const active = isBeginnerRoute();
+        setBeginnerRoute(active);
         const labParam = new URLSearchParams(window.location.search).get('lab')?.trim();
-        if (!labParam) return;
-        const hit = resolveLinuxScenarioByParam(labParam);
-        if (hit) setScenarioId(hit.id);
+        const hit = labParam ? resolveLinuxScenarioByParam(labParam) : undefined;
+        if (hit && (!active || beginnerScenarios.some(({ spec }) => spec.id === hit.id))) setScenarioId(hit.id);
+        else if (active) setScenarioId(beginnerScenarios[0].spec.id);
       } catch {
         // ignore
       }
@@ -711,9 +724,13 @@ const LinuxScenarioWorkbench: React.FC<LinuxLabWorkbenchProps & { onOpenSandbox:
     try {
       const url = new URL(window.location.href);
       const currentTab = url.searchParams.get('tab');
-      if ((!currentTab || currentTab === 'linux-lab') && url.searchParams.get('lab') !== scenario.code) {
+      if (!currentTab || currentTab === 'linux-lab') {
         url.searchParams.set('lab', scenario.code);
-        window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
+        if (beginnerRoute) url.searchParams.set('route', LINUX_BEGINNER_ROUTE_PARAM);
+        else url.searchParams.delete('route');
+        if (url.href !== window.location.href) {
+          window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
+        }
       }
     } catch {
       // ignore history errors
@@ -738,7 +755,7 @@ const LinuxScenarioWorkbench: React.FC<LinuxLabWorkbenchProps & { onOpenSandbox:
     setInput('');
     setCommandHistoryByDevice({ linux: [], switch: [] });
     setHistIdxByDevice({ linux: -1, switch: -1 });
-  }, [scenario]);
+  }, [scenario, beginnerRoute]);
 
   useEffect(() => {
     scrollTerminalToBottom(isMobile);
@@ -1338,6 +1355,16 @@ const LinuxScenarioWorkbench: React.FC<LinuxLabWorkbenchProps & { onOpenSandbox:
     [activeTrackFilter]
   );
 
+  const beginnerStepIndex = beginnerScenarios.findIndex(({ spec }) => spec.id === scenarioId);
+  const beginnerStep = beginnerScenarios[beginnerStepIndex];
+  const setRouteFilter = (active: boolean) => {
+    setBeginnerRoute(active);
+    setActiveTrackFilter('all');
+    if (active && beginnerStepIndex < 0) {
+      setScenarioId((beginnerScenarios.find(({ spec }) => !completedIds.has(spec.id)) ?? beginnerScenarios[0]).spec.id);
+    }
+  };
+
   const renderScenarioSelect = (compactSelect = false) => (
     <select
       value={scenarioId}
@@ -1357,7 +1384,15 @@ const LinuxScenarioWorkbench: React.FC<LinuxLabWorkbenchProps & { onOpenSandbox:
           : 'w-full min-w-0 max-w-full sm:w-auto sm:max-w-[380px] px-3 py-1.5 text-sm'
       } truncate rounded-md border border-[#cfc6b4] dark:border-[#35312b] bg-[#fcfaf4] dark:bg-[#1b1916] font-medium text-stone-900 dark:text-[#f5f0e6] focus:outline-none focus:ring-2 focus:ring-stone-400 dark:focus:ring-[#5a5347]`}
     >
-      {visibleTracks.map((track) => {
+      {beginnerRoute ? (
+        <optgroup label="Маршрут «Linux с нуля»">
+          {beginnerScenarios.map(({ spec }, i) => (
+            <option key={spec.id} value={spec.id}>
+              {completedIds.has(spec.id) ? '✓ ' : ''}{i + 1}. {drillTitle(spec.title)}
+            </option>
+          ))}
+        </optgroup>
+      ) : visibleTracks.map((track) => {
         const items = LINUX_SCENARIO_CATALOG.filter((s) => s.trackId === track.id);
         if (!items.length) return null;
         return (
@@ -1370,9 +1405,9 @@ const LinuxScenarioWorkbench: React.FC<LinuxLabWorkbenchProps & { onOpenSandbox:
           </optgroup>
         );
       })}
-      <optgroup label="Свободная практика">
+      {!beginnerRoute && <optgroup label="Свободная практика">
         <option value={LINUX_SANDBOX_PARAM}>Sandbox · 4 узла</option>
-      </optgroup>
+      </optgroup>}
     </select>
   );
 
@@ -2192,8 +2227,9 @@ const LinuxScenarioWorkbench: React.FC<LinuxLabWorkbenchProps & { onOpenSandbox:
   );
 
   const currentScenarioIdx = LINUX_SCENARIO_CATALOG.findIndex((item) => item.id === scenario.id);
-  const nextScenarioItem =
-    currentScenarioIdx >= 0 && currentScenarioIdx < LINUX_SCENARIO_CATALOG.length - 1
+  const nextScenarioItem = beginnerRoute
+    ? beginnerScenarios[beginnerStepIndex + 1]?.spec ?? null
+    : currentScenarioIdx >= 0 && currentScenarioIdx < LINUX_SCENARIO_CATALOG.length - 1
       ? LINUX_SCENARIO_CATALOG[currentScenarioIdx + 1]
       : null;
 
@@ -2293,6 +2329,43 @@ const LinuxScenarioWorkbench: React.FC<LinuxLabWorkbenchProps & { onOpenSandbox:
 
   const minimalTrackCatalogPanel = (
     <div className="space-y-3">
+      <div role="group" aria-label="Маршруты Linux Lab" className="flex flex-wrap gap-1.5">
+        {[[true, 'С нуля'], [false, 'Весь каталог']].map(([active, label]) => (
+          <button
+            key={String(label)}
+            type="button"
+            aria-pressed={beginnerRoute === active}
+            onClick={() => setRouteFilter(Boolean(active))}
+            className={`rounded-md border px-2.5 py-1 text-xs font-medium ${beginnerRoute === active
+              ? 'border-stone-900 bg-stone-900 text-stone-50 dark:bg-[#f5f0e6] dark:text-[#131210]'
+              : 'border-[#cfc6b4] bg-[#fcfaf4] text-stone-800 dark:border-[#35312b] dark:bg-[#1b1916] dark:text-[#e7e1d6]'}`}
+          >{label}</button>
+        ))}
+      </div>
+      {beginnerRoute ? (
+        <section aria-label="Linux с нуля" className="space-y-2">
+          <p className="text-xs text-stone-700 dark:text-[#d6cfc2]">
+            <strong>Linux с нуля</strong> · {beginnerScenarios.filter(({ spec }) => completedIds.has(spec.id)).length}/{beginnerScenarios.length} выполнено
+          </p>
+          <ol className="max-h-[min(50vh,380px)] overflow-y-auto space-y-1 pr-1">
+            {beginnerScenarios.map(({ spec, need, why }, i) => (
+              <li key={spec.id} className="rounded-md border border-[#dfd8c8] dark:border-[#35312b]">
+                <button
+                  type="button"
+                  aria-current={spec.id === scenario.id ? 'step' : undefined}
+                  onClick={() => setScenarioId(spec.id)}
+                  className="w-full text-left p-2 text-xs hover:bg-[#ede7da] dark:hover:bg-[#24211c] break-words"
+                >
+                  <strong>{i + 1}. {spec.title}{completedIds.has(spec.id) ? ' · ✓' : ''}</strong>
+                  <span className="block mt-1">Что уже надо знать: {need}</span>
+                  <span className="block">Зачем эта лаба: {why}</span>
+                </button>
+              </li>
+            ))}
+          </ol>
+        </section>
+      ) : (
+      <>
       <button
         type="button"
         onClick={onOpenSandbox}
@@ -2416,6 +2489,8 @@ const LinuxScenarioWorkbench: React.FC<LinuxLabWorkbenchProps & { onOpenSandbox:
           );
         })}
       </div>
+      </>
+      )}
     </div>
   );
 
@@ -2433,7 +2508,8 @@ const LinuxScenarioWorkbench: React.FC<LinuxLabWorkbenchProps & { onOpenSandbox:
         referenceSolution={referenceSolution}
         scenarioSelector={renderScenarioSelect(true)}
         trackCatalogPanel={minimalTrackCatalogPanel}
-        trackCatalogLabel={`Треки (${LINUX_SCENARIO_CATALOG.length})`}
+        trackCatalogLabel={beginnerRoute ? `С нуля · ${beginnerStepIndex + 1}/${beginnerScenarios.length}` : `Треки (${LINUX_SCENARIO_CATALOG.length})`}
+        beginnerStep={beginnerRoute ? beginnerStep : undefined}
         mode={training.mode}
         hasGoals={hasGoals}
         onModeChange={training.switchMode}

@@ -59,6 +59,7 @@ export interface MinimalLinuxLabWorkspaceProps {
   readonly scenarioSelector: React.ReactNode;
   readonly trackCatalogPanel: React.ReactNode;
   readonly trackCatalogLabel: string;
+  readonly beginnerStep?: { readonly need: string; readonly why: string };
   readonly mode: TrainingMode;
   readonly hasGoals: boolean;
   readonly onModeChange: (mode: TrainingMode) => void;
@@ -149,6 +150,7 @@ export const MinimalLinuxLabWorkspace: React.FC<MinimalLinuxLabWorkspaceProps> =
   scenarioSelector,
   trackCatalogPanel,
   trackCatalogLabel,
+  beginnerStep,
   mode,
   hasGoals,
   onModeChange,
@@ -582,6 +584,12 @@ export const MinimalLinuxLabWorkspace: React.FC<MinimalLinuxLabWorkspaceProps> =
               </div>
             </div>
 
+            {beginnerStep && (
+              <div className={`grid gap-0.5 text-[11.5px] ${muted}`}>
+                <p><strong>Что уже надо знать:</strong> {beginnerStep.need}</p>
+                <p><strong>Зачем эта лаба:</strong> {beginnerStep.why}</p>
+              </div>
+            )}
             <p className="max-w-4xl">
               {taskVerbosity === 'short' || !hasDetailedDiff ? brief : effectiveDescription}
             </p>

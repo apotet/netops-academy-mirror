@@ -1,3 +1,11 @@
+import {
+  executeConfigSafeEditCommand, trackConfigSafeEditCommand, LINUX_CONFIG_SAFE_EDIT_SCENARIO,
+  type LinuxConfigSafeEditState,
+} from './linuxConfigSafeEdit';
+import {
+  executeFileWriteInodesCommand, trackFileWriteInodesCommand, LINUX_FILE_WRITE_INODES_SCENARIO,
+  type LinuxFileWriteInodesState,
+} from './linuxFileWriteInodes';
 /**
  * Deterministic Client-Side Linux Host Engine for NetOps Academy.
  *
@@ -909,6 +917,8 @@ export interface LinuxHostState {
   mangleRules?: LinuxIptablesMangleRule[];
   readOnlyNet?: boolean;
   backupScript?: LinuxBackupScriptState;
+  configSafeEdit?: LinuxConfigSafeEditState;
+  fileWriteInodes?: LinuxFileWriteInodesState;
   gitLab?: LinuxGitState;
   automationLog?: LinuxLogPipelineState;
   deploy?: LinuxDeployState;
@@ -2053,6 +2063,8 @@ export function completeLinuxInput(state: LinuxHostState, line: string): { line:
   let availableCommands = state.gitLab ? [...commandCatalog, 'git']
     : state.deploy ? [...commandCatalog, 'scp', 'rsync']
     : state.docker85 ? [...commandCatalog, 'docker'] : commandCatalog;
+  if (state.configSafeEdit) availableCommands = [...availableCommands, 'config-check', 'diff', 'man'];
+  if (state.fileWriteInodes) availableCommands = [...availableCommands, 'findmnt', 'mount'];
   if (state.compose86) availableCommands = [...availableCommands, 'docker', 'ci-run'];
   if (!trimmedStart) return { line, options: [...availableCommands] };
   const parts = trimmedStart.split(/\s+/);
@@ -2086,6 +2098,14 @@ export function executeLinuxCommand(
   options?: Parameters<typeof executeLinuxCommandInternal>[2],
 ): { nextState: LinuxHostState; result: LinuxExecResult } {
   const trimmed = rawLine.trim();
+  if (state.configSafeEdit) {
+    const labResult = executeConfigSafeEditCommand(state, trimmed);
+    return labResult ?? trackConfigSafeEditCommand(state, trimmed, executeLinuxCommandInternal(state, rawLine, options));
+  }
+  if (state.fileWriteInodes) {
+    const labResult = executeFileWriteInodesCommand(state, trimmed);
+    return labResult ?? trackFileWriteInodesCommand(state, trimmed, executeLinuxCommandInternal(state, rawLine, options));
+  }
   const pending = state.backupScript?.directRun;
   // An unrelated command supersedes Bash's last status, even if it also exits 0.
   const discardPending = Boolean(trimmed && pending && !pending.checkedStatus && !isBackupStatusQuery(trimmed));
@@ -2446,6 +2466,8 @@ function executeLinuxCommandInternal(
         '  FW / NAT:       [sudo] ufw ... | sysctl [-w|-p] net.ipv4.ip_forward | iptables -t nat -L|-A|-D POSTROUTING ...',
         '  Прочее:         id, whoami, hostname, uname -a, clear, конвейер `| grep <text>`, `| head -n N`, `| tail -n N`',
       ];
+      if (next.configSafeEdit) stdout.push('  Конфиг: config-check --help, man config-check, diff [-u] <файл1> <файл2>.');
+      if (next.fileWriteInodes) stdout.push('  Файловые системы: df -h, df -i, mount, findmnt -T <путь>.');
       if (next.backupScript) {
         stdout.push('  Скрипты:        bash <файл>, ./<файл>, echo $?; для ручной записи используйте echo с > или >>.');
       }
@@ -8151,6 +8173,7 @@ export const LINUX_SCENARIO_CATALOG: readonly LinuxScenarioSpec[] = [
   // =========================================================================
   // Трек 1 · Права и владельцы: 1.1–1.3
   // =========================================================================
+  LINUX_CONFIG_SAFE_EDIT_SCENARIO,
   {
     id: 'linux-perm-file-chmod',
     revision: 1,
@@ -8530,6 +8553,7 @@ export const LINUX_SCENARIO_CATALOG: readonly LinuxScenarioSpec[] = [
   // =========================================================================
   // Трек 2 · Процессы, логи и сервисы: 2.1–2.4
   // =========================================================================
+  LINUX_FILE_WRITE_INODES_SCENARIO,
   {
     id: 'linux-svc-ps-ss-start',
     revision: 1,
