@@ -743,7 +743,16 @@ const TEXTBOOK_STAGES = [
             status: 'wip',
           },
         ],
-        practiceWipNote: 'Linux Lab · Трек 8 — в разработке',
+        practiceLinks: [
+          {
+            label: 'Linux Lab · 8.5 · Контейнер не запускается',
+            href: './?tab=linux-lab&lab=8.5#practice',
+          },
+          {
+            label: 'Linux Lab · 8.6 · Сеть Compose и CI',
+            href: './?tab=linux-lab&lab=8.6#practice',
+          },
+        ],
       },
       {
         id: 'cloud-virtual-net',
@@ -829,6 +838,14 @@ const TEXTBOOK_STAGES = [
           {
             label: 'Linux Lab · 8.4 · Доставка релиза по сети',
             href: './?tab=linux-lab&lab=8.4#practice',
+          },
+          {
+            label: 'Linux Lab · 8.5 · Диагностика Docker',
+            href: './?tab=linux-lab&lab=8.5#practice',
+          },
+          {
+            label: 'Linux Lab · 8.6 · Compose и проверка релиза',
+            href: './?tab=linux-lab&lab=8.6#practice',
           },
         ],
       },
@@ -1381,7 +1398,7 @@ export function createTextbookCatalog(F, l) {
                       className: 'tb-ready-meta',
                       children: [
                         jsx('span', { children: 'SYS-01 / SYS-02 · NetOps' }),
-                        jsx('span', { className: 'tb-ready-state', children: '39 лаб' }),
+                        jsx('span', { className: 'tb-ready-state', children: '41 лаба' }),
                       ],
                     }),
                     jsxs('span', {
@@ -1534,7 +1551,7 @@ export function createPracticeSurface(F, l) {
       const host = hostRef.current;
       if (!host) return undefined;
 
-      import('./practice-studio.js?v=20261209-linux-b7b')
+      import('./practice-studio.js?v=20261209-linux-b8')
         .then((mod) => {
           if (cancelled || !hostRef.current) return;
           handle = mod.mountPracticeStudio(hostRef.current, {
