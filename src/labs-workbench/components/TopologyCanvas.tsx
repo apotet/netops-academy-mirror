@@ -27,6 +27,7 @@ interface TopologyCanvasProps {
   readonly onSelectDevice: (deviceId: string, fullscreen: boolean) => void;
   readonly onSelectLink: (linkIndex: number) => void;
   readonly compact?: boolean;
+  readonly fitContainer?: boolean;
   readonly hideFullscreenButton?: boolean;
   readonly desktopSize?: DesktopTopologySize;
   readonly onChangeOverlay: (overlay: TopologyOverlayMode) => void;
@@ -219,6 +220,7 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
   onSelectDevice,
   onSelectLink,
   compact = false,
+  fitContainer = false,
   hideFullscreenButton = false,
   desktopSize,
   onChangeOverlay,
@@ -423,7 +425,7 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
     : [];
   const enabledPorts = physicalPorts.filter((port) => port.adminUp);
   const canvas = (
-    <div className={`flex flex-col w-full select-none ${compactDesktop ? 'h-full min-h-0' : 'h-full min-h-[260px]'} ${renderGraph ? 'bg-[#f3eee2]' : 'bg-[#f5f1e6]'} dark:bg-[#131210] rounded-lg border border-[#dfd8c8] dark:border-[#35312b] overflow-hidden`}>
+    <div className={`flex flex-col w-full select-none ${compactDesktop || fitContainer ? 'h-full min-h-0' : 'h-full min-h-[260px]'} ${renderGraph ? 'bg-[#f3eee2]' : 'bg-[#f5f1e6]'} dark:bg-[#131210] rounded-lg border border-[#dfd8c8] dark:border-[#35312b] overflow-hidden`}>
       {fullscreen && (
         <div className="shrink-0 flex flex-wrap items-center gap-1.5 px-3 py-2 bg-[#fcfaf4] dark:bg-[#1b1916] border-b border-[#dfd8c8] dark:border-[#35312b]">
           {layers.map(([id, label]) => (

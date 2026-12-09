@@ -177,8 +177,8 @@ function buildShortStageTitle(
   return words.length > 24 ? words.slice(0, 23).trim() + '…' : words || `Этап ${index + 1}`;
 }
 
-// Lab 2.1: stage titles and conceptual hints name the goal, not the commands.
-const ACCESS_VLAN_STAGE_COPY: Readonly<Partial<Record<
+// Reviewed stage goals and conceptual hints for labs 2.1 and 2.2.
+const CLI_STAGE_COPY: Readonly<Partial<Record<
   string,
   Readonly<Partial<Record<string, readonly [shortTitle: string, title: string, idea: string]>>>
 >>> = {
@@ -229,6 +229,55 @@ const ACCESS_VLAN_STAGE_COPY: Readonly<Partial<Record<
       'VLAN и состояние порта',
       'Назначьте порту VLAN 10, включите его и проверьте параметры из привилегированного режима.',
       'Проверьте отдельно принадлежность порта к VLAN и его административное состояние.',
+    ],
+  },
+  'cisco-trunk-basic': {
+    's1': [
+      'Глобальная конфигурация',
+      'Войдите в режим глобальной конфигурации.',
+      'Настройки VLAN и портов меняются из режима конфигурации.',
+    ],
+    's2': [
+      'VLAN 20',
+      'Создайте VLAN 20. Не удаляйте существующую VLAN 10.',
+      'Сначала добавьте новый сегмент в таблицу VLAN коммутатора.',
+    ],
+    's3': [
+      'Режим порта Fa0/1',
+      'Настройте FastEthernet0/1 как trunk-порт.',
+      'Аплинк должен переносить кадры нескольких VLAN.',
+    ],
+    's4': [
+      'Список VLAN и порт',
+      'Оставьте на FastEthernet0/1 только VLAN 10 и 20 и административно включите порт.',
+      'Добавьте VLAN 20 так, чтобы сохранить VLAN 10. Зачёт проверяет конфигурацию порта, а не физический линк.',
+    ],
+  },
+  'cisco-trunk-basic-eltex': {
+    'mes-enable': [
+      'Привилегированный режим',
+      'Войдите в привилегированный режим.',
+      'Перед настройкой получите повышенные права.',
+    ],
+    'mes-configure': [
+      'Глобальная конфигурация',
+      'Перейдите в режим глобальной конфигурации.',
+      'Настройка VLAN и портов начинается из общего режима конфигурации.',
+    ],
+    'mes-trunk-create-vlan': [
+      'VLAN 20',
+      'Создайте VLAN 20, сохраните VLAN 10 и вернитесь в глобальную конфигурацию.',
+      'Список VLAN коммутатора и настройки порта меняются отдельно.',
+    ],
+    'mes-trunk-mode': [
+      'Режим порта gi1/0/1',
+      'Настройте gi1/0/1 как trunk-порт.',
+      'Аплинк должен переносить тегированные кадры нескольких VLAN.',
+    ],
+    'mes-trunk-allow-and-up': [
+      'Список VLAN и порт',
+      'Оставьте на gi1/0/1 только тегированные VLAN 10 и 20 и административно включите порт.',
+      'Сохраните VLAN 10 при добавлении VLAN 20. Административное состояние не гарантирует физический линк.',
     ],
   },
 };
@@ -283,7 +332,7 @@ function buildUniversalStages(
       step.hint?.trim() ||
       'Используйте контекстную справку ? и Tab в консоли для уточнения синтаксиса.';
 
-    const copy = ACCESS_VLAN_STAGE_COPY[scenario.id]?.[step.id];
+    const copy = CLI_STAGE_COPY[scenario.id]?.[step.id];
     return {
       id: step.id || `step-${idx + 1}`,
       shortTitle: copy?.[0] ?? buildShortStageTitle(step.instruction, deviceLabel, idx, multiDevice),
@@ -651,6 +700,18 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
     return () => window.clearTimeout(timer);
   }, [stages, goals, allGoalsPassed, passedGoalsCount, scenarioId, resetIndex]);
 
+  const focusAfterTopologyClose = useRef(false);
+  const closeTopologyToConsole = useCallback(() => {
+    focusAfterTopologyClose.current = true;
+    setTopologyOpen(false);
+  }, []);
+
+  React.useLayoutEffect(() => {
+    if (topologyOpen || !focusAfterTopologyClose.current) return;
+    focusAfterTopologyClose.current = false;
+    inputRef.current?.focus({ preventScroll: isFullscreen });
+  }, [topologyOpen, inputRef, isFullscreen]);
+
   // Body scroll lock in fullscreen or floating topology overlay
   useEffect(() => {
     if (!isFullscreen && !topologyOpen) return;
@@ -683,8 +744,7 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
       if (e.key === 'Escape') {
         if (topologyOpen) {
           e.preventDefault();
-          setTopologyOpen(false);
-          window.requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }));
+          closeTopologyToConsole();
           return;
         }
         if (tracksOpen) {
@@ -742,7 +802,7 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [
-    closeTopPanel,
+    closeTopPanel, closeTopologyToConsole,
     devices,
     hasGoals,
     inputRef,
@@ -1860,7 +1920,7 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
                 : 'Команда, ? или Tab'
               : isLinuxNode
               ? 'ip -br a, ping …, help'
-              : selectedDevice?.vendor === 'eltex-mes' || ACCESS_VLAN_STAGE_COPY[scenarioId]
+              : selectedDevice?.vendor === 'eltex-mes' || CLI_STAGE_COPY[scenarioId]
               ? 'Команда, ? или Tab'
               : 'show ip int brief, conf t, ? или Tab'
           }
@@ -1915,8 +1975,7 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
         aria-modal="true"
         aria-label="Схема сети"
         onClick={() => {
-          setTopologyOpen(false);
-          window.requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }));
+          closeTopologyToConsole();
         }}
         className="fixed inset-0 z-[70] flex items-center justify-center p-3 sm:p-6 bg-black/75 backdrop-blur-[2px]"
       >
@@ -1931,8 +1990,7 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
             <button
               type="button"
               onClick={() => {
-                setTopologyOpen(false);
-                window.requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }));
+                closeTopologyToConsole();
               }}
               aria-label="Закрыть схему"
               className="order-2 sm:order-3 inline-flex items-center gap-1.5 px-2 py-1 rounded text-xs text-[#8a8a8a] hover:text-white hover:bg-[#171717] transition-colors shrink-0"
@@ -2002,7 +2060,7 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
             </div>
           )}
 
-          <div className="dark shrink-0 h-[380px] sm:h-[460px] p-3 bg-[#131210] flex flex-col min-h-0">
+          <div className="dark shrink-0 h-[380px] sm:h-[460px] p-3 bg-[#131210] flex flex-col min-h-0" style={isMobile ? { flexShrink: 1 } : undefined}>
             <TopologyCanvas
               key={`${scenarioId}:${resetIndex}`}
               positionKey={isSandbox ? scenarioId : undefined}
@@ -2015,8 +2073,7 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
               onSelectLink={(idx) => setSelectedLinkIndex(idx === selectedLinkIndex ? null : idx)}
               onChangeOverlay={(next) => setTopologyLayer(next)}
               onGoToConsole={() => {
-                setTopologyOpen(false);
-                window.requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }));
+                closeTopologyToConsole();
               }}
               onGoToTasks={() => {
                 setTopologyOpen(false);
@@ -2024,6 +2081,7 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
               }}
               onEdit={isSandbox ? onTopologyEdit : undefined}
               compact={isMobile}
+              fitContainer={isMobile}
               hideFullscreenButton
             />
           </div>
@@ -2035,8 +2093,7 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
             <button
               type="button"
               onClick={() => {
-                setTopologyOpen(false);
-                window.requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }));
+                closeTopologyToConsole();
               }}
               className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-[11.5px] font-medium bg-[#1a1a1a] hover:bg-[#262626] text-white border border-[#303030] whitespace-nowrap shrink-0 transition-colors"
             >
