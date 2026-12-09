@@ -34,7 +34,7 @@ export const PRACTICE_HUB_CARDS: readonly PracticeHubCardSpec[] = [
     id: 'linux-lab',
     title: 'Linux Lab',
     kicker: 'SYS-01 · Инструменты NetOps',
-    metric: '41 сценарий · 10 треков',
+    metric: '43 сценария · 10 треков + вводный',
     summary:
       'POSIX VFS, права и владельцы, systemd-сервисы, диагностика по логам, iproute2/VLSM/VLAN 802.1Q, UFW и кросс-топология Linux + Cisco.',
     featured: true,

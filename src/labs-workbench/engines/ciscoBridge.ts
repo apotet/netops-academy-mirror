@@ -1,3 +1,4 @@
+import { CAPSTONE_102_ID, buildCapstone102Topology } from './linuxCapstone102';
 import { ciscoEltexLacpScenario } from '../../cli-lab/scenarios/cisco-eltex-lacp';
 import { ciscoEltexStpFailoverScenario } from '../../cli-lab/scenarios/cisco-eltex-stp-failover';
 import { createMixedCiscoEltexLabEngine } from '../../cli-lab/vendors/eltex-mes';
@@ -22,6 +23,7 @@ import { ciscoIosCommands } from '../../cli-lab/vendors/cisco-ios/commands';
 import { formatRunningConfig } from '../../cli-lab/vendors/cisco-ios/configFormatter';
 import type { DeviceState, GoalCheckResult, NetworkState, Scenario } from '../../cli-lab/engine/types';
 import type { LinuxHostState, LinuxScenarioSpec } from './linuxEngine';
+import { WEB101_APP_IP, WEB101_CLIENT_IP } from './linuxCapstone101';
 
 // All 11 real legacy Cisco IOS scenarios preserved with original IDs
 import { ciscoIosModesScenario } from '../../cli-lab/scenarios/cisco-ios-modes';
@@ -1057,6 +1059,27 @@ export function buildLinuxScenarioTopology(
       .map((r) => ({ prefix: '0.0.0.0', mask: '0.0.0.0', prefixLen: 0, nextHop: r.gateway! })),
   };
 
+  if (scenario.id === 'linux-capstone-web-blackout') {
+    const peer = (name: string, address: string): DeviceState => ({
+      id: name, hostname: name, vendor: 'linux-host', privilege: 15, modeCtx: { mode: 'exec' },
+      interfaces: { eth0: { name: 'eth0', adminUp: true, ipv4: { address, mask: '255.255.255.0', prefix: 24 } } },
+      vlans: {}, routes: [],
+    });
+    const client = peer('client-01', WEB101_CLIENT_IP);
+    const app = peer('app-01', WEB101_APP_IP);
+    for (const name of ['eth0', 'eth1']) {
+      if (!hostDevice.interfaces[name]) hostDevice.interfaces[name] = { name, adminUp: false };
+    }
+    return {
+      activeDeviceId: 'linux-host',
+      devices: { 'linux-host': hostDevice, [client.id]: client, [app.id]: app },
+      links: [
+        { a: client.id, aIf: 'eth0', b: 'linux-host', bIf: 'eth0', up: cableUp && hostDevice.interfaces.eth0.adminUp },
+        { a: 'linux-host', aIf: 'eth1', b: app.id, bIf: 'eth0', up: cableUp && hostDevice.interfaces.eth1.adminUp },
+      ],
+    };
+  }
+
   if (scenario.id === 'linux-cisco-ipsec-s2s') {
     if (!hostDevice.interfaces.eth0) {
       hostDevice.interfaces.eth0 = { name: 'eth0', adminUp: true };
@@ -1254,6 +1277,8 @@ export function buildLinuxScenarioTopology(
       ],
     };
   }
+
+  if (scenario.id === CAPSTONE_102_ID) return buildCapstone102Topology(hostDevice, switchState, cableUp);
 
   if (scenario.id === 'linux-cisco-trunk-ssh-bridge') {
     if (!hostDevice.interfaces.eth0) {

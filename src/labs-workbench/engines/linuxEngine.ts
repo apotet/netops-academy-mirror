@@ -10,6 +10,7 @@
  */
 
 import { runLinuxDocker85, type LinuxDocker85State } from './linuxDocker85';
+import { runLinuxCapstone101, type LinuxCapstone101State } from './linuxCapstone101';
 import { runLinuxCompose86, type LinuxCompose86State } from './linuxCompose86';
 import { runLinuxDeploy, type LinuxDeployState } from './linuxDeploy';
 import type { ContractRef, LabObservation, LabSnapshot } from '../core/labCoreContract';
@@ -20,9 +21,13 @@ import { LINUX_GIT_83_SCENARIO } from './linuxGitScenario';
 import { LINUX_DEPLOY_SCENARIO } from './linuxDeployScenario';
 import { LINUX_DOCKER85_SCENARIO } from './linuxDocker85Scenario';
 import { LINUX_COMPOSE_86_SCENARIO } from './linuxCompose86Scenario';
+import { LINUX_CAPSTONE_101_SCENARIO } from './linuxCapstone101Scenario';
+import { LINUX_CAPSTONE_102_SCENARIO } from './linuxCapstone102';
 import { LINUX_IPSEC_93_SCENARIO, LINUX_TRACK7_VPN_SCENARIOS } from './linuxVpnScenarios';
 
 import { runLinuxGit, type LinuxGitState } from './linuxGitEngine';
+
+import { CAPSTONE_102_IP, capstone102ClientRoute, capstone102LinuxReady, type Capstone102State } from './linuxCapstone102';
 
 export interface VfsNode {
   readonly kind: 'dir' | 'file';
@@ -879,6 +884,7 @@ export interface LinuxGrepMatchRecord {
 }
 
 export interface LinuxHostState {
+  capstone102?: Capstone102State;
   readonly hostname: string;
   readonly user: string;
   readonly groups: readonly string[];
@@ -907,6 +913,7 @@ export interface LinuxHostState {
   automationLog?: LinuxLogPipelineState;
   deploy?: LinuxDeployState;
   compose86?: LinuxCompose86State;
+  capstone101?: LinuxCapstone101State;
   docker85?: LinuxDocker85State;
   logs: string[];
   flags: {
@@ -1269,7 +1276,8 @@ export type LinuxTrackId =
   | 'track-6-web-proxy'
   | 'track-7-vpn'
   | 'track-8-automation'
-  | 'track-9-integration';
+  | 'track-9-integration'
+  | 'track-10-capstone';
 
 export interface LinuxTrackMeta {
   readonly id: LinuxTrackId;
@@ -1349,6 +1357,13 @@ export const LINUX_TRACKS: readonly LinuxTrackMeta[] = [
     shortLabel: 'Трек 9 · Linux + Cisco',
     title: 'Трек 9 · Интеграция Linux + Cisco (кросс-слой)',
     description: 'Двусторонняя диагностика и починка стыка Linux VLAN/L3 + Cisco trunk/VLAN, ARP/MAC и SSH.',
+  },
+  {
+    id: 'track-10-capstone',
+    code: 'Трек 10',
+    shortLabel: 'Трек 10 · Capstone',
+    title: 'Трек 10 · Итоговые инциденты (Capstone)',
+    description: 'Восстановите веб-стек и смешанный стенд Linux + Cisco; докажите результат с клиента.',
   },
 ] as const;
 
@@ -2078,6 +2093,16 @@ export function executeLinuxCommand(
     ? { ...state, backupScript: { ...state.backupScript!, directRun: undefined } }
     : state;
   const output = executeLinuxCommandInternal(shellState, rawLine, options);
+  const crossLayer = output.nextState.capstone102;
+  if (crossLayer && (crossLayer.pingVerified || crossLayer.httpVerified) && !capstone102LinuxReady(output.nextState)) {
+    return {
+      nextState: {
+        ...output.nextState,
+        capstone102: { ...crossLayer, pingVerified: false, httpVerified: false },
+      },
+      result: { ...output.result, mutated: true },
+    };
+  }
   if (!output.nextState.backupScript || !trimmed ||
     (!discardPending && output.nextState.backupScript.lastExitCode === output.result.exitCode)) return output;
   const backupScript = { ...output.nextState.backupScript, lastExitCode: output.result.exitCode };
@@ -2300,6 +2325,18 @@ function executeLinuxCommandInternal(
     }
   }
 
+  if (next.capstone101) {
+    const capstone = runLinuxCapstone101(next, trimmed, (path) => {
+      const node = next.vfs[path];
+      return node?.kind === 'file' && !checkTraversal(permState(), path) && hasPerm(permState(), node, 4)
+        ? node.content : undefined;
+    });
+    if (capstone) return {
+      nextState: next,
+      result: { ...capstone, mutated: JSON.stringify(next.capstone101) !== JSON.stringify(state.capstone101) },
+    };
+  }
+
   if (next.compose86 && !isSudo) {
     const compose = runLinuxCompose86(next, trimmed, resolveArgPath, (path, bit = 4) => {
       const node = next.vfs[path];
@@ -2415,6 +2452,7 @@ function executeLinuxCommandInternal(
       if (next.gitLab) stdout.push('  Git: status, log --oneline, diff, branch, switch/checkout, add, restore --staged, commit -m');
       if (next.docker85) stdout.push('  Docker: docker ps [-a], logs, inspect, rm [-f], run, volume ls; curl [-si] <URL>.');
       if (next.deploy) stdout.push('  Доставка релиза: curl -i/-s/-v/-X/-H/-d, scp -i, rsync -avz --exclude --delete --delete-excluded (-n: предварительный просмотр).');
+      if (next.capstone101) stdout.push('  Итоговый инцидент: ssh <учебный узел> <команда>, ufw, nginx -t, systemctl, curl. Паспорт: INCIDENT.md.');
       if (next.compose86) stdout.push('  Compose: docker compose config | up -d | ps | logs <сервис>; curl -i/-s/-f; запуск локального сценария CI.');
       if (next.automationLog) stdout.push('  Потоки текста: grep -E/-c/-v, awk, cut, sort -rn, uniq -c, head -n, > и >>');
       break;
@@ -3979,6 +4017,29 @@ function executeLinuxCommandInternal(
           const rtt = Math.max(0.03, baseMs + ((idx % 3) - 1) * 0.06).toFixed(2);
           return `64 bytes from ${ip}: icmp_seq=${idx + 1} ttl=64 time=${rtt} ms${suffix}`;
         });
+      if (next.capstone102 && targetIp === CAPSTONE_102_IP) {
+        const src = parsedPing.sourceIface;
+        const eth = next.interfaces.find((iface) => iface.name === 'eth0');
+        const routeReady = capstone102ClientRoute(next) && (!src || src === eth?.name || src === eth?.ipv4?.address);
+        const path = options?.externalPing?.(targetIp);
+        pingOk = Boolean(routeReady && path?.ok);
+        if (next.capstone102.pingVerified !== pingOk) {
+          next.capstone102.pingVerified = pingOk;
+          mutated = true;
+        }
+        if (!pingOk) {
+          fail(routeReady && path
+            ? `PING ${targetIp}: ${count} packets transmitted, 0 received · ${path.detail}`
+            : `ping: connect: Network is unreachable (${targetIp})`);
+          break;
+        }
+        stdout = [
+          `PING ${targetIp} from ${eth?.ipv4?.address}: 56 data bytes`,
+          ...buildReplies(targetIp, 0.5),
+          `${count} packets transmitted, ${count} received, 0% packet loss`,
+        ];
+        break;
+      }
       if (targetIp === '127.0.0.1' || targetIp === 'localhost') {
         pingOk = true;
         if (!next.flags.successfulPings.includes(targetIp)) { next.flags.successfulPings.push(targetIp); mutated = true; }
@@ -6951,6 +7012,29 @@ function executeLinuxCommandInternal(
 
       const effectiveHost = (headers['host'] || parsedUrl.hostname).toLowerCase();
       const port = parsedUrl.port ? Number(parsedUrl.port) : parsedUrl.protocol === 'https:' ? 443 : 80;
+
+      if (next.capstone102 && parsedUrl.hostname === CAPSTONE_102_IP) {
+        const routeReady = capstone102ClientRoute(next);
+        const path = options?.externalPing?.(CAPSTONE_102_IP);
+        const targetReady = port === 8080 && parsedUrl.protocol === 'http:' && parsedUrl.pathname === '/health' && !proxyArg;
+        const verified = Boolean(routeReady && path?.ok && targetReady);
+        if (next.capstone102.httpVerified !== verified) {
+          next.capstone102.httpVerified = verified;
+          mutated = true;
+        }
+        if (!routeReady || !path?.ok) {
+          fail(`curl: (7) Failed to connect to ${CAPSTONE_102_IP} port ${port}: ${routeReady ? path?.detail ?? 'нет сквозного пути' : 'Network is unreachable'}`, 7);
+        } else if (port !== 8080 || parsedUrl.protocol !== 'http:' || proxyArg) {
+          fail('curl: (7) Failed to connect: HTTP-сервис доступен напрямую на TCP 8080', 7);
+        } else if (!targetReady) {
+          if (showHeaders) stdout.push('HTTP/1.1 404 Not Found', '');
+          if (!headOnly) stdout.push('Not Found');
+        } else {
+          if (showHeaders) stdout.push('HTTP/1.1 200 OK', 'Content-Type: application/json', '');
+          if (!headOnly) stdout.push('{"service":"web-cap02","status":"ok"}');
+        }
+        break;
+      }
 
       // Mode 7.2: WireGuard HTTPS PMTUD verification (https://10.40.2.20)
       if (next.wireguard?.mode === 'mtu-forward' && (parsedUrl.hostname === next.wireguard.remoteTestIp || parsedUrl.hostname === 'branch-web.corp.local')) {
@@ -11890,6 +11974,8 @@ export const LINUX_SCENARIO_CATALOG: readonly LinuxScenarioSpec[] = [
     ],
   },
   LINUX_IPSEC_93_SCENARIO,
+  LINUX_CAPSTONE_101_SCENARIO,
+  LINUX_CAPSTONE_102_SCENARIO,
 ];
 
 

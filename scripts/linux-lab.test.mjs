@@ -17,6 +17,7 @@ const bundle = await build({
       export { measureJsonStateBudget } from './src/labs-workbench/core/labCoreContract.ts';
       export { buildLinuxTaskSteps } from './src/labs-workbench/components/linuxTaskSteps.ts';
       export { buildLinuxScenarioTopology } from './src/labs-workbench/engines/ciscoBridge.ts';
+      export { createCapstone102SwitchState, evaluateCapstone102Path, recordCapstone102SwitchStep } from './src/labs-workbench/engines/linuxCapstone102.ts';
       export { LabEngine } from './src/cli-lab/engine/LabEngine.ts';
       export { ciscoIosCommands } from './src/cli-lab/vendors/cisco-ios/commands.ts';
       export { ciscoIosProfile } from './src/cli-lab/vendors/cisco-ios/profile.ts';
@@ -41,6 +42,9 @@ const {
   measureJsonStateBudget,
   buildLinuxTaskSteps,
   buildLinuxScenarioTopology,
+  createCapstone102SwitchState,
+  evaluateCapstone102Path,
+  recordCapstone102SwitchStep,
   LabEngine,
   ciscoIosCommands,
   ciscoIosProfile,
@@ -1074,7 +1078,7 @@ console.log('PASS: Stage 2 PASS & FAIL checks for 2.1, 2.2, 3.1, 3.2');
 // 6. Track catalog integrity & preserved scenarioRef contracts
 assert.equal(LINUX_LAB_ADAPTER_REF.id, 'netops-posix-vfs-net-adapter');
 assert.equal(LINUX_LAB_ADAPTER_REF.revision, 2);
-assert.equal(LINUX_TRACKS.length, 10);
+assert.equal(LINUX_TRACKS.length, 11);
 // 5g. Wave 2 Batch 4 — 3.4 LVM extend: PASS + Traps 1, 2, 3
 {
   const s34 = LINUX_SCENARIO_CATALOG.find((s) => s.id === 'linux-storage-lvm-extend');
@@ -1293,7 +1297,7 @@ assert.equal(LINUX_TRACKS.length, 10);
   assert.equal(resolveLinuxScenarioByParam('sw1')?.id, 'linux-cross-topology-vlan');
   assert.equal(resolveLinuxScenarioByParam('linux-cross-topology-vlan')?.id, 'linux-cross-topology-vlan');
   assert.equal(resolveLinuxScenarioByParam('4.1')?.id, 'linux-net-ro-passport');
-  assert.equal(LINUX_TRACKS.length, 10, '10 tracks expected');
+  assert.equal(LINUX_TRACKS.length, 11, 'intro plus ten tracks expected');
   console.log('PASS [Wave 2 · 4.1<->9.1]: SW1 moved to Track 9 as 9.1 with preserved scenarioRef + legacy aliases');
 }
 
@@ -1756,13 +1760,16 @@ assert.equal(LINUX_TRACKS.length, 10);
   console.log('PASS [Wave 2 · 9.3]: strongSwan <-> Cisco ISR IPsec S2S PASS + Trap 1 (one-sided) + Trap 2 (QM_IDLE + TS_UNACCEPTABLE) + Trap 3 (encaps/decaps both sides)');
 }
 
-assert.equal(LINUX_SCENARIO_CATALOG.length, 41);
+assert.equal(LINUX_SCENARIO_CATALOG.length, 43);
+assert.deepEqual(LINUX_SCENARIO_CATALOG.filter(s => s.trackId === 'track-10-capstone').map(s => s.code), ['10.1', '10.2']);
+assert.equal(LINUX_SCENARIO_CATALOG.filter(s => s.linkedSwitchScenario).length, 4);
+
 assert.deepEqual(
   LINUX_SCENARIO_CATALOG.filter((scenario) => scenario.trackId === 'track-8-automation').map((scenario) => scenario.code),
   ['8.1', '8.2', '8.3', '8.4', '8.5', '8.6'],
 );
 
-assert.equal(LINUX_TRACKS.length, 10);
+assert.equal(LINUX_TRACKS.length, 11);
 for (const s of LINUX_SCENARIO_CATALOG) {
   const visibleBrief = s.brief ?? s.description;
   assert(
@@ -1858,6 +1865,31 @@ function makeLinkedSwitch(scenarioId) {
 
 for (const scenario of LINUX_SCENARIO_CATALOG) {
   let state = scenario.initialState();
+  if (scenario.code === '10.2') {
+    const ios = new LabEngine(ciscoIosProfile, ciscoIosCommands, createCapstone102SwitchState());
+    const externalPing = (target) => evaluateCapstone102Path(ios.getState(), true, target);
+    assert(!buildLinuxObservation(scenario, state, 'test-attempt', 0, externalPing).observation.passed);
+    for (const step of scenario.referenceSolution) {
+      const [console, ...pieces] = step.split(' · ');
+      const command = pieces.join(' · ');
+      assert(command && (console === 'Linux' || console === 'SW-CAP'), step);
+      if (console === 'SW-CAP') {
+        const result = ios.execute(command);
+        assert(!result.error, command + ': ' + result.output);
+        state = recordCapstone102SwitchStep(state, ios.getState(), true, command, !result.error);
+      } else {
+        const { nextState, result } = executeLinuxCommand(state, command, { peerTargets: scenario.peerTargets, externalPing });
+        assert.equal(result.exitCode, 0, command + ': ' + result.stderr.join('; '));
+        state = nextState;
+      }
+    }
+    const snapshot = buildLinuxSnapshot(scenario, state, 'test-attempt', 0);
+    assert(measureJsonStateBudget(snapshot.state).withinCoreLimit, scenario.id);
+    assert(buildLinuxObservation(scenario, JSON.parse(JSON.stringify(state)), 'test-attempt', 0, externalPing).observation.passed, scenario.id);
+    console.log('PASS [Track 10 · 10.2]: two consoles, grading, snapshot, reopen');
+    continue;
+  }
+
   const sw = scenario.linkedSwitchScenario ? makeLinkedSwitch(scenario.id) : undefined;
   const getIpsecRt = () => {
     if (!sw || scenario.id !== 'linux-cisco-ipsec-s2s') return undefined;
@@ -1913,13 +1945,14 @@ for (const scenario of LINUX_SCENARIO_CATALOG) {
         return { ok, detail: 'SW1 access VLAN 10' };
       }
     : undefined;
-  if (scenario.trackId === 'track-8-automation') {
+  if (scenario.trackId === 'track-8-automation' || scenario.code === '10.1') {
     assert.equal(scenario.suggestedCommands.length, 0, 'New labs are manual input only');
     assert.equal(scenario.reviewRequiresAllGoals, true);
     assert(!buildLinuxObservation(scenario, state, 'test-attempt', 0).observation.passed);
-    for (const command of scenario.referenceSolution) {
+    for (const [stepIndex, command] of scenario.referenceSolution.entries()) {
       const { nextState, result } = executeLinuxCommand(state, command);
-      const expectedBrokenRun = scenario.code === '8.2' && command === 'bash scripts/backup_check.sh';
+      const expectedBrokenRun = (scenario.code === '8.2' && command === 'bash scripts/backup_check.sh') ||
+        (scenario.code === '10.1' && stepIndex === 0);
       if (expectedBrokenRun) assert.notEqual(result.exitCode, 0, command);
       else assert.equal(result.exitCode, 0, command + ': ' + result.stderr.join('; '));
       state = nextState;
@@ -1928,7 +1961,7 @@ for (const scenario of LINUX_SCENARIO_CATALOG) {
     assert(measureJsonStateBudget(snapshot.state).withinCoreLimit, scenario.id);
     const restoredState = JSON.parse(JSON.stringify(state));
     assert(buildLinuxObservation(scenario, restoredState, 'test-attempt', 0).observation.passed, scenario.id);
-    console.log('PASS [Track 8 · ' + scenario.code + ']: reference commands, grading, snapshot, reopen');
+    console.log('PASS [Track ' + scenario.code.split('.')[0] + ' · ' + scenario.code + ']: reference commands, grading, snapshot, reopen');
     continue;
   }
   let passes = 0;
@@ -2146,4 +2179,4 @@ for (const scenario of LINUX_SCENARIO_CATALOG) {
   }
 }
 
-console.log('PASS: Linux Lab catalog 41/41 across 10 tracks + Wave-1/Wave-2 traps (incl. 7.1/7.2/9.3) + 9/9 audit hardening negative tests + topology link guards + completed reopen (incl. 7.1/7.2/9.3/5.3/6.1) + snapshot budgets OK');
+console.log('PASS: Linux Lab catalog 43/43 across 10 tracks plus intro + Wave-1/Wave-2 traps (incl. 7.1/7.2/9.3) + 9/9 audit hardening negative tests + topology link guards + completed reopen (incl. 7.1/7.2/9.3/5.3/6.1) + snapshot budgets OK');

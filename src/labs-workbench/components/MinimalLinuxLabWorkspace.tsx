@@ -112,7 +112,7 @@ export interface MinimalLinuxLabWorkspaceProps {
   readonly onToggleCable: () => void;
   readonly pingTarget: string;
   readonly onPingTargetChange: (val: string) => void;
-  readonly onQuickPing: () => void;
+  readonly onQuickPing?: () => void;
   readonly renderInspectorDetail: (tab: MinimalLinuxInspectorTab) => React.ReactNode;
   readonly onNextScenario?: () => void;
 }
@@ -1465,7 +1465,7 @@ export const MinimalLinuxLabWorkspace: React.FC<MinimalLinuxLabWorkspaceProps> =
 
           {/* Footer: Quick Ping (non-Drill) + Go to Console */}
           <div className="shrink-0 px-3 sm:px-4 py-2.5 border-t border-[#35312b] bg-[#1b1916] flex flex-wrap items-center justify-between gap-2 text-[11.5px]">
-            {!isDrill ? (
+            {!isDrill && onQuickPing ? (
               <div className="flex flex-wrap items-center gap-1.5 min-w-0">
                 <Wifi className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
                 <span className="font-mono text-[11px] text-[#bfb7a9] whitespace-nowrap">
@@ -1501,7 +1501,7 @@ export const MinimalLinuxLabWorkspace: React.FC<MinimalLinuxLabWorkspaceProps> =
               </div>
             ) : (
               <span className="font-mono text-[11px] text-[#9e9688]">
-                Отработка · проверяйте связность командами в консоли
+                {isDrill ? 'Отработка · проверяйте связность командами в консоли' : 'Проверяйте связность командами в консоли'}
               </span>
             )}
 

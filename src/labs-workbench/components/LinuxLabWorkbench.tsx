@@ -31,6 +31,10 @@ import {
   type LinuxHostState,
   type LinuxTrackId,
 } from '../engines/linuxEngine';
+import {
+  CAPSTONE_102_ID, CAPSTONE_102_IP, createCapstone102SwitchState,
+  evaluateCapstone102Path, recordCapstone102SwitchStep,
+} from '../engines/linuxCapstone102';
 import { buildLinuxScenarioTopology } from '../engines/ciscoBridge';
 import { LabEngine } from '../../cli-lab/engine/LabEngine';
 import { ciscoIosProfile } from '../../cli-lab/vendors/cisco-ios/profile';
@@ -119,6 +123,7 @@ const LINUX_DRILL_BRIEFS: Readonly<Record<string, string>> = {
 };
 
 function getCiscoNodeLabel(scenarioId: string): string {
+  if (scenarioId === CAPSTONE_102_ID) return 'SW-CAP';
   if (scenarioId === 'linux-cisco-ipsec-s2s') return 'ISR-BRANCH';
   if (scenarioId === 'linux-cisco-trunk-ssh-bridge') return 'SW-EDGE';
   return 'SW1';
@@ -192,7 +197,9 @@ function createCrossTopologySwitchEngine(initialOverride?: NetworkState, scenari
   const isBridge92 = scenarioId === 'linux-cisco-trunk-ssh-bridge';
   const initial: NetworkState = initialOverride
     ? structuredClone(initialOverride)
-    : isIpsec93
+    : scenarioId === CAPSTONE_102_ID
+      ? createCapstone102SwitchState()
+      : isIpsec93
       ? {
           activeDeviceId: 'sw1',
           devices: {
@@ -331,6 +338,7 @@ function createCrossTopologySwitchEngine(initialOverride?: NetworkState, scenari
 }
 
 function getDefaultPingTarget(scenarioId: string): string {
+  if (scenarioId === CAPSTONE_102_ID) return CAPSTONE_102_IP;
   if (scenarioId === 'linux-cross-topology-vlan') return '10.10.10.20';
   if (scenarioId === 'linux-storage-lvm-extend') return '10.30.1.1';
   if (scenarioId === 'linux-net-ro-passport') return '10.10.4.1';
@@ -794,6 +802,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
 
   const evaluateCrossPingFor = useCallback(
     (swState: NetworkState, isCableUp: boolean, targetIp: string): { ok: boolean; detail: string } => {
+      if (scenario.id === CAPSTONE_102_ID) return evaluateCapstone102Path(swState, isCableUp, targetIp);
       if (scenario.id === 'linux-cisco-ipsec-s2s') {
         const rt = evaluateIpsec93State(effectiveHostStateRef.current, swState, isCableUp);
         if (targetIp === '__ipsec_p1__') {
@@ -1059,7 +1068,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
       setSwitchState(nextSwState);
       let nextHostForPersist = hostState;
       const isBridge92 = scenario.id === 'linux-cisco-trunk-ssh-bridge';
-      const probeTarget = isIpsec93 ? '10.60.2.10' : isBridge92 ? '10.20.20.20' : '10.10.10.20';
+      const probeTarget = scenario.id === CAPSTONE_102_ID ? CAPSTONE_102_IP : isIpsec93 ? '10.60.2.10' : isBridge92 ? '10.20.20.20' : '10.10.10.20';
       const isCiscoShowDiag =
         !res.error &&
         /^(?:do\s+)?sh(?:ow)?\s+(?:int|vlan|mac|run|ip|ver|cry)/i.test(trimmed);
@@ -1119,6 +1128,11 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
           flags: { ...hostState.flags, successfulPings: updatedPings, ranCommands: updatedRan },
         };
         setHostState(nextHostForPersist);
+      }
+      if (scenario.id === CAPSTONE_102_ID) {
+        const recorded = recordCapstone102SwitchStep(nextHostForPersist, nextSwState, cableUp, trimmed, !res.error);
+        if (recorded !== nextHostForPersist) setHostState(recorded);
+        nextHostForPersist = recorded;
       }
       persistLinuxNow(nextHostForPersist, nextSwState, 'switch');
       const out: Omit<TermEntry, 'id'>[] = [{ kind: 'cmd', prompt: pBefore, cmd: trimmed, text: '' }];
@@ -2208,6 +2222,9 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
     if (terminalLocked) return;
     const next = !cableUp;
     setCableUp(next);
+    if (scenario.id === CAPSTONE_102_ID && !next) {
+      setHostState((host) => recordCapstone102SwitchStep(host, switchEngineRef.current.getState(), false, '', false));
+    }
     pushEntries([
       {
         kind: 'info',
@@ -2384,7 +2401,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
         isFullscreen={isFullscreen}
         onToggleFullscreen={setFullscreen}
         isMobile={isMobile}
-        compactMobileContext={scenario.trackId === 'track-8-automation'}
+        compactMobileContext={scenario.trackId === 'track-8-automation' || scenario.trackId === 'track-10-capstone'}
         resetIndex={resetIndex}
         onReset={handleResetClick}
         hasLinkedSwitch={Boolean(scenario.linkedSwitchScenario)}
@@ -2427,7 +2444,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
         onToggleCable={handleToggleCable}
         pingTarget={pingTarget}
         onPingTargetChange={setPingTarget}
-        onQuickPing={handleQuickPing}
+        onQuickPing={scenario.trackId === 'track-10-capstone' ? undefined : handleQuickPing}
         renderInspectorDetail={renderInspectorDetail}
         onNextScenario={nextScenarioItem ? () => setScenarioId(nextScenarioItem.id) : undefined}
       />
