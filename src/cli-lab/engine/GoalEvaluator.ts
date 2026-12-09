@@ -277,7 +277,10 @@ export function evaluatePredicate(state: NetworkState, p: GoalPredicate): GoalCh
     }
     case 'if.trunkAllowed': {
       const iface = dev?.interfaces[p.ifName];
-      const allowed = iface?.switchport?.trunkAllowed;
+      const configured = iface?.switchport?.trunkAllowed;
+      const allowed = p.taggedOnly
+        ? configured?.filter(vlan => vlan !== (iface?.switchport?.nativeVlan ?? 1))
+        : configured;
       const isTrunk = iface?.switchport?.mode === 'trunk';
       const need = [...p.vlans].sort((a, b) => a - b);
       const have = [...(allowed ?? [])].sort((a, b) => a - b);

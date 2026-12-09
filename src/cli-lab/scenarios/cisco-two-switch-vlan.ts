@@ -31,7 +31,7 @@ const sw2Trunk: Scenario['goals'][number] = {
 export const ciscoTwoSwitchVlanScenario: Scenario = {
   id: 'cisco-two-switch-vlan10',
   title: 'Два коммутатора · VLAN 10',
-  brief: 'На SW1 и SW2 создайте VLAN 10, поднимите Fa0/1 (access 10) и Fa0/24 (trunk только VLAN 10). Обеспечьте сквозной L2-путь VLAN 10 и выполните wr на обоих.',
+  brief: 'На SW1 и SW2 создайте VLAN 10, поднимите Fa0/1 (access 10) и Fa0/24 (trunk только VLAN 10). Обеспечьте сквозной L2-путь VLAN 10 и сохраните настройки на обоих.',
   description: 'SW1 Fa0/24 ↔ SW2 Fa0/24. На обоих коммутаторах создайте VLAN 10, настройте Fa0/1 как access VLAN 10, Fa0/24 как trunk с разрешённой только VLAN 10 и включите оба порта. Проверьте L2-путь и сохраните конфигурацию на обоих коммутаторах. Переключайте консоль через SW1 / SW2.',
   vendor: 'cisco-ios',
   concepts: ['vlan', 'trunk', 'access-port', 'multi-device', 'l2-path'],
@@ -90,5 +90,5 @@ export const ciscoTwoSwitchVlanScenario: Scenario = {
     },
   ],
   goals: [sw1Trunk, sw2Trunk, vlan10Path, { type: 'config.saved', device: 'sw1' }, { type: 'config.saved', device: 'sw2' }],
-  successMessage: 'Путь VLAN 10 подтверждён по конфигурации и настройки обоих коммутаторов сохранены в startup-config. Ping не эмулируется.',
+  successMessage: 'Путь VLAN 10 подтверждён по конфигурации и настройки обоих коммутаторов сохранены в startup-config. Связь можно отдельно проверить командой ping с ПК1.',
 };

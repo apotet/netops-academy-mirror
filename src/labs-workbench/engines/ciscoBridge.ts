@@ -1835,6 +1835,10 @@ export function traceNetworkPath(
     const check = checkHostIpv4Reachability(state, fromId, toId);
     const vlanId = check.vlanId;
     const tree = deriveSpanningTree(state);
+    const isSwitchConsole = (id: string) => {
+      const vendor = state.devices[id]?.vendor;
+      return vendor === 'cisco-ios' || vendor === 'eltex-mes';
+    };
 
     const findAttachment = (hostId: string) => {
       const idx = state.links.findIndex((l) => l.a === hostId || l.b === hostId);
@@ -1888,7 +1892,7 @@ export function traceNetworkPath(
         const link = state.links[i];
         const peer = link.a === cur ? link.b : link.b === cur ? link.a : null;
         if (!peer || visited.has(peer)) continue;
-        if (state.devices[peer]?.vendor !== 'cisco-ios') continue;
+        if (!isSwitchConsole(peer)) continue;
         if (isStpLinkForwarding(state, tree, link, vlanId)) {
           visited.add(peer);
           parent.set(peer, { prev: cur, linkIndex: i });
@@ -1940,8 +1944,8 @@ export function traceNetworkPath(
       // Find a candidate blocked/mismatched link leaving the visited component to explain WHY
       const blockingIdx = state.links.findIndex(
         (l) =>
-          (visited.has(l.a) && !visited.has(l.b) && state.devices[l.b]?.vendor === 'cisco-ios') ||
-          (visited.has(l.b) && !visited.has(l.a) && state.devices[l.a]?.vendor === 'cisco-ios')
+          (visited.has(l.a) && !visited.has(l.b) && isSwitchConsole(l.b)) ||
+          (visited.has(l.b) && !visited.has(l.a) && isSwitchConsole(l.a))
       );
       if (blockingIdx >= 0) {
         const l = state.links[blockingIdx];

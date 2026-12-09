@@ -4,7 +4,7 @@ import { build } from 'esbuild';
 
 const compiled = await build({
   stdin: { contents: `
-    export { CLI_SCENARIO_CATALOG, buildCliObservation, createCiscoLabEngine, computeHostInterfaceCarrier } from './src/labs-workbench/engines/ciscoBridge.ts';
+    export { CLI_SCENARIO_CATALOG, buildCliObservation, createCiscoLabEngine, computeHostInterfaceCarrier, traceNetworkPath } from './src/labs-workbench/engines/ciscoBridge.ts';
     export { getEltexPilotScenario } from './src/labs-workbench/engines/eltexPilotScenarios.ts';
     export { computeTopologyLayout } from './src/cli-lab/components/topologyLayout.ts';
     export { checkHostIpv4Reachability } from './src/cli-lab/engine/HostIpv4Reachability.ts';
@@ -12,14 +12,14 @@ const compiled = await build({
   `, resolveDir: process.cwd(), sourcefile: 'eltex-pilot-entry.ts', loader: 'ts' },
   bundle: true, platform: 'node', format: 'esm', write: false, logLevel: 'silent',
 });
-const { CLI_SCENARIO_CATALOG, getEltexPilotScenario, createEltexLabEngine, buildCliObservation, createCiscoLabEngine, computeTopologyLayout, computeHostInterfaceCarrier, checkHostIpv4Reachability } =
+const { CLI_SCENARIO_CATALOG, getEltexPilotScenario, createEltexLabEngine, buildCliObservation, createCiscoLabEngine, computeTopologyLayout, computeHostInterfaceCarrier, checkHostIpv4Reachability, traceNetworkPath } =
   await import('data:text/javascript;base64,' + Buffer.from(compiled.outputFiles[0].contents).toString('base64'));
 const variants = CLI_SCENARIO_CATALOG.flatMap(({ scenario }) => getEltexPilotScenario(scenario) ?? []);
-assert.deepEqual(variants.map(({ id }) => id), ['cisco-ios-modes-basic-eltex', 'cisco-vlan-access-basic-eltex', 'cisco-trunk-basic-eltex']);
-const [modes, access, trunk] = variants;
+assert.deepEqual(variants.map(({ id }) => id), ['cisco-ios-modes-basic-eltex', 'cisco-vlan-access-basic-eltex', 'cisco-trunk-basic-eltex', 'cisco-two-switch-vlan10-eltex']);
+const [modes, access, trunk, twoSwitch] = variants;
 const port = 'GigabitEthernet1/0/1';
 const mapToCisco = name => name.replace(/^GigabitEthernet1\/0\//, 'FastEthernet0/');
-for (const [variant, expectedHosts] of [[modes, []], [access, ['pc1', 'pc2']], [trunk, ['pc1']]]) {
+for (const [variant, expectedHosts] of [[modes, []], [access, ['pc1', 'pc2']], [trunk, ['pc1']], [twoSwitch, ['pc1', 'pc2']]]) {
   const { scenario } = CLI_SCENARIO_CATALOG.find(({ scenario }) => variant.id === scenario.id + '-eltex');
   const ios = createCiscoLabEngine(scenario).getState();
   const mes = createEltexLabEngine(variant).getState();
@@ -133,3 +133,48 @@ for (const native of [10, 20, 99]) {
   }
 }
 console.log('PASS Eltex pilot: 3/3 positive; unsaved/declined, missing VLAN, wrong syntax, down port, lost VLAN and native VLAN cases pass.');
+
+{
+  const source = CLI_SCENARIO_CATALOG.find(x => x.scenario.id === 'cisco-two-switch-vlan10').scenario;
+  for (const vendor of ['cisco-ios', 'eltex-mes']) {
+    const mes = vendor === 'eltex-mes';
+    const scenario = mes ? twoSwitch : source;
+    const engine = mes ? createEltexLabEngine(scenario) : createCiscoLabEngine(scenario);
+    const access = mes ? 'gi1/0/1' : 'fa0/1';
+    const trunk = mes ? 'gi1/0/24' : 'fa0/24';
+    const config = mes ? 'configure' : 'configure terminal';
+    const run = (...lines) => {
+      for (const line of lines) assert.ok(!engine.execute(line).error, vendor + ' · ' + line);
+    };
+    const connect = (id) => {
+      assert.ok(engine.selectDevice(id));
+      assert.equal(engine.getState().devices[id].vendor, vendor);
+      run('enable', config, ...(mes ? ['vlan database'] : []), 'vlan 10', 'exit',
+        'interface ' + access, 'switchport mode access', 'switchport access vlan 10', 'no shutdown', 'exit',
+        'interface ' + trunk, 'switchport mode trunk', 'switchport trunk allowed vlan ' + (mes ? 'add 10' : '10'), 'no shutdown', 'end');
+    };
+    const ping = () => traceNetworkPath(engine.getState(), 'pc1', 'pc2');
+    const goal = () => buildCliObservation(scenario, engine.getState(), 'two-switch', 0).observation.passed;
+    assert.equal(ping().reachable, false);
+    connect('sw1');
+    assert.equal(ping().reachable, false);
+    connect('sw2');
+    assert.equal(ping().reachable, true);
+    assert.equal(ping().hops.length, 3, 'Trace traverses the two access links and the trunk');
+    assert.ok(ping().hops.every(h => h.status === 'forwarded'));
+    assert.equal(goal(), false, 'Both saves required');
+    run(config, 'interface ' + trunk, 'switchport trunk allowed vlan remove 10');
+    assert.equal(ping().reachable, false);
+    assert.ok(ping().hops.some(h => h.status === 'blocked' && h.fromId === 'sw1' && h.toId === 'sw2'));
+    assert.equal(engine.getState().links[0].up, true);
+    assert.equal(Object.values(engine.getState().devices.sw2.interfaces).find(i => i.name.endsWith('/24')).adminUp, true);
+    run('switchport trunk allowed vlan add 10', 'end');
+    assert.equal(ping().reachable, true);
+    for (const id of ['sw1', 'sw2']) {
+      assert.ok(engine.selectDevice(id));
+      run('copy running-config startup-config', ...(mes ? ['Y'] : []));
+    }
+    assert.equal(goal(), true, 'Both settings saved and tagged VLAN path restored');
+  }
+}
+console.log('PASS 2.3 Cisco/Eltex: identical topology, ping OK → loss → OK, saves isolated');

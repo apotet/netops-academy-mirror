@@ -19,6 +19,8 @@ export { ciscoIosProfile } from './src/cli-lab/vendors/cisco-ios/profile.ts';`,
 const uri = 'data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].contents).toString('base64');
 const { checkVlanPath, evaluateGoals, LabEngine, ciscoTwoSwitchVlanScenario: scenario, ciscoIosCommands, ciscoIosProfile } = await import(uri);
 const fresh = () => structuredClone(scenario.initialState);
+const pathGoal = scenario.goals.find(goal => goal.type === 'l2.vlanReachable');
+assert.ok(pathGoal, 'Scenario exposes the end-to-end VLAN goal');
 const port = (state, id, name) => state.devices[id].interfaces[name];
 const trunk = (state, id) => {
   const d = state.devices[id];
@@ -35,7 +37,7 @@ trunk(s, 'sw1');
 assert.equal(path(s), false, 'only SW1 cannot pass');
 trunk(s, 'sw2');
 assert.equal(path(s), true, 'both ends configured pass');
-assert.equal(evaluateGoals(s, [scenario.goals[0]]).allPassed, true);
+assert.equal(evaluateGoals(s, [pathGoal]).allPassed, true);
 for (const [name, breakIt] of [
   ['physical link down', s => { s.links[0].up = false; }],
   ['SW1 uplink disabled', s => { port(s, 'sw1', 'FastEthernet0/24').adminUp = false; }],
@@ -84,15 +86,15 @@ const configure = (id) => {
   }
 };
 configure('sw1');
-assert.equal(live.checkGoals([scenario.goals[0]]).allPassed, false);
+assert.equal(live.checkGoals([pathGoal]).allPassed, false);
 configure('sw2');
-assert.equal(live.checkGoals([scenario.goals[0]]).allPassed, true);
+assert.equal(live.checkGoals([pathGoal]).allPassed, true);
 live.execute('configure terminal');
 live.execute('interface fa0/24');
 live.execute('shutdown');
-assert.equal(live.checkGoals([scenario.goals[0]]).allPassed, false, 'shutdown after completion invalidates path');
+assert.equal(live.checkGoals([pathGoal]).allPassed, false, 'shutdown after completion invalidates path');
 live.execute('no shutdown');
-assert.equal(live.checkGoals([scenario.goals[0]]).allPassed, true, 'repair restores path');
+assert.equal(live.checkGoals([pathGoal]).allPassed, true, 'repair restores path');
 // Saving is a per-device operation and required for full scenario completion.
 assert.equal(live.checkGoals(scenario.goals).allPassed, false, 'configured but unsaved is not complete');
 live.execute('end');
