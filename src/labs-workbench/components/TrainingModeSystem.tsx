@@ -314,7 +314,7 @@ export const ModeSegmentedControl: React.FC<ModeSegmentedControlProps> = ({
     <div
       role="group"
       aria-label="Режим работы в лаборатории"
-      className="inline-flex items-center p-0.5 rounded-md bg-[#ede7da] dark:bg-slate-800/90 border border-[#dfd8c8] dark:border-slate-700"
+      className="inline-flex items-center p-0.5 rounded-md bg-[#ede7da] dark:bg-[#131210] border border-[#dfd8c8] dark:border-[#35312b]"
     >
       {items.map((item) => (
         <button
@@ -325,12 +325,12 @@ export const ModeSegmentedControl: React.FC<ModeSegmentedControlProps> = ({
           onClick={() => onChange(item.id)}
           className={`${compact ? 'px-2 py-1 text-[11px]' : 'px-2.5 py-1 text-xs'} font-medium rounded whitespace-nowrap transition-colors ${
             item.disabled
-              ? 'opacity-40 cursor-not-allowed text-stone-400 dark:text-slate-500'
+              ? 'opacity-40 cursor-not-allowed text-stone-400 dark:text-[#6e675d]'
               : mode === item.id
               ? item.id === 'exam'
-                ? 'bg-[#1e3a8a] dark:bg-sky-600 text-white shadow-xs'
-                : 'bg-[#fcfaf4] dark:bg-slate-900 text-stone-900 dark:text-slate-100 shadow-xs'
-              : 'text-stone-600 dark:text-slate-400 hover:text-stone-950 dark:hover:text-slate-100'
+                ? 'bg-stone-900 dark:bg-[#f5f0e6] text-stone-50 dark:text-[#131210] shadow-xs'
+                : 'bg-[#fcfaf4] dark:bg-[#24211c] text-stone-900 dark:text-[#f5f0e6] shadow-xs'
+              : 'text-stone-600 dark:text-[#9e9688] hover:text-stone-950 dark:hover:text-[#f5f0e6]'
           }`}
         >
           {item.label}
@@ -359,8 +359,8 @@ export const DrillRescueControls: React.FC<DrillRescueControlsProps> = ({
     <div
       className={`flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-xs ${
         darkSurface
-          ? 'bg-[#0f1727] border-t border-slate-800 text-slate-300'
-          : 'rounded-md bg-[#f3eee2] dark:bg-slate-950/60 border border-[#dfd8c8] dark:border-slate-800 text-stone-700 dark:text-slate-300'
+          ? 'bg-[#131210] border-t border-[#2a2620] text-[#d6cfc2]'
+          : 'rounded-md bg-[#f3eee2] dark:bg-[#131210] border border-[#dfd8c8] dark:border-[#35312b] text-stone-700 dark:text-[#d6cfc2]'
       }`}
     >
       <div className="flex items-center gap-2">
@@ -385,8 +385,8 @@ export const DrillRescueControls: React.FC<DrillRescueControlsProps> = ({
             onClick={onRequestHelp}
             className={`inline-flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-medium whitespace-nowrap transition-colors ${
               darkSurface
-                ? 'bg-slate-800 text-sky-300 hover:bg-slate-700'
-                : 'border border-[#cfc6b4] dark:border-slate-700 bg-[#fcfaf4] dark:bg-slate-900 text-[#1e3a8a] dark:text-sky-400 hover:bg-[#ede7da] dark:hover:bg-slate-800'
+                ? 'bg-[#24211c] text-amber-300 hover:bg-[#2e2a24]'
+                : 'border border-[#cfc6b4] dark:border-[#35312b] bg-[#fcfaf4] dark:bg-[#1b1916] text-stone-900 dark:text-[#f5f0e6] hover:bg-[#ede7da] dark:hover:bg-[#24211c]'
             }`}
           >
             {rescueLevel === 0 ? (
@@ -408,8 +408,8 @@ export const DrillRescueControls: React.FC<DrillRescueControlsProps> = ({
             onClick={onHideHelp}
             className={`inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] whitespace-nowrap transition-colors ${
               darkSurface
-                ? 'text-slate-400 hover:text-white'
-                : 'text-stone-500 hover:text-stone-900 dark:hover:text-slate-100'
+                ? 'text-[#9e9688] hover:text-[#f5f0e6]'
+                : 'text-stone-500 hover:text-stone-900 dark:text-[#9e9688] dark:hover:text-[#f5f0e6]'
             }`}
           >
             <Eye className="w-3 h-3" />
@@ -449,14 +449,14 @@ export const ExamControlBar: React.FC<ExamControlBarProps> = ({
           } ${
             isUrgent
               ? 'text-rose-700 dark:text-rose-400 border-rose-300 dark:border-rose-800 bg-rose-50/70 dark:bg-rose-950/50'
-              : 'text-stone-800 dark:text-slate-100 border-[#dfd8c8] dark:border-slate-700 bg-[#f3eee2] dark:bg-slate-900'
+              : 'text-stone-800 dark:text-[#f5f0e6] border-[#dfd8c8] dark:border-[#35312b] bg-[#f3eee2] dark:bg-[#1b1916]'
           }`}
           aria-label="Оставшееся время проверки"
         >
           <Clock className="w-3.5 h-3.5" />
           <span>{formatClock(remainingSeconds)}</span>
           {phase === 'running' && !compact && (
-            <span className="font-sans font-normal text-[11px] text-stone-500 dark:text-slate-400">
+            <span className="font-sans font-normal text-[11px] text-stone-500 dark:text-[#9e9688]">
               · без подсказок
             </span>
           )}
@@ -476,7 +476,7 @@ export const ExamControlBar: React.FC<ExamControlBarProps> = ({
         <button
           type="button"
           onClick={onRestart}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md border border-[#cfc6b4] dark:border-slate-700 bg-[#fcfaf4] dark:bg-slate-900 text-stone-800 dark:text-slate-200 hover:bg-[#ede7da] dark:hover:bg-slate-800 whitespace-nowrap"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md border border-[#cfc6b4] dark:border-[#35312b] bg-[#fcfaf4] dark:bg-[#1b1916] text-stone-800 dark:text-[#e7e1d6] hover:bg-[#ede7da] dark:hover:bg-[#24211c] whitespace-nowrap"
         >
           <RotateCcw className="w-3.5 h-3.5" />
           Новая попытка
@@ -508,7 +508,7 @@ export const ExamVerdictPanel: React.FC<ExamVerdictPanelProps> = ({
       }`}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 font-semibold text-sm text-stone-900 dark:text-slate-100">
+        <div className="flex items-center gap-2 font-semibold text-sm text-stone-900 dark:text-[#f5f0e6]">
           {verdict.passed ? (
             <ShieldCheck className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
           ) : (
@@ -523,13 +523,13 @@ export const ExamVerdictPanel: React.FC<ExamVerdictPanelProps> = ({
           </span>
         </div>
 
-        <div className="font-mono tabular-nums text-xs text-stone-700 dark:text-slate-300">
+        <div className="font-mono tabular-nums text-xs text-stone-700 dark:text-[#d6cfc2]">
           {verdict.passedCount}/{verdict.totalCount} целей
           {!hideTimer && ` · время ${formatClock(verdict.elapsedSeconds)} / ${formatClock(verdict.timeLimitSeconds)}`}
         </div>
       </div>
 
-      <ul className="space-y-1.5 pt-1 border-t border-[#dfd8c8] dark:border-slate-800">
+      <ul className="space-y-1.5 pt-1 border-t border-[#dfd8c8] dark:border-[#2a2620]">
         {verdict.goals.map((g) => (
           <li key={g.id} className="flex items-start gap-2">
             {g.passed ? (
@@ -552,7 +552,7 @@ export const ExamVerdictPanel: React.FC<ExamVerdictPanelProps> = ({
         <button
           type="button"
           onClick={onRetry}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#1e3a8a] dark:bg-sky-600 text-white font-medium hover:bg-[#1e40af] dark:hover:bg-sky-500 whitespace-nowrap"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-stone-900 dark:bg-[#f5f0e6] text-stone-50 dark:text-[#131210] font-medium hover:bg-stone-800 dark:hover:bg-white whitespace-nowrap"
         >
           <RotateCcw className="w-3.5 h-3.5" />
           Пройти проверку заново
@@ -560,7 +560,7 @@ export const ExamVerdictPanel: React.FC<ExamVerdictPanelProps> = ({
         <button
           type="button"
           onClick={onReviewInLearn}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-[#cfc6b4] dark:border-slate-700 bg-[#fcfaf4] dark:bg-slate-900 text-stone-700 dark:text-slate-200 hover:bg-[#ede7da] dark:hover:bg-slate-800 whitespace-nowrap"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-[#cfc6b4] dark:border-[#35312b] bg-[#fcfaf4] dark:bg-[#1b1916] text-stone-700 dark:text-[#e7e1d6] hover:bg-[#ede7da] dark:hover:bg-[#24211c] whitespace-nowrap"
         >
           Разобрать ошибки в режиме «Обучение»
         </button>
@@ -573,7 +573,7 @@ export const ExamNoticeLine: React.FC<{
   readonly phase: 'ready' | 'running' | 'submitted';
   readonly hideLockIcon?: boolean;
 }> = ({ phase, hideLockIcon = false }) => (
-  <div className="flex items-center justify-between gap-2 px-3 py-2 bg-[#0f1727] border-t border-slate-800 text-[11px] text-slate-400">
+  <div className="flex items-center justify-between gap-2 px-3 py-2 bg-[#131210] border-t border-[#2a2620] text-[11px] text-[#9e9688]">
     <span className="inline-flex items-center gap-1.5">
       {!hideLockIcon && <Lock className="w-3 h-3 text-amber-400" />}
       {phase === 'submitted'

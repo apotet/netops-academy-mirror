@@ -44,6 +44,7 @@ import {
 } from '../core/labPersistence';
 import { buildLinuxTaskSteps } from './linuxTaskSteps';
 import { DrillGuidance, drillBrief, drillGoalLabel, useDrillGuidance } from './DrillGuidance';
+import { MinimalLinuxLabWorkspace } from './MinimalLinuxLabWorkspace';
 import { TaskSteps, WorkbenchInspector, WorkbenchTaskSummary, taskButton } from './WorkbenchTaskSummary';
 import { useDesktopTopologySize } from './useDesktopTopologySize';
 import { TopologyCanvas, type TopologyOverlayMode } from './TopologyCanvas';
@@ -432,12 +433,10 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
   const endRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const scrollTerminalToBottom = useCallback((instant = false) => {
+  const scrollTerminalToBottom = useCallback((_instant = false) => {
     const el = scrollContainerRef.current;
     if (el) {
       el.scrollTop = el.scrollHeight;
-    } else {
-      endRef.current?.scrollIntoView({ behavior: instant ? 'auto' : 'smooth', block: 'end' });
     }
   }, []);
 
@@ -932,13 +931,13 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
     if (deviceId === 'sw1' && scenario.linkedSwitchScenario) {
       switchActiveConsole('switch');
       if (isMobile && !keepTopologyFocus) setMobileDockTab('terminal');
-      if (!keepTopologyFocus) inputRef.current?.focus();
+      if (!keepTopologyFocus) inputRef.current?.focus({ preventScroll: true });
       return;
     }
     if (deviceId === 'linux-host') {
       switchActiveConsole('linux');
       if (isMobile && !keepTopologyFocus) setMobileDockTab('terminal');
-      if (!keepTopologyFocus) inputRef.current?.focus();
+      if (!keepTopologyFocus) inputRef.current?.focus({ preventScroll: true });
       return;
     }
     // Clicking a peer node (db-01, zabbix, gw-20, lb-gw) prefills ping target
@@ -968,6 +967,13 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
     if (e.ctrlKey && e.key.toLowerCase() === 'l') {
       e.preventDefault();
       clearConsoleView();
+      return;
+    }
+
+    if (e.ctrlKey && e.key.toLowerCase() === 'c') {
+      e.preventDefault();
+      pushEntries([{ kind: 'cmd', prompt, cmd: `${input}^C`, text: '' }], activeConsole);
+      setInput('');
       return;
     }
 
@@ -1041,9 +1047,9 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
       aria-label="Выбор сценария Linux"
       className={`${
         compactSelect
-          ? 'w-full min-w-0 max-w-full sm:max-w-[380px] px-2 py-1 text-xs'
-          : 'w-full min-w-0 max-w-full sm:w-auto sm:max-w-[440px] px-3 py-1.5 text-sm'
-      } truncate rounded-md border border-[#cfc6b4] dark:border-slate-700 bg-[#fcfaf4] dark:bg-slate-900 font-medium text-stone-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a] dark:focus:ring-sky-500`}
+          ? 'w-full min-w-0 max-w-full sm:max-w-[300px] lg:max-w-[340px] xl:max-w-[380px] px-2.5 py-1.5 text-xs'
+          : 'w-full min-w-0 max-w-full sm:w-auto sm:max-w-[380px] px-3 py-1.5 text-sm'
+      } truncate rounded-md border border-[#cfc6b4] dark:border-[#35312b] bg-[#fcfaf4] dark:bg-[#1b1916] font-medium text-stone-900 dark:text-[#f5f0e6] focus:outline-none focus:ring-2 focus:ring-stone-400 dark:focus:ring-[#5a5347]`}
     >
       {visibleTracks.map((track) => {
         const items = LINUX_SCENARIO_CATALOG.filter((s) => s.trackId === track.id);
@@ -1106,7 +1112,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
             onChangeOverlay={setOverlay}
             onGoToConsole={() => {
               if (isMobile) setMobileDockTab('terminal');
-              else inputRef.current?.focus();
+              else inputRef.current?.focus({ preventScroll: true });
             }}
             onGoToTasks={() => {
               if (isMobile) setMobileDockTab('tasks');
@@ -1308,7 +1314,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
         <div className="w-full overflow-x-auto">
           <table className="w-full text-left border-collapse font-mono text-[11px]">
             <thead>
-              <tr className="border-b border-[#dfd8c8] dark:border-slate-800 text-stone-500">
+              <tr className="border-b border-[#dfd8c8] dark:border-[#2a2620] text-stone-500">
                 <th className="py-1 pr-2 text-left">Путь</th>
                 <th className="py-1 pr-2 whitespace-nowrap text-left">Права</th>
                 <th className="py-1 pr-2 whitespace-nowrap text-left">Octal</th>
@@ -1319,17 +1325,17 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
               {Object.entries(effectiveHostState.vfs)
                 .sort(([a], [b]) => a.localeCompare(b))
                 .map(([path, node]) => (
-                  <tr key={path} className="border-b border-[#ece5d7] dark:border-slate-800/60 align-top">
-                    <td className="py-1.5 pr-2 font-medium text-stone-900 dark:text-slate-100 break-all">
+                  <tr key={path} className="border-b border-[#ece5d7] dark:border-[#2a2620]/70 align-top">
+                    <td className="py-1.5 pr-2 font-medium text-stone-900 dark:text-[#f5f0e6] break-all">
                       {path}
                     </td>
                     <td className="py-1.5 pr-2 whitespace-nowrap text-sky-700 dark:text-sky-400">
                       {formatModeSymbolic(node)}
                     </td>
-                    <td className="py-1.5 pr-2 whitespace-nowrap tabular-nums text-slate-700 dark:text-slate-300">
+                    <td className="py-1.5 pr-2 whitespace-nowrap tabular-nums text-stone-700 dark:text-[#d6cfc2]">
                       {node.mode}
                     </td>
-                    <td className="py-1.5 whitespace-nowrap text-right text-slate-500 dark:text-slate-400">
+                    <td className="py-1.5 whitespace-nowrap text-right text-stone-500 dark:text-[#9e9688]">
                       {node.owner}:{node.group}
                     </td>
                   </tr>
@@ -1345,7 +1351,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
       return (
         <div className="space-y-3 font-mono text-[11px]">
           <div>
-            <div className="text-slate-500 mb-1">Интерфейсы</div>
+            <div className="text-stone-500 mb-1">Интерфейсы</div>
             {effectiveHostState.interfaces.map((i) => {
               const operUp = isLinuxInterfaceOperUp(i, effectiveHostState.interfaces);
               const noCarrier = i.adminUp && !operUp;
@@ -1353,10 +1359,10 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
               return (
                 <div
                   key={i.name}
-                  className="flex items-start justify-between gap-2 py-1 border-b border-slate-100 dark:border-slate-800/60"
+                  className="flex items-start justify-between gap-2 py-1 border-b border-[#ece5d7] dark:border-[#2a2620]/70"
                 >
                   <div className="min-w-0">
-                    <span className="font-semibold text-slate-900 dark:text-slate-100">{i.name}</span>
+                    <span className="font-semibold text-stone-900 dark:text-[#f5f0e6]">{i.name}</span>
                     {i.vlanId !== undefined && (
                       <span className="ml-1.5 text-[10px] text-sky-700 dark:text-sky-400">
                         @{i.parent ?? 'eth0'} · VLAN {i.vlanId}
@@ -1372,7 +1378,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
                   >
                     {operUp ? 'UP' : noCarrier ? 'NO-CARRIER (DOWN)' : 'DOWN'}
                   </span>
-                  <span className="tabular-nums text-right text-slate-700 dark:text-slate-300">
+                  <span className="tabular-nums text-right text-stone-700 dark:text-[#d6cfc2]">
                     {ips.length ? ips.map((a) => `${a.address}/${a.prefix}`).join(', ') : 'no ip'}
                   </span>
                 </div>
@@ -1380,12 +1386,12 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
             })}
           </div>
           <div>
-            <div className="text-slate-500 mb-1">Таблица маршрутизации</div>
+            <div className="text-stone-500 mb-1">Таблица маршрутизации</div>
             {effectiveHostState.routes.length === 0 ? (
-              <div className="py-0.5 text-slate-400">(маршруты не заданы)</div>
+              <div className="py-0.5 text-stone-400">(маршруты не заданы)</div>
             ) : (
               effectiveHostState.routes.map((r, idx) => (
-                <div key={idx} className="py-0.5 text-slate-700 dark:text-slate-300">
+                <div key={idx} className="py-0.5 text-stone-700 dark:text-[#d6cfc2]">
                   {r.destination === 'default'
                     ? `default via ${r.gateway} dev ${r.dev}`
                     : `${r.destination} dev ${r.dev}`}
@@ -1394,9 +1400,9 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
             )}
           </div>
           {effectiveHostState.sshHardening && (
-            <div className="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-1.5">
+            <div className="pt-2 border-t border-[#dfd8c8] dark:border-[#2a2620] space-y-1.5">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-slate-500">SSH (sshd)</span>
+                <span className="text-stone-500">SSH (sshd)</span>
                 <span
                   className={
                     effectiveHostState.sshHardening.lockedOut
@@ -1414,15 +1420,15 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
                   SSH lockout: ключ отклонён (StrictModes), вход по паролю отключён. Нажмите «Сбросить хост».
                 </div>
               )}
-              <div className="text-slate-600 dark:text-slate-400">
+              <div className="text-stone-600 dark:text-[#9e9688]">
                 root: {effectiveHostState.sshHardening.runningPermitRootLogin} · pass: {effectiveHostState.sshHardening.runningPasswordAuth} · key: {effectiveHostState.sshHardening.runningPubkeyAuth}
               </div>
             </div>
           )}
           {effectiveHostState.nat && (
-            <div className="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-1.5">
+            <div className="pt-2 border-t border-[#dfd8c8] dark:border-[#2a2620] space-y-1.5">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-slate-500">ip_forward / NAT</span>
+                <span className="text-stone-500">ip_forward / NAT</span>
                 <span
                   className={
                     effectiveHostState.nat.ipForward === 1
@@ -1434,11 +1440,11 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
                 </span>
               </div>
               {effectiveHostState.nat.natRules.length === 0 ? (
-                <div className="text-slate-400">(таблица nat пуста)</div>
+                <div className="text-stone-400">(таблица nat пуста)</div>
               ) : (
                 <div className="space-y-0.5">
                   {effectiveHostState.nat.natRules.map((rule, idx) => (
-                    <div key={idx} className="flex items-center justify-between gap-2 text-slate-700 dark:text-slate-300">
+                    <div key={idx} className="flex items-center justify-between gap-2 text-stone-700 dark:text-[#d6cfc2]">
                       <span>
                         {rule.chain} {rule.source ?? 'any'} → {rule.outInterface ?? '*'}
                       </span>
@@ -1452,16 +1458,16 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
             </div>
           )}
           {fw && (
-            <div className="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-1.5">
+            <div className="pt-2 border-t border-[#dfd8c8] dark:border-[#2a2620] space-y-1.5">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-slate-500">Файрвол (UFW)</span>
+                <span className="text-stone-500">Файрвол (UFW)</span>
                 <span
                   className={
                     fw.lockedOut
                       ? 'font-semibold text-rose-600 dark:text-rose-400'
                       : fw.active
                       ? 'font-semibold text-emerald-700 dark:text-emerald-400'
-                      : 'text-slate-500'
+                      : 'text-stone-500'
                   }
                 >
                   {fw.lockedOut ? 'SSH LOCKOUT' : fw.active ? 'ACTIVE' : 'INACTIVE'}
@@ -1472,22 +1478,22 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
                   SSH-сессия разорвана (порт 22 заблокирован). Нажмите «Сбросить хост».
                 </div>
               )}
-              <div className="text-slate-600 dark:text-slate-400">
+              <div className="text-stone-600 dark:text-[#9e9688]">
                 default: {fw.defaultIncoming} (in) / {fw.defaultOutgoing} (out)
               </div>
               {fw.rules.length === 0 ? (
-                <div className="text-slate-400">(правил нет)</div>
+                <div className="text-stone-400">(правил нет)</div>
               ) : (
                 <div className="space-y-0.5">
                   {fw.rules.map((rule, idx) => (
-                    <div key={idx} className="flex items-center justify-between gap-2 text-slate-700 dark:text-slate-300">
+                    <div key={idx} className="flex items-center justify-between gap-2 text-stone-700 dark:text-[#d6cfc2]">
                       <span>
                         [{idx + 1}] {rule.port}/{rule.proto}
                       </span>
                       <span className={rule.action === 'ALLOW' ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}>
                         {rule.action} {rule.direction}
                       </span>
-                      <span className="text-slate-500 dark:text-slate-400">{rule.from}</span>
+                      <span className="text-stone-500 dark:text-[#9e9688]">{rule.from}</span>
                     </div>
                   ))}
                 </div>
@@ -1504,11 +1510,11 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
           {effectiveHostState.services.map((s) => (
             <div
               key={s.name}
-              className="flex items-center justify-between py-1.5 border-b border-slate-100 dark:border-slate-800/60"
+              className="flex items-center justify-between py-1.5 border-b border-[#ece5d7] dark:border-[#2a2620]/70"
             >
               <div>
-                <div className="font-semibold text-slate-900 dark:text-slate-100">{s.name}.service</div>
-                <div className="text-slate-500 font-sans">{s.description}</div>
+                <div className="font-semibold text-stone-900 dark:text-[#f5f0e6]">{s.name}.service</div>
+                <div className="text-stone-500 font-sans">{s.description}</div>
               </div>
               <div className="text-right">
                 <div
@@ -1521,7 +1527,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
                   {s.status.toUpperCase()}
                 </div>
                 {s.port && (
-                  <div className="text-slate-500">
+                  <div className="text-stone-500">
                     :{s.port}/{s.proto}
                   </div>
                 )}
@@ -1533,7 +1539,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
     }
 
     return (
-      <div className="space-y-2 font-mono text-[11px] text-slate-700 dark:text-slate-300">
+      <div className="space-y-2 font-mono text-[11px] text-stone-700 dark:text-[#d6cfc2]">
         <div>
           scenarioRef: {snapshot.scenarioRef.id}@{snapshot.scenarioRef.revision}
         </div>
@@ -1609,7 +1615,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
                   type="button"
                   onClick={() => {
                     switchActiveConsole('linux');
-                    inputRef.current?.focus();
+                    inputRef.current?.focus({ preventScroll: true });
                   }}
                   className={`px-2 py-0.5 rounded text-[11px] font-mono transition-colors ${
                     activeConsole === 'linux'
@@ -1623,7 +1629,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
                   type="button"
                   onClick={() => {
                     switchActiveConsole('switch');
-                    inputRef.current?.focus();
+                    inputRef.current?.focus({ preventScroll: true });
                   }}
                   className={`px-2 py-0.5 rounded text-[11px] font-mono transition-colors ${
                     activeConsole === 'switch'
@@ -1640,7 +1646,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
               type="button"
               onClick={() => {
                 clearConsoleView();
-                inputRef.current?.focus();
+                inputRef.current?.focus({ preventScroll: true });
               }}
               title={`Очистить консоль ${
                 activeConsole === 'switch' ? (switchState.devices.sw1?.hostname ?? 'SW1') : effectiveHostState.hostname
@@ -1684,7 +1690,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
             type="button"
             onClick={() => {
               clearConsoleView();
-              inputRef.current?.focus();
+              inputRef.current?.focus({ preventScroll: true });
             }}
             className="text-slate-400 hover:text-white transition-colors"
           >
@@ -1703,7 +1709,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
             ? 'p-3.5 text-[13px] leading-relaxed space-y-1.5'
             : 'p-3.5 text-[12.5px] leading-relaxed space-y-1.5'
         }`}
-        onClick={() => inputRef.current?.focus()}
+        onClick={() => inputRef.current?.focus({ preventScroll: true })}
         role="log"
         aria-label={
           activeConsole === 'switch'
@@ -1767,7 +1773,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
                 pushEntries([{ kind: 'info', text: `Дополнения: ${comp.options.join('  ')}` }], 'linux');
               }
             }
-            inputRef.current?.focus();
+            inputRef.current?.focus({ preventScroll: true });
           }}
           onHelp={() => {
             if (activeConsole !== 'switch') return;
@@ -1779,14 +1785,14 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
               ],
               'switch'
             );
-            inputRef.current?.focus();
+            inputRef.current?.focus({ preventScroll: true });
           }}
           onUp={() => {
             if (!activeCommandHistory.length) return;
             const idx = Math.min(activeHistIdx + 1, activeCommandHistory.length - 1);
             setHistIdxByDevice((prev) => ({ ...prev, [activeConsole]: idx }));
             setInput(activeCommandHistory[idx]);
-            inputRef.current?.focus();
+            inputRef.current?.focus({ preventScroll: true });
           }}
           onDown={() => {
             if (activeHistIdx <= 0) {
@@ -1797,7 +1803,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
               setHistIdxByDevice((prev) => ({ ...prev, [activeConsole]: idx }));
               setInput(activeCommandHistory[idx]);
             }
-            inputRef.current?.focus();
+            inputRef.current?.focus({ preventScroll: true });
           }}
         />
       )}
@@ -1875,6 +1881,300 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
       </form>
     </div>
   );
+
+  const currentScenarioIdx = LINUX_SCENARIO_CATALOG.findIndex((item) => item.id === scenario.id);
+  const nextScenarioItem =
+    currentScenarioIdx >= 0 && currentScenarioIdx < LINUX_SCENARIO_CATALOG.length - 1
+      ? LINUX_SCENARIO_CATALOG[currentScenarioIdx + 1]
+      : null;
+
+  const handleQuickTab = () => {
+    if (terminalLocked) return;
+    if (activeConsole === 'switch') {
+      const comp = switchEngineRef.current.complete(input);
+      if (comp.completed && comp.completed !== input) setInput(comp.completed);
+    } else {
+      const comp = completeLinuxInput(effectiveHostState, input);
+      if (comp.line !== input) setInput(comp.line);
+      else if (comp.options.length > 1) {
+        pushEntries([{ kind: 'info', text: `Дополнения: ${comp.options.join('  ')}` }], 'linux');
+      }
+    }
+    inputRef.current?.focus({ preventScroll: true });
+  };
+
+  const handleQuickHelp = () => {
+    if (terminalLocked) return;
+    if (activeConsole === 'switch') {
+      const helpText = switchEngineRef.current.help(input);
+      pushEntries(
+        [
+          { kind: 'cmd', prompt, cmd: `${input}?`, text: '' },
+          { kind: 'stdout', text: helpText },
+        ],
+        'switch'
+      );
+    } else {
+      runLine('help', 'linux');
+    }
+    inputRef.current?.focus({ preventScroll: true });
+  };
+
+  const handleQuickUp = () => {
+    if (terminalLocked || !activeCommandHistory.length) return;
+    const idx = Math.min(activeHistIdx + 1, activeCommandHistory.length - 1);
+    setHistIdxByDevice((prev) => ({ ...prev, [activeConsole]: idx }));
+    setInput(activeCommandHistory[idx]);
+    inputRef.current?.focus({ preventScroll: true });
+  };
+
+  const handleQuickDown = () => {
+    if (terminalLocked) return;
+    if (activeHistIdx <= 0) {
+      setHistIdxByDevice((prev) => ({ ...prev, [activeConsole]: -1 }));
+      setInput('');
+    } else {
+      const idx = activeHistIdx - 1;
+      setHistIdxByDevice((prev) => ({ ...prev, [activeConsole]: idx }));
+      setInput(activeCommandHistory[idx]);
+    }
+    inputRef.current?.focus({ preventScroll: true });
+  };
+
+  const handleQuickCtrlC = () => {
+    if (terminalLocked) return;
+    pushEntries([{ kind: 'cmd', prompt, cmd: `${input}^C`, text: '' }], activeConsole);
+    setInput('');
+    inputRef.current?.focus({ preventScroll: true });
+  };
+
+  const handleToggleCable = () => {
+    if (terminalLocked) return;
+    const next = !cableUp;
+    setCableUp(next);
+    pushEntries([
+      {
+        kind: 'info',
+        text: next
+          ? `L1: кабель ${effectiveHostState.hostname} ↔ uplink восстановлен (LOWER_UP).`
+          : `L1: кабель ${effectiveHostState.hostname} ↔ uplink разомкнут (NO-CARRIER).`,
+      },
+    ]);
+  };
+
+  const minimalEntries = isDrill
+    ? activeEntries.map((entry) =>
+        entry.kind === 'info'
+          ? {
+              ...entry,
+              text: entry.text
+                .replace(scenario.title, drillTitle(scenario.title))
+                .replace(
+                  / · Введите help для списка команд, Tab для дополнения\.$| Введите (?:enable, conf t или|enable или) \? для справки\.$/u,
+                  ''
+                ),
+            }
+          : entry
+      )
+    : activeEntries;
+
+  const minimalTrackCatalogPanel = (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div
+          role="group"
+          aria-label="Треки обучения Linux Lab"
+          className="flex flex-wrap items-center gap-1 max-w-full"
+        >
+          <button
+            type="button"
+            onClick={() => setActiveTrackFilter('all')}
+            className={`px-2.5 py-1 text-xs font-medium rounded-md border whitespace-nowrap transition-colors ${
+              activeTrackFilter === 'all'
+                ? 'bg-stone-900 dark:bg-[#f5f0e6] text-stone-50 dark:text-[#131210] border-stone-900 dark:border-[#f5f0e6]'
+                : 'bg-[#fcfaf4] dark:bg-[#1b1916] text-stone-600 dark:text-[#bfb7a9] border-[#dfd8c8] dark:border-[#35312b] hover:bg-[#ede7da] dark:hover:bg-[#24211c]'
+            }`}
+          >
+            Все ({LINUX_SCENARIO_CATALOG.length})
+          </button>
+          {LINUX_TRACKS.map((track) => {
+            const trackItems = LINUX_SCENARIO_CATALOG.filter((s) => s.trackId === track.id);
+            if (!trackItems.length) return null;
+            const trackDone = trackItems.filter((s) => completedIds.has(s.id)).length;
+            const isSelected = activeTrackFilter === track.id;
+            return (
+              <button
+                key={track.id}
+                type="button"
+                title={isDrill ? undefined : track.description}
+                onClick={() => {
+                  setActiveTrackFilter(track.id);
+                  if (!trackItems.some((item) => item.id === scenarioId)) {
+                    setScenarioId(trackItems[0].id);
+                  }
+                }}
+                className={`px-2.5 py-1 text-xs font-medium rounded-md border whitespace-nowrap transition-colors ${
+                  isSelected
+                    ? 'bg-stone-900 dark:bg-[#f5f0e6] text-stone-50 dark:text-[#131210] border-stone-900 dark:border-[#f5f0e6]'
+                    : 'bg-[#fcfaf4] dark:bg-[#1b1916] text-stone-600 dark:text-[#bfb7a9] border-[#dfd8c8] dark:border-[#35312b] hover:bg-[#ede7da] dark:hover:bg-[#24211c]'
+                }`}
+              >
+                {track.shortLabel}
+                <span className="ml-1 font-mono tabular-nums text-[10.5px] opacity-75">
+                  {trackDone}/{trackItems.length}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="text-xs font-mono tabular-nums text-stone-500 dark:text-[#9e9688] whitespace-nowrap">
+          Прогресс Linux Lab:{' '}
+          <strong className="text-stone-900 dark:text-[#f5f0e6]">
+            {completedLinuxCount}/{LINUX_SCENARIO_CATALOG.length}
+          </strong>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2 max-h-[min(56vh,420px)] overflow-y-auto pr-1">
+        {visibleTracks.map((track) => {
+          const trackItems = LINUX_SCENARIO_CATALOG.filter((s) => s.trackId === track.id);
+          if (!trackItems.length) return null;
+          return (
+            <div
+              key={track.id}
+              className="rounded-md border border-[#dfd8c8] dark:border-[#35312b] bg-[#fcfaf4] dark:bg-[#1b1916] p-2.5 space-y-1.5"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-stone-900 dark:text-[#f5f0e6]">
+                  {track.title}
+                </span>
+                <span className="font-mono tabular-nums text-[11px] text-stone-500 dark:text-[#9e9688]">
+                  {trackItems.filter((s) => completedIds.has(s.id)).length}/{trackItems.length}
+                </span>
+              </div>
+              <div className="space-y-0.5">
+                {trackItems.map((item) => {
+                  const isActive = item.id === scenarioId;
+                  const isDone = completedIds.has(item.id);
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setScenarioId(item.id)}
+                      className={`w-full flex items-center justify-between gap-2 px-2 py-1 rounded text-left text-xs transition-colors ${
+                        isActive
+                          ? 'bg-stone-900 dark:bg-[#f5f0e6] text-stone-50 dark:text-[#131210] font-medium'
+                          : 'hover:bg-[#ede7da] dark:hover:bg-[#24211c] text-stone-700 dark:text-[#d6cfc2]'
+                      }`}
+                    >
+                      <span className="truncate">{drillTitle(item.title)}</span>
+                      {isDone ? (
+                        <CheckCircle2
+                          className={`w-3.5 h-3.5 shrink-0 ${
+                            isActive
+                              ? 'text-emerald-300 dark:text-emerald-700'
+                              : 'text-emerald-600 dark:text-emerald-400'
+                          }`}
+                        />
+                      ) : (
+                        <span
+                          className={`font-mono text-[10px] shrink-0 ${
+                            isActive
+                              ? 'text-stone-300 dark:text-stone-600'
+                              : 'text-stone-400 dark:text-[#7f776a]'
+                          }`}
+                        >
+                          {item.goals.length} ц.
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+
+  // Unified Minimalist Linux Lab Workspace (mirrors Network CLI editorial layout)
+  if (scenario.id) {
+    return (
+      <MinimalLinuxLabWorkspace
+        scenarioId={scenario.id}
+        scenarioTitle={drillTitle(scenario.title)}
+        brief={isDrill ? drillBrief(scenario.brief ?? scenario.description) : (scenario.brief ?? scenario.description)}
+        description={isDrill ? drillBrief(scenario.description) : scenario.description}
+        compatNote={scenario.compatNote}
+        hintText={scenario.hint}
+        referenceSolution={scenario.referenceSolution ?? []}
+        scenarioSelector={renderScenarioSelect(true)}
+        trackCatalogPanel={minimalTrackCatalogPanel}
+        trackCatalogLabel={`Треки (${LINUX_SCENARIO_CATALOG.length})`}
+        mode={training.mode}
+        hasGoals={hasGoals}
+        onModeChange={training.switchMode}
+        showLiveGoalStatus={training.showLiveGoalStatus}
+        examPhase={training.examPhase}
+        examVerdict={training.verdict}
+        onExamSubmit={training.finalizeExam}
+        onExamRestart={training.restartExam}
+        drillFinished={drill.finished}
+        onDrillFinish={drill.finish}
+        receiptMsg={receiptMsg}
+        isFullscreen={isFullscreen}
+        onToggleFullscreen={setFullscreen}
+        isMobile={isMobile}
+        resetIndex={resetIndex}
+        onReset={handleResetClick}
+        hasLinkedSwitch={Boolean(scenario.linkedSwitchScenario)}
+        activeConsole={activeConsole}
+        onSwitchConsole={switchActiveConsole}
+        linuxHostname={effectiveHostState.hostname}
+        linuxUser={effectiveHostState.user}
+        linuxCwd={effectiveHostState.cwd}
+        switchHostname={switchState.devices.sw1?.hostname ?? (scenario.id === 'linux-cisco-trunk-ssh-bridge' ? 'SW-EDGE' : 'SW1')}
+        prompt={prompt}
+        entries={minimalEntries}
+        input={input}
+        terminalLocked={terminalLocked}
+        onInputChange={setInput}
+        onRunLine={(cmd) => runLine(cmd)}
+        onInputKeyDown={handleKeyDown}
+        onClearConsole={() => clearConsoleView()}
+        onQuickTab={handleQuickTab}
+        onQuickHelp={handleQuickHelp}
+        onQuickUp={handleQuickUp}
+        onQuickDown={handleQuickDown}
+        onQuickCtrlC={handleQuickCtrlC}
+        inputRef={inputRef}
+        scrollContainerRef={scrollContainerRef}
+        endRef={endRef}
+        goals={displayedLinuxGoals}
+        passedGoalsCount={displayedLinuxPassed}
+        allPassed={
+          training.mode === 'exam'
+            ? Boolean(training.verdict?.passed)
+            : observation.passed
+        }
+        topologyState={topologyState}
+        topologyOverlay={overlay}
+        onTopologyOverlayChange={setOverlay}
+        selectedLinkIndex={selectedLinkIndex}
+        onSelectLink={(idx) => setSelectedLinkIndex((cur) => (cur === idx ? null : idx))}
+        onSelectTopologyDevice={handleSelectTopologyDevice}
+        cableUp={cableUp}
+        onToggleCable={handleToggleCable}
+        pingTarget={pingTarget}
+        onPingTargetChange={setPingTarget}
+        onQuickPing={handleQuickPing}
+        renderInspectorDetail={renderInspectorDetail}
+        onNextScenario={nextScenarioItem ? () => setScenarioId(nextScenarioItem.id) : undefined}
+      />
+    );
+  }
 
   // Fullscreen Desktop Cockpit View
   if (isFullscreen) {
