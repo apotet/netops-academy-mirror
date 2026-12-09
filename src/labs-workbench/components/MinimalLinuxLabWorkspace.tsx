@@ -78,6 +78,11 @@ export interface MinimalLinuxLabWorkspaceProps {
   readonly onReset: () => void;
   readonly hasLinkedSwitch: boolean;
   readonly activeConsole: 'linux' | 'switch';
+  readonly sandboxConsole?: {
+    readonly nodes: readonly string[];
+    readonly active: string;
+    readonly onSelect: (nodeId: string) => void;
+  };
   readonly onSwitchConsole: (next: 'linux' | 'switch') => void;
   readonly linuxHostname: string;
   readonly linuxUser: string;
@@ -164,6 +169,7 @@ export const MinimalLinuxLabWorkspace: React.FC<MinimalLinuxLabWorkspaceProps> =
   onReset,
   hasLinkedSwitch,
   activeConsole,
+  sandboxConsole,
   onSwitchConsole,
   linuxHostname,
   linuxUser,
@@ -205,7 +211,7 @@ export const MinimalLinuxLabWorkspace: React.FC<MinimalLinuxLabWorkspaceProps> =
   const isDrill = mode === 'drill';
   const isExam = mode === 'exam';
 
-  const [openTab, setOpenTab] = useState<TopPanelTab>('task');
+  const [openTab, setOpenTab] = useState<TopPanelTab>(sandboxConsole ? null : 'task');
   const [taskVerbosity, setTaskVerbosity] = useState<'short' | 'detailed'>('short');
   const [tracksOpen, setTracksOpen] = useState(false);
   const [topologyOpen, setTopologyOpen] = useState(false);
@@ -263,7 +269,7 @@ export const MinimalLinuxLabWorkspace: React.FC<MinimalLinuxLabWorkspaceProps> =
   useEffect(() => {
     const el = scrollContainerRef.current;
     if (el) el.scrollTop = el.scrollHeight;
-  }, [entries.length, activeConsole, isFullscreen, scrollContainerRef]);
+  }, [entries.length, activeConsole, sandboxConsole?.active, isFullscreen, scrollContainerRef]);
 
   // Quiet live goal pulse toast — pulseKeyRef starts empty so initial mount NEVER fires a fake banner
   const prevPassedIdsRef = useRef<Set<string>>(new Set());
@@ -355,6 +361,15 @@ export const MinimalLinuxLabWorkspace: React.FC<MinimalLinuxLabWorkspaceProps> =
       }
       if (e.altKey && !e.ctrlKey && !e.metaKey) {
         const lower = e.key.toLowerCase();
+        const sandboxNode = /^[1-4]$/.test(e.key) ? sandboxConsole?.nodes[Number(e.key) - 1] : undefined;
+        if (sandboxNode) {
+          e.preventDefault();
+          sandboxConsole?.onSelect(sandboxNode);
+          if (!topologyOpen && !inspectorOpen) {
+            window.requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }));
+          }
+          return;
+        }
         if (hasLinkedSwitch && (e.key === '1' || e.key === '2')) {
           e.preventDefault();
           onSwitchConsole(e.key === '1' ? 'linux' : 'switch');
@@ -380,7 +395,7 @@ export const MinimalLinuxLabWorkspace: React.FC<MinimalLinuxLabWorkspaceProps> =
           onToggleFullscreen(!isFullscreen);
           return;
         }
-        if (lower === 't' || lower === 'е') {
+        if (!sandboxConsole && (lower === 't' || lower === 'е')) {
           e.preventDefault();
           toggleTopTab('task');
           return;
@@ -392,6 +407,7 @@ export const MinimalLinuxLabWorkspace: React.FC<MinimalLinuxLabWorkspaceProps> =
   }, [
     closeTopPanel,
     hasLinkedSwitch,
+    sandboxConsole,
     inputRef,
     inspectorOpen,
     isFullscreen,
@@ -921,10 +937,12 @@ export const MinimalLinuxLabWorkspace: React.FC<MinimalLinuxLabWorkspaceProps> =
   // Pure Black #000000 Full-Width Terminal (1-to-1 with Network CLI)
   const renderPureBlackTerminal = (fullscreenStage: boolean) => {
     const consoleNodes: readonly {
-      readonly id: 'linux' | 'switch';
+      readonly id: string;
       readonly name: string;
       readonly osTag: string;
-    }[] = hasLinkedSwitch
+    }[] = sandboxConsole
+      ? sandboxConsole.nodes.map((id) => ({ id, name: id, osTag: 'Linux' }))
+      : hasLinkedSwitch
       ? [
           { id: 'linux', name: linuxHostname, osTag: 'Linux' },
           { id: 'switch', name: switchHostname, osTag: 'IOS' },
@@ -944,44 +962,47 @@ export const MinimalLinuxLabWorkspace: React.FC<MinimalLinuxLabWorkspaceProps> =
         }`}
       >
         {/* Ultra-slim single top bar (#000000) */}
-        <div className="shrink-0 min-h-10 px-3 py-1.5 flex items-center justify-between gap-2 bg-[#000000] border-b border-[#1a1a1a]">
+        <div className={`shrink-0 min-h-10 px-3 py-1.5 flex items-center justify-between gap-2 bg-[#000000] border-b border-[#1a1a1a] ${sandboxConsole && fullscreenStage && isMobile ? 'flex-wrap' : ''}`}>
           {/* Left: Single-line horizontally scrollable node tabs with emerald dot & OS tag */}
           <div
             role="group"
             aria-label="Устройства терминала"
-            className="flex flex-1 flex-nowrap items-center gap-1.5 overflow-x-auto min-w-0 [scrollbar-width:none]"
+            className={`flex flex-1 flex-nowrap items-center min-w-0 ${sandboxConsole && isMobile ? 'gap-0.5' : 'gap-1.5 overflow-x-auto [scrollbar-width:none]'} ${sandboxConsole && isMobile && fullscreenStage ? 'basis-full' : ''}`}
           >
             {consoleNodes.map((node, index) => {
-              const active = node.id === activeConsole;
+              const active = node.id === (sandboxConsole?.active ?? activeConsole);
               return (
                 <button
                   key={node.id}
                   type="button"
                   aria-pressed={active}
                   onClick={() => {
-                    onSwitchConsole(node.id);
-                    window.requestAnimationFrame(() =>
-                      inputRef.current?.focus({ preventScroll: true })
-                    );
+                    if (sandboxConsole) sandboxConsole.onSelect(node.id);
+                    else onSwitchConsole(node.id === 'switch' ? 'switch' : 'linux');
+                    if (!(sandboxConsole && isMobile)) {
+                      window.requestAnimationFrame(() =>
+                        inputRef.current?.focus({ preventScroll: true })
+                      );
+                    }
                   }}
                   title={
-                    hasLinkedSwitch
+                    hasLinkedSwitch || sandboxConsole
                       ? `${node.name} · ${node.osTag} (Alt+${index + 1})`
                       : `${node.name} · ${node.osTag}`
                   }
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-[12px] font-mono whitespace-nowrap shrink-0 transition-colors focus-visible:outline focus-visible:outline-1 focus-visible:outline-white/70 ${
+                  className={`inline-flex items-center rounded py-1 font-mono whitespace-nowrap transition-colors ${sandboxConsole && isMobile ? 'justify-center gap-1 px-1.5 text-[11px] flex-1' : 'gap-1.5 px-2.5 text-[12px] shrink-0'} focus-visible:outline focus-visible:outline-1 focus-visible:outline-white/70 ${
                     active
                       ? 'bg-[#23201b] text-[#faf6ee] border border-[#575046] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
                       : 'text-[#8a8377] border border-transparent hover:text-[#e7e1d6] hover:bg-[#141311]'
                   }`}
                 >
-                  {active && (
+                  {active && (!sandboxConsole || !isMobile) && (
                     <span
                       aria-hidden="true"
                       className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.75)] shrink-0"
                     />
                   )}
-                  {!isMobile && hasLinkedSwitch && (
+                  {!isMobile && (hasLinkedSwitch || sandboxConsole) && (
                     <span
                       className={`text-[10px] tabular-nums ${
                         active ? 'text-[#a89f91]' : 'text-[#5c564e]'
@@ -991,13 +1012,13 @@ export const MinimalLinuxLabWorkspace: React.FC<MinimalLinuxLabWorkspaceProps> =
                     </span>
                   )}
                   <span className={active ? 'font-semibold text-white' : ''}>{node.name}</span>
-                  <span
+                  {!(sandboxConsole && isMobile) && <span
                     className={`text-[10px] tracking-wide ${
                       active ? 'text-[#b8afa2]' : 'text-[#666057]'
                     }`}
                   >
                     · {node.osTag}
-                  </span>
+                  </span>}
                 </button>
               );
             })}
@@ -1013,7 +1034,7 @@ export const MinimalLinuxLabWorkspace: React.FC<MinimalLinuxLabWorkspaceProps> =
           <div className="flex items-center gap-1 shrink-0">
             {fullscreenStage && (
               <>
-                <button
+                {!sandboxConsole && <button
                   type="button"
                   aria-expanded={openTab === 'task'}
                   onClick={() => toggleTopTab('task')}
@@ -1024,7 +1045,7 @@ export const MinimalLinuxLabWorkspace: React.FC<MinimalLinuxLabWorkspaceProps> =
                   }`}
                 >
                   <span>Задание</span>
-                </button>
+                </button>}
                 {hasGoals && (
                   <button
                     type="button"
@@ -1048,7 +1069,7 @@ export const MinimalLinuxLabWorkspace: React.FC<MinimalLinuxLabWorkspaceProps> =
                     )}
                   </button>
                 )}
-                {!isExam && (
+                {!sandboxConsole && !isExam && (
                   <button
                     type="button"
                     aria-expanded={openTab === 'hints'}
@@ -1139,7 +1160,7 @@ export const MinimalLinuxLabWorkspace: React.FC<MinimalLinuxLabWorkspaceProps> =
         </div>
 
         {/* Fullscreen: top dropdown panel */}
-        {fullscreenStage && renderTopPanelBody(true)}
+        {fullscreenStage && !sandboxConsole && renderTopPanelBody(true)}
 
         {/* Quiet Live Goal Pulse Strip */}
         {goalPulse && (
@@ -1280,7 +1301,7 @@ export const MinimalLinuxLabWorkspace: React.FC<MinimalLinuxLabWorkspaceProps> =
             isMobile ? 'px-3 py-2' : fullscreenStage ? 'px-5 py-3' : 'px-4 py-2.5'
           }`}
         >
-          <span className="font-mono text-[13px] text-[#a3a3a3] whitespace-nowrap select-none">
+          <span className={`font-mono text-[13px] text-[#a3a3a3] whitespace-nowrap select-none ${sandboxConsole && isMobile ? 'max-w-[42%] truncate' : ''}`} title={sandboxConsole ? prompt : undefined}>
             {prompt}
           </span>
           <input
@@ -1404,7 +1425,8 @@ export const MinimalLinuxLabWorkspace: React.FC<MinimalLinuxLabWorkspaceProps> =
             <TopologyCanvas
               key={`${scenarioId}:${resetIndex}`}
               state={topologyState}
-              activeDeviceId={activeConsole === 'switch' ? 'sw1' : 'linux-host'}
+              activeDeviceId={sandboxConsole?.active ?? (activeConsole === 'switch' ? 'sw1' : 'linux-host')}
+              passiveDeviceIds={sandboxConsole ? Object.keys(topologyState.devices).filter((id) => !sandboxConsole.nodes.includes(id)) : undefined}
               overlay={topologyOverlay}
               selectedLinkIndex={selectedLinkIndex}
               activeTrace={null}
@@ -1418,6 +1440,7 @@ export const MinimalLinuxLabWorkspace: React.FC<MinimalLinuxLabWorkspaceProps> =
                 );
               }}
               onGoToTasks={() => {
+                if (sandboxConsole) return;
                 setTopologyOpen(false);
                 setOpenTab('task');
               }}
@@ -1445,7 +1468,7 @@ export const MinimalLinuxLabWorkspace: React.FC<MinimalLinuxLabWorkspaceProps> =
                   {selectedLink.up ? 'PHY UP' : 'PHY DOWN'}
                 </span>
               </div>
-              {isHostCableSelected && (
+              {!sandboxConsole && isHostCableSelected && (
                 <button
                   type="button"
                   disabled={terminalLocked}
@@ -1622,7 +1645,7 @@ export const MinimalLinuxLabWorkspace: React.FC<MinimalLinuxLabWorkspaceProps> =
       <div className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#dfd8c8] dark:border-[#35312b]">
           <div className="flex flex-wrap items-center gap-2 min-w-0">
-            <button
+            {!sandboxConsole && <button
               type="button"
               aria-expanded={tracksOpen}
               onClick={() => setTracksOpen((v) => !v)}
@@ -1637,7 +1660,7 @@ export const MinimalLinuxLabWorkspace: React.FC<MinimalLinuxLabWorkspaceProps> =
               <ChevronDown
                 className={`w-3.5 h-3.5 transition-transform ${tracksOpen ? 'rotate-180' : ''}`}
               />
-            </button>
+            </button>}
             <div className="min-w-0">{scenarioSelector}</div>
           </div>
 
@@ -1701,7 +1724,7 @@ export const MinimalLinuxLabWorkspace: React.FC<MinimalLinuxLabWorkspaceProps> =
             <button
               type="button"
               onClick={onReset}
-              title="Сбросить хост"
+              title={sandboxConsole ? "Сбросить все узлы Sandbox" : "Сбросить хост"}
               className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md border border-[#cfc6b4] dark:border-[#35312b] bg-[#fcfaf4] dark:bg-[#1b1916] text-stone-800 dark:text-[#e7e1d6] hover:bg-[#ede7da] dark:hover:bg-[#24211c] whitespace-nowrap transition-colors"
             >
               <RotateCcw className="w-3.5 h-3.5" />
@@ -1737,7 +1760,7 @@ export const MinimalLinuxLabWorkspace: React.FC<MinimalLinuxLabWorkspaceProps> =
           </div>
         ) : (
           <>
-            {renderNormalTopContextStrip()}
+            {!sandboxConsole && renderNormalTopContextStrip()}
             <div className="flex flex-col min-w-0">{renderPureBlackTerminal(false)}</div>
           </>
         )}

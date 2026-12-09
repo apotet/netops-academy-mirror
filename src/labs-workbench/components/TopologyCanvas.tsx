@@ -32,6 +32,7 @@ interface TopologyCanvasProps {
   readonly compact?: boolean;
   readonly fitContainer?: boolean;
   readonly hideFullscreenButton?: boolean;
+  readonly passiveDeviceIds?: readonly string[];
   readonly desktopSize?: DesktopTopologySize;
   readonly onChangeOverlay: (overlay: TopologyOverlayMode) => void;
   readonly onGoToConsole: () => void;
@@ -229,6 +230,7 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
   compact = false,
   fitContainer = false,
   hideFullscreenButton = false,
+  passiveDeviceIds,
   desktopSize,
   onChangeOverlay,
   onGoToConsole,
@@ -255,7 +257,9 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
     onEdit(next, select);
   } : undefined);
   const pickedId = editor.first ?? activeDeviceId;
-  const selectDevice = (id: string) => { if (!editor.selectForCable(id)) onSelectDevice(id, fullscreen); };
+  const selectDevice = (id: string) => {
+    if (!passiveDeviceIds?.includes(id) && !editor.selectForCable(id)) onSelectDevice(id, fullscreen);
+  };
   useLayoutEffect(() => {
     if (fullscreen) dialogRef.current?.showModal();
   }, [fullscreen]);
@@ -442,7 +446,7 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
           {controls}
           {sizeControl}
           <select aria-label="Устройство" className={`${topologyButton} max-w-[10rem] text-base! sm:text-xs!`} value={pickedId} onChange={(event) => selectDevice(event.target.value)}>
-            {Object.values(state.devices).map((device) => <option key={device.id} value={device.id}>{device.hostname}</option>)}
+            {Object.values(state.devices).filter((device) => !passiveDeviceIds?.includes(device.id)).map((device) => <option key={device.id} value={device.id}>{device.hostname}</option>)}
           </select>
           <button type="button" className={topologyButton} onClick={() => closeFullscreen(onGoToConsole)}>Консоль</button>
           <button type="button" className={topologyButton} onClick={() => closeFullscreen(onGoToTasks)}>Задачи</button>
@@ -695,6 +699,7 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
             const dev = state.devices[node.id];
             if (!dev) return null;
             const isActive = node.id === pickedId;
+            const isPassive = Boolean(passiveDeviceIds?.includes(node.id));
             const isHost = node.kind === 'host';
             const isRouter = node.kind === 'router';
 
@@ -718,7 +723,7 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
               ? true
               : Boolean(hostNic?.adminUp && (!hostLink || (hostLink.up && (peerIf?.adminUp ?? true))));
 
-            const subtitle = getDeviceSubtitle(dev, node.kind, overlay, stpTree, hostOperUp);
+            const subtitle = isPassive ? 'Общий сегмент · без консоли' : getDeviceSubtitle(dev, node.kind, overlay, stpTree, hostOperUp);
             const w = node.width;
             const h = node.height;
 
@@ -726,12 +731,12 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
               <g
                 key={node.id}
                 transform={`translate(${node.x - w / 2}, ${node.y - h / 2})`}
-                className="cursor-pointer"
-                data-topology-node={node.id}
-                role="button"
-                tabIndex={0}
-                aria-label={`Выбрать узел ${node.hostname}`}
-                onKeyDown={(e) => {
+                className={isPassive ? undefined : "cursor-pointer"}
+                data-topology-node={isPassive ? undefined : node.id}
+                role={isPassive ? "img" : "button"}
+                tabIndex={isPassive ? undefined : 0}
+                aria-label={isPassive ? `${node.hostname}, пассивный сегмент без консоли` : `Выбрать узел ${node.hostname}`}
+                onKeyDown={isPassive ? undefined : (e) => {
                   if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault();
                     selectDevice(node.id);
@@ -784,7 +789,9 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
                       : 'fill-stone-500 dark:fill-[#a89f91]'
                   }
                 >
-                  {isHost
+                  {isPassive
+                    ? 'L2-СЕГМЕНТ'
+                    : isHost
                     ? isActive && hostVlan !== null
                       ? 'PC'
                       : 'PC / LINUX'

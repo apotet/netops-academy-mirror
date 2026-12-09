@@ -1,3 +1,4 @@
+import { LinuxSandboxWorkbench } from './LinuxSandboxWorkbench';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   CheckCircle2,
@@ -453,11 +454,53 @@ interface LinuxLabWorkbenchProps {
   readonly mobileStudioProps?: MobileStudioMenuProps;
 }
 
-export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
+const LINUX_SANDBOX_PARAM = 'sandbox';
+
+function isLinuxSandboxUrl() {
+  const lab = new URLSearchParams(window.location.search).get('lab')?.trim().toLowerCase();
+  return lab === LINUX_SANDBOX_PARAM || lab === 'linux-sandbox';
+}
+
+export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = (props) => {
+  const [sandbox, setSandbox] = useState(isLinuxSandboxUrl);
+  const previousLab = useRef<string | null>(null);
+  useEffect(() => {
+    const sync = () => setSandbox(isLinuxSandboxUrl());
+    window.addEventListener('popstate', sync);
+    window.addEventListener('hashchange', sync);
+    return () => {
+      window.removeEventListener('popstate', sync);
+      window.removeEventListener('hashchange', sync);
+    };
+  }, []);
+
+  function openSandbox() {
+    const url = new URL(window.location.href);
+    previousLab.current = url.searchParams.get('lab');
+    url.searchParams.set('lab', LINUX_SANDBOX_PARAM);
+    window.history.pushState(window.history.state, '', url);
+    props.onToggleConsoleFullscreen?.(false);
+    setSandbox(true);
+  }
+  function returnToLabs() {
+    const url = new URL(window.location.href);
+    if (previousLab.current) url.searchParams.set('lab', previousLab.current);
+    else url.searchParams.delete('lab');
+    window.history.replaceState(window.history.state, '', url);
+    setSandbox(false);
+  }
+
+  return sandbox
+    ? <LinuxSandboxWorkbench onReturnToLabs={returnToLabs} onToggleFullscreen={props.onToggleConsoleFullscreen} />
+    : <LinuxScenarioWorkbench {...props} onOpenSandbox={openSandbox} />;
+};
+
+const LinuxScenarioWorkbench: React.FC<LinuxLabWorkbenchProps & { onOpenSandbox: () => void }> = ({
   onReceiptSaved,
   consoleFullscreen,
   onToggleConsoleFullscreen,
   mobileStudioProps,
+  onOpenSandbox,
 }) => {
   const [scenarioId, setScenarioId] = useState<string>(() => {
     try {
@@ -1308,6 +1351,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
       value={scenarioId}
       onChange={(e) => {
         const nextId = e.target.value;
+        if (nextId === LINUX_SANDBOX_PARAM) { onOpenSandbox(); return; }
         setScenarioId(nextId);
         const picked = LINUX_SCENARIO_CATALOG.find((item) => item.id === nextId);
         if (picked && activeTrackFilter !== 'all' && picked.trackId !== activeTrackFilter) {
@@ -1334,6 +1378,9 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
           </optgroup>
         );
       })}
+      <optgroup label="Свободная практика">
+        <option value={LINUX_SANDBOX_PARAM}>Sandbox · 4 узла</option>
+      </optgroup>
     </select>
   );
 
@@ -2253,6 +2300,13 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
 
   const minimalTrackCatalogPanel = (
     <div className="space-y-3">
+      <button
+        type="button"
+        onClick={onOpenSandbox}
+        className="rounded-md border border-[#cfc6b4] bg-[#fcfaf4] px-2.5 py-1 text-xs font-medium text-stone-900 dark:border-[#f5f0e6]/30 dark:bg-[#1b1916] dark:text-[#f5f0e6]"
+      >
+        Sandbox · 4 узла
+      </button>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div
           role="group"
