@@ -442,7 +442,7 @@ const TEXTBOOK_STAGES = [
             href: './?tab=linux-lab&lab=4.1#practice',
           },
           {
-            label: 'Интеграция · 9.1 (SW1) и 9.2 (SW-EDGE)',
+            label: 'Интеграция · 9.1–9.3 (SW1, SW-EDGE, ISR-BRANCH)',
             href: './?tab=linux-lab&lab=9.1#practice',
           },
         ],
@@ -524,6 +524,16 @@ const TEXTBOOK_STAGES = [
             status: 'wip',
           },
         ],
+        practiceLinks: [
+          {
+            label: 'Linux Lab · 7.1–7.2 (WireGuard VLSM, FORWARD & MTU)',
+            href: './?tab=linux-lab&lab=7.1#practice',
+          },
+          {
+            label: 'Интеграция · 9.3 (strongSwan ↔ Cisco ISR IPsec)',
+            href: './?tab=linux-lab&lab=9.3#practice',
+          },
+        ],
       },
       {
         id: 'network-services',
@@ -594,11 +604,10 @@ const TEXTBOOK_STAGES = [
             href: './?tab=linux-lab&lab=6.1#practice',
           },
           {
-            label: 'Инцидент 502/504 · 6.2 и HTTPS · 6.3',
-            href: './?tab=linux-lab&lab=6.2#practice',
+            label: 'Linux Lab · 7.1–7.2 (WireGuard Site-to-Site и MTU/FORWARD)',
+            href: './?tab=linux-lab&lab=7.1#practice',
           },
         ],
-        practiceWipNote: 'Трек 7 (WireGuard VPN) — в разработке',
       },
       {
         id: 'wireless',
@@ -1349,13 +1358,13 @@ export function createTextbookCatalog(F, l) {
                       className: 'tb-ready-meta',
                       children: [
                         jsx('span', { children: 'SYS-01 / SYS-02 · NetOps' }),
-                        jsx('span', { className: 'tb-ready-state', children: '32 лабы' }),
+                        jsx('span', { className: 'tb-ready-state', children: '35 лаб' }),
                       ],
                     }),
                     jsxs('span', {
                       className: 'tb-ready-title',
                       children: [
-                        jsx('span', { children: 'Linux Lab · 8 треков' }),
+                        jsx('span', { children: 'Linux Lab · 9 треков' }),
                         jsx('span', {
                           className: 'tb-ready-arrow',
                           'aria-hidden': 'true',
@@ -1502,7 +1511,7 @@ export function createPracticeSurface(F, l) {
       const host = hostRef.current;
       if (!host) return undefined;
 
-      import('./practice-studio.js?v=20261209-mixed-lacp')
+      import('./practice-studio.js?v=20261209-linux-b6')
         .then((mod) => {
           if (cancelled || !hostRef.current) return;
           handle = mod.mountPracticeStudio(hostRef.current, {

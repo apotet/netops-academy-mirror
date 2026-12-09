@@ -3,18 +3,18 @@
   "commit": "66e582faa5f37e39cf9d388f3dac3d940a968a46",
   "tree": "2090a9aab88860c1e1ccee9977dc0956a066de89",
   "base": "/netops-academy-mirror/",
-  "sourceDelta": "Minimalist single-column Linux Lab redesign matching Network CLI warm palette, pure-black terminal with OS node tags, floating Topology/Inspector modals, and 390px mobile layout",
+  "sourceDelta": "Linux Lab Wave 2 Batch 6: 35/35 scenarios across 9 tracks (Track 7 WireGuard S2S 7.1 + FORWARD/PMTUD 7.2, Track 9 strongSwan <-> Cisco ISR IPsec 9.3), dual-console ISR-BRANCH ISAKMP/crypto-map emulation, textbook catalog sync (SYS-02, SYS-03, NET-08)",
   "surface": "public test mirror, no course credit",
   "interactiveReview": true,
   "manifestSha256": "8068360e1c0f2d2ac1ba2cb12bdf32b45cb9e695dd038ff7c8ddd9cc11aefaf5",
   "scenarioCount": 12,
   "reviewVersion": 3,
-  "updatedAt": "2026-12-09T00:13:34.854Z",
+  "updatedAt": "2026-12-09T10:56:37.865Z",
   "studioSourceBranch": "gennady-labs-src",
   "studioDrill": {
     "networkCli": 56,
-    "linuxLab": 32,
-    "linuxNegative": 46,
+    "linuxLab": 35,
+    "linuxNegative": 55,
     "pilotLabs": 12,
     "notes": "Live milestones; six two-level conceptual hints; command examples after attempt completion only."
   },
@@ -29,8 +29,8 @@
     "firmwareReference": "MES 4.0.22",
     "credit": "none"
   },
-  "studioSourceCommit": "d526a3197a68c087496d0d66283a252250ed127e",
-  "version": "20261209-linux-min-ui",
-  "studioCommit": "d526a3197a68c087496d0d66283a252250ed127e",
-  "notes": "Linux Lab Wave 2 Batch 5: 32/32 scenarios across 8 tracks — added Track 6 (6.1 Nginx Reverse Proxy, 6.2 502/504+PostgreSQL incident, 6.3 HTTPS/TLS + 301 redirect, 6.4 Squid Forward Proxy ACL & IMDS block), synced SYS-03 textbook catalog links, preserved all 28 existing labs, NET-05 return links, Network CLI 56/56, and Eltex 3/3."
+  "studioSourceCommit": "a3a1ecd1db3b10261ce7a1fbb4102d36368dea4c",
+  "version": "20261209-linux-b6",
+  "studioCommit": "a3a1ecd1db3b10261ce7a1fbb4102d36368dea4c",
+  "notes": "Linux Lab Wave 2 Batch 6: 35/35 scenarios across 9 tracks — added Track 7 (7.1 WireGuard Site-to-Site VLSM, 7.2 WireGuard iptables FORWARD DROP + PMTUD/MTU blackhole) and completed Track 9 (9.3 Linux strongSwan <-> Cisco ISR-BRANCH IPsec Phase 1 & Phase 2), synced #textbook links (SYS-02, SYS-03, NET-08, 35 лаб · 9 треков), preserved all 32 existing labs, mixed Cisco/Eltex labs, Network CLI 56/56, and Eltex 3/3."
 }
