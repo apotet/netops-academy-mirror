@@ -228,6 +228,14 @@ const TEXTBOOK_STAGES = [
             label: 'LVM · 3.4 · Расширение на лету',
             href: './?tab=linux-lab&lab=3.4#practice',
           },
+          {
+            label: 'Дальше · Linux Lab 8.3 · Git и конфликт конфигов',
+            href: './?tab=linux-lab&lab=8.3#practice',
+          },
+          {
+            label: 'Дальше · Linux Lab 8.4 · Доставка релиза',
+            href: './?tab=linux-lab&lab=8.4#practice',
+          },
         ],
       },
     ],
@@ -814,6 +822,14 @@ const TEXTBOOK_STAGES = [
             label: 'Linux Lab · 8.2 · Ремонт Bash-скрипта',
             href: './?tab=linux-lab&lab=8.2#practice',
           },
+          {
+            label: 'Linux Lab · 8.3 · Git и конфликт конфигов',
+            href: './?tab=linux-lab&lab=8.3#practice',
+          },
+          {
+            label: 'Linux Lab · 8.4 · Доставка релиза по сети',
+            href: './?tab=linux-lab&lab=8.4#practice',
+          },
         ],
       },
       {
@@ -1365,7 +1381,7 @@ export function createTextbookCatalog(F, l) {
                       className: 'tb-ready-meta',
                       children: [
                         jsx('span', { children: 'SYS-01 / SYS-02 · NetOps' }),
-                        jsx('span', { className: 'tb-ready-state', children: '37 лаб' }),
+                        jsx('span', { className: 'tb-ready-state', children: '39 лаб' }),
                       ],
                     }),
                     jsxs('span', {
@@ -1518,7 +1534,7 @@ export function createPracticeSurface(F, l) {
       const host = hostRef.current;
       if (!host) return undefined;
 
-      import('./practice-studio.js?v=20261209-linux-b7a')
+      import('./practice-studio.js?v=20261209-linux-b7b')
         .then((mod) => {
           if (cancelled || !hostRef.current) return;
           handle = mod.mountPracticeStudio(hostRef.current, {
