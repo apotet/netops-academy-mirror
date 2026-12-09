@@ -24327,8 +24327,8 @@ function po() {
 var mo = {
 	id: "cisco-vlan-access-basic",
 	title: "Access VLAN на порту",
-	brief: "Создайте VLAN 10 (имя Users), переведите FastEthernet0/1 в access VLAN 10 и поднимите порт (no shutdown).",
-	description: "Создайте VLAN 10 (имя Users), переведите FastEthernet0/1 в access VLAN 10 и поднимите порт (no shutdown).",
+	brief: "Создайте VLAN 10 (имя Users), переведите FastEthernet0/1 в access VLAN 10 и административно включите порт.",
+	description: "Создайте VLAN 10 (имя Users), переведите FastEthernet0/1 в access VLAN 10 и административно включите порт.",
 	vendor: "cisco-ios",
 	concepts: [
 		"vlan",
@@ -54261,6 +54261,58 @@ function wd(e, t, n, r) {
 	let i = _d(e).replace(/^(На|Для|Переключите консоль на|Выберите|Откройте)\s+[A-Za-z0-9_-]+[:,.\s]+/i, "").trim().split(/\s+/).slice(0, 3).join(" ").replace(/[.,;:]+$/, "");
 	return r && t ? `${t} · ${(i.length > 18 ? i.slice(0, 17).trim() + "…" : i) || `Этап ${n + 1}`}` : i.length > 24 ? i.slice(0, 23).trim() + "…" : i || `Этап ${n + 1}`;
 }
+// Lab 2.1: name the goal without revealing command syntax.
+const accessVlanStageCopy = {
+	"cisco-vlan-access-basic": {
+		"s1": [
+			"Привилегированный режим",
+			"Войдите в привилегированный режим.",
+			"Для начала настройки нужны повышенные права."
+		],
+		"s2": [
+			"Глобальная конфигурация",
+			"Перейдите в режим глобальной конфигурации.",
+			"Общие настройки меняются в отдельном режиме после повышения прав."
+		],
+		"s3": [
+			"VLAN 10 Users",
+			"Создайте VLAN 10 и задайте ей имя Users.",
+			"Сначала добавьте VLAN в таблицу коммутатора, затем задайте ей имя."
+		],
+		"s4": [
+			"Порт FastEthernet0/1",
+			"Настройте FastEthernet0/1 как access-порт VLAN 10 и административно включите его.",
+			"Проверьте отдельно принадлежность порта к VLAN и его административное состояние."
+		]
+	},
+	"cisco-vlan-access-basic-eltex": {
+		"mes-enable": [
+			"Привилегированный режим",
+			"Войдите в привилегированный режим.",
+			"Для начала настройки нужны повышенные права."
+		],
+		"mes-configure": [
+			"Глобальная конфигурация",
+			"Перейдите в режим глобальной конфигурации.",
+			"Общие настройки меняются в отдельном режиме после повышения прав."
+		],
+		"mes-access-create-vlan": [
+			"VLAN 10 Users",
+			"Создайте VLAN 10 с именем Users и вернитесь в глобальную конфигурацию.",
+			"На Eltex создание VLAN и назначение имени выполняются в разных контекстах."
+		],
+		"mes-access-mode": [
+			"Режим порта gi1/0/1",
+			"Настройте gi1/0/1 как access-порт.",
+			"Порт конечного устройства переносит кадры без тега."
+		],
+		"mes-access-membership": [
+			"VLAN и состояние порта",
+			"Назначьте порту VLAN 10, включите его и проверьте параметры из привилегированного режима.",
+			"Проверьте отдельно принадлежность порта к VLAN и его административное состояние."
+		]
+	}
+};
 function Td(e, t, n) {
 	if (e.id === "l3-router-on-a-stick") return Sd;
 	let r = e.steps ?? [];
@@ -54279,13 +54331,13 @@ function Td(e, t, n) {
 		let c = (e.initialState.devices[s] ?? o)?.hostname ?? s.toUpperCase(), l = (n.accept ?? []).map((t) => _d(gn(t, e.initialState))).filter(Boolean).join("; "), u = n.explanation && _d(n.explanation) || (i && r === 0 ? i[0] : "") || _d(n.instruction), d = l || (i ? i[1] : "") || _d(n.instruction), f = n.hint?.trim() || "Используйте контекстную справку ? и Tab в консоли для уточнения синтаксиса.";
 		return {
 			id: n.id || `step-${r + 1}`,
-			shortTitle: wd(n.instruction, c, r, a),
-			title: _d(n.instruction),
+			shortTitle: accessVlanStageCopy[e.id]?.[n.id]?.[0] ?? wd(n.instruction, c, r, a),
+			title: accessVlanStageCopy[e.id]?.[n.id]?.[1] ?? _d(n.instruction),
 			deviceId: s,
 			deviceLabel: c,
 			predicates: n.accept ?? [],
 			hints: [
-				u,
+				accessVlanStageCopy[e.id]?.[n.id]?.[2] ?? u,
 				d,
 				f
 			],
@@ -55274,7 +55326,7 @@ var jd = ({ scenario: e, isSandbox: t, scenarioSelector: n, trackCatalogPanel: r
 						value: k,
 						onChange: (e) => A(e.target.value),
 						onKeyDown: ae,
-						placeholder: m ? w ? "Команда или help" : "Команда, ? или Tab" : w ? "ip -br a, ping …, help" : vt?.vendor === "eltex-mes" ? "Команда, ? или Tab" : "show ip int brief, conf t, ? или Tab",
+						placeholder: m ? w ? "Команда или help" : "Команда, ? или Tab" : w ? "ip -br a, ping …, help" : vt?.vendor === "eltex-mes" || accessVlanStageCopy[F] ? "Команда, ? или Tab" : "show ip int brief, conf t, ? или Tab",
 						autoComplete: "off",
 						autoCorrect: "off",
 						autoCapitalize: "none",
