@@ -3,13 +3,13 @@
   "commit": "66e582faa5f37e39cf9d388f3dac3d940a968a46",
   "tree": "2090a9aab88860c1e1ccee9977dc0956a066de89",
   "base": "/netops-academy-mirror/",
-  "sourceDelta": "feat(network-cli): compact multi-vendor OS selector/badge in terminal header, IOS/MES node tags on tabs & topology cards, single-row 390px controls, active node highlight, warm #131210/#1b1916 topology backdrop",
+  "sourceDelta": "Minimalist single-column Linux Lab redesign matching Network CLI warm palette, pure-black terminal with OS node tags, floating Topology/Inspector modals, and 390px mobile layout",
   "surface": "public test mirror, no course credit",
   "interactiveReview": true,
   "manifestSha256": "8068360e1c0f2d2ac1ba2cb12bdf32b45cb9e695dd038ff7c8ddd9cc11aefaf5",
   "scenarioCount": 12,
   "reviewVersion": 3,
-  "updatedAt": "2026-12-08T23:46:29.727Z",
+  "updatedAt": "2026-12-09T00:13:34.854Z",
   "studioSourceBranch": "gennady-labs-src",
   "studioDrill": {
     "networkCli": 56,
@@ -29,8 +29,8 @@
     "firmwareReference": "MES 4.0.22",
     "credit": "none"
   },
-  "studioSourceCommit": "f04cc2ca19d34103be5f9da62eb82c86a686701f",
-  "version": "20261209-cli-mv-ui",
-  "studioCommit": "f04cc2ca19d34103be5f9da62eb82c86a686701f",
+  "studioSourceCommit": "d526a3197a68c087496d0d66283a252250ed127e",
+  "version": "20261209-linux-min-ui",
+  "studioCommit": "d526a3197a68c087496d0d66283a252250ed127e",
   "notes": "Linux Lab Wave 2 Batch 5: 32/32 scenarios across 8 tracks — added Track 6 (6.1 Nginx Reverse Proxy, 6.2 502/504+PostgreSQL incident, 6.3 HTTPS/TLS + 301 redirect, 6.4 Squid Forward Proxy ACL & IMDS block), synced SYS-03 textbook catalog links, preserved all 28 existing labs, NET-05 return links, Network CLI 56/56, and Eltex 3/3."
 }
