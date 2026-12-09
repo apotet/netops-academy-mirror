@@ -17,6 +17,8 @@ import {
 } from '../../cli-lab/components/topologyLayout';
 import type { PacketPathTrace } from '../engines/ciscoBridge';
 
+const LACP_SUSP_STROKE = '#9870c8';
+
 export type TopologyOverlayMode = 'l1' | 'vlan' | 'stp' | 'l3';
 
 interface TopologyCanvasProps {
@@ -144,7 +146,7 @@ function formatPortPlate(
   linkUp: boolean,
   peerAdminUp: boolean,
   overlay: TopologyOverlayMode
-): { text: string; tone: 'up' | 'down' | 'stp-blk' | 'trunk' | 'host' } {
+): { text: string; tone: 'up' | 'down' | 'stp-blk' | 'lacp-susp' | 'trunk' | 'host' } {
   const dev = state.devices[deviceId];
   const iface = dev?.interfaces[ifaceName];
   const short = shortIf(ifaceName);
@@ -166,7 +168,7 @@ function formatPortPlate(
   }
 
   const member = pilotMemberFlag(state, deviceId, ifaceName);
-  if (member === 's') return { text: `${short} SUSP`, tone: 'stp-blk' };
+  if (member === 's') return { text: `${short} SUSP`, tone: 'lacp-susp' };
   if (member === 'P') return { text: `${short} Po${iface.channelGroup?.id}`, tone: 'trunk' };
 
   const stpPort = stpTree.bridges[deviceId]?.ports[ifaceName];
@@ -288,7 +290,7 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
     };
 
     const specs: Record<string, PortLabelSpec> = {};
-    const tones: Record<string, 'up' | 'down' | 'stp-blk' | 'trunk' | 'host'> = {};
+    const tones: Record<string, 'up' | 'down' | 'stp-blk' | 'lacp-susp' | 'trunk' | 'host'> = {};
 
     const reservedAreas = [];
     for (const ll of adjustedGraph.links) {
@@ -495,7 +497,7 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
               strokeColor = '#e11d48'; // PHY Down: red dashed + (×)
               strokeDash = '7 5';
             } else if (suspended) {
-              strokeColor = '#9a650c'; // Physical link up, not selected by the aggregation.
+              strokeColor = LACP_SUSP_STROKE; // Physical link up, not selected by the aggregation.
               strokeDash = '3 5';
             } else if (isStpBlocked) {
               strokeColor = '#d97706'; // STP Blocking: orange dashed + (•)
@@ -511,6 +513,7 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
 
             const socketColorA = !ifA?.adminUp || !link.up
               ? '#e11d48'
+              : suspended ? LACP_SUSP_STROKE
               : stpA?.portState === 'blocking'
               ? '#d97706'
               : phyUp
@@ -519,6 +522,7 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
 
             const socketColorB = !ifB?.adminUp || !link.up
               ? '#e11d48'
+              : suspended ? LACP_SUSP_STROKE
               : stpB?.portState === 'blocking'
               ? '#d97706'
               : phyUp
@@ -626,6 +630,8 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
             const boxClass =
               tone === 'down'
                 ? 'fill-rose-50 dark:fill-rose-950/95 stroke-rose-400 dark:stroke-rose-700'
+                : tone === 'lacp-susp'
+                ? 'fill-violet-50 dark:fill-violet-950 stroke-violet-500 dark:stroke-violet-400'
                 : tone === 'stp-blk'
                 ? 'fill-amber-50 dark:fill-amber-950/95 stroke-amber-400 dark:stroke-amber-600'
                 : tone === 'trunk'
@@ -635,6 +641,8 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
             const textClass =
               tone === 'down'
                 ? 'fill-rose-800 dark:fill-rose-200'
+                : tone === 'lacp-susp'
+                ? 'fill-violet-900 dark:fill-violet-200'
                 : tone === 'stp-blk'
                 ? 'fill-amber-900 dark:fill-amber-200'
                 : tone === 'trunk'
@@ -975,6 +983,12 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
             <span className="text-amber-700 dark:text-amber-400 font-semibold">(•)</span>
             <span>STP Blocking</span>
           </span>
+          {channel && (
+            <span className="inline-flex items-baseline gap-1.5">
+              <span aria-hidden="true" className="inline-block w-4 shrink-0 border-t-2 border-dotted" style={{ borderColor: LACP_SUSP_STROKE }} />
+              <span><strong>SUSP</strong>: линк есть, порт не вошёл в агрегат</span>
+            </span>
+          )}
         </div>
         {!compact && !compactDesktop && !renderGraph && (
           <span className="text-[10.5px] text-stone-500 dark:text-[#9e9688] hidden sm:inline">
