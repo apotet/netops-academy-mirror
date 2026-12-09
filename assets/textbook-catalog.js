@@ -222,15 +222,15 @@ const TEXTBOOK_STAGES = [
         practiceLinks: [
           {
             label: 'Linux Lab · Маршрут «Linux с нуля»',
-            href: './?tab=linux-lab&route=beginner&v=20261210-linux-base2#practice',
+            href: './?tab=linux-lab&route=beginner&v=20261210-linux-nettitles#practice',
           },
           {
             label: 'Linux Lab · 0.6 · Безопасная правка конфига и откат',
-            href: './?tab=linux-lab&lab=0.6&v=20261210-linux-base2#practice',
+            href: './?tab=linux-lab&lab=0.6&v=20261210-linux-nettitles#practice',
           },
           {
             label: 'Linux Lab · 1.5 · Почему файл не записывается',
-            href: './?tab=linux-lab&lab=1.5&v=20261210-linux-base2#practice',
+            href: './?tab=linux-lab&lab=1.5&v=20261210-linux-nettitles#practice',
           },
           {
             label: 'Linux Lab · 0.1–3.4 (вкл. sudo, systemd, LVM)',
@@ -1575,7 +1575,7 @@ export function createPracticeSurface(F, l) {
       const host = hostRef.current;
       if (!host) return undefined;
 
-      import('./practice-studio.js?v=20261210-linux-base2')
+      import('./practice-studio.js?v=20261210-linux-nettitles')
         .then((mod) => {
           if (cancelled || !hostRef.current) return;
           handle = mod.mountPracticeStudio(hostRef.current, {
