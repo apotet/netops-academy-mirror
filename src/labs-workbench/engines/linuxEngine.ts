@@ -9474,7 +9474,7 @@ export const LINUX_SCENARIO_CATALOG: readonly LinuxScenarioSpec[] = [
     revision: 1,
     code: '4.1',
     trackId: 'track-4-cross-topology',
-    title: '4.1 · Осмотр сети без изменений (read-only)',
+    title: '4.1 · Сетевой паспорт сервера: ARP и слушающие порты',
     subtitle: 'Трек 4 · ip a · ip r · ip neigh · ss -tulpn · ping (read-only)',
     difficulty: 1,
     brief:
@@ -9616,7 +9616,7 @@ export const LINUX_SCENARIO_CATALOG: readonly LinuxScenarioSpec[] = [
     revision: 1,
     code: '4.2',
     trackId: 'track-4-cross-topology',
-    title: '4.2 · Поднятие интерфейса и настройка IP',
+    title: '4.2 · Интерфейс без IPv4: назначение адреса с нуля',
     subtitle: 'Трек 4 · ip link · ip addr add /24 · ip link set up · ping',
     difficulty: 1,
     brief:
@@ -9751,7 +9751,7 @@ export const LINUX_SCENARIO_CATALOG: readonly LinuxScenarioSpec[] = [
     revision: 1,
     code: '4.3',
     trackId: 'track-4-cross-topology',
-    title: '4.3 · Восстановление сетевого стека: интерфейс, маска и шлюз',
+    title: '4.3 · Неверная маска и шлюз: проверка пути до удалённого узла',
     subtitle: 'Трек 4 · ip a · ip r · /28 → /24 · default gateway · ip neigh · ping',
     difficulty: 2,
     brief:
