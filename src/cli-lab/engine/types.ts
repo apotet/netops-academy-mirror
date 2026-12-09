@@ -159,6 +159,7 @@ export interface Dot1xPortConfig {
 }
 
 export interface InterfaceState {
+  mac?: string;
   name: string;
   adminUp: boolean;
   /** @deprecated Legacy scenario/snapshot input only; effective status comes from OperationalState. */
@@ -796,6 +797,11 @@ export interface DeviceState {
   loggingBufferedSize?: number;
   /** Ephemeral runtime syslog buffer & terminal monitor state (excluded from startup-config). */
   syslogRuntime?: DeviceSyslogRuntime;
+  /** Runtime diagnostic probe counters and dynamically learned host MACs (not startup-config). */
+  eltexTraffic?: {
+    counters: Record<string, { rx: number; tx: number }>;
+    learned: Record<string, { vlanId: number; mac: string; port: string }>;
+  };
   /** Most recent simulated firewall probe (excluded from startup-config). */
   lastFirewallProbe?: { probe: FirewallPacketProbe; allowed: boolean };
 }
@@ -824,6 +830,7 @@ export interface CommandResult {
 }
 
 export type GoalPredicate =
+  | { type: 'eltex.hostProbe'; device: string; fromHost: string; toHost: string; vlanId: number }
   | { type: 'if.admin'; device: string; ifName: string; up: boolean }
   | { type: 'if.accessVlan'; device: string; ifName: string; vlanId: number }
   | { type: 'if.switchportMode'; device: string; ifName: string; mode: 'access' | 'trunk' }

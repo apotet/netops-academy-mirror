@@ -1,3 +1,4 @@
+import { activeLearnedMacs } from '../vendors/eltex-mes/traffic';
 import { hasUnsavedChanges } from './ConfigPersistence';
 import { formatFirewallPacketProbe, hasVerifiedFirewallPacket } from './FirewallPacketTracer';
 import { checkVlanPath } from './VlanPath';
@@ -148,6 +149,16 @@ export function evaluatePredicate(state: NetworkState, p: GoalPredicate): GoalCh
   const dev = 'device' in p ? deviceOf(state, p.device) : undefined;
 
   switch (p.type) {
+    case 'eltex.hostProbe': {
+      const path = checkHostIpv4Reachability(state, p.fromHost, p.toHost);
+      const learned = dev?.vendor === 'eltex-mes' ? activeLearnedMacs(state, dev) : [];
+      const passed = path.reachable && path.vlanId === p.vlanId && [p.fromHost, p.toHost].every(id =>
+        Object.values(state.devices[id]?.interfaces ?? {}).some(nic =>
+          learned.some(row => row.vlanId === p.vlanId && row.mac === nic.mac)));
+      return { predicate: p, passed, detail: passed
+        ? 'Трафик прошёл, оба MAC изучены в VLAN ' + p.vlanId
+        : 'Подтвердите связь ПК1 ↔ ПК2 трафиком в VLAN ' + p.vlanId };
+    }
     case 'ipv4.hostReachable': {
       const result = checkHostIpv4Reachability(state, p.fromHost, p.toHost, p.viaRouter);
       return { predicate: p, passed: result.reachable, detail: result.detail };

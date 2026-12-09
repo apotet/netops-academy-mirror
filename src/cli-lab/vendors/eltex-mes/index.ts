@@ -1,3 +1,4 @@
+import { activeLearnedMacs } from './traffic';
 import { LabEngine } from '../../engine/LabEngine';
 import { saveStartup } from '../../engine/ConfigPersistence';
 import { inspectCommand } from '../../engine/CommandResolution';
@@ -287,6 +288,28 @@ export const eltexMesCommands: CommandSpec[] = [
   make('show_interface', 'show interfaces', EXEC, (tokens, state, device) => ({ output: showPorts(state, device, targetPort(tokens)) }), { arguments: portArgs }),
   make('show_ports', 'show interfaces status', EXEC, (tokens, state, device) => ({ output: showPorts(state, device, tokens.length > 3 ? targetPort(tokens) : undefined) }), { arguments: [[], ...portArgs] }),
   make('show_switchport', 'show interfaces switchport', EXEC, (tokens, _, device) => ({ output: showSwitchports(device, tokens.length > 3 ? targetPort(tokens) : undefined) }), { arguments: [[], ...portArgs] }),
+  make('show_version', 'show version', EXEC, () => ({
+    output: 'Software version: 4.0.22\nPlatform: Eltex MES (учебная модель)',
+  })),
+  make('show_counters', 'show interfaces counters', EXEC, (tokens, _, device) => {
+    const port = tokens.length > 3 ? targetPort(tokens) : undefined;
+    const counters = device.eltexTraffic?.counters;
+    const rows = physical(device).filter(iface => !port || iface.name === port).map(iface => {
+      const value = counters?.[iface.name];
+      return shortPort(iface.name).padEnd(11) + String(value?.rx ?? 0).padStart(12) + String(value?.tx ?? 0).padStart(14);
+    });
+    return { output: ['Port         InUcastPkts  OutUcastPkts', ...rows].join('\n') };
+  }, { arguments: [[], ...portArgs] }),
+  make('show_mac_table', 'show mac address-table', EXEC, (tokens, state, device) => {
+    const vlan = tokens[3] === 'vlan' ? Number(tokens[4]) : undefined;
+    const port = tokens.includes('interface') ? targetPort(tokens) : undefined;
+    const rows = activeLearnedMacs(state, device)
+      .filter(row => (vlan === undefined || row.vlanId === vlan) && (!port || row.port === port))
+      .sort((a, b) => a.vlanId - b.vlanId || a.mac.localeCompare(b.mac))
+      .map(row => String(row.vlanId).padEnd(6) + row.mac.padEnd(20) + shortPort(row.port).padEnd(12) + 'Dynamic');
+    return { output: ['VLAN  MAC Address         Port        Type', ...rows, 'Total entries: ' + rows.length].join('\n') };
+  }, { arguments: [[], [{ keyword: 'vlan' }, vlanIdArg],
+    ...portArgs.flatMap(args => [[{ keyword: 'interface' }, ...args], [{ keyword: 'vlan' }, vlanIdArg, { keyword: 'interface' }, ...args]])] }),
   make('show_running', 'show running-config', PRIV, (_, __, device) => ({ output: formatEltexRunningConfig(device) })),
   make('show_startup', 'show startup-config', PRIV, (_, __, device) => ({ output: device.startupConfig ? formatConfig(device.startupConfig) : '% No configuration saved.' })),
   make('write_memory', 'write', PRIV, promptSave, { arguments: [[], [{ keyword: 'memory' }]] }),

@@ -1,3 +1,4 @@
+import { recordEltexHostProbe } from '../../cli-lab/vendors/eltex-mes/traffic';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
@@ -182,7 +183,7 @@ function buildVirtualLinuxForHost(state: NetworkState, hostId: string, modelDefa
       { name: 'lo', mac: '00:00:00:00:00:00', adminUp: true, carrierUp: true, ipv4: { address: '127.0.0.1', prefix: 8 }, mtu: 65536 },
       {
         name: nicName,
-        mac: `02:42:ac:10:00:${hostId.slice(-2).padStart(2, '0')}`,
+        mac: nic?.mac ?? `02:42:ac:10:00:${hostId.slice(-2).padStart(2, '0')}`,
         adminUp: nic?.adminUp ?? true,
         carrierUp,
         ipv4: nic?.ipv4 ? { ...nic.ipv4 } : undefined,
@@ -419,7 +420,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
   );
   const [selectedVendor, setSelectedVendor] = useState<'cisco-ios' | 'eltex-mes'>('cisco-ios');
   const vendorSwitchTarget = useRef<string | null>(null);
-  const eltexActive = Boolean(eltexPilot && selectedVendor === 'eltex-mes');
+  const eltexActive = isEltexScenario(baseBundle.scenario) || Boolean(eltexPilot && selectedVendor === 'eltex-mes');
   const activeBundle = useMemo(
     () => eltexActive && eltexPilot ? { ...baseBundle, scenario: eltexPilot } : baseBundle,
     [baseBundle, eltexActive, eltexPilot]
@@ -1049,6 +1050,15 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
     }
     const trace = traceNetworkPath(netState, hostId, target.id);
     setActiveTrace(trace);
+    if (eltexActive && trace.reachable) {
+      const before = engineRef.current.getState();
+      const after = recordEltexHostProbe(before, hostId, target.id);
+      if (after !== before) {
+        engineRef.current.setState(after);
+        setNetState(after);
+        setCompletedStepIds(prev => advanceWorkbenchStepProgress(activeBundle.scenario, after, prev));
+      }
+    }
     return { ok: trace.reachable, detail: trace.summary };
   }
 

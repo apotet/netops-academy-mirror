@@ -1478,6 +1478,8 @@ function suggestForPredicate(
   const dev = 'device' in p ? state.devices[p.device] : undefined;
 
   switch (p.type) {
+    case 'eltex.hostProbe':
+      return { targetDeviceId: p.fromHost, reason: 'Нужен успешный обмен трафиком между ПК.', explanation: '' };
     case 'privilege': {
       if (!dev) return { reason: 'Устройство не найдено.', explanation: '' };
       return {

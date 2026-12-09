@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
+  BookOpen,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
@@ -19,6 +20,7 @@ import {
 } from 'lucide-react';
 import type { DeviceState, GoalPredicate, NetworkState, Scenario, VendorId } from '../../cli-lab/engine/types';
 import { describeGoalCriterion, evaluatePredicate } from '../../cli-lab/engine/GoalEvaluator';
+import { studyCommandCatalog } from '../../cli-lab/studyCommandCatalog';
 import { formatEltexRunningConfig } from '../../cli-lab/vendors/eltex-mes';
 import { getDeviceRunningConfig, type PacketPathTrace } from '../engines/ciscoBridge';
 import type { DynamicCommandHint } from '../engines/ciscoDynamicHints';
@@ -150,7 +152,7 @@ const ROAS_STAGES: readonly NonLinearStageSpec[] = [
   },
 ];
 
-type TopPanelTab = 'task' | 'stages' | 'hints' | 'diff' | null;
+type TopPanelTab = 'task' | 'stages' | 'hints' | 'diff' | 'commands' | null;
 
 function inferPredicateDeviceId(p: GoalPredicate): string | undefined {
   const anyP = p as Record<string, unknown>;
@@ -203,6 +205,10 @@ const CLI_STAGE_COPY: Readonly<Partial<Record<
       'Настройте FastEthernet0/1 как access-порт VLAN 10 и административно включите его.',
       'Проверьте отдельно принадлежность порта к VLAN и его административное состояние.',
     ],
+  },
+  'eltex-port-diagnostic': {
+    'restore-port': ['Порт ПК1', 'Сравните состояние двух портов и восстановите порт ПК1.', 'Отличайте административное выключение от отсутствия физического линка.'],
+    'verify-traffic': ['Проверка связности', 'Проверьте связь с ПК1 до ПК2 и изученные MAC на MES1.', 'Создайте трафик между ПК, затем сравните счётчики и MAC-таблицу с исходным состоянием.'],
   },
   'cisco-vlan-access-basic-eltex': {
     'mes-enable': [
@@ -753,7 +759,7 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
           window.requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }));
           return;
         }
-        if (isFullscreen && openTab !== null) {
+        if (openTab === 'commands' || (isFullscreen && openTab !== null)) {
           e.preventDefault();
           closeTopPanel();
           return;
@@ -892,6 +898,27 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
   }, [activeTrace, netState.devices]);
 
   const selectedDevice = netState.devices[selectedNodeId] ?? devices[0];
+  const commandVendor = selectedDevice?.vendor;
+  const canShowCommands = effectiveMode === 'learn' && !isLinuxNode &&
+    (commandVendor === 'cisco-ios' || commandVendor === 'eltex-mes');
+  const [commandQuery, setCommandQuery] = useState('');
+  const catalog = useMemo(() => openTab === 'commands' && canShowCommands
+    ? studyCommandCatalog(commandVendor) : [], [openTab, canShowCommands, commandVendor]);
+  const commandQueryParts = commandQuery.toLocaleLowerCase().trim().split(/\s+/).filter(Boolean);
+  const visibleCommands = catalog.filter(entry => commandQueryParts.every(word =>
+    `${entry.syntax} ${entry.explanation}`.toLocaleLowerCase().includes(word)));
+  useEffect(() => {
+    setCommandQuery('');
+    if (!canShowCommands) setOpenTab(tab => tab === 'commands' ? null : tab);
+  }, [canShowCommands, commandVendor, scenarioId]);
+
+  const renderCommandButton = (className: string) => canShowCommands && (
+    <button type="button" title="Справочник команд" aria-label="Справочник команд"
+      aria-expanded={openTab === 'commands'} onClick={() => toggleTopTab('commands')} className={className}>
+      <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
+      <span className="hidden lg:inline">Справочник команд</span>
+    </button>
+  );
 
   const handleTopologyClickDevice = useCallback(
     (deviceId: string) => {
@@ -902,7 +929,7 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
 
   // Unified Collapsible Top Panel Body (works in normal mode AND pure-black fullscreen)
   const renderTopPanelBody = (darkOnly: boolean) => {
-    if (openTab === null) return null;
+    if (openTab === null || (openTab === 'commands' && !canShowCommands)) return null;
 
     const surface = darkOnly
       ? 'bg-[#080808] text-[#ededed] border-b border-[#1c1c1c]'
@@ -1316,6 +1343,31 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
         )}
 
         {/* TAB 4: DIFF КОНФИГА */}
+        {openTab === 'commands' && (
+          <section aria-label="Справочник команд" className="min-w-0 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="font-semibold">Справочник команд · {getDeviceFullOsLabel(selectedDevice)}</h3>
+              <button type="button" aria-label="Закрыть справочник" className="p-1" onClick={closeTopPanel}>
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+            <input type="search" aria-label="Поиск команд" placeholder="Например, show vlan"
+              value={commandQuery} onChange={e => setCommandQuery(e.target.value)}
+              className={`w-full rounded border px-2 py-1 text-sm ${cardBtn}`} />
+            <p className={muted}>Найдено: {visibleCommands.length} из {catalog.length}</p>
+            {visibleCommands.length === 0 ? <p>Нет совпадений.</p> : (
+              <ul className="space-y-1.5">
+                {visibleCommands.map(entry => (
+                  <li key={entry.id} className={`border-b pb-1.5 ${subtleBorder}`}>
+                    <code className="break-words font-mono">{entry.syntax}</code>
+                    <p className={muted}>{entry.modes.join(' · ')}{entry.explanation && ` · ${entry.explanation}`}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
+
         {openTab === 'diff' && (
           <div className="space-y-2.5">
             <div className="flex items-center justify-between gap-2">
@@ -1448,6 +1500,7 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
           </div>
 
           <div className="flex items-center gap-2 text-[11.5px] font-mono text-stone-500 dark:text-[#9e9688] shrink-0">
+            {renderCommandButton(tabBtn(openTab === 'commands'))}
             {openTab === null && activeStage ? (
               <span className="hidden md:inline truncate max-w-[260px]">
                 Этап: {activeStage.shortTitle}
@@ -1684,6 +1737,9 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
               </button>
             </>
           )}
+
+          {fullscreenStage && renderCommandButton(`inline-flex shrink-0 items-center gap-1 px-2 py-1 rounded text-[11.5px] whitespace-nowrap
+            ${openTab === 'commands' ? 'bg-[#171717] text-white' : 'text-[#a3a3a3] hover:text-white'}`)}
 
           {/* Compact Multi-Vendor OS Selector (active dropdown on multi-vendor labs, read-only badge on fixed-OS nodes) */}
           {vendorOptions && vendorOptions.length > 1 && onVendorChange && !isLinuxNode ? (

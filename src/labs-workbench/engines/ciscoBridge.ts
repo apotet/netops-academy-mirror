@@ -1,3 +1,4 @@
+import { eltexPortDiagnosticScenario } from '../../cli-lab/scenarios/eltex-port-diagnostic';
 /**
  * Adapter bridging the REAL 39-command Cisco IOS simulator from legacy NetOps
  * (`src/cli-lab/engine/*`, `src/cli-lab/vendors/cisco-ios/*`, `src/cli-lab/scenarios/*`)
@@ -260,6 +261,13 @@ export const CLI_SCENARIO_CATALOG: readonly CliScenarioBundle[] = [
     scenario: l2PortSecurityNativeVlanScenario,
     category: '02 · L2 VLAN и Trunk',
     legacyFile: 'src/cli-lab/scenarios/cisco-mastery-curriculum.ts',
+    revision: 1,
+  },
+
+  {
+    scenario: eltexPortDiagnosticScenario,
+    category: '02 · L2 VLAN и Trunk',
+    legacyFile: 'src/cli-lab/scenarios/eltex-port-diagnostic.ts',
     revision: 1,
   },
 

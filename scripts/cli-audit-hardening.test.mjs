@@ -60,8 +60,11 @@ function autoSolveScenario(scenario, maxSteps = 260) {
 
 // ── 1. Catalog Integrity & Initial Snapshot Budgets ──────────────────────────
 const graded = CLI_SCENARIO_CATALOG.filter((b) => !b.isSandbox);
-assert.equal(CLI_SCENARIO_CATALOG.length, 57, 'Catalog must have 57 entries (56 graded + 1 sandbox)');
-assert.equal(graded.length, 56, 'Catalog must have 56 graded scenarios');
+assert.equal(CLI_SCENARIO_CATALOG.length, 58, 'Catalog must have 58 entries (57 graded + 1 sandbox)');
+assert.equal(graded.length, 57, 'Catalog must have 57 graded scenarios');
+const ciscoGraded = graded.filter(b => b.scenario.vendor === "cisco-ios");
+assert.equal(ciscoGraded.length, 56);
+assert.equal(graded.filter(b => b.scenario.vendor === "eltex-mes").length, 1);
 
 const commandIds = new Set();
 for (const spec of ciscoIosCommands) {
@@ -104,7 +107,7 @@ console.log(`PASS 1: Catalog integrity (${CLI_SCENARIO_CATALOG.length} scenarios
     }
   }
 }
-console.log('PASS 2: P0.1 static exam criteria invariance across all 56 scenarios');
+console.log('PASS 2: P0.1 static exam criteria invariance across all 57 graded scenarios');
 
 // ── 3. P0.2 ACL 110 & DHCP 5.2 Negative + Positive Cases ─────────────────────
 {
@@ -437,7 +440,7 @@ console.log('PASS: ordered ACL 120, access-only PortFast, and trunk list safety'
 // ── 8. Full 56/56 Dynamic-Hint Auto-Solve Regression ─────────────────────────
 let passedScenarios = 0;
 const failures = [];
-for (const b of graded) {
+for (const b of ciscoGraded) {
   const res = autoSolveScenario(b.scenario);
   if (res.passed) {
     if (b.scenario.id === 'architect-enterprise-capstone') {
@@ -467,7 +470,7 @@ for (const b of graded) {
 assert.equal(
   failures.length,
   0,
-  `Expected 56/56 auto-solve passes, got ${passedScenarios}/${graded.length}. Failures: ${JSON.stringify(failures, null, 2)}`
+  `Expected 56/56 auto-solve passes, got ${passedScenarios}/${ciscoGraded.length}. Failures: ${JSON.stringify(failures, null, 2)}`
 );
-console.log(`PASS 8: Full dynamic-hint auto-solve (${passedScenarios}/${graded.length} graded scenarios green)`);
+console.log(`PASS 8: Full dynamic-hint auto-solve (${passedScenarios}/${ciscoGraded.length} graded scenarios green)`);
 console.log('ALL AUDIT HARDENING TESTS PASSED');
