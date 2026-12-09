@@ -9,6 +9,8 @@
  *   connected to a Cisco switch!
  */
 
+import { runLinuxDocker85, type LinuxDocker85State } from './linuxDocker85';
+import { runLinuxCompose86, type LinuxCompose86State } from './linuxCompose86';
 import { runLinuxDeploy, type LinuxDeployState } from './linuxDeploy';
 import type { ContractRef, LabObservation, LabSnapshot } from '../core/labCoreContract';
 import { LINUX_LOG_PIPELINE_COMMANDS, runLinuxLogPipeline, type LinuxLogPipelineState } from './linuxLogPipeline';
@@ -16,6 +18,8 @@ import { BACKUP_SCRIPT_PATH, backupNodeExecutable, backupScriptRepaired, simulat
 import { LINUX_TRACK8_AUTOMATION_SCENARIOS } from './linuxAutomationScenarios';
 import { LINUX_GIT_83_SCENARIO } from './linuxGitScenario';
 import { LINUX_DEPLOY_SCENARIO } from './linuxDeployScenario';
+import { LINUX_DOCKER85_SCENARIO } from './linuxDocker85Scenario';
+import { LINUX_COMPOSE_86_SCENARIO } from './linuxCompose86Scenario';
 import { LINUX_IPSEC_93_SCENARIO, LINUX_TRACK7_VPN_SCENARIOS } from './linuxVpnScenarios';
 
 import { runLinuxGit, type LinuxGitState } from './linuxGitEngine';
@@ -902,6 +906,8 @@ export interface LinuxHostState {
   gitLab?: LinuxGitState;
   automationLog?: LinuxLogPipelineState;
   deploy?: LinuxDeployState;
+  compose86?: LinuxCompose86State;
+  docker85?: LinuxDocker85State;
   logs: string[];
   flags: {
     readFiles: string[];
@@ -1335,7 +1341,7 @@ export const LINUX_TRACKS: readonly LinuxTrackMeta[] = [
     code: 'Трек 8',
     shortLabel: 'Трек 8 · Автоматизация, логи и контейнеры',
     title: 'Трек 8 · Автоматизация, логи и контейнеры',
-    description: 'Конвейеры для журналов, ремонт Bash-скрипта, разрешение Git-конфликта и доставка релиза по сети.',
+    description: 'Журналы, Bash, Git, доставка релиза, диагностика Docker и проверка стека Compose.',
   },
   {
     id: 'track-9-integration',
@@ -2029,8 +2035,10 @@ export function completeLinuxInput(state: LinuxHostState, line: string): { line:
   const commandCatalog = state.automationLog
     ? [...LINUX_COMMANDS_CATALOG, ...LINUX_LOG_PIPELINE_COMMANDS]
     : state.backupScript ? [...LINUX_COMMANDS_CATALOG, 'bash'] : LINUX_COMMANDS_CATALOG;
-  const availableCommands = state.gitLab ? [...commandCatalog, 'git']
-    : state.deploy ? [...commandCatalog, 'scp', 'rsync'] : commandCatalog;
+  let availableCommands = state.gitLab ? [...commandCatalog, 'git']
+    : state.deploy ? [...commandCatalog, 'scp', 'rsync']
+    : state.docker85 ? [...commandCatalog, 'docker'] : commandCatalog;
+  if (state.compose86) availableCommands = [...availableCommands, 'docker', 'ci-run'];
   if (!trimmedStart) return { line, options: [...availableCommands] };
   const parts = trimmedStart.split(/\s+/);
   if (parts.length === 1 && !line.endsWith(' ')) {
@@ -2282,6 +2290,24 @@ function executeLinuxCommandInternal(
     };
   }
 
+  if (next.docker85 && !isSudo) {
+    const docker = runLinuxDocker85(next.docker85, trimmed);
+    if (docker) {
+      return {
+        nextState: next,
+        result: { ...docker, mutated: JSON.stringify(next.docker85) !== JSON.stringify(state.docker85) },
+      };
+    }
+  }
+
+  if (next.compose86 && !isSudo) {
+    const compose = runLinuxCompose86(next, trimmed, resolveArgPath, (path, bit = 4) => {
+      const node = next.vfs[path];
+      return Boolean(node?.kind === 'file' && !checkTraversal(permState(), path) && hasPerm(permState(), node, bit));
+    });
+    if (compose) return { nextState: next, result: { ...compose, mutated: JSON.stringify(next.compose86) !== JSON.stringify(state.compose86) } };
+  }
+
   if (next.deploy && !isSudo) {
     const transfer = runLinuxDeploy(next, trimmed, resolveArgPath, (path) => {
       const node = next.vfs[path];
@@ -2387,7 +2413,9 @@ function executeLinuxCommandInternal(
         stdout.push('  Скрипты:        bash <файл>, ./<файл>, echo $?; для ручной записи используйте echo с > или >>.');
       }
       if (next.gitLab) stdout.push('  Git: status, log --oneline, diff, branch, switch/checkout, add, restore --staged, commit -m');
+      if (next.docker85) stdout.push('  Docker: docker ps [-a], logs, inspect, rm [-f], run, volume ls; curl [-si] <URL>.');
       if (next.deploy) stdout.push('  Доставка релиза: curl -i/-s/-v/-X/-H/-d, scp -i, rsync -avz --exclude --delete --delete-excluded (-n: предварительный просмотр).');
+      if (next.compose86) stdout.push('  Compose: docker compose config | up -d | ps | logs <сервис>; curl -i/-s/-f; запуск локального сценария CI.');
       if (next.automationLog) stdout.push('  Потоки текста: grep -E/-c/-v, awk, cut, sort -rn, uniq -c, head -n, > и >>');
       break;
 
@@ -11626,6 +11654,8 @@ export const LINUX_SCENARIO_CATALOG: readonly LinuxScenarioSpec[] = [
   ...LINUX_TRACK8_AUTOMATION_SCENARIOS,
   LINUX_GIT_83_SCENARIO,
   LINUX_DEPLOY_SCENARIO,
+  LINUX_DOCKER85_SCENARIO,
+  LINUX_COMPOSE_86_SCENARIO,
   {
     id: 'linux-cross-topology-vlan',
     revision: 1,

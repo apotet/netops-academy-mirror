@@ -1756,7 +1756,12 @@ assert.equal(LINUX_TRACKS.length, 10);
   console.log('PASS [Wave 2 · 9.3]: strongSwan <-> Cisco ISR IPsec S2S PASS + Trap 1 (one-sided) + Trap 2 (QM_IDLE + TS_UNACCEPTABLE) + Trap 3 (encaps/decaps both sides)');
 }
 
-assert.equal(LINUX_SCENARIO_CATALOG.length, 39);
+assert.equal(LINUX_SCENARIO_CATALOG.length, 41);
+assert.deepEqual(
+  LINUX_SCENARIO_CATALOG.filter((scenario) => scenario.trackId === 'track-8-automation').map((scenario) => scenario.code),
+  ['8.1', '8.2', '8.3', '8.4', '8.5', '8.6'],
+);
+
 assert.equal(LINUX_TRACKS.length, 10);
 for (const s of LINUX_SCENARIO_CATALOG) {
   const visibleBrief = s.brief ?? s.description;
@@ -2141,4 +2146,4 @@ for (const scenario of LINUX_SCENARIO_CATALOG) {
   }
 }
 
-console.log('PASS: Linux Lab catalog 39/39 across 10 tracks + Wave-1/Wave-2 traps (incl. 7.1/7.2/9.3) + 9/9 audit hardening negative tests + topology link guards + completed reopen (incl. 7.1/7.2/9.3/5.3/6.1) + snapshot budgets OK');
+console.log('PASS: Linux Lab catalog 41/41 across 10 tracks + Wave-1/Wave-2 traps (incl. 7.1/7.2/9.3) + 9/9 audit hardening negative tests + topology link guards + completed reopen (incl. 7.1/7.2/9.3/5.3/6.1) + snapshot budgets OK');
