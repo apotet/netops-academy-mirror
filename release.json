@@ -3,21 +3,22 @@
   "commit": "66e582faa5f37e39cf9d388f3dac3d940a968a46",
   "tree": "2090a9aab88860c1e1ccee9977dc0956a066de89",
   "base": "/netops-academy-mirror/",
-  "sourceDelta": "Linux Lab Batch 8: Docker recovery 8.5 and Compose/CI 8.6; completes Track 8, 41 scenarios across 10 tracks.",
+  "sourceDelta": "Linux Lab Batch 9a: web-stack recovery 10.1 and Linux + Cisco IOS incident 10.2; 43 scenarios in ten core tracks plus intro.",
   "surface": "public test mirror, no course credit",
   "interactiveReview": true,
   "manifestSha256": "8068360e1c0f2d2ac1ba2cb12bdf32b45cb9e695dd038ff7c8ddd9cc11aefaf5",
   "scenarioCount": 12,
   "reviewVersion": 3,
-  "updatedAt": "2026-12-09T12:58:59.539Z",
+  "updatedAt": "2026-12-09T13:21:57.065Z",
   "studioSourceBranch": "gennady-labs-src",
   "studioDrill": {
     "networkCli": 56,
-    "linuxLab": 41,
+    "linuxLab": 43,
     "linuxNegative": 55,
     "pilotLabs": 12,
     "notes": "Track 8: live goals, two conceptual hint levels and worked solutions only after all goals pass.",
-    "linuxTracks": 10
+    "linuxTracks": 10,
+    "linuxIntroTrack": true
   },
   "studioManualInput": true,
   "studioConfigDisplay": "Shows preconfigured and empty allowed-VLAN lists, with accurate native VLAN verification in lab 2.6.",
@@ -34,13 +35,19 @@
     "firmwareReference": "MES 4.0.22",
     "credit": "none"
   },
-  "studioSourceCommit": "8ccb1252ff4ce9ae7c58809a87513fbeef6b4b2f",
-  "version": "20261209-linux-b8",
-  "studioCommit": "8ccb1252ff4ce9ae7c58809a87513fbeef6b4b2f",
-  "notes": "Added 8.5/8.6 and linked both in AUT-01 and SYS-04. Docker, Compose and CI are modeled locally. Mirror only.",
+  "studioSourceCommit": "f37469671403d9b0bb32cd138e25b4ecda33a598",
+  "version": "20261209-linux-b9a",
+  "studioCommit": "f37469671403d9b0bb32cd138e25b4ecda33a598",
+  "notes": "Added 10.1/10.2, linked from SYS-03/SYS-02. Linux Lab has four Linux + Cisco stands; Network CLI remains separate. No sandbox in this batch. Mirror only.",
   "studioMixedScenarios": [
     "2.8",
     "3.4",
     "3.5"
+  ],
+  "studioLinuxLinkedCisco": [
+    "9.1",
+    "9.2",
+    "9.3",
+    "10.2"
   ]
 }

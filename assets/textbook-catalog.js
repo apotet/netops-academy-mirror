@@ -453,6 +453,10 @@ const TEXTBOOK_STAGES = [
             label: 'Интеграция · 9.1–9.3 (SW1, SW-EDGE, ISR-BRANCH)',
             href: './?tab=linux-lab&lab=9.1#practice',
           },
+          {
+            label: 'Linux Lab · 10.2 · Итоговый стык Linux + Cisco',
+            href: './?tab=linux-lab&lab=10.2#practice',
+          },
         ],
       },
     ],
@@ -614,6 +618,10 @@ const TEXTBOOK_STAGES = [
           {
             label: 'Linux Lab · 7.1–7.2 (WireGuard Site-to-Site и MTU/FORWARD)',
             href: './?tab=linux-lab&lab=7.1#practice',
+          },
+          {
+            label: 'Linux Lab · 10.1 · Итоговый инцидент веб-стека',
+            href: './?tab=linux-lab&lab=10.1#practice',
           },
         ],
       },
@@ -1398,13 +1406,13 @@ export function createTextbookCatalog(F, l) {
                       className: 'tb-ready-meta',
                       children: [
                         jsx('span', { children: 'SYS-01 / SYS-02 · NetOps' }),
-                        jsx('span', { className: 'tb-ready-state', children: '41 лаба' }),
+                        jsx('span', { className: 'tb-ready-state', children: '43 лаб' }),
                       ],
                     }),
                     jsxs('span', {
                       className: 'tb-ready-title',
                       children: [
-                        jsx('span', { children: 'Linux Lab · 10 треков' }),
+                        jsx('span', { children: 'Linux Lab · 10 треков + вводный' }),
                         jsx('span', {
                           className: 'tb-ready-arrow',
                           'aria-hidden': 'true',
@@ -1551,7 +1559,7 @@ export function createPracticeSurface(F, l) {
       const host = hostRef.current;
       if (!host) return undefined;
 
-      import('./practice-studio.js?v=20261209-linux-b8')
+      import('./practice-studio.js?v=20261209-linux-b9a')
         .then((mod) => {
           if (cancelled || !hostRef.current) return;
           handle = mod.mountPracticeStudio(hostRef.current, {
