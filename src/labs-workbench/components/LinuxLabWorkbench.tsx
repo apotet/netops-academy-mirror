@@ -2377,12 +2377,13 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
         examVerdict={training.verdict}
         onExamSubmit={training.finalizeExam}
         onExamRestart={training.restartExam}
-        drillFinished={drill.finished}
-        onDrillFinish={drill.finish}
+        drillFinished={scenario.reviewRequiresAllGoals ? isDrill && observation.passed : drill.finished}
+        onDrillFinish={scenario.reviewRequiresAllGoals ? undefined : drill.finish}
         receiptMsg={receiptMsg}
         isFullscreen={isFullscreen}
         onToggleFullscreen={setFullscreen}
         isMobile={isMobile}
+        compactMobileContext={scenario.trackId === 'track-8-automation'}
         resetIndex={resetIndex}
         onReset={handleResetClick}
         hasLinkedSwitch={Boolean(scenario.linkedSwitchScenario)}

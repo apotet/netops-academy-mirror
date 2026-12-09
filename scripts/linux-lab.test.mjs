@@ -1074,7 +1074,7 @@ console.log('PASS: Stage 2 PASS & FAIL checks for 2.1, 2.2, 3.1, 3.2');
 // 6. Track catalog integrity & preserved scenarioRef contracts
 assert.equal(LINUX_LAB_ADAPTER_REF.id, 'netops-posix-vfs-net-adapter');
 assert.equal(LINUX_LAB_ADAPTER_REF.revision, 2);
-assert.equal(LINUX_TRACKS.length, 9);
+assert.equal(LINUX_TRACKS.length, 10);
 // 5g. Wave 2 Batch 4 — 3.4 LVM extend: PASS + Traps 1, 2, 3
 {
   const s34 = LINUX_SCENARIO_CATALOG.find((s) => s.id === 'linux-storage-lvm-extend');
@@ -1293,7 +1293,7 @@ assert.equal(LINUX_TRACKS.length, 9);
   assert.equal(resolveLinuxScenarioByParam('sw1')?.id, 'linux-cross-topology-vlan');
   assert.equal(resolveLinuxScenarioByParam('linux-cross-topology-vlan')?.id, 'linux-cross-topology-vlan');
   assert.equal(resolveLinuxScenarioByParam('4.1')?.id, 'linux-net-ro-passport');
-  assert.equal(LINUX_TRACKS.length, 9, '9 tracks expected');
+  assert.equal(LINUX_TRACKS.length, 10, '10 tracks expected');
   console.log('PASS [Wave 2 · 4.1<->9.1]: SW1 moved to Track 9 as 9.1 with preserved scenarioRef + legacy aliases');
 }
 
@@ -1756,8 +1756,8 @@ assert.equal(LINUX_TRACKS.length, 9);
   console.log('PASS [Wave 2 · 9.3]: strongSwan <-> Cisco ISR IPsec S2S PASS + Trap 1 (one-sided) + Trap 2 (QM_IDLE + TS_UNACCEPTABLE) + Trap 3 (encaps/decaps both sides)');
 }
 
-assert.equal(LINUX_SCENARIO_CATALOG.length, 35);
-assert.equal(LINUX_TRACKS.length, 9);
+assert.equal(LINUX_SCENARIO_CATALOG.length, 37);
+assert.equal(LINUX_TRACKS.length, 10);
 for (const s of LINUX_SCENARIO_CATALOG) {
   const visibleBrief = s.brief ?? s.description;
   assert(
@@ -1908,6 +1908,24 @@ for (const scenario of LINUX_SCENARIO_CATALOG) {
         return { ok, detail: 'SW1 access VLAN 10' };
       }
     : undefined;
+  if (scenario.trackId === 'track-8-automation') {
+    assert.equal(scenario.suggestedCommands.length, 0, 'New labs are manual input only');
+    assert.equal(scenario.reviewRequiresAllGoals, true);
+    assert(!buildLinuxObservation(scenario, state, 'test-attempt', 0).observation.passed);
+    for (const command of scenario.referenceSolution) {
+      const { nextState, result } = executeLinuxCommand(state, command);
+      const expectedBrokenRun = scenario.code === '8.2' && command === 'bash scripts/backup_check.sh';
+      if (expectedBrokenRun) assert.notEqual(result.exitCode, 0, command);
+      else assert.equal(result.exitCode, 0, command + ': ' + result.stderr.join('; '));
+      state = nextState;
+    }
+    const snapshot = buildLinuxSnapshot(scenario, state, 'test-attempt', 0);
+    assert(measureJsonStateBudget(snapshot.state).withinCoreLimit, scenario.id);
+    const restoredState = JSON.parse(JSON.stringify(state));
+    assert(buildLinuxObservation(scenario, restoredState, 'test-attempt', 0).observation.passed, scenario.id);
+    console.log('PASS [Batch 7a · ' + scenario.code + ']: reference commands, grading, snapshot, reopen');
+    continue;
+  }
   let passes = 0;
   for (; passes < 30; passes++) {
     const goals = scenario.goals.map((goal) => ({ id: goal.id, label: goal.label, passed: goal.check(state, evalSwitchReachable) }));
@@ -2123,4 +2141,4 @@ for (const scenario of LINUX_SCENARIO_CATALOG) {
   }
 }
 
-console.log('PASS: 35/35 Linux Lab scenarios across 9 tracks + Wave-1/Wave-2 traps (incl. 7.1/7.2/9.3) + 9/9 audit hardening negative tests + topology link guards + completed reopen (incl. 7.1/7.2/9.3/5.3/6.1) + snapshot budgets OK');
+console.log('PASS: Linux Lab catalog 37/37 across 10 tracks + Wave-1/Wave-2 traps (incl. 7.1/7.2/9.3) + 9/9 audit hardening negative tests + topology link guards + completed reopen (incl. 7.1/7.2/9.3/5.3/6.1) + snapshot budgets OK');

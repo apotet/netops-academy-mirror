@@ -67,11 +67,12 @@ export interface MinimalLinuxLabWorkspaceProps {
   readonly onExamSubmit: () => void;
   readonly onExamRestart: () => void;
   readonly drillFinished: boolean;
-  readonly onDrillFinish: () => void;
+  readonly onDrillFinish?: () => void;
   readonly receiptMsg: string | null;
   readonly isFullscreen: boolean;
   readonly onToggleFullscreen: (next: boolean) => void;
   readonly isMobile: boolean;
+  readonly compactMobileContext?: boolean;
   readonly resetIndex: number;
   readonly onReset: () => void;
   readonly hasLinkedSwitch: boolean;
@@ -156,6 +157,7 @@ export const MinimalLinuxLabWorkspace: React.FC<MinimalLinuxLabWorkspaceProps> =
   isFullscreen,
   onToggleFullscreen,
   isMobile,
+  compactMobileContext,
   resetIndex,
   onReset,
   hasLinkedSwitch,
@@ -729,13 +731,15 @@ export const MinimalLinuxLabWorkspace: React.FC<MinimalLinuxLabWorkspaceProps> =
                       Отработка · концептуальные подсказки без CLI-синтаксиса (2 уровня)
                     </span>
                     <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={onDrillFinish}
-                        className={`px-2.5 py-1 text-xs font-medium rounded border transition-colors ${cardBtn}`}
-                      >
-                        Завершить и посмотреть разбор
-                      </button>
+                      {onDrillFinish && (
+                        <button
+                          type="button"
+                          onClick={onDrillFinish}
+                          className={`px-2.5 py-1 text-xs font-medium rounded border transition-colors ${cardBtn}`}
+                        >
+                          Завершить и посмотреть разбор
+                        </button>
+                      )}
                       {darkOnly && (
                         <button
                           type="button"
@@ -930,6 +934,8 @@ export const MinimalLinuxLabWorkspace: React.FC<MinimalLinuxLabWorkspaceProps> =
         className={`flex flex-col bg-[#000000] text-[#ededed] overflow-hidden ${
           fullscreenStage
             ? 'flex-1 min-h-0'
+            : isMobile && compactMobileContext
+            ? 'flex-1 min-h-0 rounded-lg border border-[#1f1f1f]'
             : isMobile
             ? 'flex-1 min-h-[360px] h-[calc(100dvh-265px)] max-h-[520px] rounded-lg border border-[#1f1f1f]'
             : 'h-[clamp(360px,calc(100vh-375px),620px)] min-h-[360px] rounded-lg border border-[#1f1f1f]'
@@ -1719,11 +1725,20 @@ export const MinimalLinuxLabWorkspace: React.FC<MinimalLinuxLabWorkspaceProps> =
           </div>
         )}
 
-        {/* Compact Top Collapsible Context Panel */}
-        {renderNormalTopContextStrip()}
-
-        {/* 100%-Width Pure Black Console */}
-        <div className="flex flex-col min-w-0">{renderPureBlackTerminal(false)}</div>
+        {isMobile && compactMobileContext ? (
+          <div
+            className="flex flex-col gap-2 min-w-0"
+            style={{ height: 'calc(clamp(360px, 100dvh - 265px, 520px) + 44px)' }}
+          >
+            <div className="shrink-0">{renderNormalTopContextStrip()}</div>
+            {renderPureBlackTerminal(false)}
+          </div>
+        ) : (
+          <>
+            {renderNormalTopContextStrip()}
+            <div className="flex flex-col min-w-0">{renderPureBlackTerminal(false)}</div>
+          </>
+        )}
       </div>
 
       {renderTopologyModal()}

@@ -10,6 +10,9 @@
  */
 
 import type { ContractRef, LabObservation, LabSnapshot } from '../core/labCoreContract';
+import { LINUX_LOG_PIPELINE_COMMANDS, runLinuxLogPipeline, type LinuxLogPipelineState } from './linuxLogPipeline';
+import { BACKUP_SCRIPT_PATH, backupNodeExecutable, backupScriptRepaired, simulateBackupScript, type LinuxBackupScriptState } from './linuxBackupScript';
+import { LINUX_TRACK8_AUTOMATION_SCENARIOS } from './linuxAutomationScenarios';
 import { LINUX_IPSEC_93_SCENARIO, LINUX_TRACK7_VPN_SCENARIOS } from './linuxVpnScenarios';
 
 export interface VfsNode {
@@ -890,6 +893,8 @@ export interface LinuxHostState {
   filterRules?: LinuxIptablesFilterRule[];
   mangleRules?: LinuxIptablesMangleRule[];
   readOnlyNet?: boolean;
+  backupScript?: LinuxBackupScriptState;
+  automationLog?: LinuxLogPipelineState;
   logs: string[];
   flags: {
     readFiles: string[];
@@ -1250,6 +1255,7 @@ export type LinuxTrackId =
   | 'track-5-security-firewall'
   | 'track-6-web-proxy'
   | 'track-7-vpn'
+  | 'track-8-automation'
   | 'track-9-integration';
 
 export interface LinuxTrackMeta {
@@ -1318,6 +1324,13 @@ export const LINUX_TRACKS: readonly LinuxTrackMeta[] = [
     description: 'Site-to-Site WireGuard с VLSM AllowedIPs, FORWARD firewall и устранение PMTUD/MTU blackhole.',
   },
   {
+    id: 'track-8-automation',
+    code: 'Трек 8',
+    shortLabel: 'Трек 8 · Автоматизация, логи и контейнеры',
+    title: 'Трек 8 · Автоматизация, логи и контейнеры',
+    description: 'Конвейеры для разбора журналов и ремонт скрипта проверки резервной копии.',
+  },
+  {
     id: 'track-9-integration',
     code: 'Трек 9',
     shortLabel: 'Трек 9 · Linux + Cisco',
@@ -1347,6 +1360,7 @@ export interface LinuxScenarioSpec {
   readonly description: string;
   readonly hint: string;
   readonly referenceSolution?: readonly string[];
+  readonly reviewRequiresAllGoals?: boolean;
   readonly compatNote?: string;
   readonly suggestedCommands: readonly string[];
   readonly initialState: () => LinuxHostState;
@@ -2003,10 +2017,13 @@ function pushUniqueFlag(
 
 export function completeLinuxInput(state: LinuxHostState, line: string): { line: string; options: string[] } {
   const trimmedStart = line.trimStart();
-  if (!trimmedStart) return { line, options: [...LINUX_COMMANDS_CATALOG] };
+  const commandCatalog = state.automationLog
+    ? [...LINUX_COMMANDS_CATALOG, ...LINUX_LOG_PIPELINE_COMMANDS]
+    : state.backupScript ? [...LINUX_COMMANDS_CATALOG, 'bash'] : LINUX_COMMANDS_CATALOG;
+  if (!trimmedStart) return { line, options: [...commandCatalog] };
   const parts = trimmedStart.split(/\s+/);
   if (parts.length === 1 && !line.endsWith(' ')) {
-    const matches = LINUX_COMMANDS_CATALOG.filter((c) => c.startsWith(parts[0]));
+    const matches = commandCatalog.filter((c) => c.startsWith(parts[0]));
     if (matches.length === 1) return { line: matches[0] + ' ', options: matches };
     return { line, options: matches };
   }
@@ -2030,6 +2047,32 @@ export function completeLinuxInput(state: LinuxHostState, line: string): { line:
 }
 
 export function executeLinuxCommand(
+  state: LinuxHostState,
+  rawLine: string,
+  options?: Parameters<typeof executeLinuxCommandInternal>[2],
+): { nextState: LinuxHostState; result: LinuxExecResult } {
+  const trimmed = rawLine.trim();
+  const pending = state.backupScript?.directRun;
+  // An unrelated command supersedes Bash's last status, even if it also exits 0.
+  const discardPending = Boolean(trimmed && pending && !pending.checkedStatus && !isBackupStatusQuery(trimmed));
+  const shellState = discardPending
+    ? { ...state, backupScript: { ...state.backupScript!, directRun: undefined } }
+    : state;
+  const output = executeLinuxCommandInternal(shellState, rawLine, options);
+  if (!output.nextState.backupScript || !trimmed ||
+    (!discardPending && output.nextState.backupScript.lastExitCode === output.result.exitCode)) return output;
+  const backupScript = { ...output.nextState.backupScript, lastExitCode: output.result.exitCode };
+  return {
+    nextState: { ...output.nextState, backupScript },
+    result: { ...output.result, mutated: true },
+  };
+}
+
+function isBackupStatusQuery(line: string): boolean {
+  return /^echo\s+(?:\$\?|"\$\?")$/.test(line);
+}
+
+function executeLinuxCommandInternal(
   state: LinuxHostState,
   rawLine: string,
   options?: {
@@ -2159,6 +2202,7 @@ export function executeLinuxCommand(
       mode: existing?.mode ?? '0644',
       content: nextContent,
     };
+    if (next.automationLog?.reports) delete next.automationLog.reports[target];
     if (target === '/proc/sys/net/ipv4/ip_forward' && next.nat) {
       next.nat.ipForward = nextContent.trim() === '1' ? 1 : 0;
       pushUniqueFlag(next.flags, 'ranCommands', 'sysctl-write');
@@ -2227,10 +2271,83 @@ export function executeLinuxCommand(
     };
   }
 
-  switch (cmd) {
+  if (next.automationLog && !isSudo) {
+    const pipeline = runLinuxLogPipeline(
+      trimmed,
+      next.automationLog,
+      (path, command) => {
+        const target = resolveArgPath(path);
+        const traversalError = checkTraversal(permState(), target);
+        const node = next.vfs[target];
+        if (traversalError) throw new Error(`${command}: ${path}: ${traversalError}`);
+        if (!node) throw new Error(`${command}: ${path}: No such file or directory`);
+        if (node.kind !== 'file') throw new Error(`${command}: ${path}: Is a directory`);
+        if (!hasPerm(permState(), node, 4)) throw new Error(`${command}: ${path}: Permission denied`);
+        if (!next.flags.readFiles.includes(target)) {
+          next.flags.readFiles.push(target);
+          mutated = true;
+        }
+        return { path: target, content: node.content ?? '' };
+      },
+      (path, content, append, command) =>
+        writeFileToVfs(path, content, append, command) ? next.vfs[resolveArgPath(path)].content ?? '' : undefined,
+      resolveArgPath,
+    );
+    if (pipeline) {
+      mutated ||= JSON.stringify(next.automationLog) !== JSON.stringify(state.automationLog);
+      return { nextState: next, result: { ...pipeline, stderr: [...stderr, ...pipeline.stderr], mutated } };
+    }
+  }
+
+  // Script files are interpreted only by the inert 8.2 model, never by a host shell.
+  if (next.backupScript && (cmd === 'bash' || cmd.includes('/'))) {
+    const direct = cmd !== 'bash';
+    const scriptArg = direct ? cmd : args[0];
+    const setup = next.backupScript;
+    if (!scriptArg) fail('bash: укажите путь к скрипту', 2);
+    else {
+      const scriptPath = resolveArgPath(scriptArg);
+      const node = next.vfs[scriptPath];
+      const trav = checkTraversal(permState(), scriptPath);
+      const errorLabel = direct ? `bash: ${scriptArg}` : scriptArg;
+      const content = node?.content ?? '';
+      if (scriptPath === BACKUP_SCRIPT_PATH && setup.directRun && direct) {
+        setup.directRun = undefined;
+        mutated = true;
+      }
+      if (trav || !node || node.kind !== 'file') fail(`${errorLabel}: ${trav ?? (!node ? 'No such file or directory' : 'Is a directory')}`, 127);
+      else if ((direct && !backupNodeExecutable(permState(), node)) || !hasPerm(permState(), node, 4)) {
+        fail(`${errorLabel}: Permission denied`, 126);
+      } else {
+        const lookup = (path: string) => {
+          const resolved = resolveArgPath(path);
+          return checkTraversal(permState(), resolved) ? undefined : next.vfs[resolved];
+        };
+        const run = simulateBackupScript(content, scriptArg, {
+          isFile: (path) => lookup(path)?.kind === 'file',
+          exists: (path) => Boolean(lookup(path)),
+        });
+        stdout = run.stdout;
+        stderr = run.stderr;
+        exitCode = run.exitCode;
+      }
+      if (scriptPath === BACKUP_SCRIPT_PATH) {
+        const repaired = backupScriptRepaired(next);
+        if (content && !repaired && (exitCode !== 0 || stderr.length) && !setup.reproducedFailure) {
+          setup.reproducedFailure = true;
+          mutated = true;
+        }
+        if (direct && exitCode === 0 && !stderr.length && !generalRedir && pipeParts.length === 1 && repaired) {
+          setup.directRun = { content, checkedStatus: false };
+          mutated = true;
+        }
+      }
+    }
+  } else switch (cmd) {
     case 'clear':
       return { nextState: state, result: { stdout: [], stderr: [], exitCode: 0, cleared: true, mutated: false } };
 
+    case '?':
     case 'help':
       stdout = [
         'Доступные команды учебного Linux-хоста (детерминированная VFS + сетевой стек):',
@@ -2242,6 +2359,10 @@ export function executeLinuxCommand(
         '  FW / NAT:       [sudo] ufw ... | sysctl [-w|-p] net.ipv4.ip_forward | iptables -t nat -L|-A|-D POSTROUTING ...',
         '  Прочее:         id, whoami, hostname, uname -a, clear, конвейер `| grep <text>`, `| head -n N`, `| tail -n N`',
       ];
+      if (next.backupScript) {
+        stdout.push('  Скрипты:        bash <файл>, ./<файл>, echo $?; для ручной записи используйте echo с > или >>.');
+      }
+      if (next.automationLog) stdout.push('  Потоки текста: grep -E/-c/-v, awk, cut, sort -rn, uniq -c, head -n, > и >>');
       break;
 
     case 'pwd':
@@ -3101,6 +3222,16 @@ export function executeLinuxCommand(
     }
 
     case 'echo': {
+      const backupStatusQuery = next.backupScript && isBackupStatusQuery(trimmed);
+      if (backupStatusQuery) {
+        const setup = next.backupScript!;
+        stdout = [String(setup.lastExitCode)];
+        if (setup.lastExitCode === 0 && setup.directRun && !setup.directRun.checkedStatus) {
+          setup.directRun.checkedStatus = true;
+          mutated = true;
+        }
+        break;
+      }
       const redirIdx = args.findIndex((a) => a === '>' || a === '>>');
       let textArgs = redirIdx >= 0 ? args.slice(0, redirIdx) : [...args];
       let interpretEscapes = false;
@@ -3128,6 +3259,10 @@ export function executeLinuxCommand(
     case 'printf': {
       if (!args.length) {
         fail('printf: укажите строку формата');
+        break;
+      }
+      if (next.backupScript && args[0] === '%s\\n') {
+        stdout = args.length > 1 ? args.slice(1) : [''];
         break;
       }
       const rendered = args
@@ -11449,6 +11584,7 @@ export const LINUX_SCENARIO_CATALOG: readonly LinuxScenarioSpec[] = [
   // Трек 9 · Интеграция Linux + Cisco: 9.1 (перенесена из 4.1 без потери ID/прогресса)
   // =========================================================================
   ...LINUX_TRACK7_VPN_SCENARIOS,
+  ...LINUX_TRACK8_AUTOMATION_SCENARIOS,
   {
     id: 'linux-cross-topology-vlan',
     revision: 1,
