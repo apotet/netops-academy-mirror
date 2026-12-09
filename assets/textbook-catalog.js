@@ -221,6 +221,18 @@ const TEXTBOOK_STAGES = [
         ],
         practiceLinks: [
           {
+            label: 'Linux Lab · Маршрут «Linux с нуля»',
+            href: './?tab=linux-lab&route=beginner&v=20261210-linux-base2#practice',
+          },
+          {
+            label: 'Linux Lab · 0.6 · Безопасная правка конфига и откат',
+            href: './?tab=linux-lab&lab=0.6&v=20261210-linux-base2#practice',
+          },
+          {
+            label: 'Linux Lab · 1.5 · Почему файл не записывается',
+            href: './?tab=linux-lab&lab=1.5&v=20261210-linux-base2#practice',
+          },
+          {
             label: 'Linux Lab · 0.1–3.4 (вкл. sudo, systemd, LVM)',
             href: './?tab=linux-lab&lab=0.1#practice',
           },
@@ -1410,7 +1422,7 @@ export function createTextbookCatalog(F, l) {
                       className: 'tb-ready-meta',
                       children: [
                         jsx('span', { children: 'SYS-01 / SYS-02 · NetOps' }),
-                        jsx('span', { className: 'tb-ready-state', children: '43 лаб' }),
+                        jsx('span', { className: 'tb-ready-state', children: '45 лаб' }),
                       ],
                     }),
                     jsxs('span', {
@@ -1563,7 +1575,7 @@ export function createPracticeSurface(F, l) {
       const host = hostRef.current;
       if (!host) return undefined;
 
-      import('./practice-studio.js?v=20261209-linux-audit-fix')
+      import('./practice-studio.js?v=20261210-linux-base2')
         .then((mod) => {
           if (cancelled || !hostRef.current) return;
           handle = mod.mountPracticeStudio(hostRef.current, {

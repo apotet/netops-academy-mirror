@@ -3,20 +3,20 @@
   "commit": "66e582faa5f37e39cf9d388f3dac3d940a968a46",
   "tree": "2090a9aab88860c1e1ccee9977dc0956a066de89",
   "base": "/netops-academy-mirror/",
-  "sourceDelta": "Linux Lab: preserve Learning session across mode changes and gate all 43 worked solutions behind completed goals.",
+  "sourceDelta": "Linux Lab: introduce a 15-step beginner route, safe config editing (0.6) and filesystem/inode diagnosis (1.5).",
   "surface": "public test mirror, no course credit",
   "interactiveReview": true,
   "manifestSha256": "8068360e1c0f2d2ac1ba2cb12bdf32b45cb9e695dd038ff7c8ddd9cc11aefaf5",
   "scenarioCount": 12,
   "reviewVersion": 3,
-  "updatedAt": "2026-12-09T23:22:35.226Z",
+  "updatedAt": "2026-12-09T23:36:23.873Z",
   "studioSourceBranch": "gennady-labs-src",
   "studioDrill": {
     "networkCli": 56,
-    "linuxLab": 43,
+    "linuxLab": 45,
     "linuxNegative": 55,
     "pilotLabs": 12,
-    "notes": "All 43 Linux scenarios: live goals, two hint levels, worked solutions only after all goals pass.",
+    "notes": "All 45 Linux scenarios: live goals, two hint levels, worked solutions only after all goals pass.",
     "linuxTracks": 10,
     "linuxIntroTrack": true
   },
@@ -35,10 +35,10 @@
     "firmwareReference": "MES 4.0.22",
     "credit": "none"
   },
-  "studioSourceCommit": "80cbbe27ffeac59eaa6d0171539ddfd4795d033d",
-  "version": "20261209-linux-audit-fix",
-  "studioCommit": "80cbbe27ffeac59eaa6d0171539ddfd4795d033d",
-  "notes": "All 43 graded scenarios retain manual CLI input; Sandbox stays ungraded and unchanged. Mirror only.",
+  "studioSourceCommit": "97b4599d4e8d941af7fa203f2cdd5a0380c7bb31",
+  "version": "20261210-linux-base2",
+  "studioCommit": "97b4599d4e8d941af7fa203f2cdd5a0380c7bb31",
+  "notes": "45 graded scenarios, 10 tracks plus introductory track. Sandbox is ungraded. Mirror only.",
   "studioMixedScenarios": [
     "2.8",
     "3.4",
@@ -59,5 +59,13 @@
       "db-01"
     ],
     "graded": false
+  },
+  "studioLinuxBeginnerRoute": {
+    "route": "beginner",
+    "steps": 15,
+    "newLabs": [
+      "0.6",
+      "1.5"
+    ]
   }
 }
