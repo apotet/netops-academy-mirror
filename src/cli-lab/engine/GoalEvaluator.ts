@@ -1,3 +1,4 @@
+import { deriveSpanningTree, isStpLinkForwarding } from './SpanningTree';
 import { activeLearnedMacs } from '../vendors/eltex-mes/traffic';
 import { hasUnsavedChanges } from './ConfigPersistence';
 import { formatFirewallPacketProbe, hasVerifiedFirewallPacket } from './FirewallPacketTracer';
@@ -162,6 +163,25 @@ export function evaluatePredicate(state: NetworkState, p: GoalPredicate): GoalCh
     case 'ipv4.hostReachable': {
       const result = checkHostIpv4Reachability(state, p.fromHost, p.toHost, p.viaRouter);
       return { predicate: p, passed: result.reachable, detail: result.detail };
+    }
+    case 'link.physicalDown': {
+      const passed = state.links[p.linkIndex]?.up === false;
+      return { predicate: p, passed, detail: passed ? 'Линк основного пути физически отключён' : 'Линк основного пути ещё подключён' };
+    }
+    case 'stp.failover': {
+      const failed = state.links[p.failedLinkIndex];
+      const backup = state.links[p.backupLinkIndex];
+      if (failed?.up !== false || !backup?.up) {
+        return { predicate: p, passed: false, detail: 'Основной линк должен быть отключён, резервный — подключён' };
+      }
+      const tree = deriveSpanningTree(state);
+      const bridge = tree.bridges[p.backupDevice];
+      const backupPort = backup.a === p.backupDevice ? backup.aIf : backup.b === p.backupDevice ? backup.bIf : null;
+      const path = checkHostIpv4Reachability(state, p.fromHost, p.toHost);
+      const passed = !!backupPort && bridge?.rootDevice === p.rootDevice && bridge.rootPort === backupPort &&
+        isStpLinkForwarding(state, tree, backup, p.vlanId) && path.reachable && path.vlanId === p.vlanId;
+      return { predicate: p, passed, detail: passed ? 'Резерв стал корневым путём; VLAN проходит между ПК'
+        : 'Резерв ещё не ведёт к нужному корню или VLAN не проходит между ПК' };
     }
     case 'stp.bridgePriority': {
       const ok = dev?.stp?.priority === p.priority;
@@ -1920,6 +1940,10 @@ export function describeGoalCriterion(p: GoalPredicate, initialState: NetworkSta
       return `${devLabel}: создать VLAN ${p.vlanId}${p.name ? ` (${p.name})` : ''}`;
     case 'route.exists':
       return `${devLabel}: настроить маршрут ${p.prefix}/${p.prefixLen}${p.nextHop ? ` via ${p.nextHop}` : ''}`;
+    case 'link.physicalDown':
+      return 'Отключить линк основного пути';
+    case 'stp.failover':
+      return 'Резервный порт ведёт к прежнему корню; VLAN проходит между ПК';
     case 'stp.bridgePriority':
       return `${devLabel}: задать CST bridge priority ${p.priority}`;
     case 'ospf.configured':

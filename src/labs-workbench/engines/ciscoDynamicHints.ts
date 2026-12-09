@@ -1839,6 +1839,10 @@ function suggestForPredicate(
       };
     }
 
+    case 'link.physicalDown':
+      return { reason: 'Выберите кабель основного пути и разорвите его в схеме.', explanation: '' };
+    case 'stp.failover':
+      return { reason: 'Проверьте роли резервного транка и сквозной путь VLAN между ПК.', explanation: '' };
     case 'stp.bridgePriority': {
       if (!dev) return { reason: 'Устройство не найдено.', explanation: '' };
       const cmd = `spanning-tree vlan 1 priority ${p.priority}`;

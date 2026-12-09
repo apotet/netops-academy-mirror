@@ -517,6 +517,7 @@ export interface MinimalCliPilotWorkspaceProps {
   readonly onToggleLiveLogs: () => void;
   readonly terminalMonitorOn: boolean;
   readonly onToggleTerminalMonitor: () => void;
+  readonly onToggleTopologyLink?: (linkIndex: number) => void;
   readonly onTopologyEdit?: (next: NetworkState, select?: string) => void;
   readonly onNextScenario?: () => void;
 }
@@ -571,6 +572,7 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
   onToggleLiveLogs,
   terminalMonitorOn,
   onToggleTerminalMonitor,
+  onToggleTopologyLink,
   onTopologyEdit,
   onNextScenario,
 }) => {
@@ -2025,6 +2027,7 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
           ['l3', 'L3 · IP и маршруты'],
         ];
 
+    const selectedCable = selectedLinkIndex !== null ? netState.links[selectedLinkIndex] : undefined;
     return (
       <div
         role="dialog"
@@ -2141,6 +2144,18 @@ export const MinimalCliPilotWorkspace: React.FC<MinimalCliPilotWorkspaceProps> =
               hideFullscreenButton
             />
           </div>
+
+          {onToggleTopologyLink && selectedCable && selectedLinkIndex !== null && (
+            <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 px-4 py-2 border-t border-[#35312b] text-xs">
+              <span role="status" className="font-mono">
+                {netState.devices[selectedCable.a]?.hostname} ↔ {netState.devices[selectedCable.b]?.hostname} · {selectedCable.up ? 'UP' : 'DOWN'}
+              </span>
+              <button type="button" onClick={() => onToggleTopologyLink(selectedLinkIndex)}
+                className="px-2.5 py-1 rounded border border-[#35312b] bg-[#1b1916] text-white whitespace-nowrap">
+                {selectedCable.up ? 'Разорвать линк' : 'Восстановить линк'}
+              </button>
+            </div>
+          )}
 
           <div className="shrink-0 px-4 py-2.5 border-t border-[#35312b] bg-[#1b1916] flex flex-wrap items-center justify-between gap-2 text-[11.5px]">
             <div className="font-mono text-[#a3a3a3] truncate min-w-0">

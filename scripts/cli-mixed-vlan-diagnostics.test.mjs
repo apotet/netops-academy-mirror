@@ -12,7 +12,7 @@ const compiled = await build({
 });
 const { CLI_SCENARIO_CATALOG, createCiscoLabEngine, buildCliObservation, traceNetworkPath, getEltexPilotScenario, isEltexSavePending } =
   await import('data:text/javascript;base64,' + Buffer.from(compiled.outputFiles[0].contents).toString('base64'));
-const [bundle] = CLI_SCENARIO_CATALOG.filter(({ scenario }) => scenario.mixedConsole);
+const [bundle] = CLI_SCENARIO_CATALOG.filter(({ scenario }) => scenario.id === 'mixed-cisco-eltex-vlan-diagnostics');
 const { scenario } = bundle;
 const engine = createCiscoLabEngine(scenario);
 assert.equal(getEltexPilotScenario(scenario), undefined, 'A fixed mixed lab must not get an all-Eltex override');

@@ -1,3 +1,4 @@
+import { deriveSpanningTree } from '../../engine/SpanningTree';
 import { ciscoIosCommands } from '../cisco-ios/commands';
 import { ciscoIosProfile } from '../cisco-ios/profile';
 import { activeLearnedMacs } from './traffic';
@@ -285,6 +286,29 @@ export const eltexMesCommands: CommandSpec[] = [
   make('trunk_all', 'switchport trunk allowed vlan all', IFACE, (_, state, device) => {
     device.interfaces[device.modeCtx.ifName!]!.switchport!.trunkAllowed = undefined; return success(state);
   }, { available: portInMode('trunk') }),
+  // Read-only training subset of the MES manual §5.17.5.1.
+  make('show_spanning_tree', 'show spanning-tree', PRIV, (_, state, device) => {
+    const tree = deriveSpanningTree(state);
+    const bridge = tree.bridges[device.id];
+    if (!bridge) return { output: 'No modeled Layer 2 bridge.' };
+    const lines = [
+      'Spanning Tree: common tree (CST)',
+      `Root ID: priority ${bridge.rootBridge.priority}, address ${bridge.rootBridge.mac}`,
+      `Bridge ID: priority ${bridge.bridgeId.priority}, address ${bridge.bridgeId.mac}`,
+      `Root Port: ${bridge.rootPort ? shortPort(bridge.rootPort) : 'none (this bridge is root)'}`,
+      `Root Path Cost: ${bridge.rootPathCost}`,
+      '',
+      'Port           Link   Role          State        Cost',
+    ];
+    for (const [name, port] of Object.entries(bridge.ports)) {
+      const role = { root: 'Root', designated: 'Designated', nondesignated: 'Alternate', disabled: 'Disabled' }[port.portRole];
+      const st = !port.physicalUp ? 'Down' : port.portState === 'forwarding' ? 'Forwarding' : 'Discarding';
+      lines.push(shortPort(name).padEnd(15) + (port.physicalUp ? 'Up' : 'Down').padEnd(7) + role.padEnd(14) +
+        st.padEnd(13) + port.pathCost);
+    }
+    lines.push('', 'CLI Lab: stable CST only; no BPDU exchange, timers or per-VLAN instances.');
+    return { output: lines.join('\n') };
+  }),
   make('show_vlan', 'show vlan', PRIV, (_, __, device) => ({ output: showVlans(device) })),
   make('show_vlan_tag', 'show vlan tag', PRIV, (tokens, _, device) => ({ output: showVlans(device, Number(tokens[3])) }), { arguments: [[vlanIdArg]] }),
   make('show_interface', 'show interfaces', EXEC, (tokens, state, device) => ({ output: showPorts(state, device, targetPort(tokens)) }), { arguments: portArgs }),

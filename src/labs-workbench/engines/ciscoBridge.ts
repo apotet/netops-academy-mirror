@@ -1,3 +1,4 @@
+import { ciscoEltexStpFailoverScenario } from '../../cli-lab/scenarios/cisco-eltex-stp-failover';
 import { createMixedCiscoEltexLabEngine } from '../../cli-lab/vendors/eltex-mes';
 import { ciscoEltexVlanDiagnosticScenario } from '../../cli-lab/scenarios/cisco-eltex-vlan-diagnostics';
 import { eltexPortDiagnosticScenario } from '../../cli-lab/scenarios/eltex-port-diagnostic';
@@ -297,6 +298,13 @@ export const CLI_SCENARIO_CATALOG: readonly CliScenarioBundle[] = [
     scenario: { ...ciscoFourSwitchHostRingScenario, title: `3.3 · ${ciscoFourSwitchHostRingScenario.title}` },
     category: '03 · Агрегация и STP',
     legacyFile: 'src/cli-lab/scenarios/cisco-four-switch-host-ring.ts',
+    revision: 1,
+  },
+
+  {
+    scenario: ciscoEltexStpFailoverScenario,
+    category: '03 · Агрегация и STP',
+    legacyFile: 'src/cli-lab/scenarios/cisco-eltex-stp-failover.ts',
     revision: 1,
   },
 

@@ -845,6 +845,9 @@ export type GoalPredicate =
   | { type: 'l2.vlanReachable'; vlanId: number; fromDevice: string; fromIf: string; toDevice: string; toIf: string }
   | { type: 'ipv4.sviReachable'; device: string; destination: string }
   | { type: 'ipv4.hostReachable'; fromHost: string; toHost: string; viaRouter?: string }
+  | { type: 'link.physicalDown'; linkIndex: number }
+  | { type: 'stp.failover'; failedLinkIndex: number; backupLinkIndex: number; rootDevice: string; backupDevice: string;
+      vlanId: number; fromHost: string; toHost: string }
   | { type: 'stp.bridgePriority'; device: string; priority: number }
   | { type: 'if.description'; device: string; ifName: string; contains?: string }
   | { type: 'device.banner'; device: string }

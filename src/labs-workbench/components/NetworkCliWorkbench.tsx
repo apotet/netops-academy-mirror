@@ -918,6 +918,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
     if (!link) return;
     const nextUp = !link.up;
     engineRef.current.setLinkState(linkIndex, nextUp);
+    setActiveTrace(null);
     let updated = engineRef.current.getState();
     if (liveLogsEnabled) {
       for (const [devId, ifName] of [
@@ -2948,6 +2949,7 @@ export const NetworkCliWorkbench: React.FC<NetworkCliWorkbenchProps> = ({
         onToggleLiveLogs={handleToggleLiveLogs}
         terminalMonitorOn={Boolean(selectedDevice?.syslogRuntime?.terminalMonitor)}
         onToggleTerminalMonitor={handleQuickMonitorToggle}
+        onToggleTopologyLink={mixedConsole && activeBundle.scenario.allowLinkToggle ? handleToggleLink : undefined}
         onTopologyEdit={activeBundle.isSandbox ? handleTopologyEdit : undefined}
         onNextScenario={
           nextBundle

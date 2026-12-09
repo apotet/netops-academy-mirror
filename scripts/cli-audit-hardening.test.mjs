@@ -60,11 +60,11 @@ function autoSolveScenario(scenario, maxSteps = 260) {
 
 // ── 1. Catalog Integrity & Initial Snapshot Budgets ──────────────────────────
 const graded = CLI_SCENARIO_CATALOG.filter((b) => !b.isSandbox);
-assert.equal(CLI_SCENARIO_CATALOG.length, 59, 'Catalog must have 59 entries (58 graded + 1 sandbox)');
-assert.equal(graded.length, 58, 'Catalog must have 58 graded scenarios');
+assert.equal(CLI_SCENARIO_CATALOG.length, 60, 'Catalog must have 60 entries (59 graded + 1 sandbox)');
+assert.equal(graded.length, 59, 'Catalog must have 59 graded scenarios');
 const ciscoGraded = graded.filter(b => b.scenario.vendor === "cisco-ios" && !b.scenario.mixedConsole);
 assert.equal(ciscoGraded.length, 56);
-assert.equal(graded.filter(b => b.scenario.mixedConsole).length, 1);
+assert.equal(graded.filter(b => b.scenario.mixedConsole).length, 2);
 assert.equal(graded.filter(b => b.scenario.vendor === "eltex-mes").length, 1);
 
 const commandIds = new Set();
@@ -108,7 +108,7 @@ console.log(`PASS 1: Catalog integrity (${CLI_SCENARIO_CATALOG.length} scenarios
     }
   }
 }
-console.log('PASS 2: P0.1 static exam criteria invariance across all 58 graded scenarios');
+console.log('PASS 2: P0.1 static exam criteria invariance across all 59 graded scenarios');
 
 // ── 3. P0.2 ACL 110 & DHCP 5.2 Negative + Positive Cases ─────────────────────
 {
