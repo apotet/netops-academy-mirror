@@ -479,44 +479,31 @@ function rectsOverlap(a: Rect, b: Rect, pad = 0): boolean {
   return a.x1 + pad > b.x0 && a.x0 - pad < b.x1 && a.y1 + pad > b.y0 && a.y0 - pad < b.y1;
 }
 
-function pointToSegmentDist(px: number, py: number, x1: number, y1: number, x2: number, y2: number): number {
-  const dx = x2 - x1;
-  const dy = y2 - y1;
-  const lenSq = dx * dx + dy * dy;
-  if (lenSq === 0) return Math.hypot(px - x1, py - y1);
-  const t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / lenSq));
-  return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
-}
-
+/** Clip the segment parameter interval against the padded label rectangle.
+ * Sampling can miss short corner crossings on long diagonal links. */
 function rectIntersectsSegment(r: Rect, x1: number, y1: number, x2: number, y2: number, pad = 4): boolean {
-  const rx0 = r.x0 - pad;
-  const ry0 = r.y0 - pad;
-  const rx1 = r.x1 + pad;
-  const ry1 = r.y1 + pad;
-
-  const minSegX = Math.min(x1, x2);
-  const maxSegX = Math.max(x1, x2);
-  const minSegY = Math.min(y1, y2);
-  const maxSegY = Math.max(y1, y2);
-  if (maxSegX < rx0 || minSegX > rx1 || maxSegY < ry0 || minSegY > ry1) return false;
-
-  // Sample along the segment + test rect corners distance for fast exactness on short labels
-  const steps = Math.max(4, Math.ceil(Math.hypot(x2 - x1, y2 - y1) / 10));
-  for (let i = 0; i <= steps; i++) {
-    const t = i / steps;
-    const sx = x1 + (x2 - x1) * t;
-    const sy = y1 + (y2 - y1) * t;
-    if (sx >= rx0 && sx <= rx1 && sy >= ry0 && sy <= ry1) return true;
+  let enter = 0;
+  let exit = 1;
+  for (const [start, delta, low, high] of [
+    [x1, x2 - x1, r.x0 - pad, r.x1 + pad],
+    [y1, y2 - y1, r.y0 - pad, r.y1 + pad],
+  ]) {
+    if (delta === 0) {
+      if (start < low || start > high) return false;
+      continue;
+    }
+    const t0 = (low - start) / delta;
+    const t1 = (high - start) / delta;
+    enter = Math.max(enter, Math.min(t0, t1));
+    exit = Math.min(exit, Math.max(t0, t1));
+    if (enter > exit) return false;
   }
-  const cx = (r.x0 + r.x1) / 2;
-  const cy = (r.y0 + r.y1) / 2;
-  if (pointToSegmentDist(cx, cy, x1, y1, x2, y2) < pad) return true;
-  return false;
+  return true;
 }
 
 /**
- * Deterministic collision-free label placer anchored directly to each port socket.
- * Guarantees labels never overlap device chassis, cable segments, or one another.
+ * Deterministic label placement near each port socket. Prefer clear positions;
+ * if a custom layout exhausts them, keep the least obstructive candidate.
  */
 export function placePortLabels(
   graph: TopologyGraph,
@@ -582,13 +569,13 @@ export function placePortLabels(
       }
     }
 
-    // Fallback ring if dense multi-link node
+    // Denser fallback around crowded sockets: try nearby first, then up to 92 units away.
     const dx = other.x - port.x;
     const dy = other.y - port.y;
     const baseAngle = Math.atan2(dy, dx);
-    for (const radius of [36, 48, 60]) {
-      for (let k = 0; k < 12; k++) {
-        const ang = baseAngle + (k * Math.PI * 2) / 12;
+    for (const radius of [36, 48, 60, 72, 84, 92]) {
+      for (let k = 0; k < 24; k++) {
+        const ang = baseAngle + (k * Math.PI * 2) / 24;
         candidates.push({
           cx: port.x + Math.cos(ang) * radius,
           cy: port.y + Math.sin(ang) * radius,

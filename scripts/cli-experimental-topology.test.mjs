@@ -11,6 +11,8 @@ const built = await build({
       export { ciscoTwoSwitchSviScenario } from './src/cli-lab/scenarios/cisco-two-switch-svi';
       export { ciscoThreeSwitchMissingVlanScenario } from './src/cli-lab/scenarios/cisco-three-switch-missing-vlan';
       export { ciscoTwoSwitchTrunkDiagnosticScenario } from './src/cli-lab/scenarios/cisco-two-switch-trunk-diagnostics';
+      export { ciscoEltexVlanDiagnosticScenario } from './src/cli-lab/scenarios/cisco-eltex-vlan-diagnostics';
+      export { eltexPortDiagnosticScenario } from './src/cli-lab/scenarios/eltex-port-diagnostic';
       export { ciscoFourSwitchHostRingScenario } from './src/cli-lab/scenarios/cisco-four-switch-host-ring';
     `,
     resolveDir: process.cwd(),
@@ -56,6 +58,8 @@ const scenarios = [
   ['three-switch-missing-vlan', mod.ciscoThreeSwitchMissingVlanScenario.initialState],
   ['two-switch-partial-loss', mod.ciscoTwoSwitchTrunkDiagnosticScenario.initialState],
   ['four-switch-host-ring', mod.ciscoFourSwitchHostRingScenario.initialState],
+  ['eltex-port-diagnostic', mod.eltexPortDiagnosticScenario.initialState],
+  ['mixed-cisco-eltex-vlan', mod.ciscoEltexVlanDiagnosticScenario.initialState],
 ];
 
 // Add a synthetic custom-ID 4-switch + router topology to guarantee non-hardcoded layout

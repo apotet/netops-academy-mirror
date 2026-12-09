@@ -917,9 +917,9 @@ export const TopologyCanvas: React.FC<TopologyCanvasProps> = ({
       </div>
 
       {eltexPorts.length > 0 && (
-        <ul aria-label="Порты Eltex" className="shrink-0 flex flex-wrap gap-2 px-3 py-1.5 text-xs text-stone-700 dark:text-[#e7e1d6]">
+        <ul aria-label="Порты Eltex" className="shrink-0 flex flex-wrap gap-x-4 gap-y-2 px-3 py-2 border-t border-[#dfd8c8] dark:border-[#35312b] text-xs text-stone-700 dark:text-[#e7e1d6]">
           {eltexPorts.map((port) => (
-            <li key={port.name} className="font-mono">
+            <li key={port.name} className="font-mono whitespace-nowrap">
               {port.name.replace(/^GigabitEthernet/i, 'gi')} · admin {port.adminUp ? 'up' : 'down'}
             </li>
           ))}
