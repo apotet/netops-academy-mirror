@@ -5,6 +5,7 @@ import {
   ChevronDown,
   ChevronUp,
   Circle,
+  Ellipsis,
   Eraser,
   FolderKanban,
   Layers,
@@ -214,6 +215,9 @@ export const MinimalLinuxLabWorkspace: React.FC<MinimalLinuxLabWorkspaceProps> =
   const [openTab, setOpenTab] = useState<TopPanelTab>(sandboxConsole ? null : 'task');
   const [taskVerbosity, setTaskVerbosity] = useState<'short' | 'detailed'>('short');
   const [tracksOpen, setTracksOpen] = useState(false);
+  const [mobileActionsOpen, setMobileActionsOpen] = useState(false);
+  const mobileActionsRef = useRef<HTMLDivElement>(null);
+  const mobileActionsButtonRef = useRef<HTMLButtonElement>(null);
   const [topologyOpen, setTopologyOpen] = useState(false);
   const [inspectorOpen, setInspectorOpen] = useState(false);
   const [inspectorTab, setInspectorTab] = useState<MinimalLinuxInspectorTab>('vfs');
@@ -227,6 +231,7 @@ export const MinimalLinuxLabWorkspace: React.FC<MinimalLinuxLabWorkspaceProps> =
     setLearnHintOpen(false);
     setGoalPulse(null);
     setTracksOpen(false);
+    setMobileActionsOpen(false);
     if (isExam && openTab === 'hints') setOpenTab('task');
   }, [scenarioId, resetIndex, isExam]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -239,6 +244,26 @@ export const MinimalLinuxLabWorkspace: React.FC<MinimalLinuxLabWorkspaceProps> =
     }
     prevFsRef.current = isFullscreen;
   }, [isFullscreen]);
+
+  useEffect(() => {
+    if (!mobileActionsOpen) return;
+    const onOutside = (event: PointerEvent) => {
+      if (!mobileActionsRef.current?.contains(event.target as Node)) setMobileActionsOpen(false);
+    };
+    const onEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      event.stopPropagation();
+      setMobileActionsOpen(false);
+      mobileActionsButtonRef.current?.focus({ preventScroll: true });
+    };
+    document.addEventListener('pointerdown', onOutside);
+    document.addEventListener('keydown', onEscape, true);
+    return () => {
+      document.removeEventListener('pointerdown', onOutside);
+      document.removeEventListener('keydown', onEscape, true);
+    };
+  }, [mobileActionsOpen]);
 
   // Auto-open task panel when exam verdict arrives so user immediately sees results
   useEffect(() => {
@@ -1636,12 +1661,14 @@ export const MinimalLinuxLabWorkspace: React.FC<MinimalLinuxLabWorkspaceProps> =
     );
   }
 
+  const mobileToolButton =
+    'border-[#cfc6b4] dark:border-[#35312b] bg-[#fcfaf4] dark:bg-[#1b1916] text-stone-800 dark:text-[#e7e1d6] hover:bg-[#ede7da] dark:hover:bg-[#24211c]';
   // NORMAL VIEW — Single-Row Toolbar + Collapsible Track Filter + Compact Context Strip + Full-Width Pure Black Terminal
   return (
     <>
       <div className="space-y-2">
-        <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#dfd8c8] dark:border-[#35312b]">
-          <div className="flex flex-wrap items-center gap-2 min-w-0">
+        <div className={`flex ${isMobile ? 'flex-col items-stretch' : 'flex-wrap items-center justify-between'} gap-2 pb-2 border-b border-[#dfd8c8] dark:border-[#35312b]`}>
+          <div className={`flex ${isMobile ? 'flex-nowrap' : 'flex-wrap'} items-center gap-2 min-w-0`}>
             {!sandboxConsole && <button
               type="button"
               aria-expanded={tracksOpen}
@@ -1658,10 +1685,10 @@ export const MinimalLinuxLabWorkspace: React.FC<MinimalLinuxLabWorkspaceProps> =
                 className={`w-3.5 h-3.5 transition-transform ${tracksOpen ? 'rotate-180' : ''}`}
               />
             </button>}
-            <div className="min-w-0">{scenarioSelector}</div>
+            <div className={isMobile ? "min-w-0 flex-1" : "min-w-0"}>{scenarioSelector}</div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+          <div className={`flex items-center gap-1.5 ${isMobile ? 'min-w-0 flex-nowrap' : 'flex-wrap shrink-0'}`}>
             {hasGoals && (
               <div
                 role="group"
@@ -1680,7 +1707,7 @@ export const MinimalLinuxLabWorkspace: React.FC<MinimalLinuxLabWorkspaceProps> =
                     type="button"
                     aria-pressed={mode === id}
                     onClick={() => onModeChange(id)}
-                    className={`px-2.5 py-1 text-xs font-medium rounded whitespace-nowrap transition-colors ${
+                    className={`${isMobile ? 'px-2' : 'px-2.5'} py-1 text-xs font-medium rounded whitespace-nowrap transition-colors ${
                       mode === id
                         ? 'bg-[#fcfaf4] dark:bg-[#2a2620] text-stone-950 dark:text-[#f5f0e6] shadow-xs'
                         : 'text-stone-600 dark:text-[#9e9688] hover:text-stone-900 dark:hover:text-[#f5f0e6]'
@@ -1692,51 +1719,107 @@ export const MinimalLinuxLabWorkspace: React.FC<MinimalLinuxLabWorkspaceProps> =
               </div>
             )}
 
-            <button
-              type="button"
-              onClick={() => {
-                setInspectorOpen(false);
-                setTopologyOpen(true);
-              }}
-              title="Открыть схему сети (Alt+M)"
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md border border-[#cfc6b4] dark:border-[#35312b] bg-[#fcfaf4] dark:bg-[#1b1916] text-stone-800 dark:text-[#e7e1d6] hover:bg-[#ede7da] dark:hover:bg-[#24211c] whitespace-nowrap transition-colors"
-            >
-              <Network className="w-3.5 h-3.5" />
-              <span>Схема</span>
-            </button>
+            {isMobile ? (
+              <div className="flex shrink-0 items-center gap-1.5 ml-auto">
+                <button
+                  type="button"
+                  onClick={() => {
+                    onReset();
+                    window.requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }));
+                  }}
+                  title={sandboxConsole ? 'Сбросить все узлы Sandbox' : 'Сбросить хост'}
+                  className={`inline-flex items-center gap-1 rounded-md border px-2 py-1.5 text-xs font-medium whitespace-nowrap ${mobileToolButton}`}
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>Сброс</span>
+                </button>
+                <div className="relative" ref={mobileActionsRef}>
+                  <button
+                    type="button"
+                    ref={mobileActionsButtonRef}
+                    aria-label="Ещё действия"
+                    aria-expanded={mobileActionsOpen}
+                    aria-controls={mobileActionsOpen ? 'linux-mobile-actions' : undefined}
+                    onClick={() => setMobileActionsOpen((open) => !open)}
+                    className={`inline-flex items-center justify-center rounded-md border px-2 py-1.5 text-xs font-medium ${mobileToolButton}`}
+                  >
+                    <Ellipsis className="w-4 h-4" />
+                  </button>
+                  {mobileActionsOpen && (
+                    <div
+                      id="linux-mobile-actions"
+                      role="group"
+                      aria-label="Действия стенда"
+                      className="absolute right-0 top-full z-50 mt-1 w-40 rounded-md border border-[#dfd8c8] dark:border-[#35312b] bg-[#fcfaf4] dark:bg-[#1b1916] p-1 shadow-md"
+                    >
+                      {([
+                        { label: 'Схема', Icon: Network, run: () => { setInspectorOpen(false); setTopologyOpen(true); } },
+                        { label: 'Инспектор', Icon: Layers, run: () => { setTopologyOpen(false); setInspectorOpen(true); } },
+                        { label: 'Весь экран', Icon: Maximize2, run: () => onToggleFullscreen(true) },
+                      ]).map(({ label, Icon, run }) => (
+                        <button
+                          key={label}
+                          type="button"
+                          onClick={() => { setMobileActionsOpen(false); run(); }}
+                          className="flex w-full items-center gap-2 rounded px-2.5 py-2 text-left text-xs font-medium text-stone-800 dark:text-[#e7e1d6] hover:bg-[#ede7da] dark:hover:bg-[#24211c] focus-visible:outline focus-visible:outline-1"
+                        >
+                          <Icon className="w-3.5 h-3.5" />
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setInspectorOpen(false);
+                    setTopologyOpen(true);
+                  }}
+                  title="Открыть схему сети (Alt+M)"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md border border-[#cfc6b4] dark:border-[#35312b] bg-[#fcfaf4] dark:bg-[#1b1916] text-stone-800 dark:text-[#e7e1d6] hover:bg-[#ede7da] dark:hover:bg-[#24211c] whitespace-nowrap transition-colors"
+                >
+                  <Network className="w-3.5 h-3.5" />
+                  <span>Схема</span>
+                </button>
 
-            <button
-              type="button"
-              onClick={() => {
-                setTopologyOpen(false);
-                setInspectorOpen(true);
-              }}
-              title="Открыть системный инспектор (Alt+I)"
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md border border-[#cfc6b4] dark:border-[#35312b] bg-[#fcfaf4] dark:bg-[#1b1916] text-stone-800 dark:text-[#e7e1d6] hover:bg-[#ede7da] dark:hover:bg-[#24211c] whitespace-nowrap transition-colors"
-            >
-              <Layers className="w-3.5 h-3.5" />
-              <span>Инспектор</span>
-            </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTopologyOpen(false);
+                    setInspectorOpen(true);
+                  }}
+                  title="Открыть системный инспектор (Alt+I)"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md border border-[#cfc6b4] dark:border-[#35312b] bg-[#fcfaf4] dark:bg-[#1b1916] text-stone-800 dark:text-[#e7e1d6] hover:bg-[#ede7da] dark:hover:bg-[#24211c] whitespace-nowrap transition-colors"
+                >
+                  <Layers className="w-3.5 h-3.5" />
+                  <span>Инспектор</span>
+                </button>
 
-            <button
-              type="button"
-              onClick={onReset}
-              title={sandboxConsole ? "Сбросить все узлы Sandbox" : "Сбросить хост"}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md border border-[#cfc6b4] dark:border-[#35312b] bg-[#fcfaf4] dark:bg-[#1b1916] text-stone-800 dark:text-[#e7e1d6] hover:bg-[#ede7da] dark:hover:bg-[#24211c] whitespace-nowrap transition-colors"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Сброс</span>
-            </button>
+                <button
+                  type="button"
+                  onClick={onReset}
+                  title={sandboxConsole ? "Сбросить все узлы Sandbox" : "Сбросить хост"}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md border border-[#cfc6b4] dark:border-[#35312b] bg-[#fcfaf4] dark:bg-[#1b1916] text-stone-800 dark:text-[#e7e1d6] hover:bg-[#ede7da] dark:hover:bg-[#24211c] whitespace-nowrap transition-colors"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Сброс</span>
+                </button>
 
-            <button
-              type="button"
-              onClick={() => onToggleFullscreen(true)}
-              title="Полный экран (Alt+F)"
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md bg-stone-900 dark:bg-[#f5f0e6] text-stone-50 dark:text-[#131210] hover:bg-stone-800 dark:hover:bg-white whitespace-nowrap transition-colors"
-            >
-              <Maximize2 className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Весь экран</span>
-            </button>
+                <button
+                  type="button"
+                  onClick={() => onToggleFullscreen(true)}
+                  title="Полный экран (Alt+F)"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md bg-stone-900 dark:bg-[#f5f0e6] text-stone-50 dark:text-[#131210] hover:bg-stone-800 dark:hover:bg-white whitespace-nowrap transition-colors"
+                >
+                  <Maximize2 className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Весь экран</span>
+                </button>
+              </>
+            )}
           </div>
         </div>
 
