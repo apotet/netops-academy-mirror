@@ -36,7 +36,7 @@ type StudioTab =
 
 const LAB_ITEMS: readonly (LabNavItem<Exclude<StudioTab, 'hub'>> & { readonly shortMeta: string })[] = [
   { id: 'network-cli', label: 'Network CLI', shortMeta: '56 сценариев Cisco · 7 лаб Eltex · 3 смешанных стенда · Полигон' },
-  { id: 'linux-lab', label: 'Linux Lab', shortMeta: '37 сценариев (10 треков) · POSIX VFS + LVM/Nginx/TLS/Squid/sudo/systemd/VLAN/DNS/SSH/ufw/NAT/Cisco' },
+  { id: 'linux-lab', label: 'Linux Lab', shortMeta: '39 сценариев (10 треков) · POSIX VFS + LVM/Nginx/TLS/Squid/sudo/systemd/VLAN/DNS/SSH/ufw/NAT/Cisco' },
   {
     id: 'ip-lab',
     label: 'IP Lab',

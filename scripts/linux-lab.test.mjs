@@ -1756,7 +1756,7 @@ assert.equal(LINUX_TRACKS.length, 10);
   console.log('PASS [Wave 2 · 9.3]: strongSwan <-> Cisco ISR IPsec S2S PASS + Trap 1 (one-sided) + Trap 2 (QM_IDLE + TS_UNACCEPTABLE) + Trap 3 (encaps/decaps both sides)');
 }
 
-assert.equal(LINUX_SCENARIO_CATALOG.length, 37);
+assert.equal(LINUX_SCENARIO_CATALOG.length, 39);
 assert.equal(LINUX_TRACKS.length, 10);
 for (const s of LINUX_SCENARIO_CATALOG) {
   const visibleBrief = s.brief ?? s.description;
@@ -1923,7 +1923,7 @@ for (const scenario of LINUX_SCENARIO_CATALOG) {
     assert(measureJsonStateBudget(snapshot.state).withinCoreLimit, scenario.id);
     const restoredState = JSON.parse(JSON.stringify(state));
     assert(buildLinuxObservation(scenario, restoredState, 'test-attempt', 0).observation.passed, scenario.id);
-    console.log('PASS [Batch 7a · ' + scenario.code + ']: reference commands, grading, snapshot, reopen');
+    console.log('PASS [Track 8 · ' + scenario.code + ']: reference commands, grading, snapshot, reopen');
     continue;
   }
   let passes = 0;
@@ -2141,4 +2141,4 @@ for (const scenario of LINUX_SCENARIO_CATALOG) {
   }
 }
 
-console.log('PASS: Linux Lab catalog 37/37 across 10 tracks + Wave-1/Wave-2 traps (incl. 7.1/7.2/9.3) + 9/9 audit hardening negative tests + topology link guards + completed reopen (incl. 7.1/7.2/9.3/5.3/6.1) + snapshot budgets OK');
+console.log('PASS: Linux Lab catalog 39/39 across 10 tracks + Wave-1/Wave-2 traps (incl. 7.1/7.2/9.3) + 9/9 audit hardening negative tests + topology link guards + completed reopen (incl. 7.1/7.2/9.3/5.3/6.1) + snapshot budgets OK');

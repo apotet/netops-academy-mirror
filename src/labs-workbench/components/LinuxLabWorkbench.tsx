@@ -2363,6 +2363,7 @@ export const LinuxLabWorkbench: React.FC<LinuxLabWorkbenchProps> = ({
         scenarioTitle={drillTitle(scenario.title)}
         brief={isDrill ? drillBrief(scenario.brief ?? scenario.description) : (scenario.brief ?? scenario.description)}
         description={isDrill ? drillBrief(scenario.description) : scenario.description}
+        showDetailsInDrill={scenario.showDetailsInDrill}
         compatNote={scenario.compatNote}
         hintText={scenario.hint}
         referenceSolution={scenario.referenceSolution ?? []}

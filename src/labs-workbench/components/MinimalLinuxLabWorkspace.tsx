@@ -52,6 +52,7 @@ export interface MinimalLinuxLabWorkspaceProps {
   readonly scenarioTitle: string;
   readonly brief: string;
   readonly description: string;
+  readonly showDetailsInDrill?: boolean;
   readonly compatNote?: string;
   readonly hintText: string;
   readonly referenceSolution: readonly string[];
@@ -137,6 +138,7 @@ export const MinimalLinuxLabWorkspace: React.FC<MinimalLinuxLabWorkspaceProps> =
   scenarioTitle,
   brief,
   description,
+  showDetailsInDrill,
   compatNote,
   hintText,
   referenceSolution,
@@ -459,7 +461,7 @@ export const MinimalLinuxLabWorkspace: React.FC<MinimalLinuxLabWorkspaceProps> =
       ? 'border-[#35312b] bg-[#1b1916] text-[#e7e1d6] hover:border-[#524b41] hover:text-white'
       : 'border-[#dfd8c8] dark:border-[#35312b] bg-[#f7f3ea] dark:bg-[#131210] text-stone-800 dark:text-[#e7e1d6] hover:border-[#bfb5a0] dark:hover:border-[#524b41]';
 
-    const effectiveDescription = isDrill ? brief : description;
+    const effectiveDescription = isDrill && !showDetailsInDrill ? brief : description;
     const hasDetailedDiff = effectiveDescription.trim() !== brief.trim();
 
     return (

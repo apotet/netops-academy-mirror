@@ -9,11 +9,16 @@
  *   connected to a Cisco switch!
  */
 
+import { runLinuxDeploy, type LinuxDeployState } from './linuxDeploy';
 import type { ContractRef, LabObservation, LabSnapshot } from '../core/labCoreContract';
 import { LINUX_LOG_PIPELINE_COMMANDS, runLinuxLogPipeline, type LinuxLogPipelineState } from './linuxLogPipeline';
 import { BACKUP_SCRIPT_PATH, backupNodeExecutable, backupScriptRepaired, simulateBackupScript, type LinuxBackupScriptState } from './linuxBackupScript';
 import { LINUX_TRACK8_AUTOMATION_SCENARIOS } from './linuxAutomationScenarios';
+import { LINUX_GIT_83_SCENARIO } from './linuxGitScenario';
+import { LINUX_DEPLOY_SCENARIO } from './linuxDeployScenario';
 import { LINUX_IPSEC_93_SCENARIO, LINUX_TRACK7_VPN_SCENARIOS } from './linuxVpnScenarios';
+
+import { runLinuxGit, type LinuxGitState } from './linuxGitEngine';
 
 export interface VfsNode {
   readonly kind: 'dir' | 'file';
@@ -894,7 +899,9 @@ export interface LinuxHostState {
   mangleRules?: LinuxIptablesMangleRule[];
   readOnlyNet?: boolean;
   backupScript?: LinuxBackupScriptState;
+  gitLab?: LinuxGitState;
   automationLog?: LinuxLogPipelineState;
+  deploy?: LinuxDeployState;
   logs: string[];
   flags: {
     readFiles: string[];
@@ -1328,7 +1335,7 @@ export const LINUX_TRACKS: readonly LinuxTrackMeta[] = [
     code: 'Трек 8',
     shortLabel: 'Трек 8 · Автоматизация, логи и контейнеры',
     title: 'Трек 8 · Автоматизация, логи и контейнеры',
-    description: 'Конвейеры для разбора журналов и ремонт скрипта проверки резервной копии.',
+    description: 'Конвейеры для журналов, ремонт Bash-скрипта, разрешение Git-конфликта и доставка релиза по сети.',
   },
   {
     id: 'track-9-integration',
@@ -1361,6 +1368,8 @@ export interface LinuxScenarioSpec {
   readonly hint: string;
   readonly referenceSolution?: readonly string[];
   readonly reviewRequiresAllGoals?: boolean;
+  /** Lab particulars, not a solution, may be needed in drill mode. */
+  readonly showDetailsInDrill?: boolean;
   readonly compatNote?: string;
   readonly suggestedCommands: readonly string[];
   readonly initialState: () => LinuxHostState;
@@ -2020,10 +2029,12 @@ export function completeLinuxInput(state: LinuxHostState, line: string): { line:
   const commandCatalog = state.automationLog
     ? [...LINUX_COMMANDS_CATALOG, ...LINUX_LOG_PIPELINE_COMMANDS]
     : state.backupScript ? [...LINUX_COMMANDS_CATALOG, 'bash'] : LINUX_COMMANDS_CATALOG;
-  if (!trimmedStart) return { line, options: [...commandCatalog] };
+  const availableCommands = state.gitLab ? [...commandCatalog, 'git']
+    : state.deploy ? [...commandCatalog, 'scp', 'rsync'] : commandCatalog;
+  if (!trimmedStart) return { line, options: [...availableCommands] };
   const parts = trimmedStart.split(/\s+/);
   if (parts.length === 1 && !line.endsWith(' ')) {
-    const matches = commandCatalog.filter((c) => c.startsWith(parts[0]));
+    const matches = availableCommands.filter((c) => c.startsWith(parts[0]));
     if (matches.length === 1) return { line: matches[0] + ' ', options: matches };
     return { line, options: matches };
   }
@@ -2271,6 +2282,19 @@ function executeLinuxCommandInternal(
     };
   }
 
+  if (next.deploy && !isSudo) {
+    const transfer = runLinuxDeploy(next, trimmed, resolveArgPath, (path) => {
+      const node = next.vfs[path];
+      return Boolean(node && !checkTraversal(permState(), path) && hasPerm(permState(), node, 4));
+    });
+    if (transfer) {
+      return {
+        nextState: next,
+        result: { ...transfer, mutated: JSON.stringify(next.deploy) !== JSON.stringify(state.deploy) },
+      };
+    }
+  }
+
   if (next.automationLog && !isSudo) {
     const pipeline = runLinuxLogPipeline(
       trimmed,
@@ -2362,8 +2386,23 @@ function executeLinuxCommandInternal(
       if (next.backupScript) {
         stdout.push('  Скрипты:        bash <файл>, ./<файл>, echo $?; для ручной записи используйте echo с > или >>.');
       }
+      if (next.gitLab) stdout.push('  Git: status, log --oneline, diff, branch, switch/checkout, add, restore --staged, commit -m');
+      if (next.deploy) stdout.push('  Доставка релиза: curl -i/-s/-v/-X/-H/-d, scp -i, rsync -avz --exclude --delete --delete-excluded (-n: предварительный просмотр).');
       if (next.automationLog) stdout.push('  Потоки текста: grep -E/-c/-v, awk, cut, sort -rn, uniq -c, head -n, > и >>');
       break;
+
+    case 'git': {
+      if (!next.gitLab) {
+        fail('git: command not found', 127);
+        break;
+      }
+      const git = runLinuxGit(next, args, resolveArgPath);
+      stdout = git.stdout;
+      stderr = git.stderr;
+      exitCode = git.exitCode;
+      mutated ||= git.mutated;
+      break;
+    }
 
     case 'pwd':
       stdout = [next.cwd];
@@ -11585,6 +11624,8 @@ export const LINUX_SCENARIO_CATALOG: readonly LinuxScenarioSpec[] = [
   // =========================================================================
   ...LINUX_TRACK7_VPN_SCENARIOS,
   ...LINUX_TRACK8_AUTOMATION_SCENARIOS,
+  LINUX_GIT_83_SCENARIO,
+  LINUX_DEPLOY_SCENARIO,
   {
     id: 'linux-cross-topology-vlan',
     revision: 1,
