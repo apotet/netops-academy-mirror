@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>VM 01 · Первый инцидент Linux · NetOps Academy</title>
+  <style>
+    :root{color-scheme:light dark;--bg:#faf8f4;--card:#fffdf9;--ink:#26231f;--muted:#61594d;--line:#ded5c6;--accent:#1e3a8a}
+    @media(prefers-color-scheme:dark){:root{--bg:#131210;--card:#1b1916;--ink:#f5f0e6;--muted:#c9bfae;--line:#39342b;--accent:#93c5fd}}
+    *{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--bg);font:1rem/1.55 system-ui,sans-serif}
+    main{max-width:48rem;margin:auto;padding:1.5rem 1rem 3rem}header{padding:.5rem 0 1rem;border-bottom:1px solid var(--line)}
+    h1,h2{font-family:Georgia,serif;line-height:1.15}h1{font-size:clamp(2rem,6vw,3rem);margin:.55rem 0 .8rem}h2{margin-top:0;color:var(--ink)}
+    a{color:var(--accent);text-underline-offset:.2em}a:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+    section{border:1px solid var(--line);background:var(--card);border-radius:.65rem;padding:1rem;margin-top:1rem}
+    li+li{margin-top:.6rem}.muted{color:var(--muted)}code{font-family:ui-monospace,monospace;overflow-wrap:anywhere}
+    .download{display:inline-block;font-weight:700;padding:.5rem .75rem;border:1px solid var(--accent);border-radius:.4rem;margin-top:.3rem}
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <a href="../../?tab=linux-lab&amp;route=beginner#practice">← Linux Lab · С нуля</a>
+    <p class="muted">NetOps Academy · Пилот VM 01 · 20–30 минут</p>
+    <h1>После правки конфига служба не запускается</h1>
+    <p>Первый инцидент в настоящем Linux после тренировок в браузере. Проходится на отдельной локальной виртуальной машине, не на сайте.</p>
+    <a class="download" href="./netops-vm01.zip" download>Скачать комплект VM 01 (.zip)</a>
+  </header>
+  <section aria-labelledby="prep">
+    <h2 id="prep">Подготовить стенд</h2>
+    <p>Нужна отдельная Ubuntu Server 24.04 VM с Python 3 и снимком. Клиент с Bash и curl работает на хосте или второй VM. Используйте Host-only либо проброс <code>127.0.0.1:18080 → 8080</code> только на хосте, без доступа из интернета.</p>
+    <p>Распакуйте архив в гостевой системе и внутри VM запустите <code>sudo bash prepare-vm.sh --isolated-vm</code>. После подтверждения учебного сбоя сделайте снимок для повторной попытки.</p>
+  </section>
+  <section aria-labelledby="incident">
+    <h2 id="incident">Карточка инцидента</h2>
+    <p>После изменения конфигурации служба <code>netops-vm01.service</code> перестала отвечать. Клиент ждёт HTTP-ответ на TCP 8080, путь <code>/health</code>. Другие службы и сеть менять нельзя.</p>
+    <ol>
+      <li>Подтвердите сбой с клиента и сохраните ошибку.</li>
+      <li>Найдите первопричину в журнале службы.</li>
+      <li>Сделайте копию конфига. Исправьте только причину и покажите разницу с копией.</li>
+      <li>Восстановите службу и повторите проверку с того же клиента.</li>
+    </ol>
+    <p><strong>Приёмка:</strong> отказ до правки, строка журнала, разница с копией и HTTP 200 с клиента. Один лишь статус <code>active</code> не считается.</p>
+    <p>Как запустить клиентскую проверку и вернуть снимок, описано в <code>README.md</code> внутри архива. Решения в карточке нет.</p>
+  </section>
+</main>
+</body>
+</html>
