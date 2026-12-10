@@ -1,0 +1,18 @@
+---
+- name: Manage the training application configuration
+  hosts: app_nodes
+  gather_facts: false
+  become: false
+  vars:
+    workers: 1
+  tasks:
+    - name: Validate the worker count
+      ansible.builtin.assert:
+        that:
+          - "workers is integer"
+          - "workers >= 1 and workers <= 8"
+    - name: Render config from the desired state
+      ansible.builtin.template:
+        src: app.ini.j2
+        dest: /home/netops/app/config.ini
+        mode: "0644"
