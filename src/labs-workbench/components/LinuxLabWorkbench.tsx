@@ -1,4 +1,3 @@
-import { PRACTICUMS, practicumHref } from './Practicums';
 import { LinuxSandboxWorkbench } from './LinuxSandboxWorkbench';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -2364,9 +2363,6 @@ const LinuxScenarioWorkbench: React.FC<LinuxLabWorkbenchProps & { onOpenSandbox:
               </li>
             ))}
           </ol>
-          <a className="block text-xs underline underline-offset-2" href={practicumHref(PRACTICUMS[0], mobileStudioProps?.isDark ?? false)}>
-            Дальше по желанию: VM 01 · Первый инцидент Linux (вне браузера · ZIP)
-          </a>
         </section>
       ) : (
       <>
@@ -2488,11 +2484,6 @@ const LinuxScenarioWorkbench: React.FC<LinuxLabWorkbenchProps & { onOpenSandbox:
                     </button>
                   );
                 })}
-                {track.id === 'track-8-automation' && (
-                  <a className="block px-2 py-1 text-xs underline underline-offset-2" href={practicumHref(PRACTICUMS[1], mobileStudioProps?.isDark ?? false)}>
-                    Ansible 01 · Два узла, один конфиг (вне браузера · ZIP)
-                  </a>
-                )}
               </div>
             </div>
           );
