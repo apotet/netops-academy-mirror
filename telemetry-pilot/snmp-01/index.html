@@ -1,56 +1,1075 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Ошибки порта при живом линке · NetOps Academy</title>
-<style>
-:root{color-scheme:light dark;--page:#faf8f4;--panel:#fffdf9;--ink:#27211b;--muted:#675c50;--border:#d8cdbf;--accent:#25417a;--green:#18623d;--ok:#e5f1e9}
-@media(prefers-color-scheme:dark){:root{--page:#131210;--panel:#1b1916;--ink:#f5ecde;--muted:#c4b6a6;--border:#534838;--accent:#a0c5ff;--green:#a4e5bd;--ok:#263b2d}}
-*{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--ink);font:16px/1.55 system-ui,sans-serif}main{width:min(100% - 32px,900px);margin:0 auto;padding:24px 0 48px}header{padding:20px 0 14px}h1,h2{font-family:Georgia,serif;line-height:1.13}h1{font-size:clamp(2rem,5vw,3.4rem);margin:10px 0 12px}h2{font-size:1.45rem;margin:0 0 8px}p{margin:.65rem 0}a{color:var(--accent)}.meta,.quiet{color:var(--muted);font-size:.88rem}.meta{letter-spacing:.1em;text-transform:uppercase}.panel{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:clamp(13px,3vw,22px);margin-top:12px}.row,.buttons{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.spread{justify-content:space-between}.chip{color:var(--green);background:var(--ok);padding:2px 8px;border-radius:5px;font-weight:650;font-size:.8rem}button{font:inherit;font-size:.9rem;cursor:pointer;border:1px solid var(--border);border-radius:7px;padding:7px 11px;background:var(--panel);color:var(--ink)}button[aria-pressed=true],.primary{border-color:var(--accent);color:var(--accent);font-weight:700}button:disabled{opacity:.62;cursor:not-allowed}button:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}table{width:100%;border-collapse:collapse;font-size:.88rem;font-variant-numeric:tabular-nums}th,td{text-align:right;border-bottom:1px solid var(--border);padding:7px 3px}th:first-child,td:first-child{text-align:left}th{font-weight:650}.space{margin:.8rem 0}.pill{font-size:.9rem;font-weight:650}.feedback{padding-top:8px;min-height:3em}.good{border-color:var(--green)}ol{margin:.45rem 0;padding-left:1.3rem}[hidden]{display:none!important}
-:root[data-theme="light"]{color-scheme:light;--page:#faf8f4;--panel:#fffdf9;--ink:#27211b;--muted:#675c50;--border:#d8cdbf;--accent:#25417a;--green:#18623d;--ok:#e5f1e9}:root[data-theme="dark"]{color-scheme:dark;--page:#131210;--panel:#1b1916;--ink:#f5ecde;--muted:#c4b6a6;--border:#534838;--accent:#a0c5ff;--green:#a4e5bd;--ok:#263b2d}.top-nav{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:0 0 12px;border-bottom:1px solid var(--border);font-size:.88rem}.top-nav-group{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.top-nav a{text-decoration:none;font-weight:500}.top-nav a:hover{text-decoration:underline;text-underline-offset:3px}.top-nav .sep{color:var(--muted)}</style><script>(function(){var keys=["netops_theme_v1","netops-academy-theme-v2","netops_51_theme","netops_labs_theme"];var t=null;try{var q=new URLSearchParams(location.search).get("theme");if(q==="dark"||q==="light"){t=q;for(var i=0;i<keys.length;i++)localStorage.setItem(keys[i],q);}else{for(var j=0;j<keys.length;j++){var v=localStorage.getItem(keys[j]);if(v==="dark"||v==="light"){t=v;break;}}}}catch(e){}if(t){document.documentElement.dataset.theme=t;}document.addEventListener("DOMContentLoaded",function(){var cur=document.documentElement.dataset.theme;if(!cur)return;document.querySelectorAll("a[data-practicum-nav]").forEach(function(a){var raw=a.getAttribute("href");if(!raw)return;var hi=raw.indexOf("#");var base=hi>=0?raw.slice(0,hi):raw;var hash=hi>=0?raw.slice(hi):"";var qi=base.indexOf("?");var p=qi>=0?base.slice(0,qi):base;var sp=new URLSearchParams(qi>=0?base.slice(qi+1):"");sp.set("theme",cur);a.setAttribute("href",p+"?"+sp.toString()+hash);});});})();</script></head>
-<body><main>
-<nav class="top-nav" aria-label="Навигация NetOps Academy"><div class="top-nav-group"><a data-practicum-nav href="../../?tab=practicums#practice">← К практикумам</a><span class="sep" aria-hidden="true">·</span><a data-practicum-nav href="../../#practice">Все стенды</a></div><a data-practicum-nav href="../flow-01/">Пилот 02 · NetFlow →</a></nav>
-<header><div class="meta">Мониторинг · Пилот 01 · 8 минут</div><h1>Линк поднят. Почему растут ошибки?</h1>
-<p>Linux-хост теряет часть трафика. На учебном коммутаторе оба порта <strong>UP</strong>. Сравните опросы, найдите проблемный порт и подтвердите восстановление на свежих данных под нагрузкой.</p>
-<p class="quiet">Симуляция: коммутатор и опросы не реальные. Здесь отрабатываем чтение метрик Zabbix/SNMP, не настройку сервера Zabbix.</p></header>
-<section class="panel" aria-labelledby="samples-title"><div class="row spread"><h2 id="samples-title">Опросы SNMP</h2><span class="pill" id="clock">00:00</span></div>
-<p class="quiet">Ошибки FCS на приёме · P1 и P2: <span class="chip">UP</span>. Один шаг симулирует 60 секунд.</p>
-<table aria-label="Замеры ошибок FCS и входящего трафика"><thead><tr><th scope="col">Время</th><th scope="col">P1 · FCS</th><th scope="col">P2 · FCS</th><th scope="col">RX · кадров</th></tr></thead><tbody id="samples"></tbody></table>
-<div class="row space"><button type="button" class="primary" id="poll">Следующий опрос · +60 с</button><span class="quiet" id="poll-state"></span></div>
-</section>
-<section class="panel" aria-labelledby="diag"><div class="row spread"><h2 id="diag">Диагностика</h2><span class="pill" id="score">Цели: 0/3</span></div>
-<p>Какой порт стоит проверять первым?</p><div class="buttons"><button type="button" data-port="P1" aria-pressed="false">P1</button><button type="button" data-port="P2" aria-pressed="false">P2</button></div>
-<div id="reason" hidden><p>Почему?</p><div class="buttons"><button type="button" data-reason="total">Накоплено больше всего ошибок</button><button type="button" data-reason="growth">Счётчик растёт под нагрузкой</button><button type="button" data-reason="link">Достаточно статуса UP</button></div></div>
-<div id="intervention" hidden><p>Что сделать на стенде?</p><div class="buttons"><button type="button" data-act="cycleCable">Подставить исправный патч-корд</button><button type="button" data-act="reset">Сбросить счётчики</button><button type="button" data-act="toggle" id="toggle">Отключить опрос</button></div></div>
-<p class="feedback" role="status" id="feedback"></p>
-<details><summary>Застрял? · 1</summary><p>Сравните соседние замеры. Большое число могло накопиться давно.</p></details>
-<details><summary>Застрял? · 2</summary><p>После замены линии возьмите новый базовый замер и проверьте ещё два интервала, когда счётчик трафика подтверждает нагрузку.</p></details>
-</section>
-<section class="panel good" id="result" hidden><h2>Инцидент закрыт</h2><p>Линк поднят, входящий трафик есть, а FCS не прибавились в двух последовательных интервалах после замены. Важен нулевой прирост в новых замерах, а не число, накопленное до ремонта.</p><details><summary>Разбор</summary><p>Важна не сумма, а прирост: разность соседних замеров нужно поделить на время между ними. Сброс счётчика разрывает ряд, а пауза опроса делает его устаревшим. На реальном устройстве рост FCS подсказывает, где проверять физику; сам по себе он не доказывает неисправность кабеля.</p></details></section>
-<p class="quiet"><a href="https://github.com/zabbix/zabbix/blob/master/templates/net/generic_snmp/README.md">Шаблон Zabbix Generic SNMP</a> показывает общие ошибки RX (<code>ifInErrors</code>). В этом учебном кейсе используется отдельный счётчик FCS (<code>dot3StatsFCSErrors</code>, <a href="https://www.rfc-editor.org/rfc/rfc3635.html">RFC 3635</a>), без привязки к модели коммутатора.</p>
-<button type="button" data-act="restart">Начать заново</button>
-</main><script type="module">
-import {newCase,step,progress} from './pilot.mjs';
-const $=id=>document.getElementById(id), fmt=new Intl.NumberFormat('ru-RU');
-let s=newCase();
-function render(){
- const goals=progress(s);
- $('clock').textContent=String(s.minute).padStart(2,'0')+':00';
- $('poll-state').textContent=s.polling?'Опрос включён':'Опрос выключен · замеры устаревают';
- $('samples').replaceChildren(...s.history.slice(-7).map(h=>{
- const tr=document.createElement('tr');for(const n of [String(h.minute).padStart(2,'0')+':00',fmt.format(h.counters.P1),fmt.format(h.counters.P2),h.rx?fmt.format(h.rx):'—']) {
- const td=document.createElement('td');td.textContent=n;tr.append(td);}return tr;}));
- $('score').textContent='Цели: '+goals.filter(Boolean).length+'/3';
- $('reason').hidden=!s.port||s.repaired;
- $('intervention').hidden=!s.diagnosis;
- $('feedback').textContent=s.feedback;
- $('result').hidden=!goals.every(Boolean);
- $('toggle').textContent=s.polling?'Отключить опрос':'Включить опрос';
- document.querySelector('[data-act=cycleCable]').disabled=s.repaired;
- document.querySelectorAll('[data-port]').forEach(b=>{b.setAttribute('aria-pressed',String(s.port===b.dataset.port));b.disabled=s.repaired;});
-}
-function act(type, data={}){s=step(s,{type,...data});render();}
-$('poll').addEventListener('click',()=>act('poll'));
-document.querySelectorAll('[data-act]').forEach(b=>b.addEventListener('click',()=>act(b.dataset.act)));
-document.querySelectorAll('[data-port]').forEach(b=>b.addEventListener('click',()=>act('select',{port:b.dataset.port})));
-document.querySelectorAll('[data-reason]').forEach(b=>b.addEventListener('click',()=>act('reason',{reason:b.dataset.reason})));
-render();
-</script></body></html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>SNMP 01 · Ошибки порта при живом линке · NetOps Academy</title>
+  <link rel="stylesheet" href="../../net05-5-1-preview-v2/editorial-fonts-a512c32669.css">
+  <script>
+    (function () {
+      var keys = ['netops_theme_v1', 'netops-academy-theme-v2', 'netops_51_theme', 'netops_labs_theme'];
+      var theme = null;
+      try {
+        var q = new URLSearchParams(location.search).get('theme');
+        if (q === 'dark' || q === 'light') {
+          theme = q;
+          for (var i = 0; i < keys.length; i++) localStorage.setItem(keys[i], q);
+        } else {
+          for (var j = 0; j < keys.length; j++) {
+            var v = localStorage.getItem(keys[j]);
+            if (v === 'dark' || v === 'light') { theme = v; break; }
+          }
+        }
+      } catch (e) {}
+      if (!theme && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        theme = 'dark';
+      }
+      document.documentElement.dataset.theme = theme || 'light';
+    })();
+  </script>
+  <style>
+    :root {
+      color-scheme: light;
+      --font-serif: "Source Serif 4", Georgia, "Times New Roman", serif;
+      --font-sans: "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      --canvas: #faf8f4;
+      --header-bg: rgba(252, 250, 246, 0.94);
+      --ribbon-bg: #f3efe7;
+      --surface: #fffdf9;
+      --surface-soft: #f3efe7;
+      --surface-code: #f1ece2;
+      --border: #dcd4c6;
+      --border-subtle: #e9e2d6;
+      --ink: #1c1917;
+      --ink-body: #292524;
+      --ink-secondary: #57534e;
+      --ink-muted: #6e6860;
+      --accent: #1e3a8a;
+      --accent-hover: #172e6e;
+      --accent-soft: #ecf0fa;
+      --accent-border: #c7d4ec;
+      --accent-ink: #fffdf9;
+      --ok-ink: #14532d;
+      --ok-tint: #eaf5ee;
+      --ok-border: #bad8c4;
+      --warn-ink: #92400e;
+      --warn-tint: #fef5e7;
+      --warn-border: #e9cfa4;
+      --err-ink: #991b1b;
+      --err-tint: #fdf2f2;
+      --err-border: #e8c4c4;
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --ease: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    html[data-theme="dark"] {
+      color-scheme: dark;
+      --canvas: #131210;
+      --header-bg: rgba(22, 20, 17, 0.94);
+      --ribbon-bg: #181613;
+      --surface: #1b1916;
+      --surface-soft: #22201c;
+      --surface-code: #24211c;
+      --border: #35312b;
+      --border-subtle: #282520;
+      --ink: #f5f0e6;
+      --ink-body: #e5dfd3;
+      --ink-secondary: #bfb7a9;
+      --ink-muted: #9e9688;
+      --accent: #93c5fd;
+      --accent-hover: #bfdbfe;
+      --accent-soft: #1b273a;
+      --accent-border: #2f466b;
+      --accent-ink: #0f172a;
+      --ok-ink: #6ee7b7;
+      --ok-tint: #122720;
+      --ok-border: #244f3f;
+      --warn-ink: #fcd34d;
+      --warn-tint: #2a2112;
+      --warn-border: #56411f;
+      --err-ink: #fca5a5;
+      --err-tint: #2b1718;
+      --err-border: #5c2a2c;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--canvas);
+      color: var(--ink-body);
+      font-family: var(--font-sans);
+      font-size: 15px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    html[data-theme="dark"] body { letter-spacing: 0.006em; }
+    a { color: var(--accent); text-underline-offset: 3px; }
+    a:focus-visible, button:focus-visible, summary:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.87em;
+      background: var(--surface-code);
+      padding: 0.12em 0.38em;
+      border-radius: 4px;
+      border: none;
+      font-variant-numeric: tabular-nums;
+    }
+    [hidden] { display: none !important; }
+
+    /* Top Bar — exact NetOps Academy 3-zone contract */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--header-bg);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 0 clamp(16px, 2.4vw, 32px);
+      height: 58px;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 20px;
+    }
+    .wordmark {
+      justify-self: start;
+      font-family: var(--font-serif);
+      font-weight: 600;
+      font-size: 19px;
+      letter-spacing: -0.01em;
+      color: var(--ink);
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .topbar-nav {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+    }
+    .topbar-link {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      height: 58px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      text-decoration: none;
+      white-space: nowrap;
+      transition: color 0.16s var(--ease);
+    }
+    .topbar-link:hover { color: var(--ink); }
+    .topbar-link[aria-current="page"] { color: var(--accent); }
+    .topbar-link[aria-current="page"]::after {
+      content: "";
+      position: absolute;
+      left: 0; right: 0; bottom: 0;
+      height: 2px;
+      background: var(--accent);
+    }
+    .topbar-actions { justify-self: end; display: flex; align-items: center; }
+    .theme-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 36px;
+      padding: 6px 13px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: border-color 0.16s var(--ease), background-color 0.16s var(--ease);
+    }
+    .theme-btn:hover { border-color: var(--accent); background: var(--surface-soft); }
+
+    /* Context Ribbon */
+    .context-ribbon {
+      background: var(--ribbon-bg);
+      border-bottom: 1px solid var(--border);
+    }
+    .context-ribbon-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 8px clamp(16px, 2.4vw, 32px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 13px;
+    }
+    .ribbon-left, .ribbon-right {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      flex-wrap: wrap;
+    }
+    .ribbon-link {
+      color: var(--ink);
+      font-weight: 600;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .ribbon-link:hover { color: var(--accent); text-decoration: underline; }
+    .ribbon-sep { color: var(--ink-muted); }
+    .ribbon-crumb { color: var(--ink-secondary); }
+    .ribbon-sibling {
+      color: var(--accent);
+      font-weight: 600;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .ribbon-sibling:hover { text-decoration: underline; }
+
+    /* Main Workspace Container */
+    .workspace {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 20px clamp(16px, 2.4vw, 32px) 48px;
+    }
+
+    /* Editorial Incident Header */
+    .case-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 18px 28px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 18px;
+    }
+    .case-header-copy { max-width: 720px; }
+    .kicker {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-muted);
+      margin: 0 0 8px;
+    }
+    .kicker-code {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ok-ink);
+      font-variant-numeric: tabular-nums;
+    }
+    h1 {
+      font-family: var(--font-serif);
+      font-weight: 600;
+      font-size: clamp(27px, 3vw, 36px);
+      line-height: 1.16;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+      margin: 0 0 10px;
+      text-wrap: balance;
+    }
+    .case-lead {
+      font-size: 15.5px;
+      line-height: 1.62;
+      color: var(--ink-secondary);
+      margin: 0;
+    }
+    .case-lead strong { color: var(--ink); font-weight: 600; }
+    .case-note {
+      font-size: 13px;
+      color: var(--ink-muted);
+      margin: 8px 0 0;
+    }
+
+    /* Live Status Ledger (Zero-pill) */
+    .status-ledger {
+      display: flex;
+      align-items: stretch;
+      gap: 20px;
+      padding: 12px 16px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      flex-shrink: 0;
+    }
+    .ledger-cell { display: flex; flex-direction: column; gap: 3px; }
+    .ledger-cell + .ledger-cell {
+      padding-left: 20px;
+      border-left: 1px solid var(--border-subtle);
+    }
+    .ledger-label {
+      font-size: 12px;
+      color: var(--ink-muted);
+      font-weight: 500;
+    }
+    .ledger-value {
+      font-family: var(--font-sans);
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+    .goal-track {
+      display: flex;
+      gap: 4px;
+      margin-top: 3px;
+    }
+    .goal-seg {
+      width: 22px;
+      height: 4px;
+      border-radius: 2px;
+      background: var(--border);
+      transition: background-color 0.2s var(--ease);
+    }
+    .goal-seg.done { background: var(--ok-ink); }
+
+    /* Two-Column Engineering Workbench */
+    .workbench-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.32fr) minmax(320px, 0.88fr);
+      gap: 24px;
+      align-items: start;
+    }
+    .stage-col, .deck-col {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      min-width: 0;
+    }
+
+    /* Editorial Surface Panel (Single elevation) */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px 20px;
+    }
+    .panel.good {
+      border-color: var(--ok-border);
+      background: var(--ok-tint);
+    }
+    .panel-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .panel-head h2 {
+      font-family: var(--font-serif);
+      font-weight: 600;
+      font-size: 21px;
+      line-height: 1.24;
+      letter-spacing: -0.01em;
+      color: var(--ink);
+      margin: 0;
+    }
+    .panel-sub {
+      font-size: 13px;
+      color: var(--ink-muted);
+      margin: 0;
+    }
+
+    /* Live Switch Port Strip */
+    .port-strip {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .port-card {
+      padding: 12px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border-subtle);
+      background: var(--canvas);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: border-color 0.16s var(--ease);
+    }
+    .port-card.is-selected { border-color: var(--accent); }
+    .port-card.is-repaired { border-color: var(--ok-border); }
+    .port-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .port-name {
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .port-link-state {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ok-ink);
+    }
+    .port-metrics {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12.5px;
+      color: var(--ink-secondary);
+    }
+    .port-delta {
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-secondary);
+    }
+    .port-delta.is-rising { color: var(--err-ink); }
+    .port-delta.is-clean { color: var(--ok-ink); }
+
+    /* Live SVG Rate Chart */
+    .chart-frame {
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      background: var(--canvas);
+      padding: 12px 14px 10px;
+      margin-bottom: 16px;
+    }
+    .chart-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+      font-size: 12.5px;
+      color: var(--ink-secondary);
+    }
+    .chart-legend {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+    .legend-key {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .legend-swatch {
+      width: 10px;
+      height: 3px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+    .chart-svg {
+      width: 100%;
+      height: 98px;
+      display: block;
+    }
+
+    /* Editorial Table */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--canvas);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+      font-variant-numeric: tabular-nums;
+    }
+    thead th {
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      text-align: right;
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-soft);
+      white-space: nowrap;
+    }
+    thead th:first-child { text-align: left; }
+    tbody td {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      text-align: right;
+      padding: 7px 12px;
+      border-bottom: 1px solid var(--border-subtle);
+      color: var(--ink);
+      white-space: nowrap;
+    }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody td:first-child { text-align: left; color: var(--ink-secondary); }
+    tbody tr:last-child td { font-weight: 600; }
+
+    /* Controls & Buttons */
+    .poll-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+    .poll-state {
+      font-size: 13px;
+      color: var(--ink-muted);
+    }
+    .poll-state.is-paused { color: var(--warn-ink); font-weight: 600; }
+
+    button {
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--canvas);
+      color: var(--ink);
+      padding: 9px 14px;
+      min-height: 40px;
+      line-height: 1.3;
+      transition: border-color 0.15s var(--ease), background-color 0.15s var(--ease), color 0.15s var(--ease);
+    }
+    button:hover:not(:disabled) {
+      border-color: var(--accent);
+      background: var(--surface-soft);
+    }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-ink);
+    }
+    button.primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+    button[aria-pressed="true"] {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* Diagnostic Steps */
+    .step-block { padding-top: 14px; margin-top: 14px; border-top: 1px solid var(--border-subtle); }
+    .step-block:first-of-type { padding-top: 0; margin-top: 0; border-top: none; }
+    .step-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink);
+      margin: 0 0 10px;
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+    .step-num {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-muted);
+    }
+    .port-btn-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .choice-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .choice-stack button {
+      text-align: left;
+      width: 100%;
+    }
+
+    /* Quiet Feedback Note */
+    .feedback-box {
+      margin-top: 16px;
+      padding: 12px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border-subtle);
+      background: var(--canvas);
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: var(--ink-body);
+      min-height: 54px;
+    }
+    .feedback-box:empty::before {
+      content: "Соберите хотя бы два замера опроса SNMP, затем выберите проблемный порт.";
+      color: var(--ink-muted);
+    }
+
+    /* Hints Accordion */
+    .hints-group {
+      margin-top: 14px;
+      border-top: 1px solid var(--border-subtle);
+      padding-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    details {
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      background: var(--canvas);
+      padding: 8px 12px;
+    }
+    summary {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    summary::-webkit-details-marker { display: none; }
+    summary::after { content: "+"; font-family: var(--font-mono); color: var(--ink-muted); }
+    details[open] summary::after { content: "−"; }
+    details p {
+      margin: 8px 0 2px;
+      font-size: 13.5px;
+      color: var(--ink-secondary);
+      line-height: 1.58;
+    }
+
+    /* Result & Footer */
+    .result-head {
+      font-family: var(--font-serif);
+      font-weight: 600;
+      font-size: 21px;
+      color: var(--ok-ink);
+      margin: 0 0 8px;
+    }
+    .result-body {
+      margin: 0 0 12px;
+      font-size: 14.5px;
+      color: var(--ink-body);
+    }
+    .deck-footer {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .ref-footnote {
+      margin-top: 22px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      font-size: 12.5px;
+      color: var(--ink-muted);
+      line-height: 1.6;
+    }
+
+    @media (max-width: 960px) {
+      .workbench-grid { grid-template-columns: 1fr; }
+      .topbar-nav { display: none; }
+      .topbar-inner { grid-template-columns: 1fr auto; }
+    }
+    @media (max-width: 560px) {
+      .port-strip { grid-template-columns: 1fr; }
+      .status-ledger { width: 100%; justify-content: space-between; }
+      .context-ribbon-inner { font-size: 12px; padding: 7px 16px; }
+      .ribbon-sep { display: none; }
+      .ribbon-crumb { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="wordmark" data-practicum-nav href="../../#overview">NetOps Academy</a>
+      <nav class="topbar-nav" aria-label="Разделы платформы">
+        <a class="topbar-link" data-practicum-nav href="../../#overview">Обзор</a>
+        <a class="topbar-link" data-practicum-nav href="../../#map">Карта</a>
+        <a class="topbar-link" data-practicum-nav href="../../#textbook">Учебник</a>
+        <a class="topbar-link" data-practicum-nav href="../../?tab=practicums#practice" aria-current="page">Практика</a>
+        <a class="topbar-link" data-practicum-nav href="../../#progress">Прогресс</a>
+      </nav>
+      <div class="topbar-actions">
+        <button type="button" class="theme-btn" id="themeToggle" aria-label="Переключить цветовую тему">
+          <span id="themeIcon" aria-hidden="true">&#9790;</span>
+          <span id="themeLabel">Тёмная</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="context-ribbon">
+    <div class="context-ribbon-inner">
+      <div class="ribbon-left">
+        <a class="ribbon-link" data-practicum-nav href="../../?tab=practicums#practice">← К практикумам</a>
+        <span class="ribbon-sep" aria-hidden="true">·</span>
+        <span class="ribbon-crumb">OPS-X · Мониторинг и телеметрия · SNMP 01</span>
+      </div>
+      <div class="ribbon-right">
+        <a class="ribbon-sibling" data-practicum-nav href="../flow-01/">Практикум 02 · NetFlow →</a>
+      </div>
+    </div>
+  </div>
+
+  <main class="workspace">
+    <header class="case-header">
+      <div class="case-header-copy">
+        <p class="kicker">
+          <span class="kicker-code">SNMP 01</span>
+          <span aria-hidden="true">·</span>
+          <span>Мониторинг и телеметрия</span>
+          <span aria-hidden="true">·</span>
+          <span>8 минут · в браузере</span>
+        </p>
+        <h1>Линк поднят. Почему растут ошибки?</h1>
+        <p class="case-lead">
+          Linux-хост теряет часть трафика, хотя на коммутаторе оба порта в состоянии <strong>UP</strong>. Сравните последовательные опросы SNMP, отличите старый накопленный счётчик от активного роста ошибок и подтвердите ремонт на свежих замерах под нагрузкой.
+        </p>
+        <p class="case-note">
+          Симуляция чтения метрик Zabbix/SNMP без реального коммутатора и настройки сервера мониторинга.
+        </p>
+      </div>
+
+      <div class="status-ledger" aria-label="Состояние симуляции">
+        <div class="ledger-cell">
+          <span class="ledger-label">Время опроса</span>
+          <span class="ledger-value" style="font-family:var(--font-mono)" id="clock">00:00</span>
+        </div>
+        <div class="ledger-cell">
+          <span class="ledger-label">Прогресс кейса</span>
+          <span class="ledger-value" id="score">Цели: 0/3</span>
+          <div class="goal-track" id="goalTrack" aria-hidden="true">
+            <span class="goal-seg"></span>
+            <span class="goal-seg"></span>
+            <span class="goal-seg"></span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div class="workbench-grid">
+      <!-- Left: Telemetry Stage -->
+      <div class="stage-col">
+        <section class="panel" aria-labelledby="samples-title">
+          <div class="panel-head">
+            <h2 id="samples-title">Опросы SNMP · ошибки FCS</h2>
+            <p class="panel-sub">Счётчик <code>dot3StatsFCSErrors</code> · интервал 60 с</p>
+          </div>
+
+          <div class="port-strip" aria-label="Состояние портов коммутатора">
+            <div class="port-card" id="portCardP1">
+              <div class="port-top">
+                <span class="port-name">Порт P1</span>
+                <span class="port-link-state">UP</span>
+              </div>
+              <div class="port-metrics">
+                <span id="p1Total">Накоплено: —</span>
+                <span class="port-delta" id="p1Delta">Δ —</span>
+              </div>
+            </div>
+            <div class="port-card" id="portCardP2">
+              <div class="port-top">
+                <span class="port-name">Порт P2</span>
+                <span class="port-link-state">UP</span>
+              </div>
+              <div class="port-metrics">
+                <span id="p2Total">Накоплено: —</span>
+                <span class="port-delta" id="p2Delta">Δ —</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="chart-frame">
+            <div class="chart-head">
+              <span>Прирост FCS за интервал (Δ между соседними замерами)</span>
+              <div class="chart-legend">
+                <span class="legend-key"><span class="legend-swatch" style="background:var(--ink-muted)"></span>P1</span>
+                <span class="legend-key"><span class="legend-swatch" style="background:var(--accent)"></span>P2</span>
+              </div>
+            </div>
+            <svg class="chart-svg" id="deltaChart" viewBox="0 0 560 124" role="img" aria-label="График прироста ошибок FCS по интервалам опроса"></svg>
+          </div>
+
+          <div class="table-wrap">
+            <table aria-label="Замеры ошибок FCS и входящего трафика">
+              <thead>
+                <tr>
+                  <th scope="col">Время</th>
+                  <th scope="col">P1 · FCS</th>
+                  <th scope="col">P2 · FCS</th>
+                  <th scope="col">RX · кадров</th>
+                </tr>
+              </thead>
+              <tbody id="samples"></tbody>
+            </table>
+          </div>
+
+          <div class="poll-bar">
+            <button type="button" class="primary" id="poll">Следующий опрос · +60 с</button>
+            <span class="poll-state" id="poll-state"></span>
+          </div>
+        </section>
+
+        <section class="panel good" id="result" hidden>
+          <h2 class="result-head">Инцидент закрыт</h2>
+          <p class="result-body">
+            Линк поднят, входящий трафик есть, а ошибки FCS не прибавились в двух последовательных интервалах после замены линии. Важен нулевой прирост в новых замерах, а не число, накопленное до ремонта.
+          </p>
+          <details>
+            <summary>Инженерный разбор</summary>
+            <p>
+              Важна не накопленная сумма, а скорость прироста: разность соседних замеров нужно поделить на интервал между ними. Сброс счётчика разрывает временной ряд, а пауза опроса делает данные устаревшими. На реальном коммутаторе рост FCS указывает, где проверять физический уровень; сам по себе он не доказывает неисправность конкретного кабеля.
+            </p>
+          </details>
+        </section>
+      </div>
+
+      <!-- Right: Diagnostic Decision Deck -->
+      <div class="deck-col">
+        <section class="panel" aria-labelledby="diag">
+          <div class="panel-head">
+            <h2 id="diag">Диагностика и действия</h2>
+            <p class="panel-sub">Пошаговая проверка вывода</p>
+          </div>
+
+          <div class="step-block">
+            <p class="step-title"><span class="step-num">01</span>Какой порт стоит проверять первым?</p>
+            <div class="port-btn-grid">
+              <button type="button" data-port="P1" aria-pressed="false">P1</button>
+              <button type="button" data-port="P2" aria-pressed="false">P2</button>
+            </div>
+          </div>
+
+          <div class="step-block" id="reason" hidden>
+            <p class="step-title"><span class="step-num">02</span>Почему именно этот порт?</p>
+            <div class="choice-stack">
+              <button type="button" data-reason="total">Накоплено больше всего ошибок</button>
+              <button type="button" data-reason="growth">Счётчик растёт под нагрузкой</button>
+              <button type="button" data-reason="link">Достаточно статуса UP</button>
+            </div>
+          </div>
+
+          <div class="step-block" id="intervention" hidden>
+            <p class="step-title"><span class="step-num">03</span>Что сделать на стенде?</p>
+            <div class="choice-stack">
+              <button type="button" data-act="cycleCable">Подставить исправный патч-корд</button>
+              <button type="button" data-act="reset">Сбросить счётчики</button>
+              <button type="button" data-act="toggle" id="toggle">Отключить опрос</button>
+            </div>
+          </div>
+
+          <p class="feedback-box" role="status" id="feedback"></p>
+
+          <div class="hints-group">
+            <details>
+              <summary>Застрял? · Подсказка 1</summary>
+              <p>Сравните соседние замеры. Большое число на одном из портов могло накопиться давно и сейчас не меняться.</p>
+            </details>
+            <details>
+              <summary>Застрял? · Подсказка 2</summary>
+              <p>После замены линии возьмите новый базовый замер и проверьте ещё два интервала, когда счётчик входящего трафика подтверждает нагрузку.</p>
+            </details>
+          </div>
+
+          <div class="deck-footer">
+            <button type="button" data-act="restart">Начать заново</button>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <p class="ref-footnote">
+      <a href="https://github.com/zabbix/zabbix/blob/master/templates/net/generic_snmp/README.md">Шаблон Zabbix Generic SNMP</a> отслеживает общие ошибки приёма (<code>ifInErrors</code>). В этом учебном кейсе показан отдельный счётчик FCS (<code>dot3StatsFCSErrors</code>, <a href="https://www.rfc-editor.org/rfc/rfc3635.html">RFC 3635</a>), без привязки к модели коммутатора.
+    </p>
+  </main>
+
+  <script>
+    (function () {
+      var keys = ['netops_theme_v1', 'netops-academy-theme-v2', 'netops_51_theme', 'netops_labs_theme'];
+      function syncNavLinks(theme) {
+        document.querySelectorAll('a[data-practicum-nav]').forEach(function (a) {
+          var raw = a.getAttribute('href');
+          if (!raw) return;
+          var hi = raw.indexOf('#');
+          var base = hi >= 0 ? raw.slice(0, hi) : raw;
+          var hash = hi >= 0 ? raw.slice(hi) : '';
+          var qi = base.indexOf('?');
+          var p = qi >= 0 ? base.slice(0, qi) : base;
+          var sp = new URLSearchParams(qi >= 0 ? base.slice(qi + 1) : '');
+          sp.set('theme', theme);
+          a.setAttribute('href', p + '?' + sp.toString() + hash);
+        });
+      }
+      function applyTheme(theme) {
+        document.documentElement.dataset.theme = theme;
+        try { for (var i = 0; i < keys.length; i++) localStorage.setItem(keys[i], theme); } catch (e) {}
+        var icon = document.getElementById('themeIcon');
+        var label = document.getElementById('themeLabel');
+        if (icon) icon.textContent = theme === 'dark' ? '\u2600' : '\u263E';
+        if (label) label.textContent = theme === 'dark' ? 'Светлая' : 'Тёмная';
+        syncNavLinks(theme);
+      }
+      applyTheme(document.documentElement.dataset.theme || 'light');
+      var btn = document.getElementById('themeToggle');
+      if (btn) {
+        btn.addEventListener('click', function () {
+          applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+        });
+      }
+    })();
+  </script>
+
+  <script type="module">
+    import { newCase, step, progress } from './pilot.mjs';
+
+    const $ = (id) => document.getElementById(id);
+    const fmt = new Intl.NumberFormat('ru-RU');
+    let s = newCase();
+
+    function renderChart(history) {
+      const svg = $('deltaChart');
+      const pts = [];
+      for (let i = 1; i < history.length; i++) {
+        const prev = history[i - 1];
+        const cur = history[i];
+        const dP1 = Math.max(0, cur.counters.P1 - prev.counters.P1);
+        const dP2 = Math.max(0, cur.counters.P2 - prev.counters.P2);
+        pts.push({
+          label: String(cur.minute).padStart(2, '0') + ':00',
+          dP1,
+          dP2,
+          reset: cur.counters.P2 < prev.counters.P2 || cur.counters.P1 < prev.counters.P1,
+        });
+      }
+      const recent = pts.slice(-6);
+      if (!recent.length) {
+        svg.innerHTML =
+          '<line x1="20" y1="92" x2="540" y2="92" stroke="var(--border)" stroke-width="1" stroke-dasharray="4 3" />' +
+          '<text x="280" y="62" text-anchor="middle" fill="var(--ink-muted)" font-family="var(--font-sans)" font-size="12.5">Нажмите «Следующий опрос · +60 с», чтобы получить первый интервал сравнения</text>';
+        return;
+      }
+      const maxVal = Math.max(20, ...recent.map((p) => Math.max(p.dP1, p.dP2)));
+      const left = 36;
+      const right = 540;
+      const top = 16;
+      const bottom = 96;
+      const plotH = bottom - top;
+      const slotW = (right - left) / Math.max(recent.length, 4);
+
+      let out = '';
+      // Horizontal baseline & mid grid
+      out += `<line x1="${left}" y1="${top}" x2="${right}" y2="${top}" stroke="var(--border-subtle)" stroke-width="1" />`;
+      out += `<line x1="${left}" y1="${top + plotH / 2}" x2="${right}" y2="${top + plotH / 2}" stroke="var(--border-subtle)" stroke-width="1" stroke-dasharray="3 3" />`;
+      out += `<line x1="${left}" y1="${bottom}" x2="${right}" y2="${bottom}" stroke="var(--border)" stroke-width="1" />`;
+      out += `<text x="${left - 6}" y="${top + 4}" text-anchor="end" fill="var(--ink-muted)" font-family="var(--font-mono)" font-size="10">${maxVal}</text>`;
+      out += `<text x="${left - 6}" y="${bottom + 3}" text-anchor="end" fill="var(--ink-muted)" font-family="var(--font-mono)" font-size="10">0</text>`;
+
+      recent.forEach((p, idx) => {
+        const cx = left + slotW * idx + slotW / 2;
+        const h1 = Math.max(2, (p.dP1 / maxVal) * plotH);
+        const h2 = Math.max(2, (p.dP2 / maxVal) * plotH);
+        const p2Color = p.dP2 > 0 ? 'var(--accent)' : 'var(--ok-ink)';
+        out += `<rect x="${cx - 16}" y="${bottom - h1}" width="13" height="${h1}" rx="2" fill="var(--ink-muted)" opacity="0.45" />`;
+        out += `<rect x="${cx + 3}" y="${bottom - h2}" width="13" height="${h2}" rx="2" fill="${p2Color}" opacity="${p.dP2 > 0 ? '0.9' : '0.65'}" />`;
+        if (p.dP2 > 0) {
+          out += `<text x="${cx + 9.5}" y="${bottom - h2 - 4}" text-anchor="middle" fill="var(--accent)" font-family="var(--font-mono)" font-size="10" font-weight="600">+${p.dP2}</text>`;
+        } else if (!p.reset) {
+          out += `<text x="${cx + 9.5}" y="${bottom - 7}" text-anchor="middle" fill="var(--ok-ink)" font-family="var(--font-mono)" font-size="10">0</text>`;
+        }
+        out += `<text x="${cx}" y="${bottom + 16}" text-anchor="middle" fill="var(--ink-muted)" font-family="var(--font-mono)" font-size="10.5">${p.label}</text>`;
+      });
+      svg.innerHTML = out;
+    }
+
+    function render() {
+      const goals = progress(s);
+      const passed = goals.filter(Boolean).length;
+      $('clock').textContent = String(s.minute).padStart(2, '0') + ':00';
+      $('poll-state').textContent = s.polling ? 'Опрос включён' : 'Опрос выключен · замеры устаревают';
+      $('poll-state').classList.toggle('is-paused', !s.polling);
+
+      const latest = s.history.at(-1);
+      const prev = s.history.length > 1 ? s.history.at(-2) : null;
+      $('p1Total').textContent = 'Накоплено: ' + fmt.format(latest.counters.P1);
+      $('p2Total').textContent = 'Накоплено: ' + fmt.format(latest.counters.P2);
+
+      const d1 = prev ? latest.counters.P1 - prev.counters.P1 : null;
+      const d2 = prev ? latest.counters.P2 - prev.counters.P2 : null;
+      $('p1Delta').textContent = d1 === null ? 'Δ ждём замер' : (d1 < 0 ? 'сброс' : `Δ +${fmt.format(d1)} / 60с`);
+      $('p2Delta').textContent = d2 === null ? 'Δ ждём замер' : (d2 < 0 ? 'сброс' : `Δ +${fmt.format(d2)} / 60с`);
+      $('p1Delta').className = 'port-delta' + (d1 === 0 ? ' is-clean' : d1 > 0 ? ' is-rising' : '');
+      $('p2Delta').className = 'port-delta' + (d2 === 0 ? ' is-clean' : d2 > 0 ? ' is-rising' : '');
+
+      $('portCardP1').classList.toggle('is-selected', s.port === 'P1');
+      $('portCardP2').classList.toggle('is-selected', s.port === 'P2');
+      $('portCardP2').classList.toggle('is-repaired', Boolean(s.repaired));
+
+      renderChart(s.history);
+
+      $('samples').replaceChildren(
+        ...s.history.slice(-7).map((h) => {
+          const tr = document.createElement('tr');
+          for (const val of [
+            String(h.minute).padStart(2, '0') + ':00',
+            fmt.format(h.counters.P1),
+            fmt.format(h.counters.P2),
+            h.rx ? fmt.format(h.rx) : '—',
+          ]) {
+            const td = document.createElement('td');
+            td.textContent = val;
+            tr.append(td);
+          }
+          return tr;
+        })
+      );
+
+      $('score').textContent = 'Цели: ' + passed + '/3';
+      $('goalTrack').querySelectorAll('.goal-seg').forEach((seg, i) => {
+        seg.classList.toggle('done', Boolean(goals[i]));
+      });
+
+      $('reason').hidden = !s.port || s.repaired;
+      $('intervention').hidden = !s.diagnosis;
+      $('feedback').textContent = s.feedback;
+      $('result').hidden = !goals.every(Boolean);
+      $('toggle').textContent = s.polling ? 'Отключить опрос' : 'Включить опрос';
+      document.querySelector('[data-act=cycleCable]').disabled = s.repaired;
+      document.querySelectorAll('[data-port]').forEach((b) => {
+        b.setAttribute('aria-pressed', String(s.port === b.dataset.port));
+        b.disabled = s.repaired;
+      });
+    }
+
+    function act(type, data = {}) {
+      s = step(s, { type, ...data });
+      render();
+    }
+
+    $('poll').addEventListener('click', () => act('poll'));
+    document.querySelectorAll('[data-act]').forEach((b) => b.addEventListener('click', () => act(b.dataset.act)));
+    document.querySelectorAll('[data-port]').forEach((b) => b.addEventListener('click', () => act('select', { port: b.dataset.port })));
+    document.querySelectorAll('[data-reason]').forEach((b) => b.addEventListener('click', () => act('reason', { reason: b.dataset.reason })));
+    render();
+  </script>
+</body>
+</html>

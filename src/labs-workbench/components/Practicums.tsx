@@ -5,6 +5,7 @@ export type PracticumFormat = 'browser' | 'local';
 
 export interface PracticumSpec {
   readonly id: PracticumId;
+  readonly index: string;
   readonly code: string;
   readonly path: string;
   readonly title: string;
@@ -24,6 +25,7 @@ export interface PracticumSpec {
 export const PRACTICUMS: readonly PracticumSpec[] = [
   {
     id: 'snmp-01',
+    index: '01',
     code: 'SNMP 01',
     path: 'telemetry-pilot/snmp-01',
     title: 'Ошибки порта при живом линке',
@@ -43,6 +45,7 @@ export const PRACTICUMS: readonly PracticumSpec[] = [
   },
   {
     id: 'flow-01',
+    index: '02',
     code: 'NetFlow 01',
     path: 'telemetry-pilot/flow-01',
     title: 'Кто забил канал?',
@@ -54,7 +57,7 @@ export const PRACTICUMS: readonly PracticumSpec[] = [
     formatShort: 'В браузере',
     duration: '8 мин',
     summary:
-      'Исходящий канал WAN1 100 Мбит/с забит при чистых счётчиках ошибок. Отфильтруйте коллектор потоков по интерфейсу, направлению и окну, найдите источник (96 → 12 Мбит/с) и подтвердите разгрузку.',
+      'Исходящий канал WAN1 100 Мбит/с забит при чистых счётчиках ошибок. Отфильтруйте коллектор потоков по интерфейсу, направлению и окну, найдите источник и подтвердите разгрузку с 96 до 12 Мбит/с.',
     compactSummary:
       'Фильтрация потоков на WAN1, суммирование байтов по источнику и проверка разгрузки канала.',
     environment: '3 цели · без установки',
@@ -62,6 +65,7 @@ export const PRACTICUMS: readonly PracticumSpec[] = [
   },
   {
     id: 'vm-01',
+    index: '03',
     code: 'VM 01',
     path: 'vm-labs/01-systemd',
     title: 'Первый инцидент Linux: служба не запускается',
@@ -77,10 +81,11 @@ export const PRACTICUMS: readonly PracticumSpec[] = [
     compactSummary:
       'Инцидент на отдельной Ubuntu 24.04 VM: journalctl, правка конфига с diff и проверка HTTP 200.',
     environment: 'Ubuntu 24.04 VM · архив .zip',
-    ctaLabel: 'Инструкция и ZIP',
+    ctaLabel: 'Открыть практикум',
   },
   {
     id: 'ansible-01',
+    index: '04',
     code: 'Ansible 01',
     path: 'automation-labs/01-ansible',
     title: 'Два узла, один конфиг',
@@ -96,7 +101,7 @@ export const PRACTICUMS: readonly PracticumSpec[] = [
     compactSummary:
       'Поэтапная выкладка шаблона на app01 и app02 через --check --diff и проверка changed=0.',
     environment: 'Docker, SSH, Ansible · архив .zip',
-    ctaLabel: 'Инструкция и ZIP',
+    ctaLabel: 'Открыть практикум',
   },
 ];
 
@@ -111,129 +116,116 @@ const PracticumSchematicPlate: React.FC<{ readonly id: PracticumId }> = ({ id })
   switch (id) {
     case 'snmp-01':
       return (
-        <svg viewBox="0 0 280 120" className={common} fill="none" aria-hidden="true">
+        <svg viewBox="0 0 320 120" className={common} fill="none" aria-hidden="true">
           <defs>
-            <pattern id="prac-grid-snmp" width="16" height="16" patternUnits="userSpaceOnUse">
+            <pattern id="prac-draft-snmp" width="16" height="16" patternUnits="userSpaceOnUse">
               <path d="M 16 0 L 0 0 0 16" stroke="currentColor" strokeOpacity="0.06" strokeWidth="0.7" />
             </pattern>
           </defs>
-          <rect width="280" height="120" fill="url(#prac-grid-snmp)" />
-          {/* Switch bar */}
-          <rect x="20" y="22" width="102" height="76" rx="4" stroke="currentColor" strokeOpacity="0.45" strokeWidth="1.2" />
-          <line x1="20" y1="38" x2="122" y2="38" stroke="currentColor" strokeOpacity="0.22" strokeWidth="0.9" />
-          <text x="28" y="33" fontSize="7" fontFamily="monospace" fill="currentColor" opacity="0.7">SW-ACCESS · SNMP</text>
+          <rect width="320" height="120" fill="url(#prac-draft-snmp)" />
+          {/* Switch chassis */}
+          <rect x="24" y="22" width="112" height="76" rx="5" stroke="currentColor" strokeOpacity="0.4" strokeWidth="1.1" />
+          <line x1="24" y1="38" x2="136" y2="38" stroke="currentColor" strokeOpacity="0.2" strokeWidth="0.9" />
+          <text x="34" y="33" fontSize="8" fontFamily="monospace" fill="currentColor" opacity="0.65">SW-01 · SNMP</text>
           {/* Port P1 */}
-          <rect x="28" y="47" width="86" height="18" rx="3" stroke="currentColor" strokeOpacity="0.3" strokeWidth="0.9" />
-          <text x="34" y="59" fontSize="7.5" fontFamily="monospace" fill="currentColor" opacity="0.8">P1 · UP</text>
-          <text x="108" y="59" textAnchor="end" fontSize="7" fontFamily="monospace" className="fill-[#14532d] dark:fill-[#6ee7b7]">Δ 0</text>
+          <rect x="34" y="47" width="92" height="19" rx="3" stroke="currentColor" strokeOpacity="0.28" strokeWidth="0.9" />
+          <text x="42" y="60" fontSize="8.5" fontFamily="monospace" fill="currentColor" opacity="0.78">P1 · UP</text>
+          <text x="118" y="60" textAnchor="end" fontSize="8" fontFamily="monospace" className="fill-[#14532d] dark:fill-[#6ee7b7]">Δ 0</text>
           {/* Port P2 */}
-          <rect x="28" y="71" width="86" height="18" rx="3" className="stroke-[#14532d] dark:stroke-[#6ee7b7]" strokeWidth="1.2" />
-          <text x="34" y="83" fontSize="7.5" fontFamily="monospace" fill="currentColor" opacity="0.9">P2 · UP</text>
-          <text x="108" y="83" textAnchor="end" fontSize="7" fontFamily="monospace" className="fill-[#14532d] dark:fill-[#6ee7b7]" fontWeight="600">+FCS</text>
-          {/* Poll arrow */}
-          <path d="M 122 80 L 146 80" stroke="currentColor" strokeOpacity="0.45" strokeWidth="1" strokeDasharray="3 2" />
-          <path d="M 142 77 L 147 80 L 142 83" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1" />
-          {/* Time series chart */}
-          <rect x="150" y="22" width="110" height="76" rx="4" stroke="currentColor" strokeOpacity="0.35" strokeWidth="1.1" />
-          <text x="158" y="34" fontSize="7" fontFamily="monospace" fill="currentColor" opacity="0.65">dot3StatsFCSErrors</text>
-          <line x1="158" y1="84" x2="252" y2="84" stroke="currentColor" strokeOpacity="0.28" strokeWidth="0.9" />
-          {/* Rising error bars then flat after repair */}
-          <rect x="164" y="74" width="10" height="10" className="fill-[#14532d]/30 dark:fill-[#6ee7b7]/30" />
-          <rect x="180" y="64" width="10" height="20" className="fill-[#14532d]/50 dark:fill-[#6ee7b7]/50" />
-          <rect x="196" y="48" width="10" height="36" className="fill-[#14532d]/80 dark:fill-[#6ee7b7]/80" />
-          <line x1="213" y1="42" x2="213" y2="86" className="stroke-[#14532d] dark:stroke-[#6ee7b7]" strokeWidth="0.9" strokeDasharray="2 2" />
-          <rect x="220" y="81" width="10" height="3" className="fill-[#14532d]/45 dark:fill-[#6ee7b7]/45" />
-          <rect x="236" y="81" width="10" height="3" className="fill-[#14532d]/45 dark:fill-[#6ee7b7]/45" />
-          <text x="158" y="94" fontSize="6.5" fontFamily="monospace" fill="currentColor" opacity="0.55">60s poll · Δ = 0 after fix</text>
+          <rect x="34" y="72" width="92" height="19" rx="3" className="stroke-[#14532d] dark:stroke-[#6ee7b7]" strokeWidth="1.2" />
+          <text x="42" y="85" fontSize="8.5" fontFamily="monospace" fill="currentColor" opacity="0.92">P2 · UP</text>
+          <text x="118" y="85" textAnchor="end" fontSize="8" fontFamily="monospace" className="fill-[#14532d] dark:fill-[#6ee7b7]" fontWeight="600">+FCS</text>
+          {/* Connector */}
+          <path d="M 136 81 L 166 81" stroke="currentColor" strokeOpacity="0.4" strokeWidth="1" strokeDasharray="3 2" />
+          <path d="M 161 78 L 167 81 L 161 84" stroke="currentColor" strokeOpacity="0.5" strokeWidth="1" />
+          {/* Time series plot */}
+          <rect x="172" y="22" width="124" height="76" rx="5" stroke="currentColor" strokeOpacity="0.34" strokeWidth="1.1" />
+          <text x="182" y="35" fontSize="7.5" fontFamily="monospace" fill="currentColor" opacity="0.62">dot3StatsFCSErrors</text>
+          <line x1="182" y1="84" x2="286" y2="84" stroke="currentColor" strokeOpacity="0.26" strokeWidth="0.9" />
+          <rect x="188" y="72" width="12" height="12" rx="1.5" className="fill-[#14532d]/30 dark:fill-[#6ee7b7]/30" />
+          <rect x="206" y="60" width="12" height="24" rx="1.5" className="fill-[#14532d]/55 dark:fill-[#6ee7b7]/55" />
+          <rect x="224" y="46" width="12" height="38" rx="1.5" className="fill-[#14532d]/85 dark:fill-[#6ee7b7]/80" />
+          <line x1="244" y1="42" x2="244" y2="86" className="stroke-[#14532d] dark:stroke-[#6ee7b7]" strokeWidth="0.9" strokeDasharray="2 2" />
+          <rect x="252" y="81" width="12" height="3" rx="1" className="fill-[#14532d]/50 dark:fill-[#6ee7b7]/50" />
+          <rect x="270" y="81" width="12" height="3" rx="1" className="fill-[#14532d]/50 dark:fill-[#6ee7b7]/50" />
+          <text x="182" y="94" fontSize="7.5" fontFamily="monospace" fill="currentColor" opacity="0.55">60s · Δ = 0</text>
         </svg>
       );
 
     case 'flow-01':
       return (
-        <svg viewBox="0 0 280 120" className={common} fill="none" aria-hidden="true">
+        <svg viewBox="0 0 320 120" className={common} fill="none" aria-hidden="true">
           <defs>
-            <pattern id="prac-grid-flow" width="16" height="16" patternUnits="userSpaceOnUse">
+            <pattern id="prac-draft-flow" width="16" height="16" patternUnits="userSpaceOnUse">
               <path d="M 16 0 L 0 0 0 16" stroke="currentColor" strokeOpacity="0.06" strokeWidth="0.7" />
             </pattern>
           </defs>
-          <rect width="280" height="120" fill="url(#prac-grid-flow)" />
-          {/* WAN pipe frame */}
-          <rect x="20" y="20" width="240" height="80" rx="4" stroke="currentColor" strokeOpacity="0.38" strokeWidth="1.1" />
-          <line x1="20" y1="36" x2="260" y2="36" stroke="currentColor" strokeOpacity="0.2" strokeWidth="0.9" />
-          <text x="28" y="31" fontSize="7" fontFamily="monospace" fill="currentColor" opacity="0.75">WAN1 · OUT · 100 Мбит/с</text>
-          <text x="252" y="31" textAnchor="end" fontSize="7" fontFamily="monospace" className="fill-[#14532d] dark:fill-[#6ee7b7]" fontWeight="600">96 → 12 Мбит/с</text>
-          {/* Before bar (backup 87.5% + work 12.5%) */}
-          <text x="28" y="51" fontSize="7" fontFamily="monospace" fill="currentColor" opacity="0.65">t0 · инцидент</text>
-          <rect x="28" y="55" width="194" height="12" rx="2" stroke="currentColor" strokeOpacity="0.25" strokeWidth="0.8" />
-          <rect x="28" y="55" width="164" height="12" rx="2" className="fill-[#14532d]/75 dark:fill-[#6ee7b7]/70" />
-          <rect x="194" y="55" width="24" height="12" rx="1" fill="currentColor" fillOpacity="0.2" />
-          <text x="228" y="64" fontSize="7" fontFamily="monospace" fill="currentColor" opacity="0.8">720 MB</text>
-          {/* After bar */}
-          <text x="28" y="81" fontSize="7" fontFamily="monospace" fill="currentColor" opacity="0.65">t+2 · после переноса</text>
-          <rect x="28" y="85" width="194" height="9" rx="2" stroke="currentColor" strokeOpacity="0.25" strokeWidth="0.8" />
-          <rect x="28" y="85" width="24" height="9" rx="2" className="fill-[#14532d]/45 dark:fill-[#6ee7b7]/45" />
-          <text x="228" y="92" fontSize="7" fontFamily="monospace" className="fill-[#14532d] dark:fill-[#6ee7b7]">90 MB</text>
+          <rect width="320" height="120" fill="url(#prac-draft-flow)" />
+          <rect x="24" y="20" width="272" height="80" rx="5" stroke="currentColor" strokeOpacity="0.36" strokeWidth="1.1" />
+          <line x1="24" y1="38" x2="296" y2="38" stroke="currentColor" strokeOpacity="0.2" strokeWidth="0.9" />
+          <text x="36" y="32" fontSize="8" fontFamily="monospace" fill="currentColor" opacity="0.72">WAN1 · OUT · 100M</text>
+          <text x="284" y="32" textAnchor="end" fontSize="8" fontFamily="monospace" className="fill-[#14532d] dark:fill-[#6ee7b7]" fontWeight="600">96 → 12 Mbps</text>
+          {/* Incident bar */}
+          <text x="36" y="54" fontSize="7.5" fontFamily="monospace" fill="currentColor" opacity="0.6">t0 · 720 MB</text>
+          <rect x="36" y="59" width="212" height="11" rx="2.5" stroke="currentColor" strokeOpacity="0.24" strokeWidth="0.8" />
+          <rect x="36" y="59" width="184" height="11" rx="2.5" className="fill-[#14532d]/80 dark:fill-[#6ee7b7]/75" />
+          <text x="284" y="68" textAnchor="end" fontSize="8" fontFamily="monospace" fill="currentColor" opacity="0.82">87.5%</text>
+          {/* Recovered bar */}
+          <text x="36" y="83" fontSize="7.5" fontFamily="monospace" fill="currentColor" opacity="0.6">t+2 · 90 MB</text>
+          <rect x="36" y="87" width="212" height="8" rx="2" stroke="currentColor" strokeOpacity="0.24" strokeWidth="0.8" />
+          <rect x="36" y="87" width="28" height="8" rx="2" className="fill-[#14532d]/45 dark:fill-[#6ee7b7]/45" />
+          <text x="284" y="94" textAnchor="end" fontSize="8" fontFamily="monospace" className="fill-[#14532d] dark:fill-[#6ee7b7]">12%</text>
         </svg>
       );
 
     case 'vm-01':
       return (
-        <svg viewBox="0 0 280 120" className={common} fill="none" aria-hidden="true">
+        <svg viewBox="0 0 320 120" className={common} fill="none" aria-hidden="true">
           <defs>
-            <pattern id="prac-grid-vm" width="16" height="16" patternUnits="userSpaceOnUse">
+            <pattern id="prac-draft-vm" width="16" height="16" patternUnits="userSpaceOnUse">
               <path d="M 16 0 L 0 0 0 16" stroke="currentColor" strokeOpacity="0.06" strokeWidth="0.7" />
             </pattern>
           </defs>
-          <rect width="280" height="120" fill="url(#prac-grid-vm)" />
-          {/* Client box */}
-          <rect x="20" y="38" width="66" height="44" rx="4" stroke="currentColor" strokeOpacity="0.45" strokeWidth="1.1" />
-          <text x="53" y="56" textAnchor="middle" fontSize="7.5" fontFamily="monospace" fill="currentColor" opacity="0.85">CLIENT</text>
-          <text x="53" y="69" textAnchor="middle" fontSize="6.5" fontFamily="monospace" fill="currentColor" opacity="0.6">curl :8080</text>
-          {/* Probe arrow */}
-          <path d="M 86 60 L 122 60" className="stroke-[#1e3a8a] dark:stroke-[#93c5fd]" strokeWidth="1.2" />
-          <path d="M 117 57 L 123 60 L 117 63" className="stroke-[#1e3a8a] dark:stroke-[#93c5fd]" strokeWidth="1.2" />
-          <text x="104" y="53" textAnchor="middle" fontSize="6.5" fontFamily="monospace" className="fill-[#1e3a8a] dark:fill-[#93c5fd]">/health</text>
-          {/* Isolated VM container */}
-          <rect x="126" y="18" width="134" height="84" rx="5" stroke="currentColor" strokeOpacity="0.45" strokeWidth="1.2" strokeDasharray="4 2" />
-          <text x="135" y="31" fontSize="7" fontFamily="monospace" fill="currentColor" opacity="0.7">UBUNTU 24.04 · VM</text>
-          {/* Service unit card inside VM */}
-          <rect x="136" y="38" width="114" height="30" rx="3" className="stroke-[#1e3a8a] dark:stroke-[#93c5fd]" strokeWidth="1.2" />
-          <text x="143" y="50" fontSize="7" fontFamily="monospace" fill="currentColor" opacity="0.9">netops-vm01.service</text>
-          <text x="143" y="61" fontSize="6.5" fontFamily="monospace" className="fill-[#1e3a8a] dark:fill-[#93c5fd]">journalctl · diff · 200 OK</text>
-          {/* Snapshot footer */}
-          <line x1="136" y1="80" x2="250" y2="80" stroke="currentColor" strokeOpacity="0.2" strokeWidth="0.9" />
-          <text x="136" y="93" fontSize="6.5" fontFamily="monospace" fill="currentColor" opacity="0.6">Host-only · snapshot ready</text>
+          <rect width="320" height="120" fill="url(#prac-draft-vm)" />
+          <rect x="24" y="38" width="74" height="44" rx="5" stroke="currentColor" strokeOpacity="0.42" strokeWidth="1.1" />
+          <text x="61" y="57" textAnchor="middle" fontSize="8.5" fontFamily="monospace" fill="currentColor" opacity="0.88">CLIENT</text>
+          <text x="61" y="71" textAnchor="middle" fontSize="7.5" fontFamily="monospace" fill="currentColor" opacity="0.6">curl :8080</text>
+          <path d="M 98 60 L 142 60" className="stroke-[#1e3a8a] dark:stroke-[#93c5fd]" strokeWidth="1.2" />
+          <path d="M 136 56.5 L 143 60 L 136 63.5" className="stroke-[#1e3a8a] dark:stroke-[#93c5fd]" strokeWidth="1.2" />
+          <text x="120" y="52" textAnchor="middle" fontSize="7.5" fontFamily="monospace" className="fill-[#1e3a8a] dark:fill-[#93c5fd]">/health</text>
+          <rect x="148" y="18" width="148" height="84" rx="6" stroke="currentColor" strokeOpacity="0.4" strokeWidth="1.1" strokeDasharray="4 2.5" />
+          <text x="160" y="33" fontSize="7.5" fontFamily="monospace" fill="currentColor" opacity="0.68">UBUNTU 24.04 · VM</text>
+          <rect x="160" y="42" width="124" height="32" rx="4" className="stroke-[#1e3a8a] dark:stroke-[#93c5fd]" strokeWidth="1.2" />
+          <text x="170" y="56" fontSize="8" fontFamily="monospace" fill="currentColor" opacity="0.9">netops-vm01.service</text>
+          <text x="170" y="68" fontSize="7.5" fontFamily="monospace" className="fill-[#1e3a8a] dark:fill-[#93c5fd]">journalctl · 200 OK</text>
+          <text x="160" y="92" fontSize="7.5" fontFamily="monospace" fill="currentColor" opacity="0.58">Host-only · snapshot</text>
         </svg>
       );
 
     case 'ansible-01':
       return (
-        <svg viewBox="0 0 280 120" className={common} fill="none" aria-hidden="true">
+        <svg viewBox="0 0 320 120" className={common} fill="none" aria-hidden="true">
           <defs>
-            <pattern id="prac-grid-ans" width="16" height="16" patternUnits="userSpaceOnUse">
+            <pattern id="prac-draft-ans" width="16" height="16" patternUnits="userSpaceOnUse">
               <path d="M 16 0 L 0 0 0 16" stroke="currentColor" strokeOpacity="0.06" strokeWidth="0.7" />
             </pattern>
           </defs>
-          <rect width="280" height="120" fill="url(#prac-grid-ans)" />
-          {/* Control node */}
-          <rect x="20" y="32" width="84" height="56" rx="4" className="stroke-[#1e3a8a] dark:stroke-[#93c5fd]" strokeWidth="1.3" />
-          <text x="62" y="48" textAnchor="middle" fontSize="7.5" fontFamily="monospace" fill="currentColor" opacity="0.9" fontWeight="600">ANSIBLE</text>
-          <text x="62" y="61" textAnchor="middle" fontSize="6.5" fontFamily="monospace" className="fill-[#1e3a8a] dark:fill-[#93c5fd]">--check --diff</text>
-          <text x="62" y="75" textAnchor="middle" fontSize="6.5" fontFamily="monospace" fill="currentColor" opacity="0.6">workers: 1 → 4</text>
-          {/* SSH fanout */}
-          <path d="M 104 52 C 132 52, 134 38, 162 38" className="stroke-[#1e3a8a] dark:stroke-[#93c5fd]" strokeWidth="1.2" />
-          <path d="M 104 68 C 132 68, 134 82, 162 82" stroke="currentColor" strokeOpacity="0.5" strokeWidth="1.1" strokeDasharray="3 2" />
-          <text x="133" y="41" textAnchor="middle" fontSize="6.5" fontFamily="monospace" fill="currentColor" opacity="0.65">SSH</text>
-          {/* Managed node 1 */}
-          <rect x="164" y="20" width="96" height="34" rx="4" stroke="currentColor" strokeOpacity="0.5" strokeWidth="1.1" />
-          <text x="172" y="34" fontSize="7.5" fontFamily="monospace" fill="currentColor" opacity="0.9">app01</text>
-          <text x="252" y="34" textAnchor="end" fontSize="6.5" fontFamily="monospace" className="fill-[#1e3a8a] dark:fill-[#93c5fd]">step 1</text>
-          <text x="172" y="46" fontSize="6.5" fontFamily="monospace" fill="currentColor" opacity="0.6">changed=0 on re-run</text>
-          {/* Managed node 2 */}
-          <rect x="164" y="66" width="96" height="34" rx="4" stroke="currentColor" strokeOpacity="0.45" strokeWidth="1.1" />
-          <text x="172" y="80" fontSize="7.5" fontFamily="monospace" fill="currentColor" opacity="0.9">app02</text>
-          <text x="252" y="80" textAnchor="end" fontSize="6.5" fontFamily="monospace" fill="currentColor" opacity="0.6">step 2</text>
-          <text x="172" y="92" fontSize="6.5" fontFamily="monospace" fill="currentColor" opacity="0.6">changed=0 on re-run</text>
+          <rect width="320" height="120" fill="url(#prac-draft-ans)" />
+          <rect x="24" y="30" width="96" height="60" rx="5" className="stroke-[#1e3a8a] dark:stroke-[#93c5fd]" strokeWidth="1.25" />
+          <text x="72" y="49" textAnchor="middle" fontSize="8.5" fontFamily="monospace" fill="currentColor" opacity="0.92" fontWeight="600">ANSIBLE</text>
+          <text x="72" y="64" textAnchor="middle" fontSize="7.5" fontFamily="monospace" className="fill-[#1e3a8a] dark:fill-[#93c5fd]">--check --diff</text>
+          <text x="72" y="79" textAnchor="middle" fontSize="7.5" fontFamily="monospace" fill="currentColor" opacity="0.6">workers: 1 → 4</text>
+          <path d="M 120 50 C 152 50, 154 37, 186 37" className="stroke-[#1e3a8a] dark:stroke-[#93c5fd]" strokeWidth="1.2" />
+          <path d="M 120 70 C 152 70, 154 83, 186 83" stroke="currentColor" strokeOpacity="0.45" strokeWidth="1.1" strokeDasharray="3 2" />
+          <text x="152" y="63" textAnchor="middle" fontSize="7.5" fontFamily="monospace" fill="currentColor" opacity="0.65">SSH</text>
+          <rect x="190" y="20" width="106" height="34" rx="4" stroke="currentColor" strokeOpacity="0.45" strokeWidth="1.1" />
+          <text x="200" y="35" fontSize="8.5" fontFamily="monospace" fill="currentColor" opacity="0.9">app01</text>
+          <text x="286" y="35" textAnchor="end" fontSize="7.5" fontFamily="monospace" className="fill-[#1e3a8a] dark:fill-[#93c5fd]">step 1</text>
+          <text x="200" y="47" fontSize="7.5" fontFamily="monospace" fill="currentColor" opacity="0.58">changed=0</text>
+          <rect x="190" y="66" width="106" height="34" rx="4" stroke="currentColor" strokeOpacity="0.4" strokeWidth="1.1" />
+          <text x="200" y="81" fontSize="8.5" fontFamily="monospace" fill="currentColor" opacity="0.9">app02</text>
+          <text x="286" y="81" textAnchor="end" fontSize="7.5" fontFamily="monospace" fill="currentColor" opacity="0.6">step 2</text>
+          <text x="200" y="93" fontSize="7.5" fontFamily="monospace" fill="currentColor" opacity="0.58">changed=0</text>
         </svg>
       );
   }
@@ -256,20 +248,20 @@ export const PracticumsView: React.FC<PracticumsViewProps> = ({ isDark }) => {
 
   return (
     <div className="space-y-5">
-      {/* Compact filter toolbar */}
+      {/* Clean filter bar (Manrope for Russian copy, tabular mono strictly for counts) */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div
           role="group"
           aria-label="Фильтр практикумов по формату"
-          className="flex flex-wrap items-center gap-1.5"
+          className="inline-flex flex-wrap items-center gap-1 p-1 rounded-lg bg-[#f3efe7] dark:bg-[#1b1916] border border-[#dcd4c6] dark:border-[#35312b]"
         >
           {(
             [
-              ['all', `Все · ${PRACTICUMS.length}`],
-              ['browser', `В браузере · ${browserCount}`],
-              ['local', `Локально · ZIP · ${localCount}`],
+              ['all', 'Все', PRACTICUMS.length],
+              ['browser', 'В браузере', browserCount],
+              ['local', 'Локально · ZIP', localCount],
             ] as const
-          ).map(([value, label]) => {
+          ).map(([value, label, count]) => {
             const active = filter === value;
             return (
               <button
@@ -278,24 +270,25 @@ export const PracticumsView: React.FC<PracticumsViewProps> = ({ isDark }) => {
                 aria-pressed={active}
                 data-practicum-filter={value}
                 onClick={() => setFilter(value)}
-                className={`px-3 py-1.5 rounded-md border text-xs font-medium transition-colors cursor-pointer ${
+                className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                   active
-                    ? 'bg-[#1c1917] dark:bg-[#f5f0e6] text-[#faf8f4] dark:text-[#131210] border-[#1c1917] dark:border-[#f5f0e6]'
-                    : 'bg-[#fffdf9] dark:bg-[#1b1916] text-[#57534e] dark:text-[#bfb7a9] border-[#dcd4c6] dark:border-[#35312b] hover:border-[#1c1917]/40 dark:hover:border-[#f5f0e6]/40 hover:text-[#1c1917] dark:hover:text-[#f5f0e6]'
+                    ? 'bg-[#fffdf9] dark:bg-[#2a2722] text-[#1c1917] dark:text-[#f5f0e6] shadow-xs'
+                    : 'text-[#57534e] dark:text-[#bfb7a9] hover:text-[#1c1917] dark:hover:text-[#f5f0e6]'
                 }`}
               >
-                {label}
+                <span>{label}</span>
+                <span className="ml-1.5 font-mono tabular-nums text-[11px] opacity-70">{count}</span>
               </button>
             );
           })}
         </div>
 
-        <p className="text-xs font-mono tabular-nums text-[#6e6860] dark:text-[#9e9688]">
-          Отдельные страницы · независимые кейсы без квитанций
+        <p className="text-xs text-[#6e6860] dark:text-[#9e9688]">
+          Отдельные редакционные страницы · тема синхронизируется автоматически
         </p>
       </div>
 
-      {/* Editorial 2-column grid matching PracticeHubGrid card craft */}
+      {/* Editorial 2-column monograph grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-stretch">
         {visibleItems.map((item) => {
           const isBrowser = item.format === 'browser';
@@ -312,9 +305,15 @@ export const PracticumsView: React.FC<PracticumsViewProps> = ({ isDark }) => {
 
               <div className="flex-1 p-5 flex flex-col justify-between gap-4">
                 <div className="space-y-2">
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono tabular-nums text-[#6e6860] dark:text-[#9e9688]">
-                    <span>
-                      {item.textbookCode} · {item.domain} · {item.duration}
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#6e6860] dark:text-[#9e9688]">
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="font-mono tabular-nums text-[11px] font-medium text-[#1c1917]/75 dark:text-[#f5f0e6]/75">
+                        {item.textbookCode}
+                      </span>
+                      <span aria-hidden="true">·</span>
+                      <span>{item.domain}</span>
+                      <span aria-hidden="true">·</span>
+                      <span className="font-mono tabular-nums text-[11px]">{item.duration}</span>
                     </span>
                     <span
                       className={
@@ -328,22 +327,25 @@ export const PracticumsView: React.FC<PracticumsViewProps> = ({ isDark }) => {
                   </div>
 
                   <h2
-                    className="text-xl font-bold tracking-tight text-[#1c1917] dark:text-[#f5f0e6] group-hover:text-[#1e3a8a] dark:group-hover:text-[#93c5fd] transition-colors"
-                    style={{ fontFamily: "'Playfair Display', 'Fraunces', Georgia, serif" }}
+                    className="text-xl font-semibold tracking-tight text-[#1c1917] dark:text-[#f5f0e6] group-hover:text-[#1e3a8a] dark:group-hover:text-[#93c5fd] transition-colors"
+                    style={{
+                      fontFamily: "'Source Serif 4', 'Playfair Display', Georgia, serif",
+                      textWrap: 'balance',
+                    }}
                   >
                     {item.code} · {item.title}
                   </h2>
 
-                  <p className="text-[13px] leading-relaxed text-[#57534e] dark:text-[#bfb7a9]">
+                  <p className="text-[13.5px] leading-relaxed text-[#57534e] dark:text-[#bfb7a9]">
                     {item.summary}
                   </p>
                 </div>
 
                 <div className="pt-3 border-t border-[#e9e2d6] dark:border-[#282520] flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <span className="font-mono tabular-nums text-[#6e6860] dark:text-[#9e9688]">
+                  <span className="text-[#6e6860] dark:text-[#9e9688]">
                     {item.environment}
                   </span>
-                  <span className="inline-flex items-center gap-1 font-medium text-[#1e3a8a] dark:text-[#93c5fd]">
+                  <span className="inline-flex items-center gap-1 font-semibold text-[#1e3a8a] dark:text-[#93c5fd]">
                     <span>{item.ctaLabel}</span>
                     <span
                       aria-hidden="true"

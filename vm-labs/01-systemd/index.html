@@ -2,47 +2,849 @@
 <html lang="ru">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light dark">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>VM 01 · Первый инцидент Linux · NetOps Academy</title>
+  <link rel="stylesheet" href="../../net05-5-1-preview-v2/editorial-fonts-a512c32669.css">
+  <script>
+    (function () {
+      var keys = ['netops_theme_v1', 'netops-academy-theme-v2', 'netops_51_theme', 'netops_labs_theme'];
+      var theme = null;
+      try {
+        var q = new URLSearchParams(location.search).get('theme');
+        if (q === 'dark' || q === 'light') {
+          theme = q;
+          for (var i = 0; i < keys.length; i++) localStorage.setItem(keys[i], q);
+        } else {
+          for (var j = 0; j < keys.length; j++) {
+            var v = localStorage.getItem(keys[j]);
+            if (v === 'dark' || v === 'light') { theme = v; break; }
+          }
+        }
+      } catch (e) {}
+      if (!theme && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        theme = 'dark';
+      }
+      document.documentElement.dataset.theme = theme || 'light';
+    })();
+  </script>
   <style>
-    :root{color-scheme:light dark;--bg:#faf8f4;--card:#fffdf9;--ink:#26231f;--muted:#61594d;--line:#ded5c6;--accent:#1e3a8a}
-    @media(prefers-color-scheme:dark){:root{--bg:#131210;--card:#1b1916;--ink:#f5f0e6;--muted:#c9bfae;--line:#39342b;--accent:#93c5fd}}
-    *{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--bg);font:1rem/1.55 system-ui,sans-serif}
-    main{max-width:48rem;margin:auto;padding:1.5rem 1rem 3rem}header{padding:.5rem 0 1rem;border-bottom:1px solid var(--line)}
-    h1,h2{font-family:Georgia,serif;line-height:1.15}h1{font-size:clamp(2rem,6vw,3rem);margin:.55rem 0 .8rem}h2{margin-top:0;color:var(--ink)}
-    a{color:var(--accent);text-underline-offset:.2em}a:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
-    section{border:1px solid var(--line);background:var(--card);border-radius:.65rem;padding:1rem;margin-top:1rem}
-    li+li{margin-top:.6rem}.muted{color:var(--muted)}code{font-family:ui-monospace,monospace;overflow-wrap:anywhere}
-    .download{display:inline-block;font-weight:700;padding:.5rem .75rem;border:1px solid var(--accent);border-radius:.4rem;margin-top:.3rem}
-  :root[data-theme="light"]{color-scheme:light;--bg:#faf8f4;--card:#fffdf9;--ink:#26231f;--muted:#61594d;--line:#ded5c6;--accent:#1e3a8a}:root[data-theme="dark"]{color-scheme:dark;--bg:#131210;--card:#1b1916;--ink:#f5f0e6;--muted:#c9bfae;--line:#39342b;--accent:#93c5fd}.top-nav{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:0 0 .75rem;margin-bottom:.75rem;border-bottom:1px solid var(--line);font-size:.88rem}.top-nav-group{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.top-nav a{text-decoration:none;font-weight:500}.top-nav a:hover{text-decoration:underline;text-underline-offset:3px}.top-nav .sep{color:var(--muted)}</style><script>(function(){var keys=["netops_theme_v1","netops-academy-theme-v2","netops_51_theme","netops_labs_theme"];var t=null;try{var q=new URLSearchParams(location.search).get("theme");if(q==="dark"||q==="light"){t=q;for(var i=0;i<keys.length;i++)localStorage.setItem(keys[i],q);}else{for(var j=0;j<keys.length;j++){var v=localStorage.getItem(keys[j]);if(v==="dark"||v==="light"){t=v;break;}}}}catch(e){}if(t){document.documentElement.dataset.theme=t;}document.addEventListener("DOMContentLoaded",function(){var cur=document.documentElement.dataset.theme;if(!cur)return;document.querySelectorAll("a[data-practicum-nav]").forEach(function(a){var raw=a.getAttribute("href");if(!raw)return;var hi=raw.indexOf("#");var base=hi>=0?raw.slice(0,hi):raw;var hash=hi>=0?raw.slice(hi):"";var qi=base.indexOf("?");var p=qi>=0?base.slice(0,qi):base;var sp=new URLSearchParams(qi>=0?base.slice(qi+1):"");sp.set("theme",cur);a.setAttribute("href",p+"?"+sp.toString()+hash);});});})();</script>
+    :root {
+      color-scheme: light;
+      --font-serif: "Source Serif 4", Georgia, "Times New Roman", serif;
+      --font-sans: "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      --canvas: #faf8f4;
+      --header-bg: rgba(252, 250, 246, 0.94);
+      --ribbon-bg: #f3efe7;
+      --surface: #fffdf9;
+      --surface-soft: #f3efe7;
+      --surface-code: #f1ece2;
+      --border: #dcd4c6;
+      --border-subtle: #e9e2d6;
+      --ink: #1c1917;
+      --ink-body: #292524;
+      --ink-secondary: #57534e;
+      --ink-muted: #6e6860;
+      --accent: #1e3a8a;
+      --accent-hover: #172e6e;
+      --accent-soft: #ecf0fa;
+      --accent-border: #c7d4ec;
+      --accent-ink: #fffdf9;
+      --ok-ink: #14532d;
+      --ok-tint: #eaf5ee;
+      --ok-border: #bad8c4;
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --ease: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    html[data-theme="dark"] {
+      color-scheme: dark;
+      --canvas: #131210;
+      --header-bg: rgba(22, 20, 17, 0.94);
+      --ribbon-bg: #181613;
+      --surface: #1b1916;
+      --surface-soft: #22201c;
+      --surface-code: #24211c;
+      --border: #35312b;
+      --border-subtle: #282520;
+      --ink: #f5f0e6;
+      --ink-body: #e5dfd3;
+      --ink-secondary: #bfb7a9;
+      --ink-muted: #9e9688;
+      --accent: #93c5fd;
+      --accent-hover: #bfdbfe;
+      --accent-soft: #1b273a;
+      --accent-border: #2f466b;
+      --accent-ink: #0f172a;
+      --ok-ink: #6ee7b7;
+      --ok-tint: #122720;
+      --ok-border: #244f3f;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--canvas);
+      color: var(--ink-body);
+      font-family: var(--font-sans);
+      font-size: 15.5px;
+      line-height: 1.68;
+      -webkit-font-smoothing: antialiased;
+    }
+    html[data-theme="dark"] body { letter-spacing: 0.006em; }
+    a { color: var(--accent); text-underline-offset: 3px; }
+    a:focus-visible, button:focus-visible, input:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.86em;
+      background: var(--surface-code);
+      padding: 0.14em 0.38em;
+      border-radius: 4px;
+      border: none;
+      font-variant-numeric: tabular-nums;
+      overflow-wrap: anywhere;
+    }
+
+    /* Top Bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--header-bg);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 0 clamp(16px, 2.4vw, 32px);
+      height: 58px;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 20px;
+    }
+    .wordmark {
+      justify-self: start;
+      font-family: var(--font-serif);
+      font-weight: 600;
+      font-size: 19px;
+      letter-spacing: -0.01em;
+      color: var(--ink);
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .topbar-nav { display: flex; align-items: center; gap: 22px; }
+    .topbar-link {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      height: 58px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      text-decoration: none;
+      white-space: nowrap;
+      transition: color 0.16s var(--ease);
+    }
+    .topbar-link:hover { color: var(--ink); }
+    .topbar-link[aria-current="page"] { color: var(--accent); }
+    .topbar-link[aria-current="page"]::after {
+      content: "";
+      position: absolute;
+      left: 0; right: 0; bottom: 0;
+      height: 2px;
+      background: var(--accent);
+    }
+    .topbar-actions { justify-self: end; }
+    .theme-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 36px;
+      padding: 6px 13px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .theme-btn:hover { border-color: var(--accent); background: var(--surface-soft); }
+
+    /* Context Ribbon */
+    .context-ribbon {
+      background: var(--ribbon-bg);
+      border-bottom: 1px solid var(--border);
+    }
+    .context-ribbon-inner {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 8px clamp(16px, 2.4vw, 32px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 13px;
+    }
+    .ribbon-left, .ribbon-right { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+    .ribbon-link { color: var(--ink); font-weight: 600; text-decoration: none; white-space: nowrap; }
+    .ribbon-link:hover { color: var(--accent); text-decoration: underline; }
+    .ribbon-sep { color: var(--ink-muted); }
+    .ribbon-crumb { color: var(--ink-secondary); }
+    .ribbon-sibling { color: var(--accent); font-weight: 600; text-decoration: none; white-space: nowrap; }
+    .ribbon-sibling:hover { text-decoration: underline; }
+
+    /* Monograph Shell */
+    .page-shell {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: clamp(24px, 3.2vw, 38px) clamp(16px, 2.4vw, 32px) 64px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 328px;
+      gap: 36px;
+      align-items: start;
+    }
+    .main-col { min-width: 0; }
+    .side-rail { position: sticky; top: 82px; display: flex; flex-direction: column; gap: 16px; }
+
+    /* Header */
+    .doc-header {
+      padding-bottom: 22px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 26px;
+    }
+    .kicker {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-muted);
+      margin: 0 0 10px;
+    }
+    .kicker-code {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--accent);
+    }
+    h1 {
+      font-family: var(--font-serif);
+      font-weight: 600;
+      font-size: clamp(28px, 3.4vw, 40px);
+      line-height: 1.16;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+      margin: 0 0 12px;
+      text-wrap: balance;
+    }
+    .doc-lead {
+      font-size: 16.5px;
+      line-height: 1.65;
+      color: var(--ink-secondary);
+      max-width: 68ch;
+      margin: 0;
+    }
+
+    /* Architectural Topology Plate */
+    .schematic-plate {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      overflow: hidden;
+      margin-bottom: 28px;
+    }
+    .schematic-head {
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .schematic-title { font-size: 13.5px; font-weight: 600; color: var(--ink); margin: 0; }
+    .schematic-sub { font-size: 12.5px; color: var(--ink-muted); margin: 0; }
+    .schematic-body {
+      padding: 16px 18px;
+      background: var(--surface-soft);
+    }
+    .schematic-svg { width: 100%; height: auto; display: block; }
+
+    /* Numbered Editorial Sections */
+    .doc-section {
+      padding-top: 26px;
+      margin-top: 26px;
+      border-top: 1px solid var(--border);
+    }
+    .doc-section:first-of-type { padding-top: 0; margin-top: 0; border-top: none; }
+    .section-index {
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      letter-spacing: 0;
+      margin: 0 0 4px;
+    }
+    h2 {
+      font-family: var(--font-serif);
+      font-weight: 600;
+      font-size: clamp(21px, 2vw, 24px);
+      line-height: 1.25;
+      letter-spacing: -0.01em;
+      color: var(--ink);
+      margin: 0 0 12px;
+      text-wrap: balance;
+    }
+    .doc-section p { margin: 0 0 12px; max-width: 70ch; }
+    .doc-section p:last-child { margin-bottom: 0; }
+
+    /* Copyable Command Block */
+    .cmd-block {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 11px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      margin: 14px 0;
+    }
+    .cmd-text {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--ink);
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+      line-height: 1.45;
+      flex: 1 1 auto;
+    }
+    .copy-btn {
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 6px 11px;
+      min-height: 32px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: var(--canvas);
+      color: var(--ink-secondary);
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .copy-btn:hover { border-color: var(--accent); color: var(--ink); }
+    .copy-btn.copied { border-color: var(--ok-border); background: var(--ok-tint); color: var(--ok-ink); }
+
+    /* Quiet Editorial Note (NO thick left bar!) */
+    .editorial-note {
+      padding: 15px 18px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      margin: 16px 0;
+    }
+    .editorial-note-label {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--ink);
+      margin: 0 0 6px;
+    }
+    .editorial-note p:last-child { margin: 0; font-size: 14px; color: var(--ink-secondary); }
+
+    /* Interactive Local Checklist */
+    .checklist {
+      list-style: none;
+      margin: 16px 0 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .check-item {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface);
+      transition: border-color 0.16s var(--ease), background-color 0.16s var(--ease);
+    }
+    .check-item.is-done {
+      border-color: var(--ok-border);
+      background: var(--ok-tint);
+    }
+    .check-label {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 13px 15px;
+      cursor: pointer;
+    }
+    .check-label input {
+      margin-top: 4px;
+      width: 17px;
+      height: 17px;
+      accent-color: var(--ok-ink);
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+    .check-copy { flex: 1 1 auto; font-size: 14.5px; line-height: 1.55; }
+    .check-step-num {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-muted);
+      margin-right: 6px;
+    }
+    .check-item.is-done .check-copy strong { color: var(--ok-ink); }
+
+    /* Evidence 2x2 Grid */
+    .evidence-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin: 16px 0;
+    }
+    .evidence-card {
+      padding: 14px 16px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .evidence-num {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+    .evidence-card h3 {
+      font-family: var(--font-sans);
+      font-size: 14.5px;
+      font-weight: 600;
+      color: var(--ink);
+      margin: 0 0 4px;
+    }
+    .evidence-card p {
+      font-size: 13.5px;
+      line-height: 1.5;
+      color: var(--ink-secondary);
+      margin: 0;
+    }
+
+    /* Right Sidebar Passport */
+    .passport {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      padding: 20px;
+    }
+    .passport-title {
+      font-family: var(--font-sans);
+      font-size: 14.5px;
+      font-weight: 600;
+      color: var(--ink);
+      margin: 0 0 14px;
+    }
+    .spec-list {
+      margin: 0 0 18px;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      font-size: 13.5px;
+    }
+    .spec-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 9px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .spec-row:last-child { padding-bottom: 0; border-bottom: none; }
+    .spec-k { color: var(--ink-muted); }
+    .spec-v { color: var(--ink); font-weight: 600; text-align: right; }
+    .spec-v.mono { font-family: var(--font-mono); font-size: 12.5px; font-weight: 500; }
+
+    .btn-primary {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 16px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--accent);
+      background: var(--accent);
+      color: var(--accent-ink);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      font-weight: 600;
+      text-decoration: none;
+      text-align: center;
+      transition: background-color 0.16s var(--ease), border-color 0.16s var(--ease);
+    }
+    .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+    .passport-note {
+      margin: 11px 0 0;
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: var(--ink-muted);
+    }
+
+    .prereq-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      padding: 18px 20px;
+    }
+    .prereq-list {
+      margin: 10px 0 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 13.5px;
+    }
+    .prereq-list a { text-decoration: none; font-weight: 500; }
+    .prereq-list a:hover { text-decoration: underline; }
+
+    .progress-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 12px;
+      font-size: 13px;
+      color: var(--ink-muted);
+    }
+    .reset-link {
+      background: none;
+      border: none;
+      padding: 0;
+      color: var(--accent);
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .reset-link:hover { text-decoration: underline; }
+
+    @media (max-width: 960px) {
+      .page-shell { grid-template-columns: 1fr; gap: 24px; }
+      .side-rail { position: static; order: -1; }
+      .topbar-nav { display: none; }
+      .topbar-inner { grid-template-columns: 1fr auto; }
+    }
+    @media (max-width: 600px) {
+      .evidence-grid { grid-template-columns: 1fr; }
+      .context-ribbon-inner { font-size: 12px; padding: 7px 16px; }
+      .ribbon-sep, .ribbon-crumb { display: none; }
+    }
+  </style>
 </head>
 <body>
-<main>
-  <header>
-    <nav class="top-nav" aria-label="Навигация NetOps Academy"><div class="top-nav-group"><a data-practicum-nav href="../../?tab=practicums#practice">← К практикумам</a><span class="sep" aria-hidden="true">·</span><a data-practicum-nav href="../../#practice">Все стенды</a></div><a data-practicum-nav href="../../?tab=linux-lab&amp;route=beginner#practice">Linux Lab · С нуля →</a></nav>
-    <p class="muted">NetOps Academy · Пилот VM 01 · 20–30 минут</p>
-    <h1>После правки конфига служба не запускается</h1>
-    <p>Первый инцидент в настоящем Linux после тренировок в браузере. Проходится на отдельной локальной виртуальной машине, не на сайте.</p>
-    <a class="download" href="./netops-vm01.zip" download>Скачать комплект VM 01 (.zip)</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="wordmark" data-practicum-nav href="../../#overview">NetOps Academy</a>
+      <nav class="topbar-nav" aria-label="Разделы платформы">
+        <a class="topbar-link" data-practicum-nav href="../../#overview">Обзор</a>
+        <a class="topbar-link" data-practicum-nav href="../../#map">Карта</a>
+        <a class="topbar-link" data-practicum-nav href="../../#textbook">Учебник</a>
+        <a class="topbar-link" data-practicum-nav href="../../?tab=practicums#practice" aria-current="page">Практика</a>
+        <a class="topbar-link" data-practicum-nav href="../../#progress">Прогресс</a>
+      </nav>
+      <div class="topbar-actions">
+        <button type="button" class="theme-btn" id="themeToggle" aria-label="Переключить цветовую тему">
+          <span id="themeIcon" aria-hidden="true">&#9790;</span>
+          <span id="themeLabel">Тёмная</span>
+        </button>
+      </div>
+    </div>
   </header>
-  <section aria-labelledby="prep">
-    <h2 id="prep">Подготовить стенд</h2>
-    <p>Нужна отдельная Ubuntu Server 24.04 VM с Python 3 и снимком. Клиент с Bash и curl работает на хосте или второй VM. Используйте Host-only либо проброс <code>127.0.0.1:18080 → 8080</code> только на хосте, без доступа из интернета.</p>
-    <p>Распакуйте архив в гостевой системе и внутри VM запустите <code>sudo bash prepare-vm.sh --isolated-vm</code>. После подтверждения учебного сбоя сделайте снимок для повторной попытки.</p>
-  </section>
-  <section aria-labelledby="incident">
-    <h2 id="incident">Карточка инцидента</h2>
-    <p>После изменения конфигурации служба <code>netops-vm01.service</code> перестала отвечать. Клиент ждёт HTTP-ответ на TCP 8080, путь <code>/health</code>. Другие службы и сеть менять нельзя.</p>
-    <ol>
-      <li>Подтвердите сбой с клиента и сохраните ошибку.</li>
-      <li>Найдите первопричину в журнале службы.</li>
-      <li>Сделайте копию конфига. Исправьте только причину и покажите разницу с копией.</li>
-      <li>Восстановите службу и повторите проверку с того же клиента.</li>
-    </ol>
-    <p><strong>Приёмка:</strong> отказ до правки, строка журнала, разница с копией и HTTP 200 с клиента. Один лишь статус <code>active</code> не считается.</p>
-    <p>Как запустить клиентскую проверку и вернуть снимок, описано в <code>README.md</code> внутри архива. Решения в карточке нет.</p>
-  </section>
-</main>
+
+  <div class="context-ribbon">
+    <div class="context-ribbon-inner">
+      <div class="ribbon-left">
+        <a class="ribbon-link" data-practicum-nav href="../../?tab=practicums#practice">← К практикумам</a>
+        <span class="ribbon-sep" aria-hidden="true">·</span>
+        <span class="ribbon-crumb">SYS-01 · Локальная ВМ · VM 01</span>
+      </div>
+      <div class="ribbon-right">
+        <a class="ribbon-sibling" data-practicum-nav href="../../?tab=linux-lab&amp;route=beginner#practice">Linux Lab · С нуля →</a>
+      </div>
+    </div>
+  </div>
+
+  <main class="page-shell">
+    <article class="main-col">
+      <header class="doc-header">
+        <p class="kicker">
+          <span class="kicker-code">VM 01</span>
+          <span aria-hidden="true">·</span>
+          <span>Администрирование Linux</span>
+          <span aria-hidden="true">·</span>
+          <span>20–30 минут · локальная виртуальная машина</span>
+        </p>
+        <h1>После правки конфига служба не запускается</h1>
+        <p class="doc-lead">
+          Первый практический инцидент в настоящем Linux после тренировок в браузере. Проходится на отдельной изолированной Ubuntu Server 24.04 VM: диагностика по журналу <code>systemd</code>, аккуратное исправление с резервной копией и подтверждение с клиента.
+        </p>
+      </header>
+
+      <figure class="schematic-plate">
+        <div class="schematic-head">
+          <p class="schematic-title">Схема изолированного стенда VM 01</p>
+          <p class="schematic-sub">Проверка выполняется строго с клиента, не из самой гостевой VM</p>
+        </div>
+        <div class="schematic-body">
+          <svg class="schematic-svg" viewBox="0 0 760 156" fill="none" role="img" aria-label="Схема: клиент обращается к Ubuntu Server 24.04 VM по TCP 8080 к службе netops-vm01.service">
+            <!-- Client -->
+            <rect x="14" y="34" width="190" height="88" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="1.2" />
+            <text x="30" y="58" font-family="var(--font-sans)" font-size="13" font-weight="600" fill="var(--ink)">Клиент проверки</text>
+            <text x="30" y="77" font-family="var(--font-sans)" font-size="11.5" fill="var(--ink-secondary)">Хост или вторая VM</text>
+            <text x="30" y="102" font-family="var(--font-mono)" font-size="11.5" fill="var(--accent)">bash check-client.sh</text>
+
+            <!-- Arrow -->
+            <line x1="204" y1="78" x2="328" y2="78" stroke="var(--accent)" stroke-width="1.4" />
+            <path d="M321 73 L330 78 L321 83" stroke="var(--accent)" stroke-width="1.4" />
+            <text x="266" y="64" text-anchor="middle" font-family="var(--font-sans)" font-size="11" fill="var(--ink-muted)">Host-only или NAT</text>
+            <text x="266" y="96" text-anchor="middle" font-family="var(--font-mono)" font-size="11" fill="var(--ink-secondary)">TCP :8080 /health</text>
+
+            <!-- VM Frame -->
+            <rect x="334" y="14" width="412" height="128" rx="10" fill="var(--surface)" stroke="var(--border)" stroke-width="1.2" stroke-dasharray="5 3" />
+            <text x="352" y="36" font-family="var(--font-sans)" font-size="12.5" font-weight="600" fill="var(--ink-secondary)">Изолированная Ubuntu Server 24.04 VM (снимок готов)</text>
+
+            <!-- Service Box -->
+            <rect x="352" y="50" width="212" height="74" rx="7" fill="var(--canvas)" stroke="var(--accent)" stroke-width="1.2" />
+            <text x="366" y="72" font-family="var(--font-mono)" font-size="12" font-weight="600" fill="var(--ink)">netops-vm01.service</text>
+            <text x="366" y="91" font-family="var(--font-sans)" font-size="11.5" fill="var(--ink-secondary)">Python 3 HTTP · конфиг с ошибкой</text>
+            <text x="366" y="111" font-family="var(--font-mono)" font-size="11" fill="var(--ok-ink)">Цель: HTTP 200 ok</text>
+
+            <!-- Journal Box -->
+            <rect x="578" y="50" width="152" height="74" rx="7" fill="var(--canvas)" stroke="var(--border)" stroke-width="1.1" />
+            <text x="592" y="72" font-family="var(--font-mono)" font-size="12" font-weight="600" fill="var(--ink)">journalctl</text>
+            <text x="592" y="91" font-family="var(--font-sans)" font-size="11.5" fill="var(--ink-secondary)">Первопричина</text>
+            <text x="592" y="111" font-family="var(--font-sans)" font-size="11.5" fill="var(--ink-secondary)">Копия + diff</text>
+          </svg>
+        </div>
+      </figure>
+
+      <section class="doc-section" aria-labelledby="prep">
+        <p class="section-index">01 · Подготовка</p>
+        <h2 id="prep">Подготовьте изолированный стенд</h2>
+        <p>
+          Нужна отдельная <strong>Ubuntu Server 24.04 VM</strong> со штатным <code>systemd</code> и Python 3, а также клиент с Bash и <code>curl</code> (хост-машина или вторая VM). Используйте сеть <strong>Host-only</strong> либо проброс <code>127.0.0.1:18080 → 8080</code> только на локальном хосте, без доступа из интернета.
+        </p>
+        <p>
+          Сделайте снимок чистой VM, распакуйте архив в гостевой системе и запустите подготовку учебного сбоя внутри VM:
+        </p>
+        <div class="cmd-block">
+          <span class="cmd-text">sudo bash prepare-vm.sh --isolated-vm</span>
+          <button type="button" class="copy-btn" data-copy="sudo bash prepare-vm.sh --isolated-vm">Копировать</button>
+        </div>
+        <div class="editorial-note">
+          <p class="editorial-note-label">Снимок перед первой попыткой</p>
+          <p>
+            Скрипт не трогает сеть, firewall и другие службы. После сообщения «учебный сбой подтверждён» сделайте второй снимок VM — к нему легко откатиться для чистой повторной попытки.
+          </p>
+        </div>
+      </section>
+
+      <section class="doc-section" aria-labelledby="incident">
+        <p class="section-index">02 · Инцидент</p>
+        <h2 id="incident">Карточка инцидента и чек-лист шагов</h2>
+        <p>
+          Дежурный сообщил: после изменения конфигурации служба <code>netops-vm01.service</code> перестала отвечать. Клиент ждёт HTTP-ответ на <code>TCP 8080</code> по пути <code>/health</code>. Другие службы и сетевые настройки менять нельзя.
+        </p>
+
+        <ol class="checklist" id="vmChecklist">
+          <li class="check-item" data-step="1">
+            <label class="check-label">
+              <input type="checkbox" data-check="1">
+              <span class="check-copy"><span class="check-step-num">01</span><strong>Подтвердите сбой с клиента</strong> и сохраните вывод ошибки до любых правок на сервере.</span>
+            </label>
+          </li>
+          <li class="check-item" data-step="2">
+            <label class="check-label">
+              <input type="checkbox" data-check="2">
+              <span class="check-copy"><span class="check-step-num">02</span><strong>Найдите первопричину в журнале службы</strong> (<code>journalctl</code>): зафиксируйте точную строку ошибки, путь к файлу и номер строки.</span>
+            </label>
+          </li>
+          <li class="check-item" data-step="3">
+            <label class="check-label">
+              <input type="checkbox" data-check="3">
+              <span class="check-copy"><span class="check-step-num">03</span><strong>Сделайте резервную копию конфига</strong>, исправьте только найденную причину и снимите <code>diff</code> между копией и исправленным файлом.</span>
+            </label>
+          </li>
+          <li class="check-item" data-step="4">
+            <label class="check-label">
+              <input type="checkbox" data-check="4">
+              <span class="check-copy"><span class="check-step-num">04</span><strong>Восстановите службу</strong> и повторите проверку <strong>с того же клиента</strong> (не локально изнутри VM).</span>
+            </label>
+          </li>
+        </ol>
+        <div class="progress-foot">
+          <span id="checkProgress">Отмечено шагов локально: 0/4</span>
+          <button type="button" class="reset-link" id="resetChecks">Сбросить отметки</button>
+        </div>
+      </section>
+
+      <section class="doc-section" aria-labelledby="acceptance">
+        <p class="section-index">03 · Приёмка</p>
+        <h2 id="acceptance">Четыре свидетельства восстановления</h2>
+        <p>
+          Запустите клиентский скрипт проверки с хоста или второй VM. Один лишь статус <code>active</code> в <code>systemctl</code> не считается подтверждением.
+        </p>
+        <div class="cmd-block">
+          <span class="cmd-text">bash check-client.sh http://127.0.0.1:18080/health</span>
+          <button type="button" class="copy-btn" data-copy="bash check-client.sh http://127.0.0.1:18080/health">Копировать</button>
+        </div>
+        <div class="evidence-grid">
+          <div class="evidence-card">
+            <div class="evidence-num">01</div>
+            <h3>Отказ до правки</h3>
+            <p>Сохранённая ошибка клиента до вмешательства в службу.</p>
+          </div>
+          <div class="evidence-card">
+            <div class="evidence-num">02</div>
+            <h3>Строка журнала</h3>
+            <p>Точная диагностическая запись из журнала <code>netops-vm01.service</code>.</p>
+          </div>
+          <div class="evidence-card">
+            <div class="evidence-num">03</div>
+            <h3>Копия и diff</h3>
+            <p>Резервная копия конфига и минимальное отличие только по причине сбоя.</p>
+          </div>
+          <div class="evidence-card">
+            <div class="evidence-num">04</div>
+            <h3>HTTP 200 с клиента</h3>
+            <p>Статус <code>PASS</code> и JSON <code>{"status":"ok","service":"netops-vm01"}</code>.</p>
+          </div>
+        </div>
+        <p class="passport-note">
+          Подробности клиентской проверки и возврата к снимку описаны в <code>README.md</code> внутри архива. Готовое решение в карточке намеренно не приводится.
+        </p>
+      </section>
+    </article>
+
+    <aside class="side-rail" aria-label="Паспорт практикума и комплект">
+      <div class="passport">
+        <h2 class="passport-title">Паспорт практикума</h2>
+        <ul class="spec-list">
+          <li class="spec-row"><span class="spec-k">Формат</span><span class="spec-v">Локальная ВМ</span></li>
+          <li class="spec-row"><span class="spec-k">Гостевая ОС</span><span class="spec-v">Ubuntu 24.04</span></li>
+          <li class="spec-row"><span class="spec-k">Время</span><span class="spec-v mono">20–30 мин</span></li>
+          <li class="spec-row"><span class="spec-k">Служба</span><span class="spec-v mono">netops-vm01</span></li>
+          <li class="spec-row"><span class="spec-k">Порт</span><span class="spec-v mono">TCP 8080</span></li>
+          <li class="spec-row"><span class="spec-k">Архив</span><span class="spec-v mono">netops-vm01.zip</span></li>
+        </ul>
+        <a class="btn-primary" href="./netops-vm01.zip" download>Скачать комплект VM 01 (.zip)</a>
+        <p class="passport-note">
+          Выполняется на вашем компьютере в изолированной ВМ; сайт не запускает команды на хосте.
+        </p>
+      </div>
+
+      <div class="prereq-card">
+        <h2 class="passport-title">Полезно пройти заранее</h2>
+        <ul class="prereq-list">
+          <li><a data-practicum-nav href="../../?tab=linux-lab&amp;lab=0.6#practice">Linux Lab 0.6 · Безопасная правка конфига →</a></li>
+          <li><a data-practicum-nav href="../../?tab=linux-lab&amp;lab=2.1#practice">Linux Lab 2.1 · Процессы и службы →</a></li>
+          <li><a data-practicum-nav href="../../?tab=linux-lab&amp;lab=2.2#practice">Linux Lab 2.2 · Диагностика по журналу →</a></li>
+        </ul>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    (function () {
+      var keys = ['netops_theme_v1', 'netops-academy-theme-v2', 'netops_51_theme', 'netops_labs_theme'];
+      function syncNavLinks(theme) {
+        document.querySelectorAll('a[data-practicum-nav]').forEach(function (a) {
+          var raw = a.getAttribute('href');
+          if (!raw) return;
+          var hi = raw.indexOf('#');
+          var base = hi >= 0 ? raw.slice(0, hi) : raw;
+          var hash = hi >= 0 ? raw.slice(hi) : '';
+          var qi = base.indexOf('?');
+          var p = qi >= 0 ? base.slice(0, qi) : base;
+          var sp = new URLSearchParams(qi >= 0 ? base.slice(qi + 1) : '');
+          sp.set('theme', theme);
+          a.setAttribute('href', p + '?' + sp.toString() + hash);
+        });
+      }
+      function applyTheme(theme) {
+        document.documentElement.dataset.theme = theme;
+        try { for (var i = 0; i < keys.length; i++) localStorage.setItem(keys[i], theme); } catch (e) {}
+        var icon = document.getElementById('themeIcon');
+        var label = document.getElementById('themeLabel');
+        if (icon) icon.textContent = theme === 'dark' ? '\u2600' : '\u263E';
+        if (label) label.textContent = theme === 'dark' ? 'Светлая' : 'Тёмная';
+        syncNavLinks(theme);
+      }
+      applyTheme(document.documentElement.dataset.theme || 'light');
+      var btn = document.getElementById('themeToggle');
+      if (btn) btn.addEventListener('click', function () {
+        applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+      });
+
+      // Copy command buttons
+      document.querySelectorAll('[data-copy]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          var text = b.getAttribute('data-copy');
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(function () {
+              b.textContent = 'Скопировано';
+              b.classList.add('copied');
+              setTimeout(function () { b.textContent = 'Копировать'; b.classList.remove('copied'); }, 1500);
+            }).catch(function () {});
+          }
+        });
+      });
+
+      // Local step checklist
+      var storeKey = 'netops_vm01_checks_v1';
+      var inputs = Array.from(document.querySelectorAll('input[data-check]'));
+      var statusEl = document.getElementById('checkProgress');
+      function loadChecks() {
+        try { return JSON.parse(localStorage.getItem(storeKey) || '{}'); } catch (e) { return {}; }
+      }
+      function renderChecks(map) {
+        var done = 0;
+        inputs.forEach(function (inp) {
+          var k = inp.getAttribute('data-check');
+          var checked = Boolean(map[k]);
+          inp.checked = checked;
+          inp.closest('.check-item').classList.toggle('is-done', checked);
+          if (checked) done++;
+        });
+        if (statusEl) statusEl.textContent = 'Отмечено шагов локально: ' + done + '/' + inputs.length;
+      }
+      var state = loadChecks();
+      renderChecks(state);
+      inputs.forEach(function (inp) {
+        inp.addEventListener('change', function () {
+          state[inp.getAttribute('data-check')] = inp.checked;
+          try { localStorage.setItem(storeKey, JSON.stringify(state)); } catch (e) {}
+          renderChecks(state);
+        });
+      });
+      var resetBtn = document.getElementById('resetChecks');
+      if (resetBtn) resetBtn.addEventListener('click', function () {
+        state = {};
+        try { localStorage.removeItem(storeKey); } catch (e) {}
+        renderChecks(state);
+      });
+    })();
+  </script>
 </body>
 </html>

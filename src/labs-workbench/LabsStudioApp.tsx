@@ -373,7 +373,7 @@ export const LabsStudioApp: React.FC<LabsStudioAppProps> = ({
                   </>
                 ) : (
                   <div className="space-y-0.5 min-w-0">
-                    <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-[#6e6860] dark:text-[#9e9688] tabular-nums">
+                    <div className={`flex flex-wrap items-center gap-2 text-xs text-[#6e6860] dark:text-[#9e9688] tabular-nums ${activeTab === 'practicums' ? 'font-sans' : 'font-mono'}`}>
                       <span>NetOps Studio</span>
                       <span aria-hidden="true">·</span>
                       <span>
@@ -383,8 +383,8 @@ export const LabsStudioApp: React.FC<LabsStudioAppProps> = ({
                       </span>
                     </div>
                     <h1
-                      className="text-2xl font-bold tracking-tight text-[#1c1917] dark:text-[#f5f0e6]"
-                      style={{ fontFamily: "'Playfair Display', 'Fraunces', Georgia, serif" }}
+                      className={`text-2xl ${activeTab === 'practicums' ? 'font-semibold' : 'font-bold'} tracking-tight text-[#1c1917] dark:text-[#f5f0e6]`}
+                      style={{ fontFamily: activeTab === 'practicums' ? "'Source Serif 4', 'Playfair Display', Georgia, serif" : "'Playfair Display', 'Fraunces', Georgia, serif" }}
                     >
                       {currentMeta.label}
                     </h1>

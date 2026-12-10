@@ -627,22 +627,25 @@ export const PracticeHubGrid: React.FC<PracticeHubGridProps> = ({
         ))}
       </div>
 
-      {/* Standalone Practicums & Telemetry Pilots (4-column editorial strip matching specialized row) */}
+      {/* Standalone Practicums & Telemetry Pilots — Editorial Monograph Shelf */}
       <section
         aria-labelledby="hub-practicums-heading"
-        className="pt-5 border-t border-[#dcd4c6] dark:border-[#35312b] space-y-3.5"
+        className="pt-6 border-t border-[#dcd4c6] dark:border-[#35312b] space-y-4"
       >
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="space-y-1">
-            <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-[#6e6860] dark:text-[#9e9688] tabular-nums">
-              <span>Отдельные кейсы и пилоты</span>
+            <div className="flex flex-wrap items-center gap-2 text-xs text-[#6e6860] dark:text-[#9e9688]">
+              <span>Отдельные практикумы</span>
               <span aria-hidden="true">·</span>
               <span>2 в браузере · 2 локально (ZIP)</span>
             </div>
             <h2
               id="hub-practicums-heading"
-              className="text-xl font-bold tracking-tight text-[#1c1917] dark:text-[#f5f0e6]"
-              style={{ fontFamily: "'Playfair Display', 'Fraunces', Georgia, serif" }}
+              className="text-xl font-semibold tracking-tight text-[#1c1917] dark:text-[#f5f0e6]"
+              style={{
+                fontFamily: "'Source Serif 4', 'Playfair Display', Georgia, serif",
+                textWrap: 'balance',
+              }}
             >
               Практикумы: телеметрия, VM и Ansible
             </h2>
@@ -653,7 +656,7 @@ export const PracticeHubGrid: React.FC<PracticeHubGridProps> = ({
               type="button"
               data-open-practicums="true"
               onClick={onOpenPracticums}
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-[#1e3a8a] dark:text-[#93c5fd] hover:underline underline-offset-4 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#1e3a8a] dark:focus-visible:outline-[#93c5fd] focus-visible:outline-offset-2 rounded"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1e3a8a] dark:text-[#93c5fd] hover:underline underline-offset-4 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#1e3a8a] dark:focus-visible:outline-[#93c5fd] focus-visible:outline-offset-2 rounded"
             >
               <span>Все практикумы ({PRACTICUMS.length})</span>
               <span aria-hidden="true">→</span>
@@ -672,8 +675,10 @@ export const PracticeHubGrid: React.FC<PracticeHubGridProps> = ({
                 className="group text-left flex flex-col justify-between gap-3 rounded-[10px] border border-[#dcd4c6] dark:border-[#35312b] bg-[#fffdf9] dark:bg-[#1b1916] hover:border-[#1e3a8a] dark:hover:border-[#93c5fd] hover:-translate-y-0.5 transition-all duration-150 p-4 focus-visible:outline-2 focus-visible:outline-[#1e3a8a] dark:focus-visible:outline-[#93c5fd] focus-visible:outline-offset-2"
               >
                 <div className="space-y-1.5">
-                  <div className="flex items-center justify-between gap-2 text-[11px] font-mono tabular-nums text-[#6e6860] dark:text-[#9e9688]">
-                    <span>{item.code}</span>
+                  <div className="flex items-center justify-between gap-2 text-xs text-[#6e6860] dark:text-[#9e9688]">
+                    <span className="font-mono tabular-nums text-[11px] font-medium">
+                      {item.index} · {item.code}
+                    </span>
                     <span
                       className={
                         isBrowser
@@ -685,8 +690,10 @@ export const PracticeHubGrid: React.FC<PracticeHubGridProps> = ({
                     </span>
                   </div>
                   <h3
-                    className="text-base font-bold leading-snug text-[#1c1917] dark:text-[#f5f0e6] group-hover:text-[#1e3a8a] dark:group-hover:text-[#93c5fd] transition-colors"
-                    style={{ fontFamily: "'Playfair Display', 'Fraunces', Georgia, serif" }}
+                    className="text-[16.5px] font-semibold leading-snug text-[#1c1917] dark:text-[#f5f0e6] group-hover:text-[#1e3a8a] dark:group-hover:text-[#93c5fd] transition-colors"
+                    style={{
+                      fontFamily: "'Source Serif 4', 'Playfair Display', Georgia, serif",
+                    }}
                   >
                     {item.shortTitle}
                   </h3>
@@ -695,11 +702,15 @@ export const PracticeHubGrid: React.FC<PracticeHubGridProps> = ({
                   </p>
                 </div>
 
-                <div className="pt-2.5 border-t border-[#e9e2d6] dark:border-[#282520] flex items-center justify-between gap-2 text-[11px] font-mono tabular-nums text-[#6e6860] dark:text-[#9e9688]">
-                  <span className="truncate">{item.duration} · {item.textbookCode}</span>
+                <div className="pt-2.5 border-t border-[#e9e2d6] dark:border-[#282520] flex items-center justify-between gap-2 text-xs text-[#6e6860] dark:text-[#9e9688]">
+                  <span className="truncate">
+                    <span className="font-mono tabular-nums text-[11px]">{item.duration}</span>
+                    <span> · </span>
+                    <span className="font-mono text-[11px]">{item.textbookCode}</span>
+                  </span>
                   <span
                     aria-hidden="true"
-                    className="text-[#1e3a8a] dark:text-[#93c5fd] font-sans text-xs transition-transform duration-150 group-hover:translate-x-0.5"
+                    className="text-[#1e3a8a] dark:text-[#93c5fd] font-semibold transition-transform duration-150 group-hover:translate-x-0.5"
                   >
                     →
                   </span>
