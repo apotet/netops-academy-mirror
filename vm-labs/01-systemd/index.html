@@ -7,7 +7,9 @@
   <title>VM 01 · Первый инцидент Linux · NetOps Academy</title>
   <style>
     :root{color-scheme:light dark;--bg:#faf8f4;--card:#fffdf9;--ink:#26231f;--muted:#61594d;--line:#ded5c6;--accent:#1e3a8a}
-    @media(prefers-color-scheme:dark){:root{--bg:#131210;--card:#1b1916;--ink:#f5f0e6;--muted:#c9bfae;--line:#39342b;--accent:#93c5fd}}
+    @media(prefers-color-scheme:dark){:root:not([data-theme]){--bg:#131210;--card:#1b1916;--ink:#f5f0e6;--muted:#c9bfae;--line:#39342b;--accent:#93c5fd}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#131210;--card:#1b1916;--ink:#f5f0e6;--muted:#c9bfae;--line:#39342b;--accent:#93c5fd}
+:root[data-theme="light"]{color-scheme:light}
     *{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--bg);font:1rem/1.55 system-ui,sans-serif}
     main{max-width:48rem;margin:auto;padding:1.5rem 1rem 3rem}header{padding:.5rem 0 1rem;border-bottom:1px solid var(--line)}
     h1,h2{font-family:Georgia,serif;line-height:1.15}h1{font-size:clamp(2rem,6vw,3rem);margin:.55rem 0 .8rem}h2{margin-top:0;color:var(--ink)}
@@ -16,11 +18,25 @@
     li+li{margin-top:.6rem}.muted{color:var(--muted)}code{font-family:ui-monospace,monospace;overflow-wrap:anywhere}
     .download{display:inline-block;font-weight:700;padding:.5rem .75rem;border:1px solid var(--accent);border-radius:.4rem;margin-top:.3rem}
   </style>
+<script>
+(() => {
+  const theme = new URLSearchParams(location.search).get('theme');
+  if (theme !== 'dark' && theme !== 'light') return;
+  document.documentElement.dataset.theme = theme;
+  document.addEventListener('DOMContentLoaded', () => {
+    for (const link of document.querySelectorAll('[data-practicum-nav]')) {
+      const url = new URL(link.href);
+      url.searchParams.set('theme', theme);
+      link.href = url.href;
+    }
+  }, { once: true });
+})();
+</script>
 </head>
 <body>
 <main>
   <header>
-    <a href="../../?tab=linux-lab&amp;route=beginner#practice">← Linux Lab · С нуля</a>
+    <nav aria-label="Навигация практикумов" style="display:flex;flex-wrap:wrap;gap:.35rem 1rem"><a data-practicum-nav href="../../?tab=practicums#practice">← К практикумам</a></nav>
     <p class="muted">NetOps Academy · Пилот VM 01 · 20–30 минут</p>
     <h1>После правки конфига служба не запускается</h1>
     <p>Первый инцидент в настоящем Linux после тренировок в браузере. Проходится на отдельной локальной виртуальной машине, не на сайте.</p>

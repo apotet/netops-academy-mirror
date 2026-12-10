@@ -14,6 +14,7 @@ import {
 } from './components/ExtendedLabsWorkbenches';
 import { ArchitectureBlueprintView } from './components/ArchitectureBlueprintView';
 import { IpLabWorkbench } from './components/IpLabWorkbench';
+import { Practicums } from './components/Practicums';
 import { LabNavigation, type LabNavItem } from './components/LabNavigation';
 import type { MobileStudioMenuProps } from './components/MobileLabShell';
 import { PracticeHubGrid, type PracticeWorkbenchId } from './components/PracticeHubGrid';
@@ -25,6 +26,7 @@ import {
 
 type StudioTab =
   | 'hub'
+  | 'practicums'
   | 'network-cli'
   | 'linux-lab'
   | 'ip-lab'
@@ -34,7 +36,7 @@ type StudioTab =
   | 'cloud-lab'
   | 'architecture';
 
-const LAB_ITEMS: readonly (LabNavItem<Exclude<StudioTab, 'hub'>> & { readonly shortMeta: string })[] = [
+const LAB_ITEMS: readonly (LabNavItem<Exclude<StudioTab, 'hub' | 'practicums'>> & { readonly shortMeta: string })[] = [
   { id: 'network-cli', label: 'Network CLI', shortMeta: '56 сценариев Cisco · 7 лаб Eltex · 3 смешанных стенда · Полигон' },
   { id: 'linux-lab', label: 'Linux Lab', shortMeta: '45 сценариев (10 треков + вводный) · Sandbox: 4 узла · 4 стенда Linux + IOS' },
   {
@@ -52,12 +54,14 @@ const LAB_ITEMS: readonly (LabNavItem<Exclude<StudioTab, 'hub'>> & { readonly sh
 
 const EMBEDDED_LAB_ITEMS: readonly (LabNavItem<StudioTab> & { readonly shortMeta: string })[] = [
   { id: 'hub', label: 'Все стенды', shortMeta: 'Обзор всех 7 интерактивных тренажёров NetOps Studio' },
+  { id: 'practicums', label: 'Практикумы · 4', shortMeta: 'Два в браузере и два с ZIP для локального запуска' },
   ...LAB_ITEMS.filter((item) => item.id !== 'architecture'),
 ];
 
 const TAB_ALIASES: Record<string, StudioTab> = {
   hub: 'hub',
   all: 'hub',
+  practicums: 'practicums',
   'network-cli': 'network-cli',
   cli: 'network-cli',
   'linux-lab': 'linux-lab',
@@ -80,7 +84,7 @@ export function resolveStudioTabParam(raw: string | null | undefined, embedded: 
   const normalized = raw.trim().toLowerCase();
   const mapped = TAB_ALIASES[normalized];
   if (!mapped) return null;
-  if (!embedded && mapped === 'hub') return null;
+  if (!embedded && (mapped === 'hub' || mapped === 'practicums')) return null;
   if (embedded && mapped === 'architecture') return 'hub';
   return mapped;
 }
@@ -292,7 +296,7 @@ export const LabsStudioApp: React.FC<LabsStudioAppProps> = ({
     return (
       <div className="w-full bg-[#faf8f4] dark:bg-[#131210] text-[#1c1917] dark:text-[#f5f0e6]">
         {/* Single-line Studio Lab Sub-Navigation Bar */}
-        {activeTab !== 'hub' && (
+        {activeTab !== 'hub' && activeTab !== 'practicums' && (
           <div
             className={`w-full border-b border-[#dcd4c6] dark:border-[#35312b] bg-[#fffdf9]/90 dark:bg-[#1b1916]/90 ${
               isConsoleLab ? 'hidden md:block' : ''
@@ -332,8 +336,11 @@ export const LabsStudioApp: React.FC<LabsStudioAppProps> = ({
           {activeTab === 'hub' ? (
             <PracticeHubGrid
               receiptCount={receiptCount}
+              onOpenPracticums={() => handleSwitchTab('practicums')}
               onSelectLab={(id: PracticeWorkbenchId) => handleSwitchTab(id)}
             />
+          ) : activeTab === 'practicums' ? (
+            <Practicums isDark={isDark} onBack={() => handleSwitchTab('hub')} />
           ) : (
             <>
               {/* Compact active workbench context header (hidden on mobile console labs to maximize terminal) */}

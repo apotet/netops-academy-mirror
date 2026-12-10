@@ -506,11 +506,13 @@ function IsometricSchematicPlate({ id }: { readonly id: PracticeWorkbenchId }) {
 
 interface PracticeHubGridProps {
   readonly receiptCount: number;
+  readonly onOpenPracticums: () => void;
   readonly onSelectLab: (id: PracticeWorkbenchId) => void;
 }
 
 export const PracticeHubGrid: React.FC<PracticeHubGridProps> = ({
   receiptCount,
+  onOpenPracticums,
   onSelectLab,
 }) => {
   const flagship = PRACTICE_HUB_CARDS.filter((c) => c.featured);
@@ -538,6 +540,9 @@ export const PracticeHubGrid: React.FC<PracticeHubGridProps> = ({
             Выберите стенд для отработки: все тренажёры работают локально в браузере без ожидания и детерминированно проверяют каждый шаг.
           </p>
         </div>
+        <button type="button" onClick={onOpenPracticums} className="self-start md:self-auto rounded-md border border-[#dcd4c6] dark:border-[#51473b] bg-[#fffdf9] dark:bg-[#1b1916] px-3 py-2 text-sm font-medium hover:bg-[#ede7da] dark:hover:bg-[#24211c]">
+          Практикумы · 4
+        </button>
       </div>
 
       {/* Flagship 3-tile row (Network CLI, Linux Lab, IP Lab) */}
