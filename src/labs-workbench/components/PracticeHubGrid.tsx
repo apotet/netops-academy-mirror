@@ -1,4 +1,5 @@
 import React from 'react';
+import { PRACTICUMS, practicumHref } from './Practicums';
 
 export type PracticeWorkbenchId =
   | 'network-cli'
@@ -504,14 +505,18 @@ function IsometricSchematicPlate({ id }: { readonly id: PracticeWorkbenchId }) {
   );
 }
 
-interface PracticeHubGridProps {
+export interface PracticeHubGridProps {
   readonly receiptCount: number;
   readonly onSelectLab: (id: PracticeWorkbenchId) => void;
+  readonly isDark?: boolean;
+  readonly onOpenPracticums?: () => void;
 }
 
 export const PracticeHubGrid: React.FC<PracticeHubGridProps> = ({
   receiptCount,
   onSelectLab,
+  isDark = false,
+  onOpenPracticums,
 }) => {
   const flagship = PRACTICE_HUB_CARDS.filter((c) => c.featured);
   const specialized = PRACTICE_HUB_CARDS.filter((c) => !c.featured);
@@ -621,6 +626,89 @@ export const PracticeHubGrid: React.FC<PracticeHubGridProps> = ({
           </button>
         ))}
       </div>
+
+      {/* Standalone Practicums & Telemetry Pilots (4-column editorial strip matching specialized row) */}
+      <section
+        aria-labelledby="hub-practicums-heading"
+        className="pt-5 border-t border-[#dcd4c6] dark:border-[#35312b] space-y-3.5"
+      >
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-[#6e6860] dark:text-[#9e9688] tabular-nums">
+              <span>Отдельные кейсы и пилоты</span>
+              <span aria-hidden="true">·</span>
+              <span>2 в браузере · 2 локально (ZIP)</span>
+            </div>
+            <h2
+              id="hub-practicums-heading"
+              className="text-xl font-bold tracking-tight text-[#1c1917] dark:text-[#f5f0e6]"
+              style={{ fontFamily: "'Playfair Display', 'Fraunces', Georgia, serif" }}
+            >
+              Практикумы: телеметрия, VM и Ansible
+            </h2>
+          </div>
+
+          {onOpenPracticums && (
+            <button
+              type="button"
+              data-open-practicums="true"
+              onClick={onOpenPracticums}
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-[#1e3a8a] dark:text-[#93c5fd] hover:underline underline-offset-4 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#1e3a8a] dark:focus-visible:outline-[#93c5fd] focus-visible:outline-offset-2 rounded"
+            >
+              <span>Все практикумы ({PRACTICUMS.length})</span>
+              <span aria-hidden="true">→</span>
+            </button>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-stretch">
+          {PRACTICUMS.map((item) => {
+            const isBrowser = item.format === 'browser';
+            return (
+              <a
+                key={item.id}
+                href={practicumHref(item.path, isDark)}
+                data-practicum-tile={item.id}
+                className="group text-left flex flex-col justify-between gap-3 rounded-[10px] border border-[#dcd4c6] dark:border-[#35312b] bg-[#fffdf9] dark:bg-[#1b1916] hover:border-[#1e3a8a] dark:hover:border-[#93c5fd] hover:-translate-y-0.5 transition-all duration-150 p-4 focus-visible:outline-2 focus-visible:outline-[#1e3a8a] dark:focus-visible:outline-[#93c5fd] focus-visible:outline-offset-2"
+              >
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2 text-[11px] font-mono tabular-nums text-[#6e6860] dark:text-[#9e9688]">
+                    <span>{item.code}</span>
+                    <span
+                      className={
+                        isBrowser
+                          ? 'text-[#14532d] dark:text-[#6ee7b7] font-semibold'
+                          : 'text-[#1e3a8a] dark:text-[#93c5fd] font-semibold'
+                      }
+                    >
+                      {item.formatShort}
+                    </span>
+                  </div>
+                  <h3
+                    className="text-base font-bold leading-snug text-[#1c1917] dark:text-[#f5f0e6] group-hover:text-[#1e3a8a] dark:group-hover:text-[#93c5fd] transition-colors"
+                    style={{ fontFamily: "'Playfair Display', 'Fraunces', Georgia, serif" }}
+                  >
+                    {item.shortTitle}
+                  </h3>
+                  <p className="text-xs leading-relaxed text-[#57534e] dark:text-[#bfb7a9]">
+                    {item.compactSummary}
+                  </p>
+                </div>
+
+                <div className="pt-2.5 border-t border-[#e9e2d6] dark:border-[#282520] flex items-center justify-between gap-2 text-[11px] font-mono tabular-nums text-[#6e6860] dark:text-[#9e9688]">
+                  <span className="truncate">{item.duration} · {item.textbookCode}</span>
+                  <span
+                    aria-hidden="true"
+                    className="text-[#1e3a8a] dark:text-[#93c5fd] font-sans text-xs transition-transform duration-150 group-hover:translate-x-0.5"
+                  >
+                    →
+                  </span>
+                </div>
+              </a>
+            );
+          })}
+        </div>
+      </section>
     </div>
   );
 };

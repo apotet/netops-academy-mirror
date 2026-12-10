@@ -17,6 +17,7 @@ import { IpLabWorkbench } from './components/IpLabWorkbench';
 import { LabNavigation, type LabNavItem } from './components/LabNavigation';
 import type { MobileStudioMenuProps } from './components/MobileLabShell';
 import { PracticeHubGrid, type PracticeWorkbenchId } from './components/PracticeHubGrid';
+import { PracticumsView } from './components/Practicums';
 import { resolveLessonReturnTarget, type LessonReturnTarget } from './core/lessonReturnLink';
 import {
   buildLessonReturnUrlWithPractice,
@@ -32,6 +33,7 @@ type StudioTab =
   | 'network-builder'
   | 'code-lab'
   | 'cloud-lab'
+  | 'practicums'
   | 'architecture';
 
 const LAB_ITEMS: readonly (LabNavItem<Exclude<StudioTab, 'hub'>> & { readonly shortMeta: string })[] = [
@@ -47,6 +49,7 @@ const LAB_ITEMS: readonly (LabNavItem<Exclude<StudioTab, 'hub'>> & { readonly sh
   { id: 'network-builder', label: 'Network Builder', shortMeta: 'Редактор схемы · live STP · экспорт в CLI' },
   { id: 'code-lab', label: 'Code Lab', shortMeta: 'Декларативный аудит JSON · генератор IOS (zero-eval)' },
   { id: 'cloud-lab', label: 'Cloud Lab', shortMeta: 'Сегменты VPC · Security Groups · проверка потоков' },
+  { id: 'practicums', label: 'Практикумы · 4', shortMeta: '2 браузерных пилота телеметрии (SNMP, NetFlow) и 2 локальных практикума с ZIP (VM Linux, Ansible)' },
   { id: 'architecture', label: 'Архитектура', shortMeta: 'Карта переиспользования · Lab Core v1→v2 · миграция' },
 ];
 
@@ -72,6 +75,9 @@ const TAB_ALIASES: Record<string, StudioTab> = {
   code: 'code-lab',
   'cloud-lab': 'cloud-lab',
   cloud: 'cloud-lab',
+  practicums: 'practicums',
+  practicum: 'practicums',
+  pilots: 'practicums',
   architecture: 'architecture',
 };
 
@@ -332,7 +338,9 @@ export const LabsStudioApp: React.FC<LabsStudioAppProps> = ({
           {activeTab === 'hub' ? (
             <PracticeHubGrid
               receiptCount={receiptCount}
+              isDark={isDark}
               onSelectLab={(id: PracticeWorkbenchId) => handleSwitchTab(id)}
+              onOpenPracticums={() => handleSwitchTab('practicums')}
             />
           ) : (
             <>
@@ -341,7 +349,9 @@ export const LabsStudioApp: React.FC<LabsStudioAppProps> = ({
                 className={`${
                   isConsoleLab
                     ? 'hidden md:flex items-baseline justify-between gap-4 pb-2'
-                    : 'hidden sm:flex items-end justify-between gap-4 pb-3'
+                    : activeTab === 'practicums'
+                      ? 'flex items-end justify-between gap-4 pb-3'
+                      : 'hidden sm:flex items-end justify-between gap-4 pb-3'
                 } border-b border-[#dcd4c6] dark:border-[#35312b]`}
               >
                 {isConsoleLab ? (
@@ -366,7 +376,11 @@ export const LabsStudioApp: React.FC<LabsStudioAppProps> = ({
                     <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-[#6e6860] dark:text-[#9e9688] tabular-nums">
                       <span>NetOps Studio</span>
                       <span aria-hidden="true">·</span>
-                      <span>Локальных квитанций: {receiptCount}</span>
+                      <span>
+                        {activeTab === 'practicums'
+                          ? 'Отдельные кейсы и пилоты · 4 практикума'
+                          : `Локальных квитанций: ${receiptCount}`}
+                      </span>
                     </div>
                     <h1
                       className="text-2xl font-bold tracking-tight text-[#1c1917] dark:text-[#f5f0e6]"
@@ -413,6 +427,7 @@ export const LabsStudioApp: React.FC<LabsStudioAppProps> = ({
                 )}
                 {activeTab === 'code-lab' && <CodeLabWorkbench />}
                 {activeTab === 'cloud-lab' && <CloudLabWorkbench />}
+                {activeTab === 'practicums' && <PracticumsView isDark={isDark} />}
                 </WorkbenchErrorBoundary>
               </section>
             </>
@@ -539,6 +554,7 @@ export const LabsStudioApp: React.FC<LabsStudioAppProps> = ({
           {activeTab === 'network-builder' && <NetworkBuilderWorkbench onOpenInCli={handleOpenBuilderInCli} />}
           {activeTab === 'code-lab' && <CodeLabWorkbench />}
           {activeTab === 'cloud-lab' && <CloudLabWorkbench />}
+          {activeTab === 'practicums' && <PracticumsView isDark={isDark} />}
           {activeTab === 'architecture' && <ArchitectureBlueprintView />}
           </WorkbenchErrorBoundary>
         </section>
