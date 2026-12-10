@@ -3,13 +3,13 @@
   "commit": "66e582faa5f37e39cf9d388f3dac3d940a968a46",
   "tree": "2090a9aab88860c1e1ccee9977dc0956a066de89",
   "base": "/netops-academy-mirror/",
-  "sourceDelta": "Stage 1 pre-production polish: moved SNMP 01 and NetFlow 01 links from NET-03 to OPS-X, synced Competency Map right-hand inspector and SVG node status badges with live textbook/studio chapters, decluttered multi-lab cards (SYS-01, SYS-02, AUT-01) with collapsible scenario drawers, upgraded Textbook quick-start strip (NET-05 5/5, Network CLI, Linux Lab, IP Lab), and added Eltex MES + mixed stands summary to Network CLI hub card.",
+  "sourceDelta": "Stage 2 pre-production polish: redesigned Overview (#overview) for the live product — removed all Stage-1/empty-catalog/demo/selective-migration disclaimers, added primary Studio Practice CTA + NET-05 §5.1-5.5 quick link, updated 4 KPI metrics (21 directions, 100+ scenarios, 9 roles, 100% manual CLI), added 3-card Quick-Start launchpad (CLI/Linux, NET-05, Practicums), balanced 3-tier Role Trajectories layout without raw ROLE-* codes, updated 4 workflow cards and footer.",
   "surface": "public test mirror, no course credit",
   "interactiveReview": true,
   "manifestSha256": "8068360e1c0f2d2ac1ba2cb12bdf32b45cb9e695dd038ff7c8ddd9cc11aefaf5",
   "scenarioCount": 12,
   "reviewVersion": 3,
-  "updatedAt": "2026-12-10T09:41:39.615Z",
+  "updatedAt": "2026-12-10T09:52:20.370Z",
   "studioSourceBranch": "gennady-labs-src",
   "studioDrill": {
     "networkCli": 56,
@@ -36,7 +36,7 @@
     "credit": "none"
   },
   "studioSourceCommit": "a502da61adf10881b346fbe7a9431d8112a76db2",
-  "version": "20261210-stage1-links",
+  "version": "20261210-stage2-overview",
   "studioCommit": "a502da61adf10881b346fbe7a9431d8112a76db2",
   "notes": "45 graded scenarios, 10 tracks plus introductory track. Sandbox is ungraded. Mirror only.",
   "studioMixedScenarios": [

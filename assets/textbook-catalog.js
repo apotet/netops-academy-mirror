@@ -1722,7 +1722,7 @@ export function createPracticeSurface(F, l) {
       const host = hostRef.current;
       if (!host) return undefined;
 
-      import('./practice-studio.js?v=20261210-stage1-links')
+      import('./practice-studio.js?v=20261210-stage2-overview')
         .then((mod) => {
           if (cancelled || !hostRef.current) return;
           handle = mod.mountPracticeStudio(hostRef.current, {
@@ -1923,6 +1923,568 @@ export function createMapDirectionSlot(F, l) {
                   children: 'Все тренажёры Studio →',
                 })
               : null,
+          ],
+        }),
+      ],
+    });
+  };
+}
+
+
+function pluralDirections(count) {
+  const mod10 = count % 10;
+  const mod100 = count % 100;
+  if (mod10 === 1 && mod100 !== 11) return `${count} ключевое направление`;
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return `${count} ключевых направления`;
+  return `${count} ключевых направлений`;
+}
+
+export function createOverviewPage(F, l) {
+  const { jsx, jsxs } = F;
+  const { useState } = l;
+
+  return function OverviewPage({
+    activeRoleId,
+    roles = [],
+    roleGroups = [],
+    directions = [],
+    frontispieceUrl,
+    onOpenMap,
+    onOpenTextbook,
+    onOpenPractice,
+    onOpenProgress,
+  }) {
+    const [imgFailed, setImgFailed] = useState(false);
+    const isDark =
+      typeof document !== 'undefined' && document.documentElement.dataset.theme === 'dark';
+    const theme = isDark ? 'dark' : 'light';
+
+    const tieredCount = directions.filter((d) => d.tier !== 'crosscutting').length || 19;
+    const crossCount = directions.filter((d) => d.tier === 'crosscutting').length || 2;
+    const activeRole = roles.find((r) => r.id === activeRoleId) || null;
+
+    const coreGroup = roleGroups.find((g) => g.id === 'core');
+    const growthGroup = roleGroups.find((g) => g.id === 'growth');
+    const specGroup = roleGroups.find((g) => g.id === 'specialization');
+    const adjacentGroup = roleGroups.find((g) => g.id === 'adjacent');
+
+    const coreRole = roles.find((r) => r.category === 'core') || null;
+    const growthRoles = roles.filter((r) => r.category === 'growth');
+    const specRoles = roles.filter((r) => r.category === 'specialization');
+    const adjacentRoles = roles.filter((r) => r.category === 'adjacent');
+
+    const renderRoleCard = (role, compact = false) =>
+      jsxs(
+        'button',
+        {
+          type: 'button',
+          className: `ov-role-card ${activeRoleId === role.id ? 'is-active' : ''} ${compact ? 'is-compact' : ''}`,
+          onClick: () => onOpenMap(role.id),
+          children: [
+            jsxs('span', {
+              className: 'ov-role-card-body',
+              children: [
+                jsx('span', {
+                  className: 'ov-role-meta',
+                  children: pluralDirections(role.criticalNodeIds.length),
+                }),
+                jsx('strong', {
+                  className: 'ov-role-title',
+                  children: role.title,
+                }),
+                jsx('span', {
+                  className: 'ov-role-tagline',
+                  children: role.tagline,
+                }),
+              ],
+            }),
+            jsx('span', {
+              className: 'ov-role-arrow',
+              'aria-hidden': 'true',
+              children: '→',
+            }),
+          ],
+        },
+        role.id
+      );
+
+    return jsxs('div', {
+      className: 'overview-page ov-v2',
+      children: [
+        // 1. Hero section
+        jsxs('section', {
+          className: 'overview-hero',
+          children: [
+            jsxs('div', {
+              className: 'overview-hero-copy',
+              children: [
+                jsx('p', {
+                  className: 'editorial-kicker',
+                  children: 'Инженерная академия сетей и инфраструктуры',
+                }),
+                jsx('h1', {
+                  className: 'overview-title',
+                  children: 'Спокойная система профессионального роста инженера',
+                }),
+                jsx('p', {
+                  className: 'overview-lead',
+                  children:
+                    'NetOps Academy объединяет нелинейную карту из 21 направления, редакционный учебник с разбором выводов CLI и интерактивные тренажёры в браузере — от базового Linux и подсетей до Cisco IOS, Eltex MES, маршрутизации и расследования инцидентов.',
+                }),
+                jsxs('div', {
+                  className: 'overview-actions',
+                  children: [
+                    jsxs('button', {
+                      type: 'button',
+                      className: 'btn-primary',
+                      onClick: onOpenPractice,
+                      children: [
+                        jsx('span', { children: 'Начать практику в Studio' }),
+                        jsx('span', { 'aria-hidden': 'true', children: '→' }),
+                      ],
+                    }),
+                    jsx('button', {
+                      type: 'button',
+                      className: 'btn-secondary',
+                      onClick: () => onOpenMap(activeRoleId || undefined),
+                      children: activeRole
+                        ? `Продолжить маршрут: ${activeRole.shortTitle}`
+                        : 'Карта компетенций',
+                    }),
+                    jsx('a', {
+                      className: 'ov-hero-link',
+                      href: withThemeParam('./net05-5-1-preview-v2/', theme),
+                      children: 'Читать NET-05 (§ 5.1–5.5) →',
+                    }),
+                  ],
+                }),
+                jsxs('p', {
+                  className: 'overview-honesty-note',
+                  children: [
+                    'Открыто прямо сейчас: ',
+                    jsx('strong', { children: '7 интерактивных тренажёров' }),
+                    ' (56 сценариев Cisco IOS, 7 Eltex MES, 45 лаб Linux Lab), ',
+                    jsx('strong', { children: '4 инженерных практикума' }),
+                    ' и полная глава ',
+                    jsx('strong', { children: 'NET-05 · IP-адресация' }),
+                    '.',
+                  ],
+                }),
+              ],
+            }),
+            jsxs('figure', {
+              className: 'overview-figure',
+              children: [
+                jsx('div', {
+                  className: 'overview-plate',
+                  children: imgFailed
+                    ? jsx('div', {
+                        className: 'overview-plate-fallback',
+                        children: jsx('span', {
+                          children: 'Топология инженерных компетенций · 21 направление',
+                        }),
+                      })
+                    : jsx('img', {
+                        src: frontispieceUrl,
+                        alt: 'Архитектурный чертёж многоуровневой топологии сетевых компетенций',
+                        referrerPolicy: 'no-referrer',
+                        onError: () => setImgFailed(true),
+                        className: 'overview-plate-img',
+                      }),
+                }),
+                jsx('figcaption', {
+                  className: 'editorial-caption',
+                  children:
+                    'Илл. 01 — Многослойная геометрия инженерной подготовки: от физического уровня и Linux до облачных, автоматизированных и промышленных сред.',
+                }),
+              ],
+            }),
+          ],
+        }),
+
+        // 2. Live platform metrics strip (4 equal columns)
+        jsxs('section', {
+          className: 'overview-index',
+          'aria-label': 'Ключевые показатели платформы',
+          children: [
+            jsxs('div', {
+              className: 'overview-index-item',
+              children: [
+                jsx('span', { className: 'index-figure', children: String(tieredCount + crossCount) }),
+                jsx('h2', { children: 'Направление топологии' }),
+                jsx('p', {
+                  children: `${tieredCount} тем в четырёх структурных уровнях и ${crossCount} сквозные дисциплины — безопасность (SEC-X) и диагностика (OPS-X) на каждом этапе.`,
+                }),
+              ],
+            }),
+            jsxs('div', {
+              className: 'overview-index-item',
+              children: [
+                jsx('span', { className: 'index-figure', children: '100+' }),
+                jsx('h2', { children: 'Интерактивных сценариев' }),
+                jsx('p', {
+                  children:
+                    '56 лабораторных Network CLI (7 Eltex MES и 3 смешанных стенда), 45 сценариев Linux Lab, 14 режимов IP Lab и 4 инженерных практикума.',
+                }),
+              ],
+            }),
+            jsxs('div', {
+              className: 'overview-index-item',
+              children: [
+                jsx('span', { className: 'index-figure', children: String(roles.length || 9) }),
+                jsx('h2', { children: 'Инженерных ролей' }),
+                jsx('p', {
+                  children:
+                    'Базовая профессия сетевого инженера, две ветки роста, две узкие специализации и четыре смежные IT-роли с честным указанием границ навыков.',
+                }),
+              ],
+            }),
+            jsxs('div', {
+              className: 'overview-index-item',
+              children: [
+                jsx('span', { className: 'index-figure', children: '100%' }),
+                jsx('h2', { children: 'Ручной ввод и проверка' }),
+                jsx('p', {
+                  children:
+                    'Живые терминалы Cisco IOS, Eltex MES и Linux прямо в браузере: без автоподстановок, с детерминированной проверкой состояния каждого узла.',
+                }),
+              ],
+            }),
+          ],
+        }),
+
+        // 3. Quick-start live entry cards ("С чего начать прямо сейчас")
+        jsxs('section', {
+          className: 'ov-quickstart',
+          'aria-labelledby': 'ov-quickstart-heading',
+          children: [
+            jsxs('div', {
+              className: 'section-head',
+              children: [
+                jsxs('div', {
+                  children: [
+                    jsx('p', {
+                      className: 'editorial-kicker',
+                      children: 'Прямой вход без регистрации',
+                    }),
+                    jsx('h2', {
+                      id: 'ov-quickstart-heading',
+                      className: 'section-title',
+                      children: 'С чего начать прямо сейчас',
+                    }),
+                  ],
+                }),
+                jsx('button', {
+                  type: 'button',
+                  className: 'btn-quiet',
+                  onClick: onOpenPractice,
+                  children: 'Открыть всю NetOps Studio →',
+                }),
+              ],
+            }),
+            jsxs('div', {
+              className: 'ov-quickstart-grid',
+              children: [
+                jsxs('article', {
+                  className: 'ov-qs-card',
+                  children: [
+                    jsx('span', {
+                      className: 'ov-qs-kicker',
+                      children: 'Тренажёры CLI и Linux · 101 сценарий',
+                    }),
+                    jsx('h3', { children: 'Консоль Cisco IOS, Eltex MES и Linux' }),
+                    jsx('p', {
+                      children:
+                        'VLAN, STP, LACP, OSPF, BGP, VXLAN, iptables/UFW, systemd, LVM и смешанные стенды Linux ↔ Cisco прямо в браузере.',
+                    }),
+                    jsxs('div', {
+                      className: 'ov-qs-links',
+                      children: [
+                        jsx('a', {
+                          className: 'ov-qs-action is-accent',
+                          href: withThemeParam('./?tab=network-cli#practice', theme),
+                          onClick: (ev) =>
+                            handleSpaPracticeClick(ev, withThemeParam('./?tab=network-cli#practice', theme)),
+                          children: 'Network CLI →',
+                        }),
+                        jsx('a', {
+                          className: 'ov-qs-action is-green',
+                          href: withThemeParam('./?tab=linux-lab#practice', theme),
+                          onClick: (ev) =>
+                            handleSpaPracticeClick(ev, withThemeParam('./?tab=linux-lab#practice', theme)),
+                          children: 'Linux Lab (45 лаб) →',
+                        }),
+                      ],
+                    }),
+                  ],
+                }),
+                jsxs('article', {
+                  className: 'ov-qs-card',
+                  children: [
+                    jsx('span', {
+                      className: 'ov-qs-kicker',
+                      children: 'Редакционный учебник · 5/5 параграфов',
+                    }),
+                    jsx('h3', { children: 'NET-05 · IP-адресация (L3)' }),
+                    jsx('p', {
+                      children:
+                        'Полная глава от 8 бит октета и быстрого устного расчёта подсетей до нарезки VLSM, спецдиапазонов IPv4 и IPv6/SLAAC.',
+                    }),
+                    jsxs('div', {
+                      className: 'ov-qs-links',
+                      children: [
+                        jsx('a', {
+                          className: 'ov-qs-action is-accent',
+                          href: withThemeParam('./net05-5-1-preview-v2/', theme),
+                          children: 'Читать § 5.1 →',
+                        }),
+                        jsx('a', {
+                          className: 'ov-qs-action',
+                          href: withThemeParam('./?tab=ip-lab#practice', theme),
+                          onClick: (ev) =>
+                            handleSpaPracticeClick(ev, withThemeParam('./?tab=ip-lab#practice', theme)),
+                          children: 'IP Lab (14 режимов) →',
+                        }),
+                      ],
+                    }),
+                  ],
+                }),
+                jsxs('article', {
+                  className: 'ov-qs-card',
+                  children: [
+                    jsx('span', {
+                      className: 'ov-qs-kicker',
+                      children: 'Инженерные практикумы · 4 инцидента',
+                    }),
+                    jsx('h3', { children: 'SNMP, NetFlow, Linux ВМ и Ansible' }),
+                    jsx('p', {
+                      children:
+                        'Разбор реальных телеметрических и системных кейсов: рост FCS-ошибок на порту, перегрузка канала, отказ systemd и доставка конфига.',
+                    }),
+                    jsxs('div', {
+                      className: 'ov-qs-links',
+                      children: [
+                        jsx('a', {
+                          className: 'ov-qs-action is-green',
+                          href: withThemeParam('./?tab=practicums#practice', theme),
+                          onClick: (ev) =>
+                            handleSpaPracticeClick(ev, withThemeParam('./?tab=practicums#practice', theme)),
+                          children: 'Открыть практикумы · 4 →',
+                        }),
+                      ],
+                    }),
+                  ],
+                }),
+              ],
+            }),
+          ],
+        }),
+
+        // 4. Balanced 3-tier Role Trajectories (zero orphan column gaps, zero ROLE-* codes)
+        jsxs('section', {
+          className: 'overview-roles',
+          'aria-labelledby': 'overview-roles-heading',
+          children: [
+            jsxs('div', {
+              className: 'section-head',
+              children: [
+                jsxs('div', {
+                  children: [
+                    jsx('p', {
+                      className: 'editorial-kicker',
+                      children: 'Выбор персональной траектории',
+                    }),
+                    jsx('h2', {
+                      id: 'overview-roles-heading',
+                      className: 'section-title',
+                      children: 'Перейти на карту с фокусом на роль',
+                    }),
+                  ],
+                }),
+                jsx('button', {
+                  type: 'button',
+                  className: 'btn-quiet',
+                  onClick: () => onOpenMap(),
+                  children: 'Смотреть все 21 направление →',
+                }),
+              ],
+            }),
+
+            // Tier 1: Full-width anchor card for the Core Profession
+            coreRole
+              ? jsxs('button', {
+                  type: 'button',
+                  className: `ov-core-role ${activeRoleId === coreRole.id ? 'is-active' : ''}`,
+                  onClick: () => onOpenMap(coreRole.id),
+                  children: [
+                    jsxs('div', {
+                      className: 'ov-core-role-copy',
+                      children: [
+                        jsx('span', {
+                          className: 'ov-role-meta',
+                          children: `${coreGroup ? coreGroup.title : 'Базовая профессия'} · ${pluralDirections(coreRole.criticalNodeIds.length)}`,
+                        }),
+                        jsx('strong', {
+                          className: 'ov-core-role-title',
+                          children: coreRole.title,
+                        }),
+                        jsx('span', {
+                          className: 'ov-core-role-desc',
+                          children: coreRole.tagline,
+                        }),
+                      ],
+                    }),
+                    jsx('span', {
+                      className: 'ov-core-role-cta',
+                      children: 'Открыть базовый маршрут →',
+                    }),
+                  ],
+                })
+              : null,
+
+            // Tier 2: Balanced 2-column split (2 Growth roles vs 2 Specialization roles)
+            jsxs('div', {
+              className: 'ov-role-split',
+              children: [
+                growthGroup
+                  ? jsxs('div', {
+                      className: 'ov-role-cluster',
+                      children: [
+                        jsxs('div', {
+                          className: 'role-group-header',
+                          children: [
+                            jsx('h3', { children: growthGroup.title }),
+                            jsx('p', { children: growthGroup.subtitle }),
+                          ],
+                        }),
+                        jsx('div', {
+                          className: 'ov-role-stack',
+                          children: growthRoles.map((r) => renderRoleCard(r)),
+                        }),
+                      ],
+                    })
+                  : null,
+                specGroup
+                  ? jsxs('div', {
+                      className: 'ov-role-cluster',
+                      children: [
+                        jsxs('div', {
+                          className: 'role-group-header',
+                          children: [
+                            jsx('h3', { children: specGroup.title }),
+                            jsx('p', { children: specGroup.subtitle }),
+                          ],
+                        }),
+                        jsx('div', {
+                          className: 'ov-role-stack',
+                          children: specRoles.map((r) => renderRoleCard(r)),
+                        }),
+                      ],
+                    })
+                  : null,
+              ],
+            }),
+
+            // Tier 3: Balanced 4-column horizontal row (4 Adjacent IT roles)
+            adjacentGroup
+              ? jsxs('div', {
+                  className: 'ov-role-cluster',
+                  children: [
+                    jsxs('div', {
+                      className: 'role-group-header',
+                      children: [
+                        jsx('h3', { children: adjacentGroup.title }),
+                        jsx('p', { children: adjacentGroup.subtitle }),
+                      ],
+                    }),
+                    jsx('div', {
+                      className: 'ov-role-quad',
+                      children: adjacentRoles.map((r) => renderRoleCard(r, true)),
+                    }),
+                  ],
+                })
+              : null,
+          ],
+        }),
+
+        // 5. Four connected spaces (truthful product copy)
+        jsxs('section', {
+          className: 'overview-workflow',
+          'aria-labelledby': 'overview-workflow-heading',
+          children: [
+            jsx('div', {
+              className: 'section-head',
+              children: jsxs('div', {
+                children: [
+                  jsx('p', {
+                    className: 'editorial-kicker',
+                    children: 'Единый учебный цикл с сохранением контекста',
+                  }),
+                  jsx('h2', {
+                    id: 'overview-workflow-heading',
+                    className: 'section-title',
+                    children: 'Четыре связанных пространства Академии',
+                  }),
+                ],
+              }),
+            }),
+            jsxs('div', {
+              className: 'workflow-grid',
+              children: [
+                jsxs('button', {
+                  type: 'button',
+                  className: 'workflow-step',
+                  onClick: () => onOpenMap(),
+                  children: [
+                    jsx('span', { className: 'mono-meta', children: '01 · Ориентация' }),
+                    jsx('h3', { children: 'Карта и роли' }),
+                    jsx('p', {
+                      children:
+                        'Выбирайте направление или профессию, включайте сквозные слои безопасности и диагностики и переходите напрямую к открытым стендам и главам.',
+                    }),
+                  ],
+                }),
+                jsxs('button', {
+                  type: 'button',
+                  className: 'workflow-step',
+                  onClick: onOpenTextbook,
+                  children: [
+                    jsx('span', { className: 'mono-meta', children: '02 · Осмысление' }),
+                    jsx('h3', { children: 'Редакционный учебник' }),
+                    jsx('p', {
+                      children:
+                        'Оглавление из 21 направления, спокойная колонка чтения с разбором выводов CLI, мини-инцидентами и прямыми переходами в тренажёры.',
+                    }),
+                  ],
+                }),
+                jsxs('button', {
+                  type: 'button',
+                  className: 'workflow-step',
+                  onClick: onOpenPractice,
+                  children: [
+                    jsx('span', { className: 'mono-meta', children: '03 · Действие' }),
+                    jsx('h3', { children: 'Инженерная практика' }),
+                    jsx('p', {
+                      children:
+                        'Семь интерактивных лабораторий (Network CLI, Linux Lab, IP, Packet, Builder, Code и Cloud Lab) и четыре практикума по реальным инцидентам.',
+                    }),
+                  ],
+                }),
+                jsxs('button', {
+                  type: 'button',
+                  className: 'workflow-step',
+                  onClick: onOpenProgress,
+                  children: [
+                    jsx('span', { className: 'mono-meta', children: '04 · Подтверждение' }),
+                    jsx('h3', { children: 'Личный прогресс' }),
+                    jsx('p', {
+                      children:
+                        'Учёт пройденных сценариев, параграфов и практических квитанций локально в браузере — без вымышленных процентов квалификации.',
+                    }),
+                  ],
+                }),
+              ],
+            }),
           ],
         }),
       ],

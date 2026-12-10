@@ -1047,3 +1047,297 @@ a.tb-para-row:focus-visible {
 @media (max-width: 640px) {
   .tb-more-practice-btn { width: 100%; justify-content: center; min-height: 44px; }
 }
+
+
+/* ---------- Stage 2: Production Overview (#overview) ---------- */
+.ov-hero-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0.45rem 0.15rem;
+  color: var(--accent);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 0.16s var(--ease-out);
+}
+.ov-hero-link:hover {
+  color: var(--accent-hover);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.ov-hero-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.ov-quickstart {
+  display: grid;
+  gap: 1.35rem;
+  padding-bottom: clamp(1.5rem, 3vw, 2.5rem);
+  border-bottom: 1px solid var(--border);
+}
+
+.ov-quickstart-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.15rem;
+}
+
+.ov-qs-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding: 1.35rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.ov-qs-kicker {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--text-subtle);
+  font-variant-numeric: tabular-nums;
+}
+
+.ov-qs-card h3 {
+  font-family: var(--font-serif);
+  font-size: 1.2rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--text);
+}
+
+.ov-qs-card p {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.6;
+  color: var(--text-muted);
+  flex: 1;
+}
+
+.ov-qs-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem 1rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.ov-qs-action {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 0.16s var(--ease-out);
+}
+
+.ov-qs-action.is-accent {
+  color: var(--accent);
+}
+.ov-qs-action.is-accent:hover {
+  color: var(--accent-hover);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.ov-qs-action.is-green {
+  color: var(--diagnostics);
+}
+.ov-qs-action.is-green:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.ov-qs-action:hover {
+  color: var(--accent);
+}
+.ov-qs-action:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Balanced 3-Tier Role Architecture */
+.ov-core-role {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  width: 100%;
+  padding: 1.35rem 1.5rem;
+  border-radius: var(--radius-md);
+  border: 1px solid color-mix(in srgb, var(--accent) 42%, var(--border));
+  background: color-mix(in srgb, var(--accent-soft) 50%, var(--surface));
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.16s var(--ease-out), background-color 0.16s var(--ease-out);
+}
+.ov-core-role:hover,
+.ov-core-role.is-active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.ov-core-role:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.ov-core-role-copy {
+  display: grid;
+  gap: 0.3rem;
+  min-width: 0;
+}
+.ov-core-role-title {
+  font-family: var(--font-serif);
+  font-size: 1.35rem;
+  font-weight: 600;
+  color: var(--text);
+  line-height: 1.22;
+}
+.ov-core-role-desc {
+  font-size: 0.91rem;
+  line-height: 1.55;
+  color: var(--text-muted);
+  max-width: 64ch;
+}
+.ov-core-role-cta {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0.5rem 1rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.ov-role-split {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.ov-role-cluster {
+  display: grid;
+  gap: 0.9rem;
+  min-width: 0;
+}
+
+.ov-role-stack {
+  display: grid;
+  gap: 0.7rem;
+}
+
+.ov-role-quad {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.85rem;
+  align-items: stretch;
+}
+
+.ov-role-card {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 1.05rem 1.15rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.16s var(--ease-out), background-color 0.16s var(--ease-out);
+}
+.ov-role-card:hover {
+  border-color: var(--accent);
+  background: var(--surface-soft);
+}
+.ov-role-card.is-active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.ov-role-card:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.ov-role-card-body {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.ov-role-meta {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.ov-role-title {
+  color: var(--text);
+  font-size: 0.98rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.ov-role-tagline {
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  line-height: 1.48;
+}
+
+.ov-role-arrow {
+  font-family: var(--font-mono);
+  font-size: 0.88rem;
+  color: var(--text-subtle);
+  flex-shrink: 0;
+  padding-top: 0.1rem;
+}
+.ov-role-card:hover .ov-role-arrow {
+  color: var(--accent);
+}
+
+@media (max-width: 1024px) {
+  .ov-quickstart-grid {
+    grid-template-columns: 1fr;
+  }
+  .ov-role-split {
+    grid-template-columns: 1fr;
+  }
+  .ov-role-quad {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ov-core-role {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .ov-role-quad {
+    grid-template-columns: 1fr;
+  }
+  .ov-core-role-cta {
+    width: 100%;
+    justify-content: center;
+    min-height: 44px;
+  }
+  .ov-hero-link {
+    min-height: 44px;
+  }
+}
