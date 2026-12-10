@@ -1,0 +1,24 @@
+name: Ansible 01 - SSH acceptance
+on:
+  push:
+    branches: [qa/ansible01-live]
+permissions: {}
+jobs:
+  acceptance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Test exact student ZIP against two disposable Linux nodes
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          cd "$RUNNER_TEMP"
+          root="https://raw.githubusercontent.com/apotet/netops-academy-mirror/$GITHUB_SHA/automation-labs/01-ansible/qa"
+          curl -fsSL --max-time 30 "$root/netops-ansible01.zip" -o netops-ansible01.zip
+          curl -fsSL --max-time 30 "$root/accept.sh" -o accept.sh
+          curl -fsSL --max-time 30 "$root/kit.sha256" -o kit.sha256
+          python3 -m venv ansible-venv
+          source ansible-venv/bin/activate
+          python -m pip install 'ansible-core>=2.19,<2.20'
+          ansible --version | sed -n '1p'
+          bash accept.sh "$(cat kit.sha256)" "$RUNNER_TEMP/netops-ansible01.zip"
