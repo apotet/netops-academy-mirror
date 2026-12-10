@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ошибки порта при живом линке · NetOps Academy</title>
+<style>
+:root{color-scheme:light dark;--page:#faf8f4;--panel:#fffdf9;--ink:#27211b;--muted:#675c50;--border:#d8cdbf;--accent:#25417a;--green:#18623d;--ok:#e5f1e9}
+@media(prefers-color-scheme:dark){:root{--page:#131210;--panel:#1b1916;--ink:#f5ecde;--muted:#c4b6a6;--border:#534838;--accent:#a0c5ff;--green:#a4e5bd;--ok:#263b2d}}
+*{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--ink);font:16px/1.55 system-ui,sans-serif}main{width:min(100% - 32px,900px);margin:0 auto;padding:24px 0 48px}header{padding:20px 0 14px}h1,h2{font-family:Georgia,serif;line-height:1.13}h1{font-size:clamp(2rem,5vw,3.4rem);margin:10px 0 12px}h2{font-size:1.45rem;margin:0 0 8px}p{margin:.65rem 0}a{color:var(--accent)}.meta,.quiet{color:var(--muted);font-size:.88rem}.meta{letter-spacing:.1em;text-transform:uppercase}.panel{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:clamp(13px,3vw,22px);margin-top:12px}.row,.buttons{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.spread{justify-content:space-between}.chip{color:var(--green);background:var(--ok);padding:2px 8px;border-radius:5px;font-weight:650;font-size:.8rem}button{font:inherit;font-size:.9rem;cursor:pointer;border:1px solid var(--border);border-radius:7px;padding:7px 11px;background:var(--panel);color:var(--ink)}button[aria-pressed=true],.primary{border-color:var(--accent);color:var(--accent);font-weight:700}button:disabled{opacity:.62;cursor:not-allowed}button:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}table{width:100%;border-collapse:collapse;font-size:.88rem;font-variant-numeric:tabular-nums}th,td{text-align:right;border-bottom:1px solid var(--border);padding:7px 3px}th:first-child,td:first-child{text-align:left}th{font-weight:650}.space{margin:.8rem 0}.pill{font-size:.9rem;font-weight:650}.feedback{padding-top:8px;min-height:3em}.good{border-color:var(--green)}ol{margin:.45rem 0;padding-left:1.3rem}[hidden]{display:none!important}
+</style></head>
+<body><main>
+<a href="../../?tab=linux-lab&amp;route=beginner#practice">← Linux Lab</a>
+<header><div class="meta">Мониторинг · Пилот 01 · 8 минут</div><h1>Линк поднят. Почему растут ошибки?</h1>
+<p>Linux-хост теряет часть трафика. На учебном коммутаторе оба порта <strong>UP</strong>. Сравните опросы, найдите проблемный порт и подтвердите восстановление на свежих данных под нагрузкой.</p>
+<p class="quiet">Симуляция: коммутатор и опросы не реальные. Здесь отрабатываем чтение метрик Zabbix/SNMP, не настройку сервера Zabbix.</p></header>
+<section class="panel" aria-labelledby="samples-title"><div class="row spread"><h2 id="samples-title">Опросы SNMP</h2><span class="pill" id="clock">00:00</span></div>
+<p class="quiet">Ошибки FCS на приёме · P1 и P2: <span class="chip">UP</span>. Один шаг симулирует 60 секунд.</p>
+<table aria-label="Замеры ошибок FCS и входящего трафика"><thead><tr><th scope="col">Время</th><th scope="col">P1 · FCS</th><th scope="col">P2 · FCS</th><th scope="col">RX · кадров</th></tr></thead><tbody id="samples"></tbody></table>
+<div class="row space"><button type="button" class="primary" id="poll">Следующий опрос · +60 с</button><span class="quiet" id="poll-state"></span></div>
+</section>
+<section class="panel" aria-labelledby="diag"><div class="row spread"><h2 id="diag">Диагностика</h2><span class="pill" id="score">Цели: 0/3</span></div>
+<p>Какой порт стоит проверять первым?</p><div class="buttons"><button type="button" data-port="P1" aria-pressed="false">P1</button><button type="button" data-port="P2" aria-pressed="false">P2</button></div>
+<div id="reason" hidden><p>Почему?</p><div class="buttons"><button type="button" data-reason="total">Накоплено больше всего ошибок</button><button type="button" data-reason="growth">Счётчик растёт под нагрузкой</button><button type="button" data-reason="link">Достаточно статуса UP</button></div></div>
+<div id="intervention" hidden><p>Что сделать на стенде?</p><div class="buttons"><button type="button" data-act="cycleCable">Подставить исправный патч-корд</button><button type="button" data-act="reset">Сбросить счётчики</button><button type="button" data-act="toggle" id="toggle">Отключить опрос</button></div></div>
+<p class="feedback" role="status" id="feedback"></p>
+<details><summary>Застрял? · 1</summary><p>Сравните соседние замеры. Большое число могло накопиться давно.</p></details>
+<details><summary>Застрял? · 2</summary><p>После замены линии возьмите новый базовый замер и проверьте ещё два интервала, когда счётчик трафика подтверждает нагрузку.</p></details>
+</section>
+<section class="panel good" id="result" hidden><h2>Инцидент закрыт</h2><p>Линк поднят, входящий трафик есть, а FCS не прибавились в двух последовательных интервалах после замены. Старые ошибки в счётчике остались.</p><details><summary>Разбор</summary><p>Важна не сумма, а прирост: разность соседних замеров нужно поделить на время между ними. Сброс счётчика разрывает ряд, а пауза опроса делает его устаревшим. На реальном устройстве рост FCS подсказывает, где проверять физику; сам по себе он не доказывает неисправность кабеля.</p></details></section>
+<p class="quiet"><a href="https://github.com/zabbix/zabbix/blob/master/templates/net/generic_snmp/README.md">Шаблон Zabbix Generic SNMP</a> показывает общие ошибки RX (<code>ifInErrors</code>). В этом учебном кейсе используется отдельный счётчик FCS (<code>dot3StatsFCSErrors</code>, <a href="https://www.rfc-editor.org/rfc/rfc3635.html">RFC 3635</a>), без привязки к модели коммутатора.</p>
+<button type="button" data-act="restart">Начать заново</button>
+</main><script type="module">
+import {newCase,step,progress} from './pilot.mjs';
+const $=id=>document.getElementById(id), fmt=new Intl.NumberFormat('ru-RU');
+let s=newCase();
+function render(){
+ const goals=progress(s);
+ $('clock').textContent=String(s.minute).padStart(2,'0')+':00';
+ $('poll-state').textContent=s.polling?'Опрос включён':'Опрос выключен · замеры устаревают';
+ $('samples').replaceChildren(...s.history.slice(-7).map(h=>{
+ const tr=document.createElement('tr');for(const n of [String(h.minute).padStart(2,'0')+':00',fmt.format(h.counters.P1),fmt.format(h.counters.P2),h.rx?fmt.format(h.rx):'—']) {
+ const td=document.createElement('td');td.textContent=n;tr.append(td);}return tr;}));
+ $('score').textContent='Цели: '+goals.filter(Boolean).length+'/3';
+ $('reason').hidden=!s.port||s.repaired;
+ $('intervention').hidden=!s.diagnosis;
+ $('feedback').textContent=s.feedback;
+ $('result').hidden=!goals.every(Boolean);
+ $('toggle').textContent=s.polling?'Отключить опрос':'Включить опрос';
+ document.querySelector('[data-act=cycleCable]').disabled=s.repaired;
+ document.querySelectorAll('[data-port]').forEach(b=>{b.setAttribute('aria-pressed',String(s.port===b.dataset.port));b.disabled=s.repaired;});
+}
+function act(type, data={}){s=step(s,{type,...data});render();}
+$('poll').addEventListener('click',()=>act('poll'));
+document.querySelectorAll('[data-act]').forEach(b=>b.addEventListener('click',()=>act(b.dataset.act)));
+document.querySelectorAll('[data-port]').forEach(b=>b.addEventListener('click',()=>act('select',{port:b.dataset.port})));
+document.querySelectorAll('[data-reason]').forEach(b=>b.addEventListener('click',()=>act('reason',{reason:b.dataset.reason})));
+render();
+</script></body></html>
