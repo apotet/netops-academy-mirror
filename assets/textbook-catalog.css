@@ -97,10 +97,9 @@
 
 .tb-cycle-kicker {
   font-family: var(--font-mono);
-  font-size: 0.74rem;
+  font-size: 0.78rem;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.01em;
   color: var(--text-subtle);
 }
 
@@ -884,4 +883,167 @@ a.tb-para-row:focus-visible {
   .tb-para-row {
     transition: none;
   }
+}
+
+
+/* ---------- Stage 1: Collapsible Practice Drawer & Focused Chapter ---------- */
+.tb-card.is-focused {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+.tb-more-practice-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 40px;
+  padding: 0.45rem 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-soft);
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 0.16s var(--ease-out), color 0.16s var(--ease-out), background-color 0.16s var(--ease-out);
+}
+.tb-more-practice-btn:hover {
+  border-color: var(--accent);
+  color: var(--text);
+  background: var(--surface);
+}
+.tb-more-practice-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.tb-practice-drawer {
+  display: flex;
+  flex-direction: column;
+  margin-top: 0.2rem;
+  padding-top: 0.35rem;
+  border-top: 1px solid var(--border-subtle);
+}
+.tb-practice-drawer-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 40px;
+  padding: 0.5rem 0.65rem;
+  margin-inline: -0.65rem;
+  border-radius: var(--radius-sm);
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--text);
+  font-size: 0.85rem;
+  font-weight: 500;
+  line-height: 1.4;
+  text-decoration: none;
+  transition: background-color 0.15s var(--ease-out), color 0.15s var(--ease-out);
+}
+.tb-practice-drawer-link:last-child { border-bottom: 0; }
+.tb-practice-drawer-link:hover { background: var(--diagnostics-bg); color: var(--diagnostics); }
+.tb-practice-drawer-link:focus-visible { outline: 2px solid var(--diagnostics); outline-offset: -2px; }
+.tb-practice-drawer-arrow { font-family: var(--font-mono); font-size: 0.84rem; color: var(--diagnostics); flex-shrink: 0; }
+
+/* ---------- Stage 1: Live Map Inspector Slot (#map) ---------- */
+.map-live-slot {
+  display: grid;
+  gap: 0.72rem;
+  padding: 1rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+.map-live-slot.is-ready {
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--border));
+  background: color-mix(in srgb, var(--accent-soft) 55%, var(--surface));
+}
+.map-live-slot.is-practice {
+  border-color: color-mix(in srgb, var(--diagnostics) 38%, var(--border));
+  background: color-mix(in srgb, var(--diagnostics-bg) 42%, var(--surface));
+}
+.map-live-head { display: grid; gap: 0.22rem; }
+.map-live-kicker { font-family: var(--font-mono); font-size: 0.74rem; font-weight: 600; color: var(--text-subtle); font-variant-numeric: tabular-nums; }
+.map-live-slot.is-ready .map-live-kicker { color: var(--accent); }
+.map-live-slot.is-practice .map-live-kicker { color: var(--diagnostics); }
+.map-live-title { color: var(--text); font-size: 0.92rem; font-weight: 700; line-height: 1.35; }
+.map-live-summary { margin: 0; color: var(--text-muted); font-size: 0.83rem; line-height: 1.55; }
+.map-live-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0.5rem 0.95rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 0.84rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 0.16s var(--ease-out), border-color 0.16s var(--ease-out);
+}
+.map-live-cta:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+.map-live-cta:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.map-live-links { display: flex; flex-direction: column; gap: 0.42rem; }
+.map-live-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  min-height: 40px;
+  padding: 0.48rem 0.78rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid color-mix(in srgb, var(--diagnostics) 36%, var(--border));
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.35;
+  text-decoration: none;
+  transition: border-color 0.16s var(--ease-out), background-color 0.16s var(--ease-out), color 0.16s var(--ease-out);
+}
+.map-live-link:hover { border-color: var(--diagnostics); background: var(--diagnostics-bg); color: var(--diagnostics); }
+.map-live-link:focus-visible { outline: 2px solid var(--diagnostics); outline-offset: 2px; }
+.map-live-link-label { min-width: 0; overflow-wrap: anywhere; }
+.map-live-link-arrow { font-family: var(--font-mono); font-size: 0.82rem; color: var(--diagnostics); flex-shrink: 0; }
+.map-live-more {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0.25rem 0.15rem;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 0.16s var(--ease-out);
+}
+.map-live-more:hover { color: var(--accent); }
+.map-live-more:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.map-live-footer { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem 0.9rem; padding-top: 0.55rem; border-top: 1px solid var(--border-subtle); }
+.map-live-textbook-btn, .map-live-secondary-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0.25rem 0;
+  border: 0;
+  background: transparent;
+  font-family: var(--font-sans);
+  font-size: 0.81rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 0.16s var(--ease-out);
+}
+.map-live-textbook-btn { color: var(--accent); }
+.map-live-textbook-btn:hover { color: var(--accent-hover); }
+.map-live-secondary-btn { color: var(--text-muted); }
+.map-live-secondary-btn:hover { color: var(--text); }
+.map-live-textbook-btn:focus-visible, .map-live-secondary-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 640px) {
+  .tb-more-practice-btn { width: 100%; justify-content: center; min-height: 44px; }
 }

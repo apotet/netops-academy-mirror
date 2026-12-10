@@ -102,6 +102,36 @@ function pluralParagraphs(count) {
   return `${count} параграфов`;
 }
 
+function pluralScenarios(count) {
+  const mod10 = count % 10;
+  const mod100 = count % 100;
+  if (mod10 === 1 && mod100 !== 11) return `${count} сценарий`;
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return `${count} сценария`;
+  return `${count} сценариев`;
+}
+
+function pluralPracticeEntries(count) {
+  const mod10 = count % 10;
+  const mod100 = count % 100;
+  if (mod10 === 1 && mod100 !== 11) return `${count} стенд`;
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return `${count} стенда`;
+  return `${count} стендов`;
+}
+
+function splitChapterPracticeLinks(links) {
+  if (!Array.isArray(links) || links.length <= 3) {
+    return { primary: Array.isArray(links) ? links : [], secondary: [] };
+  }
+  const explicitPrimary = links.filter((item) => item && item.primary);
+  if (explicitPrimary.length > 0) {
+    return {
+      primary: explicitPrimary,
+      secondary: links.filter((item) => !item || !item.primary),
+    };
+  }
+  return { primary: links.slice(0, 2), secondary: links.slice(2) };
+}
+
 const CHAPTER_CYCLE_STEPS = [
   { num: '01', label: 'Суть' },
   { num: '02', label: 'Вывод команды CLI с разбором' },
@@ -222,15 +252,22 @@ const TEXTBOOK_STAGES = [
         practiceLinks: [
           {
             label: 'Linux Lab · Маршрут «Linux с нуля»',
-            href: './?tab=linux-lab&route=beginner&v=20261210-practicums-v2#practice',
+            href: './?tab=linux-lab&route=beginner#practice',
+            primary: true,
+          },
+          {
+            label: 'VM 01 · Первый инцидент Linux (ВМ · ZIP)',
+            href: './vm-labs/01-systemd/',
+            standalone: true,
+            primary: true,
           },
           {
             label: 'Linux Lab · 0.6 · Безопасная правка конфига и откат',
-            href: './?tab=linux-lab&lab=0.6&v=20261210-practicums-v2#practice',
+            href: './?tab=linux-lab&lab=0.6#practice',
           },
           {
             label: 'Linux Lab · 1.5 · Почему файл не записывается',
-            href: './?tab=linux-lab&lab=1.5&v=20261210-practicums-v2#practice',
+            href: './?tab=linux-lab&lab=1.5#practice',
           },
           {
             label: 'Linux Lab · 0.1–3.4 (вкл. sudo, systemd, LVM)',
@@ -247,11 +284,6 @@ const TEXTBOOK_STAGES = [
           {
             label: 'Дальше · Linux Lab 8.4 · Доставка релиза',
             href: './?tab=linux-lab&lab=8.4#practice',
-          },
-          {
-            label: 'VM 01 · Первый инцидент Linux (ВМ · ZIP)',
-            href: './vm-labs/01-systemd/',
-            standalone: true,
           },
         ],
       },
@@ -293,16 +325,6 @@ const TEXTBOOK_STAGES = [
           {
             label: 'Packet Lab',
             href: './?tab=packet-lab#practice',
-          },
-          {
-            label: 'SNMP 01 · Ошибки порта при живом линке',
-            href: './telemetry-pilot/snmp-01/',
-            standalone: true,
-          },
-          {
-            label: 'NetFlow 01 · Кто забил канал?',
-            href: './telemetry-pilot/flow-01/',
-            standalone: true,
           },
         ],
       },
@@ -475,6 +497,12 @@ const TEXTBOOK_STAGES = [
           {
             label: 'Linux Lab · 4.1–4.6 и 5.1–5.3',
             href: './?tab=linux-lab&lab=4.1#practice',
+            primary: true,
+          },
+          {
+            label: 'Linux Lab · Sandbox · 4 узла',
+            href: './?tab=linux-lab&lab=sandbox#practice',
+            primary: true,
           },
           {
             label: 'Интеграция · 9.1–9.3 (SW1, SW-EDGE, ISR-BRANCH)',
@@ -483,10 +511,6 @@ const TEXTBOOK_STAGES = [
           {
             label: 'Linux Lab · 10.2 · Итоговый стык Linux + Cisco',
             href: './?tab=linux-lab&lab=10.2#practice',
-          },
-          {
-            label: 'Linux Lab · Sandbox · 4 узла',
-            href: './?tab=linux-lab&lab=sandbox#practice',
           },
         ],
       },
@@ -861,6 +885,13 @@ const TEXTBOOK_STAGES = [
           {
             label: 'Code Lab',
             href: './?tab=code-lab#practice',
+            primary: true,
+          },
+          {
+            label: 'Ansible 01 · Два узла, один конфиг (ZIP)',
+            href: './automation-labs/01-ansible/',
+            standalone: true,
+            primary: true,
           },
           {
             label: 'Linux Lab · 8.1 · Разбор логов конвейерами',
@@ -885,11 +916,6 @@ const TEXTBOOK_STAGES = [
           {
             label: 'Linux Lab · 8.6 · Compose и проверка релиза',
             href: './?tab=linux-lab&lab=8.6#practice',
-          },
-          {
-            label: 'Ansible 01 · Два узла, один конфиг (ZIP)',
-            href: './automation-labs/01-ansible/',
-            standalone: true,
           },
         ],
       },
@@ -1012,6 +1038,19 @@ const TEXTBOOK_STAGES = [
           {
             label: 'Packet Lab',
             href: './?tab=packet-lab#practice',
+            primary: true,
+          },
+          {
+            label: 'SNMP 01 · Ошибки порта при живом линке',
+            href: './telemetry-pilot/snmp-01/',
+            standalone: true,
+            primary: true,
+          },
+          {
+            label: 'NetFlow 01 · Кто забил канал?',
+            href: './telemetry-pilot/flow-01/',
+            standalone: true,
+            primary: true,
           },
         ],
       },
@@ -1021,7 +1060,7 @@ const TEXTBOOK_STAGES = [
 
 export function createTextbookCatalog(F, l) {
   const { jsx, jsxs } = F;
-  const { useState, useMemo } = l;
+  const { useState, useMemo, useEffect } = l;
 
   const ALL_CHAPTERS = TEXTBOOK_STAGES.flatMap((stage) => stage.chapters);
   const TOTAL_PARAGRAPHS_COUNT = ALL_CHAPTERS.reduce(
@@ -1036,7 +1075,37 @@ export function createTextbookCatalog(F, l) {
 
   return function TextbookCatalog({ dark, onOpenMap, onSelectDirectionOnMap }) {
     const [filter, setFilter] = useState('all');
+    const [expandedPracticeIds, setExpandedPracticeIds] = useState({});
+    const [focusedChapterId, setFocusedChapterId] = useState(null);
     const theme = dark ? 'dark' : 'light';
+
+    useEffect(() => {
+      let targetId = null;
+      try {
+        targetId = window.sessionStorage.getItem('netops_tb_focus_chapter');
+        if (targetId) window.sessionStorage.removeItem('netops_tb_focus_chapter');
+      } catch {
+        targetId = null;
+      }
+      if (!targetId) return undefined;
+      setFilter('all');
+      setFocusedChapterId(targetId);
+      const rafId = window.requestAnimationFrame(() => {
+        const el = document.getElementById(`chapter-${targetId}`);
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+      const timerId = window.setTimeout(() => {
+        setFocusedChapterId((prev) => (prev === targetId ? null : prev));
+      }, 2400);
+      return () => {
+        window.cancelAnimationFrame(rafId);
+        window.clearTimeout(timerId);
+      };
+    }, []);
+
+    const togglePracticeDrawer = (chapterId) => {
+      setExpandedPracticeIds((prev) => ({ ...prev, [chapterId]: !prev[chapterId] }));
+    };
 
     const progress52 = useMemo(() => readPracticeProgressSummary('net05-5.2'), []);
 
@@ -1075,25 +1144,33 @@ export function createTextbookCatalog(F, l) {
       const paragraphs = Array.isArray(chapter.paragraphs) ? chapter.paragraphs : [];
       const readyParaCount = paragraphs.filter((p) => p.status === 'ready').length;
 
+      const practiceLinks = Array.isArray(chapter.practiceLinks) ? chapter.practiceLinks : [];
+      const { primary: primaryPracticeLinks, secondary: secondaryPracticeLinks } =
+        splitChapterPracticeLinks(practiceLinks);
+      const isDrawerOpen = Boolean(expandedPracticeIds[chapter.id]);
+
       const statusText = chapter.featuredChapter
         ? `${readyParaCount} из ${paragraphs.length} параграфов готовы`
         : chapter.featuredTools
           ? chapter.toolsLabel
-          : 'В разработке';
+          : practiceLinks.length > 0
+            ? `Практика открыта · ${pluralPracticeEntries(practiceLinks.length)}`
+            : 'В разработке';
 
       const statusClass = chapter.featuredChapter
         ? 'tb-status is-ready'
-        : chapter.featuredTools
+        : chapter.featuredTools || practiceLinks.length > 0
           ? 'tb-status is-tools-label'
           : 'tb-status is-wip';
 
-      const practiceLinks = Array.isArray(chapter.practiceLinks) ? chapter.practiceLinks : [];
       const isCompactList = !chapter.featuredChapter;
+      const fullCardClasses =
+        focusedChapterId === chapter.id ? `${cardClasses} is-focused` : cardClasses;
 
       return jsxs(
         'article',
         {
-          className: cardClasses,
+          className: fullCardClasses,
           id: `chapter-${chapter.id}`,
           'data-direction-id': chapter.id,
           'data-direction-code': chapter.code,
@@ -1229,7 +1306,7 @@ export function createTextbookCatalog(F, l) {
                 })
               : null,
 
-            // Footer actions: active links only for published content/labs + honest WIP text
+            // Footer actions: primary practice entries + collapsible drawer for long lab lists
             jsxs('div', {
               className: 'tb-card-footer',
               children: [
@@ -1243,7 +1320,7 @@ export function createTextbookCatalog(F, l) {
                           children: 'Читать § 5.1 →',
                         })
                       : null,
-                    ...practiceLinks.map((plink) =>
+                    ...primaryPracticeLinks.map((plink) =>
                       jsx(
                         'a',
                         {
@@ -1253,11 +1330,24 @@ export function createTextbookCatalog(F, l) {
                             ? undefined
                             : (ev) =>
                                 handleSpaPracticeClick(ev, withThemeParam(plink.href, theme)),
-                          children: `Практика · ${plink.label} →`,
+                          children: plink.standalone
+                            ? `Практикум · ${plink.label} →`
+                            : `Практика · ${plink.label} →`,
                         },
                         `${chapter.id}-${plink.label}`
                       )
                     ),
+                    secondaryPracticeLinks.length > 0
+                      ? jsx('button', {
+                          type: 'button',
+                          className: 'tb-more-practice-btn',
+                          'aria-expanded': isDrawerOpen,
+                          onClick: () => togglePracticeDrawer(chapter.id),
+                          children: isDrawerOpen
+                            ? 'Скрыть доп. сценарии ▴'
+                            : `Ещё ${pluralScenarios(secondaryPracticeLinks.length)} ▾`,
+                        })
+                      : null,
                     chapter.practiceWipNote
                       ? jsx('span', {
                           className: 'tb-practice-wip',
@@ -1282,6 +1372,39 @@ export function createTextbookCatalog(F, l) {
                 }),
               ],
             }),
+            secondaryPracticeLinks.length > 0 && isDrawerOpen
+              ? jsx('div', {
+                  className: 'tb-practice-drawer',
+                  role: 'list',
+                  'aria-label': `Дополнительные сценарии главы ${chapter.code}`,
+                  children: secondaryPracticeLinks.map((plink) =>
+                    jsxs(
+                      'a',
+                      {
+                        className: 'tb-practice-drawer-link',
+                        role: 'listitem',
+                        href: withThemeParam(plink.href, theme),
+                        onClick: plink.standalone
+                          ? undefined
+                          : (ev) =>
+                              handleSpaPracticeClick(ev, withThemeParam(plink.href, theme)),
+                        children: [
+                          jsx('span', {
+                            className: 'tb-practice-drawer-label',
+                            children: plink.label,
+                          }),
+                          jsx('span', {
+                            className: 'tb-practice-drawer-arrow',
+                            'aria-hidden': 'true',
+                            children: '→',
+                          }),
+                        ],
+                      },
+                      `${chapter.id}-drawer-${plink.label}`
+                    )
+                  ),
+                })
+              : null,
           ],
         },
         chapter.id
@@ -1367,38 +1490,14 @@ export function createTextbookCatalog(F, l) {
                     jsxs('span', {
                       className: 'tb-ready-meta',
                       children: [
-                        jsx('span', { children: 'NET-05 · § 5.1' }),
-                        jsx('span', { className: 'tb-ready-state', children: 'Готов' }),
+                        jsx('span', { children: 'NET-05 · § 5.1–5.5' }),
+                        jsx('span', { className: 'tb-ready-state', children: 'Готово 5/5' }),
                       ],
                     }),
                     jsxs('span', {
                       className: 'tb-ready-title',
                       children: [
-                        jsx('span', { children: 'IP-адрес, маска и 8 бит' }),
-                        jsx('span', {
-                          className: 'tb-ready-arrow',
-                          'aria-hidden': 'true',
-                          children: '→',
-                        }),
-                      ],
-                    }),
-                  ],
-                }),
-                jsxs('a', {
-                  className: 'tb-ready-link is-primary',
-                  href: withThemeParam('./net05-5-1-preview-v2/?section=5.2', theme),
-                  children: [
-                    jsxs('span', {
-                      className: 'tb-ready-meta',
-                      children: [
-                        jsx('span', { children: 'NET-05 · § 5.2' }),
-                        jsx('span', { className: 'tb-ready-state', children: 'Готов' }),
-                      ],
-                    }),
-                    jsxs('span', {
-                      className: 'tb-ready-title',
-                      children: [
-                        jsx('span', { children: 'Расчёт подсети: шаг, хосты и broadcast' }),
+                        jsx('span', { children: 'IP-адресация (L3)' }),
                         jsx('span', {
                           className: 'tb-ready-arrow',
                           'aria-hidden': 'true',
@@ -1410,21 +1509,21 @@ export function createTextbookCatalog(F, l) {
                 }),
                 jsxs('a', {
                   className: 'tb-ready-link',
-                  href: withThemeParam('./?tab=ip-lab#practice', theme),
+                  href: withThemeParam('./?tab=network-cli#practice', theme),
                   onClick: (ev) =>
-                    handleSpaPracticeClick(ev, withThemeParam('./?tab=ip-lab#practice', theme)),
+                    handleSpaPracticeClick(ev, withThemeParam('./?tab=network-cli#practice', theme)),
                   children: [
                     jsxs('span', {
                       className: 'tb-ready-meta',
                       children: [
-                        jsx('span', { children: 'NET-05 · Тренажёр' }),
-                        jsx('span', { className: 'tb-ready-state', children: 'Практика' }),
+                        jsx('span', { children: 'NET-04 / NET-07 · CLI' }),
+                        jsx('span', { className: 'tb-ready-state', children: '56 + 7 Eltex' }),
                       ],
                     }),
                     jsxs('span', {
                       className: 'tb-ready-title',
                       children: [
-                        jsx('span', { children: 'IP Lab' }),
+                        jsx('span', { children: 'Network CLI · Cisco & Eltex' }),
                         jsx('span', {
                           className: 'tb-ready-arrow',
                           'aria-hidden': 'true',
@@ -1451,6 +1550,32 @@ export function createTextbookCatalog(F, l) {
                       className: 'tb-ready-title',
                       children: [
                         jsx('span', { children: 'Linux Lab · 10 треков + вводный' }),
+                        jsx('span', {
+                          className: 'tb-ready-arrow',
+                          'aria-hidden': 'true',
+                          children: '→',
+                        }),
+                      ],
+                    }),
+                  ],
+                }),
+                jsxs('a', {
+                  className: 'tb-ready-link',
+                  href: withThemeParam('./?tab=ip-lab#practice', theme),
+                  onClick: (ev) =>
+                    handleSpaPracticeClick(ev, withThemeParam('./?tab=ip-lab#practice', theme)),
+                  children: [
+                    jsxs('span', {
+                      className: 'tb-ready-meta',
+                      children: [
+                        jsx('span', { children: 'NET-05 · Тренажёр' }),
+                        jsx('span', { className: 'tb-ready-state', children: '14 режимов' }),
+                      ],
+                    }),
+                    jsxs('span', {
+                      className: 'tb-ready-title',
+                      children: [
+                        jsx('span', { children: 'IP Lab · Подсети и маршруты' }),
                         jsx('span', {
                           className: 'tb-ready-arrow',
                           'aria-hidden': 'true',
@@ -1597,7 +1722,7 @@ export function createPracticeSurface(F, l) {
       const host = hostRef.current;
       if (!host) return undefined;
 
-      import('./practice-studio.js?v=20261210-practicums-v2')
+      import('./practice-studio.js?v=20261210-stage1-links')
         .then((mod) => {
           if (cancelled || !hostRef.current) return;
           handle = mod.mountPracticeStudio(hostRef.current, {
@@ -1635,6 +1760,172 @@ export function createPracticeSurface(F, l) {
       ref: hostRef,
       'data-practice-studio-host': 'v1',
       style: { width: '100%', minHeight: '60vh' },
+    });
+  };
+}
+
+
+const CHAPTER_BY_DIRECTION_ID = new Map(
+  TEXTBOOK_STAGES.flatMap((stage) => stage.chapters).map((chapter) => [chapter.id, chapter])
+);
+
+export function getDirectionCatalogData(directionId) {
+  return CHAPTER_BY_DIRECTION_ID.get(directionId) || null;
+}
+
+export function createMapDirectionSlot(F, l) {
+  const { jsx, jsxs } = F;
+  const { useState, useEffect } = l;
+
+  return function MapDirectionSlot({ direction, onOpenTextbook, onOpenPractice }) {
+    const [showAllPractice, setShowAllPractice] = useState(false);
+
+    useEffect(() => {
+      setShowAllPractice(false);
+    }, [direction && direction.id]);
+
+    const chapter = direction ? CHAPTER_BY_DIRECTION_ID.get(direction.id) || null : null;
+    const isDark =
+      typeof document !== 'undefined' && document.documentElement.dataset.theme === 'dark';
+    const theme = isDark ? 'dark' : 'light';
+
+    const paragraphs = chapter && Array.isArray(chapter.paragraphs) ? chapter.paragraphs : [];
+    const readyParagraphs = paragraphs.filter((p) => p.status === 'ready');
+    const practiceLinks = chapter && Array.isArray(chapter.practiceLinks) ? chapter.practiceLinks : [];
+    const hasReadyTheory = readyParagraphs.length > 0;
+    const hasPractice = practiceLinks.length > 0;
+
+    const { primary: primaryLinks, secondary: secondaryLinks } =
+      splitChapterPracticeLinks(practiceLinks);
+    const visibleLinks = showAllPractice ? practiceLinks : primaryLinks;
+
+    const openChapterInTextbook = () => {
+      if (chapter && chapter.id) {
+        try {
+          window.sessionStorage.setItem('netops_tb_focus_chapter', chapter.id);
+        } catch {
+          // ignore storage errors
+        }
+      }
+      if (typeof onOpenTextbook === 'function') onOpenTextbook();
+    };
+
+    const statusKicker = hasReadyTheory
+      ? `Учебник и практика · ${readyParagraphs.length}/${paragraphs.length} параграфов готовы`
+      : hasPractice
+      ? `Доступна практика · ${pluralPracticeEntries(practiceLinks.length)}`
+      : `В разработке · ${pluralParagraphs(paragraphs.length)} в плане`;
+
+    const statusTitle = hasReadyTheory
+      ? `Глава ${chapter.code} опубликована полностью`
+      : hasPractice
+      ? `Стенды по теме уже работают`
+      : `Глава готовится к публикации`;
+
+    const statusSummary = hasReadyTheory
+      ? `Все ${readyParagraphs.length} параграфов с примерами CLI и интерактивные тренажёры открыты прямо сейчас.`
+      : hasPractice
+      ? `Текстовые параграфы в работе, но практические сценарии NetOps Studio по этой теме уже доступны.`
+      : `Структура параграфов утверждена в оглавлении учебника; разборы и тренажёры появятся в следующих выпусках.`;
+
+    const slotStateClass = hasReadyTheory
+      ? 'map-live-slot is-ready'
+      : hasPractice
+      ? 'map-live-slot is-practice'
+      : 'map-live-slot is-wip';
+
+    return jsxs('div', {
+      className: slotStateClass,
+      children: [
+        jsxs('div', {
+          className: 'map-live-head',
+          children: [
+            jsx('span', {
+              className: 'map-live-kicker',
+              children: statusKicker,
+            }),
+            jsx('strong', {
+              className: 'map-live-title',
+              children: statusTitle,
+            }),
+          ],
+        }),
+        jsx('p', {
+          className: 'map-live-summary',
+          children: statusSummary,
+        }),
+        hasReadyTheory
+          ? jsx('a', {
+              className: 'map-live-cta',
+              href: withThemeParam(readyParagraphs[0].href, theme),
+              children: `Читать ${chapter.code} (§ 5.1–5.5) →`,
+            })
+          : null,
+        hasPractice
+          ? jsxs('div', {
+              className: 'map-live-links',
+              children: [
+                ...visibleLinks.map((plink) =>
+                  jsxs(
+                    'a',
+                    {
+                      className: 'map-live-link',
+                      href: withThemeParam(plink.href, theme),
+                      onClick: plink.standalone
+                        ? undefined
+                        : (ev) =>
+                            handleSpaPracticeClick(ev, withThemeParam(plink.href, theme)),
+                      children: [
+                        jsx('span', {
+                          className: 'map-live-link-label',
+                          children: plink.label,
+                        }),
+                        jsx('span', {
+                          className: 'map-live-link-arrow',
+                          'aria-hidden': 'true',
+                          children: '→',
+                        }),
+                      ],
+                    },
+                    `map-${chapter.id}-${plink.label}`
+                  )
+                ),
+                secondaryLinks.length > 0
+                  ? jsx('button', {
+                      type: 'button',
+                      className: 'map-live-more',
+                      'aria-expanded': showAllPractice,
+                      onClick: () => setShowAllPractice((v) => !v),
+                      children: showAllPractice
+                        ? 'Свернуть список ▴'
+                        : `Ещё ${pluralScenarios(secondaryLinks.length)} ▾`,
+                    })
+                  : null,
+              ],
+            })
+          : null,
+        jsxs('div', {
+          className: 'map-live-footer',
+          children: [
+            jsx('button', {
+              type: 'button',
+              className: 'map-live-textbook-btn',
+              onClick: openChapterInTextbook,
+              children: hasReadyTheory
+                ? 'Оглавление главы в учебнике →'
+                : 'Открыть план главы в учебнике →',
+            }),
+            !hasReadyTheory && !hasPractice && typeof onOpenPractice === 'function'
+              ? jsx('button', {
+                  type: 'button',
+                  className: 'map-live-secondary-btn',
+                  onClick: onOpenPractice,
+                  children: 'Все тренажёры Studio →',
+                })
+              : null,
+          ],
+        }),
+      ],
     });
   };
 }

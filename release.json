@@ -3,13 +3,13 @@
   "commit": "66e582faa5f37e39cf9d388f3dac3d940a968a46",
   "tree": "2090a9aab88860c1e1ccee9977dc0956a066de89",
   "base": "/netops-academy-mirror/",
-  "sourceDelta": "Full editorial redesign of all 4 practicums (SNMP 01, NetFlow 01, VM 01, Ansible 01) and Studio Practicums view in NetOps Editorial Design System v2.1 (Source Serif 4 600, Manrope, JetBrains Mono): unified sticky topbar with Light/Dark toggle, context ribbon, live Δ-FCS chart and port faceplate on SNMP 01, live 100 Mbps capacity gauge and share bars on NetFlow 01, monograph topology plates, copyable commands, local checklists, and sticky Lab Passport on VM 01 and Ansible 01.",
+  "sourceDelta": "Stage 1 pre-production polish: moved SNMP 01 and NetFlow 01 links from NET-03 to OPS-X, synced Competency Map right-hand inspector and SVG node status badges with live textbook/studio chapters, decluttered multi-lab cards (SYS-01, SYS-02, AUT-01) with collapsible scenario drawers, upgraded Textbook quick-start strip (NET-05 5/5, Network CLI, Linux Lab, IP Lab), and added Eltex MES + mixed stands summary to Network CLI hub card.",
   "surface": "public test mirror, no course credit",
   "interactiveReview": true,
   "manifestSha256": "8068360e1c0f2d2ac1ba2cb12bdf32b45cb9e695dd038ff7c8ddd9cc11aefaf5",
   "scenarioCount": 12,
   "reviewVersion": 3,
-  "updatedAt": "2026-12-10T05:29:25.443Z",
+  "updatedAt": "2026-12-10T09:41:39.615Z",
   "studioSourceBranch": "gennady-labs-src",
   "studioDrill": {
     "networkCli": 56,
@@ -36,7 +36,7 @@
     "credit": "none"
   },
   "studioSourceCommit": "a502da61adf10881b346fbe7a9431d8112a76db2",
-  "version": "20261210-practicums-v2",
+  "version": "20261210-stage1-links",
   "studioCommit": "a502da61adf10881b346fbe7a9431d8112a76db2",
   "notes": "45 graded scenarios, 10 tracks plus introductory track. Sandbox is ungraded. Mirror only.",
   "studioMixedScenarios": [

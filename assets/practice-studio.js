@@ -78813,8 +78813,8 @@ var qb = ({ lessonReturn: e, currentTheme: t, onPracticeProgressChange: n, onRec
 		id: "network-cli",
 		title: "Network CLI",
 		kicker: "NET-04 · NET-07 · NET-08 · SEC-X",
-		metric: "56 сценариев · 442 команды Cisco",
-		summary: "Полноценная консоль Cisco IOS: VLAN, 802.1Q trunk, STP, OSPF, BGP, VXLAN EVPN, NAT, ZBFW и свободный полигон.",
+		metric: "56 сценариев · 7 Eltex MES · 3 смешанных",
+		summary: "Полноценная консоль Cisco IOS и Eltex MES: VLAN, 802.1Q trunk, STP, LACP, OSPF, BGP, VXLAN EVPN, NAT, ZBFW и свободный полигон.",
 		featured: !0,
 		accent: "cobalt"
 	},
