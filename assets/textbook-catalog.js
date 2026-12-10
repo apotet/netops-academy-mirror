@@ -1722,7 +1722,7 @@ export function createPracticeSurface(F, l) {
       const host = hostRef.current;
       if (!host) return undefined;
 
-      import('./practice-studio.js?v=20261210-stage2-overview')
+      import('./practice-studio.js?v=20261210-stage3-progress')
         .then((mod) => {
           if (cancelled || !hostRef.current) return;
           handle = mod.mountPracticeStudio(hostRef.current, {
@@ -2484,6 +2484,1329 @@ export function createOverviewPage(F, l) {
                   ],
                 }),
               ],
+            }),
+          ],
+        }),
+      ],
+    });
+  };
+}
+
+
+// === Stage 3: Real Local Progress Dashboard (#progress) ===
+const PROGRESS_EXACT_KEYS = new Set([
+  "netops-cli-active-scenario-v1",
+  "netops-linux-active-scenario-v1",
+  "netops-builder-graph-v1",
+  "netops-builder-scenario-v1",
+  "netops_iplab_v4_mastery_v2",
+  "netops_iplab_v6_mastery_v2",
+  "netops_iplab_vlsm_v2",
+  "netops_iplab_wildcard_v2",
+  "netops_iplab_lpm_v2",
+  "netops_practice_progress_v1",
+  "netops_51_completed",
+  "netops_52_completed",
+  "netops_53_completed",
+  "netops_54_completed",
+  "netops_53_warmup_v2",
+  "netops_53_allocation_v1",
+  "netops_53_deep_allocation_v1",
+  "netops_vm01_checks_v1",
+  "netops_ansible01_checks_v1",
+]);
+
+const PROGRESS_KEY_PREFIXES = [
+  "netops-academy-practice-receipts-v1:",
+  "netops-cli-state-v2:",
+  "netops-linux-state-v2:",
+  "netops_net05_assessment_v1:",
+  "netops-textbook-read:",
+  "netops-academy-progress-v1:",
+  "netops-topology-positions-v1:",
+];
+
+const NET05_PARAGRAPHS = [
+  {
+    num: "1",
+    code: "§ 5.1",
+    title: "Биты, октет и логика подсетей",
+    readKey: "netops_51_completed",
+    href: "./net05-5-1-preview-v2/",
+  },
+  {
+    num: "2",
+    code: "§ 5.2",
+    title: "Расчёт подсети: шаг, хосты и CIDR",
+    readKey: "netops_52_completed",
+    href: "./net05-5-1-preview-v2/?section=5.2",
+  },
+  {
+    num: "3",
+    code: "§ 5.3",
+    title: "VLSM и иерархическая адресация",
+    readKey: "netops_53_completed",
+    href: "./net05-5-1-preview-v2/vlsm.html?section=5.3",
+  },
+  {
+    num: "4",
+    code: "§ 5.4",
+    title: "Частные и спецдиапазоны IPv4",
+    readKey: "netops_54_completed",
+    href: "./net05-5-1-preview-v2/special-ipv4.html",
+  },
+  {
+    num: "5",
+    code: "§ 5.5",
+    title: "IPv6: структура, сжатие и SLAAC",
+    readKey: "netops-textbook-read:netops-55",
+    href: "./net05-5-1-preview-v2/ipv6.html",
+  },
+];
+
+function isNetOpsProgressKey(key) {
+  if (typeof key !== "string" || !key) return false;
+  if (SHARED_THEME_KEYS.includes(key)) return false;
+  if (PROGRESS_EXACT_KEYS.has(key)) return true;
+  return PROGRESS_KEY_PREFIXES.some((prefix) => key.startsWith(prefix));
+}
+
+function safeJsonParse(raw) {
+  if (!raw || typeof raw !== "string") return null;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
+
+function sumNumericMap(raw) {
+  const obj = safeJsonParse(raw);
+  if (!obj || typeof obj !== "object" || Array.isArray(obj)) return 0;
+  return Object.values(obj).reduce((acc, v) => {
+    const n = Number(v);
+    return acc + (Number.isFinite(n) && n > 0 ? Math.floor(n) : 0);
+  }, 0);
+}
+
+function countCheckedSteps(raw, total) {
+  const obj = safeJsonParse(raw);
+  if (!obj || typeof obj !== "object" || Array.isArray(obj)) return 0;
+  const count = Object.values(obj).filter(Boolean).length;
+  return Math.min(total, count);
+}
+
+function classifyReceipt(rec) {
+  const adapterId = String(rec?.adapter?.id || "").toLowerCase();
+  const topoId = String(rec?.topology?.id || "").toLowerCase();
+  const scenarioId = String(rec?.scenario?.id || "").toLowerCase();
+  if (adapterId.includes("posix") || adapterId.includes("linux") || scenarioId.startsWith("linux-")) {
+    return "linux";
+  }
+  if (topoId.includes("ip-addressing") || adapterId.includes("ip-")) {
+    return "ip";
+  }
+  return "cli";
+}
+
+function formatScenarioId(id) {
+  if (!id) return "Сценарий";
+  return String(id)
+    .replace(/^(cisco|eltex|linux|mixed)-/i, (m) => m.toUpperCase())
+    .replace(/-/g, " ");
+}
+
+function collectLocalProgressSnapshot() {
+  const ls = typeof window !== "undefined" ? window.localStorage : null;
+  const empty = {
+    storageAvailable: false,
+    storedKeyCount: 0,
+    cli: { completedIds: [], draftIds: [], total: 56 },
+    linux: { completedIds: [], draftIds: [], total: 45 },
+    ipLab: {
+      ipv4: 0,
+      ipv6: 0,
+      vlsm: 0,
+      wildcard: 0,
+      lpm: 0,
+      linkedSolved: 0,
+      linkedCompleted: 0,
+      totalSolved: 0,
+      receiptIds: [],
+    },
+    builder: { hasSavedGraph: false },
+    net05: {
+      paragraphs: NET05_PARAGRAPHS.map((p) => ({ ...p, status: "idle" })),
+      completedCount: 0,
+      revisitCount: 0,
+      total: NET05_PARAGRAPHS.length,
+    },
+    practicums: {
+      vm01Done: 0,
+      vm01Total: 4,
+      ansible01Done: 0,
+      ansible01Total: 4,
+      totalStepsDone: 0,
+      totalSteps: 8,
+    },
+    receipts: [],
+    totalSignals: 0,
+  };
+
+  if (!ls) return empty;
+
+  try {
+    const cliDoneSet = new Set();
+    const linuxDoneSet = new Set();
+    const ipReceiptSet = new Set();
+    const cliDraftSet = new Set();
+    const linuxDraftSet = new Set();
+    const receipts = [];
+    let storedKeyCount = 0;
+
+    for (let i = 0; i < ls.length; i += 1) {
+      const key = ls.key(i);
+      if (!key) continue;
+      if (isNetOpsProgressKey(key)) storedKeyCount += 1;
+
+      if (key.startsWith("netops-academy-practice-receipts-v1:r:")) {
+        const rec = safeJsonParse(ls.getItem(key));
+        if (rec && rec.kind === "practice-receipt" && rec.outcome === "passed") {
+          const kind = classifyReceipt(rec);
+          const scenarioId = String(rec?.scenario?.id || rec?.practice?.id || key);
+          const goalCount = Array.isArray(rec.goalIds) ? rec.goalIds.length : 0;
+          if (kind === "linux") linuxDoneSet.add(scenarioId);
+          else if (kind === "ip") ipReceiptSet.add(scenarioId);
+          else cliDoneSet.add(scenarioId);
+          receipts.push({
+            key,
+            kind,
+            scenarioId,
+            adapterId: String(rec?.adapter?.id || ""),
+            goalCount,
+          });
+        }
+      } else if (key.startsWith("netops-cli-state-v2:")) {
+        const sid = key.slice("netops-cli-state-v2:".length);
+        if (sid) cliDraftSet.add(sid);
+      } else if (key.startsWith("netops-linux-state-v2:")) {
+        const sid = key.slice("netops-linux-state-v2:".length);
+        if (sid) linuxDraftSet.add(sid);
+      }
+    }
+
+    const ipv4 = sumNumericMap(ls.getItem("netops_iplab_v4_mastery_v2"));
+    const ipv6 = sumNumericMap(ls.getItem("netops_iplab_v6_mastery_v2"));
+    const vlsm = sumNumericMap(ls.getItem("netops_iplab_vlsm_v2"));
+    const wildcard = sumNumericMap(ls.getItem("netops_iplab_wildcard_v2"));
+    const lpmRaw = Number(ls.getItem("netops_iplab_lpm_v2"));
+    const lpm = Number.isFinite(lpmRaw) && lpmRaw > 0 ? Math.floor(lpmRaw) : 0;
+
+    let linkedSolved = 0;
+    let linkedCompleted = 0;
+    const practiceMap = safeJsonParse(ls.getItem("netops_practice_progress_v1"));
+    if (practiceMap && typeof practiceMap === "object" && !Array.isArray(practiceMap)) {
+      for (const entry of Object.values(practiceMap)) {
+        if (!entry || typeof entry !== "object") continue;
+        const solved = Number(entry.solved);
+        if (Number.isFinite(solved) && solved > 0) linkedSolved += Math.floor(solved);
+        if (entry.completed) linkedCompleted += 1;
+      }
+    }
+
+    const ipTotalSolved = ipv4 + ipv6 + vlsm + wildcard + lpm + linkedSolved;
+
+    const builderGraph = safeJsonParse(ls.getItem("netops-builder-graph-v1"));
+    const hasSavedGraph = !!(
+      builderGraph &&
+      typeof builderGraph === "object" &&
+      ((Array.isArray(builderGraph.nodes) && builderGraph.nodes.length > 0) ||
+        (Array.isArray(builderGraph.devices) && builderGraph.devices.length > 0))
+    );
+
+    let net05Completed = 0;
+    let net05Revisit = 0;
+    const paragraphs = NET05_PARAGRAPHS.map((p) => {
+      const readVal = ls.getItem(p.readKey);
+      const isRead = readVal === "1" || readVal === "true";
+      const assess = safeJsonParse(ls.getItem("netops_net05_assessment_v1:" + p.num));
+      const choice = assess && typeof assess === "object" ? assess.choice : null;
+      let status = "idle";
+      if (choice === "revisit") {
+        status = "revisit";
+        net05Revisit += 1;
+      } else if (choice === "understood" || isRead) {
+        status = "done";
+        net05Completed += 1;
+      }
+      return { ...p, status };
+    });
+
+    const vm01Done = countCheckedSteps(ls.getItem("netops_vm01_checks_v1"), 4);
+    const ansible01Done = countCheckedSteps(ls.getItem("netops_ansible01_checks_v1"), 4);
+    const totalStepsDone = vm01Done + ansible01Done;
+
+    const cliDraftOnly = [...cliDraftSet].filter((id) => !cliDoneSet.has(id));
+    const linuxDraftOnly = [...linuxDraftSet].filter((id) => !linuxDoneSet.has(id));
+
+    const totalSignals =
+      cliDoneSet.size +
+      linuxDoneSet.size +
+      cliDraftOnly.length +
+      linuxDraftOnly.length +
+      ipTotalSolved +
+      ipReceiptSet.size +
+      (hasSavedGraph ? 1 : 0) +
+      net05Completed +
+      net05Revisit +
+      totalStepsDone;
+
+    return {
+      storageAvailable: true,
+      storedKeyCount,
+      cli: {
+        completedIds: [...cliDoneSet],
+        draftIds: cliDraftOnly,
+        total: 56,
+      },
+      linux: {
+        completedIds: [...linuxDoneSet],
+        draftIds: linuxDraftOnly,
+        total: 45,
+      },
+      ipLab: {
+        ipv4,
+        ipv6,
+        vlsm,
+        wildcard,
+        lpm,
+        linkedSolved,
+        linkedCompleted,
+        totalSolved: ipTotalSolved,
+        receiptIds: [...ipReceiptSet],
+      },
+      builder: { hasSavedGraph },
+      net05: {
+        paragraphs,
+        completedCount: net05Completed,
+        revisitCount: net05Revisit,
+        total: NET05_PARAGRAPHS.length,
+      },
+      practicums: {
+        vm01Done,
+        vm01Total: 4,
+        ansible01Done,
+        ansible01Total: 4,
+        totalStepsDone,
+        totalSteps: 8,
+      },
+      receipts,
+      totalSignals,
+    };
+  } catch {
+    return empty;
+  }
+}
+
+function exportLocalProgressEntries() {
+  const entries = {};
+  for (let i = 0; i < window.localStorage.length; i += 1) {
+    const key = window.localStorage.key(i);
+    if (!key || !isNetOpsProgressKey(key)) continue;
+    const val = window.localStorage.getItem(key);
+    if (val !== null) entries[key] = val;
+  }
+  return entries;
+}
+
+function clearLocalProgressEntries() {
+  const toDelete = [];
+  for (let i = 0; i < window.localStorage.length; i += 1) {
+    const key = window.localStorage.key(i);
+    if (key && isNetOpsProgressKey(key)) toDelete.push(key);
+  }
+  for (const key of toDelete) {
+    window.localStorage.removeItem(key);
+  }
+  return toDelete.length;
+}
+
+export function createProgressPage(F, l) {
+  return function ProgressPage({ onOpenPractice, onOpenTextbook, onOpenMap }) {
+    const [snapshot, setSnapshot] = l.useState(() => collectLocalProgressSnapshot());
+    const [notice, setNotice] = l.useState(null);
+    const [confirmReset, setConfirmReset] = l.useState(false);
+    const [showAllReceipts, setShowAllReceipts] = l.useState(false);
+    const fileInputRef = l.useRef(null);
+
+    const refresh = l.useCallback(() => {
+      setSnapshot(collectLocalProgressSnapshot());
+    }, []);
+
+    l.useEffect(() => {
+      const onSync = () => refresh();
+      window.addEventListener("storage", onSync);
+      window.addEventListener("focus", onSync);
+      return () => {
+        window.removeEventListener("storage", onSync);
+        window.removeEventListener("focus", onSync);
+      };
+    }, [refresh]);
+
+    const theme = readSharedThemeIsDark() ? "dark" : "light";
+
+    const handleExport = () => {
+      try {
+        const entries = exportLocalProgressEntries();
+        const keyCount = Object.keys(entries).length;
+        const payload = {
+          schema: 1,
+          app: "netops-academy",
+          exportedAt: new Date().toISOString(),
+          keyCount,
+          entries,
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], {
+          type: "application/json;charset=utf-8",
+        });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        const dateTag = new Date().toISOString().slice(0, 10);
+        a.href = url;
+        a.download = "netops-academy-progress-" + dateTag + ".json";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        setConfirmReset(false);
+        setNotice({
+          tone: "ok",
+          text:
+            keyCount > 0
+              ? "Резервная копия выгружена (" + keyCount + " записей локального прогресса)."
+              : "Файл выгружен (локальных записей прогресса пока нет).",
+        });
+      } catch {
+        setNotice({
+          tone: "error",
+          text: "Не удалось сформировать JSON-файл в этом браузере.",
+        });
+      }
+    };
+
+    const handleImportFile = (event) => {
+      const file = event.target?.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || ""));
+          if (
+            !parsed ||
+            typeof parsed !== "object" ||
+            parsed.app !== "netops-academy" ||
+            !parsed.entries ||
+            typeof parsed.entries !== "object" ||
+            Array.isArray(parsed.entries)
+          ) {
+            setNotice({
+              tone: "error",
+              text: "Файл не распознан как резервная копия прогресса NetOps Academy.",
+            });
+            return;
+          }
+          let restored = 0;
+          for (const [k, v] of Object.entries(parsed.entries)) {
+            if (!isNetOpsProgressKey(k) || typeof v !== "string") continue;
+            window.localStorage.setItem(k, v);
+            restored += 1;
+          }
+          refresh();
+          setConfirmReset(false);
+          setNotice({
+            tone: "ok",
+            text:
+              restored > 0
+                ? "Импорт выполнен: восстановлено записей — " + restored + "."
+                : "Файл прочитан, но подходящих записей прогресса внутри не найдено.",
+          });
+        } catch {
+          setNotice({
+            tone: "error",
+            text: "Ошибка чтения JSON: проверьте целостность файла.",
+          });
+        } finally {
+          if (fileInputRef.current) fileInputRef.current.value = "";
+        }
+      };
+      reader.readAsText(file);
+    };
+
+    const handleConfirmReset = () => {
+      try {
+        const removed = clearLocalProgressEntries();
+        refresh();
+        setConfirmReset(false);
+        setNotice({
+          tone: "ok",
+          text:
+            removed > 0
+              ? "Локальный прогресс очищен (удалено записей: " + removed + "). Тема оформления сохранена."
+              : "Локальных записей прогресса уже нет.",
+        });
+      } catch {
+        setNotice({
+          tone: "error",
+          text: "Не удалось очистить localStorage.",
+        });
+      }
+    };
+
+    const totalScenariosDone = snapshot.cli.completedIds.length + snapshot.linux.completedIds.length;
+    const totalScenariosMax = snapshot.cli.total + snapshot.linux.total;
+    const totalDrafts = snapshot.cli.draftIds.length + snapshot.linux.draftIds.length;
+    const cliPct = Math.round((snapshot.cli.completedIds.length / snapshot.cli.total) * 100);
+    const linuxPct = Math.round((snapshot.linux.completedIds.length / snapshot.linux.total) * 100);
+    const vmPct = Math.round((snapshot.practicums.vm01Done / snapshot.practicums.vm01Total) * 100);
+    const ansPct = Math.round(
+      (snapshot.practicums.ansible01Done / snapshot.practicums.ansible01Total) * 100
+    );
+
+    const visibleReceipts = showAllReceipts
+      ? snapshot.receipts
+      : snapshot.receipts.slice(0, 6);
+
+    return (0, F.jsxs)("div", {
+      className: "page-progress pg-page",
+      children: [
+        // Header + local backup actions
+        (0, F.jsxs)("section", {
+          className: "pg-header",
+          children: [
+            (0, F.jsxs)("div", {
+              className: "pg-header-copy",
+              children: [
+                (0, F.jsx)("p", {
+                  className: "kicker",
+                  children: "Личный прогресс · Локальное хранение в браузере",
+                }),
+                (0, F.jsx)("h1", {
+                  className: "pg-title",
+                  children: "Инженерный журнал прогресса",
+                }),
+                (0, F.jsx)("p", {
+                  className: "pg-lead",
+                  children:
+                    "Здесь собираются реальные отметки из этого браузера: пройденные сценарии Network CLI и Linux Lab, решённые задачи IP Lab, статус параграфов NET-05 и шаги инженерных практикумов. Данные не отправляются на сервер и доступны для переноса через JSON.",
+                }),
+              ],
+            }),
+            (0, F.jsxs)("div", {
+              className: "pg-actions",
+              children: [
+                (0, F.jsx)("button", {
+                  type: "button",
+                  className: "btn-secondary pg-action-btn",
+                  onClick: handleExport,
+                  children: "Экспорт JSON",
+                }),
+                (0, F.jsx)("button", {
+                  type: "button",
+                  className: "btn-secondary pg-action-btn",
+                  onClick: () => fileInputRef.current?.click(),
+                  children: "Импорт JSON",
+                }),
+                (0, F.jsx)("input", {
+                  ref: fileInputRef,
+                  type: "file",
+                  accept: "application/json,.json",
+                  className: "pg-hidden-input",
+                  "aria-label": "Импортировать файл прогресса JSON",
+                  onChange: handleImportFile,
+                }),
+                (0, F.jsx)("button", {
+                  type: "button",
+                  className: "btn-secondary pg-action-btn pg-action-danger",
+                  disabled: snapshot.storedKeyCount === 0,
+                  onClick: () => {
+                    setNotice(null);
+                    setConfirmReset((v) => !v);
+                  },
+                  children: "Сбросить",
+                }),
+              ],
+            }),
+          ],
+        }),
+
+        // Inline reset confirmation (no window.confirm)
+        confirmReset &&
+          (0, F.jsxs)("div", {
+            className: "pg-confirm-bar",
+            role: "alert",
+            children: [
+              (0, F.jsxs)("span", {
+                className: "pg-confirm-text",
+                children: [
+                  "Удалить все локальные записи прогресса в этом браузере (",
+                  snapshot.storedKeyCount,
+                  ")? Выбор темы оформления сохранится.",
+                ],
+              }),
+              (0, F.jsxs)("div", {
+                className: "pg-confirm-actions",
+                children: [
+                  (0, F.jsx)("button", {
+                    type: "button",
+                    className: "pg-btn-danger-solid",
+                    onClick: handleConfirmReset,
+                    children: "Подтвердить сброс",
+                  }),
+                  (0, F.jsx)("button", {
+                    type: "button",
+                    className: "btn-secondary pg-action-btn",
+                    onClick: () => setConfirmReset(false),
+                    children: "Отмена",
+                  }),
+                ],
+              }),
+            ],
+          }),
+
+        // Status notice banner
+        notice &&
+          (0, F.jsxs)("div", {
+            className: "pg-notice " + (notice.tone === "error" ? "is-error" : "is-ok"),
+            role: "status",
+            children: [
+              (0, F.jsx)("span", { children: notice.text }),
+              (0, F.jsx)("button", {
+                type: "button",
+                className: "pg-notice-close",
+                "aria-label": "Скрыть уведомление",
+                onClick: () => setNotice(null),
+                children: "×",
+              }),
+            ],
+          }),
+
+        // 4-Column KPI Strip (exact architectural hairline rhythm of Overview)
+        (0, F.jsxs)("section", {
+          className: "metrics-band pg-metrics",
+          "aria-label": "Сводка локального прогресса",
+          children: [
+            (0, F.jsxs)("article", {
+              className: "metric-cell",
+              children: [
+                (0, F.jsxs)("span", {
+                  className: "metric-value",
+                  children: [totalScenariosDone, " / ", totalScenariosMax],
+                }),
+                (0, F.jsx)("h2", { children: "Сценарии CLI и Linux" }),
+                (0, F.jsx)("p", {
+                  children:
+                    "Network CLI: " +
+                    snapshot.cli.completedIds.length +
+                    "/" +
+                    snapshot.cli.total +
+                    " · Linux Lab: " +
+                    snapshot.linux.completedIds.length +
+                    "/" +
+                    snapshot.linux.total +
+                    (totalDrafts > 0 ? " · в работе: " + totalDrafts : ""),
+                }),
+              ],
+            }),
+            (0, F.jsxs)("article", {
+              className: "metric-cell",
+              children: [
+                (0, F.jsx)("span", {
+                  className: "metric-value",
+                  children: String(snapshot.ipLab.totalSolved),
+                }),
+                (0, F.jsx)("h2", { children: "Решено задач IP Lab" }),
+                (0, F.jsx)("p", {
+                  children:
+                    "IPv4, IPv6, VLSM, Wildcard, LPM и связанные тренажёры из главы NET-05.",
+                }),
+              ],
+            }),
+            (0, F.jsxs)("article", {
+              className: "metric-cell",
+              children: [
+                (0, F.jsxs)("span", {
+                  className: "metric-value",
+                  children: [snapshot.net05.completedCount, " / ", snapshot.net05.total],
+                }),
+                (0, F.jsx)("h2", { children: "Параграфы NET-05" }),
+                (0, F.jsx)("p", {
+                  children:
+                    snapshot.net05.revisitCount > 0
+                      ? "Отмечено «повторить»: " + snapshot.net05.revisitCount + " из 5 параграфов главы."
+                      : "Самооценка и прочтение параграфов § 5.1–5.5 редакционного учебника.",
+                }),
+              ],
+            }),
+            (0, F.jsxs)("article", {
+              className: "metric-cell",
+              children: [
+                (0, F.jsxs)("span", {
+                  className: "metric-value",
+                  children: [
+                    snapshot.practicums.totalStepsDone,
+                    " / ",
+                    snapshot.practicums.totalSteps,
+                  ],
+                }),
+                (0, F.jsx)("h2", { children: "Шаги практикумов" }),
+                (0, F.jsx)("p", {
+                  children:
+                    "Linux BM (VM-01): " +
+                    snapshot.practicums.vm01Done +
+                    "/4 · Ansible (ANS-01): " +
+                    snapshot.practicums.ansible01Done +
+                    "/4.",
+                }),
+              ],
+            }),
+          ],
+        }),
+
+        // Calm empty-state guidance strip when no activity has been recorded yet
+        snapshot.totalSignals === 0 &&
+          (0, F.jsxs)("section", {
+            className: "pg-empty-strip",
+            children: [
+              (0, F.jsxs)("div", {
+                className: "pg-empty-copy",
+                children: [
+                  (0, F.jsx)("span", {
+                    className: "mono-meta",
+                    children: "Начало работы · Чистый профиль браузера",
+                  }),
+                  (0, F.jsx)("h2", {
+                    children: "В этом браузере пока нет сохранённых отметок",
+                  }),
+                  (0, F.jsx)("p", {
+                    children:
+                      "Как только вы завершите сценарий в Network CLI или Linux Lab, решите задачу в IP Lab, отметите параграф в NET-05 или пройдёте шаги практикума, результаты появятся здесь автоматически.",
+                  }),
+                ],
+              }),
+              (0, F.jsxs)("div", {
+                className: "pg-empty-links",
+                children: [
+                  (0, F.jsx)("a", {
+                    className: "btn-primary",
+                    href: "./?tab=network-cli#practice",
+                    onClick: (ev) => handleSpaPracticeClick(ev, "./?tab=network-cli#practice"),
+                    children: "Открыть Network CLI →",
+                  }),
+                  (0, F.jsx)("a", {
+                    className: "btn-secondary",
+                    href: "./?tab=linux-lab#practice",
+                    onClick: (ev) => handleSpaPracticeClick(ev, "./?tab=linux-lab#practice"),
+                    children: "Linux Lab →",
+                  }),
+                  (0, F.jsx)("a", {
+                    className: "ov-hero-link",
+                    href: withThemeParam("./net05-5-1-preview-v2/", theme),
+                    children: "Читать NET-05 § 5.1 →",
+                  }),
+                ],
+              }),
+            ],
+          }),
+
+        // Main 2-column engineering breakdown
+        (0, F.jsxs)("section", {
+          className: "pg-grid",
+          children: [
+            // LEFT COLUMN: NetOps Studio Interactive Labs
+            (0, F.jsxs)("div", {
+              className: "pg-col",
+              children: [
+                (0, F.jsxs)("div", {
+                  className: "pg-section-head",
+                  children: [
+                    (0, F.jsx)("p", {
+                      className: "kicker",
+                      children: "NetOps Studio · Интерактивные тренажёры",
+                    }),
+                    (0, F.jsx)("h2", { children: "Лаборатории и тренажёры" }),
+                  ],
+                }),
+
+                // Card 1: Network CLI
+                (0, F.jsxs)("article", {
+                  className: "pg-card",
+                  children: [
+                    (0, F.jsxs)("div", {
+                      className: "pg-card-top",
+                      children: [
+                        (0, F.jsxs)("div", {
+                          children: [
+                            (0, F.jsx)("span", {
+                              className: "mono-meta",
+                              children: "Cisco IOS · 7 Eltex MES · 3 смешанных",
+                            }),
+                            (0, F.jsx)("h3", { children: "Network CLI" }),
+                          ],
+                        }),
+                        (0, F.jsxs)("span", {
+                          className: "pg-counter",
+                          children: [snapshot.cli.completedIds.length, " / ", snapshot.cli.total],
+                        }),
+                      ],
+                    }),
+                    (0, F.jsx)("div", {
+                      className: "pg-bar",
+                      children: (0, F.jsx)("div", {
+                        className: "pg-bar-fill",
+                        style: { width: cliPct + "%" },
+                      }),
+                    }),
+                    (0, F.jsxs)("div", {
+                      className: "pg-card-foot",
+                      children: [
+                        (0, F.jsx)("span", {
+                          className: "pg-meta-note",
+                          children:
+                            snapshot.cli.draftIds.length > 0
+                              ? "Сохранённых черновиков в работе: " + snapshot.cli.draftIds.length
+                              : snapshot.cli.completedIds.length > 0
+                              ? "Локальные квитанции записаны в браузере"
+                              : "Сценарии пока не пройдены",
+                        }),
+                        (0, F.jsx)("a", {
+                          className: "pg-link",
+                          href: "./?tab=network-cli#practice",
+                          onClick: (ev) =>
+                            handleSpaPracticeClick(ev, "./?tab=network-cli#practice"),
+                          children: "Перейти в Network CLI →",
+                        }),
+                      ],
+                    }),
+                  ],
+                }),
+
+                // Card 2: Linux Lab
+                (0, F.jsxs)("article", {
+                  className: "pg-card",
+                  children: [
+                    (0, F.jsxs)("div", {
+                      className: "pg-card-top",
+                      children: [
+                        (0, F.jsxs)("div", {
+                          children: [
+                            (0, F.jsx)("span", {
+                              className: "mono-meta",
+                              children: "10 треков · systemd · iptables · маршрутизация",
+                            }),
+                            (0, F.jsx)("h3", { children: "Linux Lab" }),
+                          ],
+                        }),
+                        (0, F.jsxs)("span", {
+                          className: "pg-counter",
+                          children: [
+                            snapshot.linux.completedIds.length,
+                            " / ",
+                            snapshot.linux.total,
+                          ],
+                        }),
+                      ],
+                    }),
+                    (0, F.jsx)("div", {
+                      className: "pg-bar",
+                      children: (0, F.jsx)("div", {
+                        className: "pg-bar-fill pg-bar-emerald",
+                        style: { width: linuxPct + "%" },
+                      }),
+                    }),
+                    (0, F.jsxs)("div", {
+                      className: "pg-card-foot",
+                      children: [
+                        (0, F.jsx)("span", {
+                          className: "pg-meta-note",
+                          children:
+                            snapshot.linux.draftIds.length > 0
+                              ? "Сохранённых черновиков в работе: " + snapshot.linux.draftIds.length
+                              : snapshot.linux.completedIds.length > 0
+                              ? "Квитанции POSIX-симулятора подтверждены"
+                              : "Сценарии пока не пройдены",
+                        }),
+                        (0, F.jsx)("a", {
+                          className: "pg-link pg-link-emerald",
+                          href: "./?tab=linux-lab#practice",
+                          onClick: (ev) => handleSpaPracticeClick(ev, "./?tab=linux-lab#practice"),
+                          children: "Перейти в Linux Lab →",
+                        }),
+                      ],
+                    }),
+                  ],
+                }),
+
+                // Card 3: IP Lab Breakdown
+                (0, F.jsxs)("article", {
+                  className: "pg-card",
+                  children: [
+                    (0, F.jsxs)("div", {
+                      className: "pg-card-top",
+                      children: [
+                        (0, F.jsxs)("div", {
+                          children: [
+                            (0, F.jsx)("span", {
+                              className: "mono-meta",
+                              children: "14 режимов адресации и маршрутизации",
+                            }),
+                            (0, F.jsx)("h3", { children: "IP Lab" }),
+                          ],
+                        }),
+                        (0, F.jsxs)("span", {
+                          className: "pg-counter",
+                          children: [snapshot.ipLab.totalSolved, " задач"],
+                        }),
+                      ],
+                    }),
+                    (0, F.jsxs)("div", {
+                      className: "pg-ip-grid",
+                      children: [
+                        (0, F.jsxs)("div", {
+                          className: "pg-ip-cell",
+                          children: [
+                            (0, F.jsx)("span", { className: "pg-ip-label", children: "IPv4" }),
+                            (0, F.jsx)("strong", { children: String(snapshot.ipLab.ipv4) }),
+                          ],
+                        }),
+                        (0, F.jsxs)("div", {
+                          className: "pg-ip-cell",
+                          children: [
+                            (0, F.jsx)("span", { className: "pg-ip-label", children: "VLSM" }),
+                            (0, F.jsx)("strong", { children: String(snapshot.ipLab.vlsm) }),
+                          ],
+                        }),
+                        (0, F.jsxs)("div", {
+                          className: "pg-ip-cell",
+                          children: [
+                            (0, F.jsx)("span", { className: "pg-ip-label", children: "Wildcard" }),
+                            (0, F.jsx)("strong", { children: String(snapshot.ipLab.wildcard) }),
+                          ],
+                        }),
+                        (0, F.jsxs)("div", {
+                          className: "pg-ip-cell",
+                          children: [
+                            (0, F.jsx)("span", { className: "pg-ip-label", children: "LPM" }),
+                            (0, F.jsx)("strong", { children: String(snapshot.ipLab.lpm) }),
+                          ],
+                        }),
+                        (0, F.jsxs)("div", {
+                          className: "pg-ip-cell",
+                          children: [
+                            (0, F.jsx)("span", { className: "pg-ip-label", children: "IPv6" }),
+                            (0, F.jsx)("strong", { children: String(snapshot.ipLab.ipv6) }),
+                          ],
+                        }),
+                      ],
+                    }),
+                    (0, F.jsxs)("div", {
+                      className: "pg-card-foot",
+                      children: [
+                        (0, F.jsx)("span", {
+                          className: "pg-meta-note",
+                          children:
+                            snapshot.ipLab.linkedSolved > 0
+                              ? "Связанные задания NET-05: решено " +
+                                snapshot.ipLab.linkedSolved +
+                                (snapshot.ipLab.linkedCompleted > 0
+                                  ? " (закрыто серий: " + snapshot.ipLab.linkedCompleted + ")"
+                                  : "")
+                              : "Счётчики обновляются по мере решения задач",
+                        }),
+                        (0, F.jsx)("a", {
+                          className: "pg-link",
+                          href: "./?tab=ip-lab#practice",
+                          onClick: (ev) => handleSpaPracticeClick(ev, "./?tab=ip-lab#practice"),
+                          children: "Открыть IP Lab →",
+                        }),
+                      ],
+                    }),
+                  ],
+                }),
+
+                // Card 4: Builder Lab + Other Studio labs
+                (0, F.jsxs)("article", {
+                  className: "pg-card pg-card-compact",
+                  children: [
+                    (0, F.jsxs)("div", {
+                      className: "pg-card-top",
+                      children: [
+                        (0, F.jsxs)("div", {
+                          children: [
+                            (0, F.jsx)("span", {
+                              className: "mono-meta",
+                              children: "Конструктор топологий и сессионные стенды",
+                            }),
+                            (0, F.jsx)("h3", { children: "Builder, Packet, Code и Cloud Lab" }),
+                          ],
+                        }),
+                        (0, F.jsx)("span", {
+                          className:
+                            "pg-status-text " +
+                            (snapshot.builder.hasSavedGraph ? "is-done" : "is-idle"),
+                          children: snapshot.builder.hasSavedGraph
+                            ? "Схема сохранена"
+                            : "Сессионные",
+                        }),
+                      ],
+                    }),
+                    (0, F.jsxs)("div", {
+                      className: "pg-card-foot",
+                      children: [
+                        (0, F.jsx)("span", {
+                          className: "pg-meta-note",
+                          children: snapshot.builder.hasSavedGraph
+                            ? "В Builder Lab есть локально сохранённый граф топологии."
+                            : "Packet, Code и Cloud Lab работают в рамках текущей сессии.",
+                        }),
+                        (0, F.jsx)("button", {
+                          type: "button",
+                          className: "pg-link-btn",
+                          onClick: () => onOpenPractice && onOpenPractice(),
+                          children: "Открыть NetOps Studio →",
+                        }),
+                      ],
+                    }),
+                  ],
+                }),
+              ],
+            }),
+
+            // RIGHT COLUMN: Textbook NET-05 & Engineering Practicums
+            (0, F.jsxs)("div", {
+              className: "pg-col",
+              children: [
+                // NET-05 Textbook
+                (0, F.jsxs)("div", {
+                  className: "pg-section-head",
+                  children: [
+                    (0, F.jsx)("p", {
+                      className: "kicker",
+                      children: "Редакционный учебник · Глава NET-05",
+                    }),
+                    (0, F.jsx)("h2", { children: "IP-адресация (§ 5.1–5.5)" }),
+                  ],
+                }),
+
+                (0, F.jsxs)("article", {
+                  className: "pg-card",
+                  children: [
+                    (0, F.jsx)("div", {
+                      className: "pg-list",
+                      children: snapshot.net05.paragraphs.map((p) =>
+                        (0, F.jsxs)(
+                          "a",
+                          {
+                            className: "pg-list-row",
+                            href: withThemeParam(p.href, theme),
+                            children: [
+                              (0, F.jsxs)("div", {
+                                className: "pg-row-main",
+                                children: [
+                                  (0, F.jsx)("span", {
+                                    className: "pg-row-code",
+                                    children: p.code,
+                                  }),
+                                  (0, F.jsx)("span", {
+                                    className: "pg-row-title",
+                                    children: p.title,
+                                  }),
+                                ],
+                              }),
+                              (0, F.jsx)("span", {
+                                className:
+                                  "pg-status-text " +
+                                  (p.status === "done"
+                                    ? "is-done"
+                                    : p.status === "revisit"
+                                    ? "is-revisit"
+                                    : "is-idle"),
+                                children:
+                                  p.status === "done"
+                                    ? "Пройден"
+                                    : p.status === "revisit"
+                                    ? "Повторить"
+                                    : "Открыть →",
+                              }),
+                            ],
+                          },
+                          p.num
+                        )
+                      ),
+                    }),
+                    (0, F.jsxs)("div", {
+                      className: "pg-card-foot",
+                      children: [
+                        (0, F.jsx)("span", {
+                          className: "pg-meta-note",
+                          children:
+                            "Отметьте статус в конце любого параграфа учебника — он сразу отразится здесь.",
+                        }),
+                        (0, F.jsx)("button", {
+                          type: "button",
+                          className: "pg-link-btn",
+                          onClick: () => onOpenTextbook && onOpenTextbook(),
+                          children: "Оглавление учебника →",
+                        }),
+                      ],
+                    }),
+                  ],
+                }),
+
+                // Engineering Practicums
+                (0, F.jsxs)("div", {
+                  className: "pg-section-head pg-section-head-spaced",
+                  children: [
+                    (0, F.jsx)("p", {
+                      className: "kicker",
+                      children: "Прикладные разборы инцидентов",
+                    }),
+                    (0, F.jsx)("h2", { children: "Инженерные практикумы (4)" }),
+                  ],
+                }),
+
+                (0, F.jsxs)("article", {
+                  className: "pg-card",
+                  children: [
+                    (0, F.jsxs)("div", {
+                      className: "pg-prac-list",
+                      children: [
+                        // VM-01
+                        (0, F.jsxs)("div", {
+                          className: "pg-prac-item",
+                          children: [
+                            (0, F.jsxs)("div", {
+                              className: "pg-prac-top",
+                              children: [
+                                (0, F.jsxs)("div", {
+                                  children: [
+                                    (0, F.jsx)("span", {
+                                      className: "mono-meta",
+                                      children: "SYS-01 · Виртуальная машина",
+                                    }),
+                                    (0, F.jsx)("h3", {
+                                      children: "VM-01 · Первый инцидент Linux (systemd)",
+                                    }),
+                                  ],
+                                }),
+                                (0, F.jsxs)("span", {
+                                  className: "pg-counter",
+                                  children: [
+                                    snapshot.practicums.vm01Done,
+                                    " / ",
+                                    snapshot.practicums.vm01Total,
+                                  ],
+                                }),
+                              ],
+                            }),
+                            (0, F.jsx)("div", {
+                              className: "pg-bar pg-bar-thin",
+                              children: (0, F.jsx)("div", {
+                                className: "pg-bar-fill pg-bar-emerald",
+                                style: { width: vmPct + "%" },
+                              }),
+                            }),
+                            (0, F.jsx)("a", {
+                              className: "pg-link",
+                              href: withThemeParam("./vm-labs/01-systemd/", theme),
+                              children: "Открыть практикум VM-01 →",
+                            }),
+                          ],
+                        }),
+
+                        // ANS-01
+                        (0, F.jsxs)("div", {
+                          className: "pg-prac-item",
+                          children: [
+                            (0, F.jsxs)("div", {
+                              className: "pg-prac-top",
+                              children: [
+                                (0, F.jsxs)("div", {
+                                  children: [
+                                    (0, F.jsx)("span", {
+                                      className: "mono-meta",
+                                      children: "AUT-01 · Автоматизация",
+                                    }),
+                                    (0, F.jsx)("h3", {
+                                      children: "ANS-01 · Ansible: два узла, один конфиг",
+                                    }),
+                                  ],
+                                }),
+                                (0, F.jsxs)("span", {
+                                  className: "pg-counter",
+                                  children: [
+                                    snapshot.practicums.ansible01Done,
+                                    " / ",
+                                    snapshot.practicums.ansible01Total,
+                                  ],
+                                }),
+                              ],
+                            }),
+                            (0, F.jsx)("div", {
+                              className: "pg-bar pg-bar-thin",
+                              children: (0, F.jsx)("div", {
+                                className: "pg-bar-fill pg-bar-emerald",
+                                style: { width: ansPct + "%" },
+                              }),
+                            }),
+                            (0, F.jsx)("a", {
+                              className: "pg-link",
+                              href: withThemeParam("./automation-labs/01-ansible/", theme),
+                              children: "Открыть практикум ANS-01 →",
+                            }),
+                          ],
+                        }),
+
+                        // SNMP-01 & FLOW-01 (session-based telemetry labs)
+                        (0, F.jsxs)("div", {
+                          className: "pg-prac-row-pair",
+                          children: [
+                            (0, F.jsxs)("a", {
+                              className: "pg-prac-mini",
+                              href: withThemeParam("./telemetry-pilot/snmp-01/", theme),
+                              children: [
+                                (0, F.jsx)("span", {
+                                  className: "mono-meta",
+                                  children: "OPS-X · Сессионный разбор",
+                                }),
+                                (0, F.jsx)("strong", { children: "SNMP 01 · Ошибки порта" }),
+                                (0, F.jsx)("span", { className: "pg-link", children: "Открыть →" }),
+                              ],
+                            }),
+                            (0, F.jsxs)("a", {
+                              className: "pg-prac-mini",
+                              href: withThemeParam("./telemetry-pilot/flow-01/", theme),
+                              children: [
+                                (0, F.jsx)("span", {
+                                  className: "mono-meta",
+                                  children: "OPS-X · Сессионный разбор",
+                                }),
+                                (0, F.jsx)("strong", { children: "NetFlow 01 · Поток и канал" }),
+                                (0, F.jsx)("span", { className: "pg-link", children: "Открыть →" }),
+                              ],
+                            }),
+                          ],
+                        }),
+                      ],
+                    }),
+                  ],
+                }),
+              ],
+            }),
+          ],
+        }),
+
+        // Local Practice Receipts Ledger (only when receipts exist)
+        snapshot.receipts.length > 0 &&
+          (0, F.jsxs)("section", {
+            className: "pg-receipts",
+            children: [
+              (0, F.jsxs)("div", {
+                className: "pg-receipts-head",
+                children: [
+                  (0, F.jsxs)("div", {
+                    children: [
+                      (0, F.jsx)("p", {
+                        className: "kicker",
+                        children: "Подтверждённые локальные квитанции",
+                      }),
+                      (0, F.jsxs)("h2", {
+                        children: ["Пройденные сценарии (", snapshot.receipts.length, ")"],
+                      }),
+                    ],
+                  }),
+                  snapshot.receipts.length > 6 &&
+                    (0, F.jsx)("button", {
+                      type: "button",
+                      className: "pg-link-btn",
+                      onClick: () => setShowAllReceipts((v) => !v),
+                      children: showAllReceipts
+                        ? "Свернуть список"
+                        : "Показать все (" + snapshot.receipts.length + ")",
+                    }),
+                ],
+              }),
+              (0, F.jsx)("div", {
+                className: "pg-receipt-list",
+                children: visibleReceipts.map((r) => {
+                  const labLabel =
+                    r.kind === "linux"
+                      ? "Linux Lab"
+                      : r.kind === "ip"
+                      ? "IP Lab"
+                      : "Network CLI";
+                  const tabHref =
+                    r.kind === "linux"
+                      ? "./?tab=linux-lab#practice"
+                      : r.kind === "ip"
+                      ? "./?tab=ip-lab#practice"
+                      : "./?tab=network-cli#practice";
+                  return (0, F.jsxs)(
+                    "div",
+                    {
+                      className: "pg-receipt-row",
+                      children: [
+                        (0, F.jsxs)("div", {
+                          className: "pg-receipt-main",
+                          children: [
+                            (0, F.jsx)("span", {
+                              className: "pg-receipt-lab",
+                              children: labLabel,
+                            }),
+                            (0, F.jsx)("span", {
+                              className: "pg-receipt-id",
+                              children: formatScenarioId(r.scenarioId),
+                            }),
+                          ],
+                        }),
+                        (0, F.jsxs)("div", {
+                          className: "pg-receipt-right",
+                          children: [
+                            r.goalCount > 0 &&
+                              (0, F.jsxs)("span", {
+                                className: "pg-meta-note",
+                                children: ["Целей: ", r.goalCount],
+                              }),
+                            (0, F.jsx)("a", {
+                              className: "pg-link",
+                              href: tabHref,
+                              onClick: (ev) => handleSpaPracticeClick(ev, tabHref),
+                              children: "Открыть →",
+                            }),
+                          ],
+                        }),
+                      ],
+                    },
+                    r.key
+                  );
+                }),
+              }),
+            ],
+          }),
+
+        // Quiet footer orientation link back to Competency Map
+        (0, F.jsxs)("section", {
+          className: "pg-bottom-strip",
+          children: [
+            (0, F.jsx)("span", {
+              className: "pg-meta-note",
+              children:
+                "Нужно выбрать следующее направление по профессии? Перейдите на карту из 21 дисциплины.",
+            }),
+            (0, F.jsx)("button", {
+              type: "button",
+              className: "pg-link-btn",
+              onClick: () => onOpenMap && onOpenMap(),
+              children: "Открыть карту компетенций →",
             }),
           ],
         }),
