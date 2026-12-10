@@ -67827,6 +67827,7 @@ var _v = {
 ], bv = [
 	{
 		id: "snmp-01",
+		index: "01",
 		code: "SNMP 01",
 		path: "telemetry-pilot/snmp-01",
 		title: "Ошибки порта при живом линке",
@@ -67844,6 +67845,7 @@ var _v = {
 	},
 	{
 		id: "flow-01",
+		index: "02",
 		code: "NetFlow 01",
 		path: "telemetry-pilot/flow-01",
 		title: "Кто забил канал?",
@@ -67854,13 +67856,14 @@ var _v = {
 		formatLabel: "В браузере · симуляция",
 		formatShort: "В браузере",
 		duration: "8 мин",
-		summary: "Исходящий канал WAN1 100 Мбит/с забит при чистых счётчиках ошибок. Отфильтруйте коллектор потоков по интерфейсу, направлению и окну, найдите источник (96 → 12 Мбит/с) и подтвердите разгрузку.",
+		summary: "Исходящий канал WAN1 100 Мбит/с забит при чистых счётчиках ошибок. Отфильтруйте коллектор потоков по интерфейсу, направлению и окну, найдите источник и подтвердите разгрузку с 96 до 12 Мбит/с.",
 		compactSummary: "Фильтрация потоков на WAN1, суммирование байтов по источнику и проверка разгрузки канала.",
 		environment: "3 цели · без установки",
 		ctaLabel: "Открыть симуляцию"
 	},
 	{
 		id: "vm-01",
+		index: "03",
 		code: "VM 01",
 		path: "vm-labs/01-systemd",
 		title: "Первый инцидент Linux: служба не запускается",
@@ -67874,10 +67877,11 @@ var _v = {
 		summary: "После правки конфига служба netops-vm01.service перестала отвечать на TCP 8080 /health. Подтвердите отказ с клиента, найдите первопричину в journalctl, снимите diff и верните HTTP 200.",
 		compactSummary: "Инцидент на отдельной Ubuntu 24.04 VM: journalctl, правка конфига с diff и проверка HTTP 200.",
 		environment: "Ubuntu 24.04 VM · архив .zip",
-		ctaLabel: "Инструкция и ZIP"
+		ctaLabel: "Открыть практикум"
 	},
 	{
 		id: "ansible-01",
+		index: "04",
 		code: "Ansible 01",
 		path: "automation-labs/01-ansible",
 		title: "Два узла, один конфиг",
@@ -67891,7 +67895,7 @@ var _v = {
 		summary: "Поднимите число воркеров с 1 до 4 поэтапно: сначала --check --diff и выкладка на app01 без влияния на app02, затем второй узел и доказательство идемпотентности (changed=0).",
 		compactSummary: "Поэтапная выкладка шаблона на app01 и app02 через --check --diff и проверка changed=0.",
 		environment: "Docker, SSH, Ansible · архив .zip",
-		ctaLabel: "Инструкция и ZIP"
+		ctaLabel: "Открыть практикум"
 	}
 ];
 function xv(e, t) {
@@ -67901,13 +67905,13 @@ var Sv = ({ id: e }) => {
 	let t = "w-full h-full select-none";
 	switch (e) {
 		case "snmp-01": return /* @__PURE__ */ (0, $.jsxs)("svg", {
-			viewBox: "0 0 280 120",
+			viewBox: "0 0 320 120",
 			className: t,
 			fill: "none",
 			"aria-hidden": "true",
 			children: [
 				/* @__PURE__ */ (0, $.jsx)("defs", { children: /* @__PURE__ */ (0, $.jsx)("pattern", {
-					id: "prac-grid-snmp",
+					id: "prac-draft-snmp",
 					width: "16",
 					height: "16",
 					patternUnits: "userSpaceOnUse",
@@ -67919,198 +67923,203 @@ var Sv = ({ id: e }) => {
 					})
 				}) }),
 				/* @__PURE__ */ (0, $.jsx)("rect", {
-					width: "280",
+					width: "320",
 					height: "120",
-					fill: "url(#prac-grid-snmp)"
+					fill: "url(#prac-draft-snmp)"
 				}),
 				/* @__PURE__ */ (0, $.jsx)("rect", {
-					x: "20",
+					x: "24",
 					y: "22",
-					width: "102",
+					width: "112",
 					height: "76",
-					rx: "4",
+					rx: "5",
 					stroke: "currentColor",
-					strokeOpacity: "0.45",
-					strokeWidth: "1.2"
+					strokeOpacity: "0.4",
+					strokeWidth: "1.1"
 				}),
 				/* @__PURE__ */ (0, $.jsx)("line", {
-					x1: "20",
+					x1: "24",
 					y1: "38",
-					x2: "122",
+					x2: "136",
 					y2: "38",
 					stroke: "currentColor",
-					strokeOpacity: "0.22",
-					strokeWidth: "0.9"
-				}),
-				/* @__PURE__ */ (0, $.jsx)("text", {
-					x: "28",
-					y: "33",
-					fontSize: "7",
-					fontFamily: "monospace",
-					fill: "currentColor",
-					opacity: "0.7",
-					children: "SW-ACCESS · SNMP"
-				}),
-				/* @__PURE__ */ (0, $.jsx)("rect", {
-					x: "28",
-					y: "47",
-					width: "86",
-					height: "18",
-					rx: "3",
-					stroke: "currentColor",
-					strokeOpacity: "0.3",
+					strokeOpacity: "0.2",
 					strokeWidth: "0.9"
 				}),
 				/* @__PURE__ */ (0, $.jsx)("text", {
 					x: "34",
-					y: "59",
-					fontSize: "7.5",
+					y: "33",
+					fontSize: "8",
 					fontFamily: "monospace",
 					fill: "currentColor",
-					opacity: "0.8",
+					opacity: "0.65",
+					children: "SW-01 · SNMP"
+				}),
+				/* @__PURE__ */ (0, $.jsx)("rect", {
+					x: "34",
+					y: "47",
+					width: "92",
+					height: "19",
+					rx: "3",
+					stroke: "currentColor",
+					strokeOpacity: "0.28",
+					strokeWidth: "0.9"
+				}),
+				/* @__PURE__ */ (0, $.jsx)("text", {
+					x: "42",
+					y: "60",
+					fontSize: "8.5",
+					fontFamily: "monospace",
+					fill: "currentColor",
+					opacity: "0.78",
 					children: "P1 · UP"
 				}),
 				/* @__PURE__ */ (0, $.jsx)("text", {
-					x: "108",
-					y: "59",
+					x: "118",
+					y: "60",
 					textAnchor: "end",
-					fontSize: "7",
+					fontSize: "8",
 					fontFamily: "monospace",
 					className: "fill-[#14532d] dark:fill-[#6ee7b7]",
 					children: "Δ 0"
 				}),
 				/* @__PURE__ */ (0, $.jsx)("rect", {
-					x: "28",
-					y: "71",
-					width: "86",
-					height: "18",
+					x: "34",
+					y: "72",
+					width: "92",
+					height: "19",
 					rx: "3",
 					className: "stroke-[#14532d] dark:stroke-[#6ee7b7]",
 					strokeWidth: "1.2"
 				}),
 				/* @__PURE__ */ (0, $.jsx)("text", {
-					x: "34",
-					y: "83",
-					fontSize: "7.5",
+					x: "42",
+					y: "85",
+					fontSize: "8.5",
 					fontFamily: "monospace",
 					fill: "currentColor",
-					opacity: "0.9",
+					opacity: "0.92",
 					children: "P2 · UP"
 				}),
 				/* @__PURE__ */ (0, $.jsx)("text", {
-					x: "108",
-					y: "83",
+					x: "118",
+					y: "85",
 					textAnchor: "end",
-					fontSize: "7",
+					fontSize: "8",
 					fontFamily: "monospace",
 					className: "fill-[#14532d] dark:fill-[#6ee7b7]",
 					fontWeight: "600",
 					children: "+FCS"
 				}),
 				/* @__PURE__ */ (0, $.jsx)("path", {
-					d: "M 122 80 L 146 80",
+					d: "M 136 81 L 166 81",
 					stroke: "currentColor",
-					strokeOpacity: "0.45",
+					strokeOpacity: "0.4",
 					strokeWidth: "1",
 					strokeDasharray: "3 2"
 				}),
 				/* @__PURE__ */ (0, $.jsx)("path", {
-					d: "M 142 77 L 147 80 L 142 83",
+					d: "M 161 78 L 167 81 L 161 84",
 					stroke: "currentColor",
-					strokeOpacity: "0.55",
+					strokeOpacity: "0.5",
 					strokeWidth: "1"
 				}),
 				/* @__PURE__ */ (0, $.jsx)("rect", {
-					x: "150",
+					x: "172",
 					y: "22",
-					width: "110",
+					width: "124",
 					height: "76",
-					rx: "4",
+					rx: "5",
 					stroke: "currentColor",
-					strokeOpacity: "0.35",
+					strokeOpacity: "0.34",
 					strokeWidth: "1.1"
 				}),
 				/* @__PURE__ */ (0, $.jsx)("text", {
-					x: "158",
-					y: "34",
-					fontSize: "7",
+					x: "182",
+					y: "35",
+					fontSize: "7.5",
 					fontFamily: "monospace",
 					fill: "currentColor",
-					opacity: "0.65",
+					opacity: "0.62",
 					children: "dot3StatsFCSErrors"
 				}),
 				/* @__PURE__ */ (0, $.jsx)("line", {
-					x1: "158",
+					x1: "182",
 					y1: "84",
-					x2: "252",
+					x2: "286",
 					y2: "84",
 					stroke: "currentColor",
-					strokeOpacity: "0.28",
+					strokeOpacity: "0.26",
 					strokeWidth: "0.9"
 				}),
 				/* @__PURE__ */ (0, $.jsx)("rect", {
-					x: "164",
-					y: "74",
-					width: "10",
-					height: "10",
+					x: "188",
+					y: "72",
+					width: "12",
+					height: "12",
+					rx: "1.5",
 					className: "fill-[#14532d]/30 dark:fill-[#6ee7b7]/30"
 				}),
 				/* @__PURE__ */ (0, $.jsx)("rect", {
-					x: "180",
-					y: "64",
-					width: "10",
-					height: "20",
-					className: "fill-[#14532d]/50 dark:fill-[#6ee7b7]/50"
+					x: "206",
+					y: "60",
+					width: "12",
+					height: "24",
+					rx: "1.5",
+					className: "fill-[#14532d]/55 dark:fill-[#6ee7b7]/55"
 				}),
 				/* @__PURE__ */ (0, $.jsx)("rect", {
-					x: "196",
-					y: "48",
-					width: "10",
-					height: "36",
-					className: "fill-[#14532d]/80 dark:fill-[#6ee7b7]/80"
+					x: "224",
+					y: "46",
+					width: "12",
+					height: "38",
+					rx: "1.5",
+					className: "fill-[#14532d]/85 dark:fill-[#6ee7b7]/80"
 				}),
 				/* @__PURE__ */ (0, $.jsx)("line", {
-					x1: "213",
+					x1: "244",
 					y1: "42",
-					x2: "213",
+					x2: "244",
 					y2: "86",
 					className: "stroke-[#14532d] dark:stroke-[#6ee7b7]",
 					strokeWidth: "0.9",
 					strokeDasharray: "2 2"
 				}),
 				/* @__PURE__ */ (0, $.jsx)("rect", {
-					x: "220",
+					x: "252",
 					y: "81",
-					width: "10",
+					width: "12",
 					height: "3",
-					className: "fill-[#14532d]/45 dark:fill-[#6ee7b7]/45"
+					rx: "1",
+					className: "fill-[#14532d]/50 dark:fill-[#6ee7b7]/50"
 				}),
 				/* @__PURE__ */ (0, $.jsx)("rect", {
-					x: "236",
+					x: "270",
 					y: "81",
-					width: "10",
+					width: "12",
 					height: "3",
-					className: "fill-[#14532d]/45 dark:fill-[#6ee7b7]/45"
+					rx: "1",
+					className: "fill-[#14532d]/50 dark:fill-[#6ee7b7]/50"
 				}),
 				/* @__PURE__ */ (0, $.jsx)("text", {
-					x: "158",
+					x: "182",
 					y: "94",
-					fontSize: "6.5",
+					fontSize: "7.5",
 					fontFamily: "monospace",
 					fill: "currentColor",
 					opacity: "0.55",
-					children: "60s poll · Δ = 0 after fix"
+					children: "60s · Δ = 0"
 				})
 			]
 		});
 		case "flow-01": return /* @__PURE__ */ (0, $.jsxs)("svg", {
-			viewBox: "0 0 280 120",
+			viewBox: "0 0 320 120",
 			className: t,
 			fill: "none",
 			"aria-hidden": "true",
 			children: [
 				/* @__PURE__ */ (0, $.jsx)("defs", { children: /* @__PURE__ */ (0, $.jsx)("pattern", {
-					id: "prac-grid-flow",
+					id: "prac-draft-flow",
 					width: "16",
 					height: "16",
 					patternUnits: "userSpaceOnUse",
@@ -68122,138 +68131,131 @@ var Sv = ({ id: e }) => {
 					})
 				}) }),
 				/* @__PURE__ */ (0, $.jsx)("rect", {
-					width: "280",
+					width: "320",
 					height: "120",
-					fill: "url(#prac-grid-flow)"
+					fill: "url(#prac-draft-flow)"
 				}),
 				/* @__PURE__ */ (0, $.jsx)("rect", {
-					x: "20",
+					x: "24",
 					y: "20",
-					width: "240",
+					width: "272",
 					height: "80",
-					rx: "4",
+					rx: "5",
 					stroke: "currentColor",
-					strokeOpacity: "0.38",
+					strokeOpacity: "0.36",
 					strokeWidth: "1.1"
 				}),
 				/* @__PURE__ */ (0, $.jsx)("line", {
-					x1: "20",
-					y1: "36",
-					x2: "260",
-					y2: "36",
+					x1: "24",
+					y1: "38",
+					x2: "296",
+					y2: "38",
 					stroke: "currentColor",
 					strokeOpacity: "0.2",
 					strokeWidth: "0.9"
 				}),
 				/* @__PURE__ */ (0, $.jsx)("text", {
-					x: "28",
-					y: "31",
-					fontSize: "7",
+					x: "36",
+					y: "32",
+					fontSize: "8",
 					fontFamily: "monospace",
 					fill: "currentColor",
-					opacity: "0.75",
-					children: "WAN1 · OUT · 100 Мбит/с"
+					opacity: "0.72",
+					children: "WAN1 · OUT · 100M"
 				}),
 				/* @__PURE__ */ (0, $.jsx)("text", {
-					x: "252",
-					y: "31",
+					x: "284",
+					y: "32",
 					textAnchor: "end",
-					fontSize: "7",
+					fontSize: "8",
 					fontFamily: "monospace",
 					className: "fill-[#14532d] dark:fill-[#6ee7b7]",
 					fontWeight: "600",
-					children: "96 → 12 Мбит/с"
+					children: "96 → 12 Mbps"
 				}),
 				/* @__PURE__ */ (0, $.jsx)("text", {
-					x: "28",
-					y: "51",
-					fontSize: "7",
+					x: "36",
+					y: "54",
+					fontSize: "7.5",
 					fontFamily: "monospace",
 					fill: "currentColor",
-					opacity: "0.65",
-					children: "t0 · инцидент"
+					opacity: "0.6",
+					children: "t0 · 720 MB"
 				}),
 				/* @__PURE__ */ (0, $.jsx)("rect", {
-					x: "28",
-					y: "55",
-					width: "194",
-					height: "12",
-					rx: "2",
+					x: "36",
+					y: "59",
+					width: "212",
+					height: "11",
+					rx: "2.5",
 					stroke: "currentColor",
-					strokeOpacity: "0.25",
+					strokeOpacity: "0.24",
 					strokeWidth: "0.8"
 				}),
 				/* @__PURE__ */ (0, $.jsx)("rect", {
-					x: "28",
-					y: "55",
-					width: "164",
-					height: "12",
-					rx: "2",
-					className: "fill-[#14532d]/75 dark:fill-[#6ee7b7]/70"
-				}),
-				/* @__PURE__ */ (0, $.jsx)("rect", {
-					x: "194",
-					y: "55",
-					width: "24",
-					height: "12",
-					rx: "1",
-					fill: "currentColor",
-					fillOpacity: "0.2"
+					x: "36",
+					y: "59",
+					width: "184",
+					height: "11",
+					rx: "2.5",
+					className: "fill-[#14532d]/80 dark:fill-[#6ee7b7]/75"
 				}),
 				/* @__PURE__ */ (0, $.jsx)("text", {
-					x: "228",
-					y: "64",
-					fontSize: "7",
+					x: "284",
+					y: "68",
+					textAnchor: "end",
+					fontSize: "8",
 					fontFamily: "monospace",
 					fill: "currentColor",
-					opacity: "0.8",
-					children: "720 MB"
+					opacity: "0.82",
+					children: "87.5%"
 				}),
 				/* @__PURE__ */ (0, $.jsx)("text", {
-					x: "28",
-					y: "81",
-					fontSize: "7",
+					x: "36",
+					y: "83",
+					fontSize: "7.5",
 					fontFamily: "monospace",
 					fill: "currentColor",
-					opacity: "0.65",
-					children: "t+2 · после переноса"
+					opacity: "0.6",
+					children: "t+2 · 90 MB"
 				}),
 				/* @__PURE__ */ (0, $.jsx)("rect", {
-					x: "28",
-					y: "85",
-					width: "194",
-					height: "9",
+					x: "36",
+					y: "87",
+					width: "212",
+					height: "8",
 					rx: "2",
 					stroke: "currentColor",
-					strokeOpacity: "0.25",
+					strokeOpacity: "0.24",
 					strokeWidth: "0.8"
 				}),
 				/* @__PURE__ */ (0, $.jsx)("rect", {
-					x: "28",
-					y: "85",
-					width: "24",
-					height: "9",
+					x: "36",
+					y: "87",
+					width: "28",
+					height: "8",
 					rx: "2",
 					className: "fill-[#14532d]/45 dark:fill-[#6ee7b7]/45"
 				}),
 				/* @__PURE__ */ (0, $.jsx)("text", {
-					x: "228",
-					y: "92",
-					fontSize: "7",
+					x: "284",
+					y: "94",
+					textAnchor: "end",
+					fontSize: "8",
 					fontFamily: "monospace",
 					className: "fill-[#14532d] dark:fill-[#6ee7b7]",
-					children: "90 MB"
+					children: "12%"
 				})
 			]
 		});
 		case "vm-01": return /* @__PURE__ */ (0, $.jsxs)("svg", {
-			viewBox: "0 0 280 120",
+			viewBox: "0 0 320 120",
 			className: t,
 			fill: "none",
 			"aria-hidden": "true",
 			children: [
 				/* @__PURE__ */ (0, $.jsx)("defs", { children: /* @__PURE__ */ (0, $.jsx)("pattern", {
-					id: "prac-grid-vm",
+					id: "prac-draft-vm",
 					width: "16",
 					height: "16",
 					patternUnits: "userSpaceOnUse",
@@ -68265,133 +68267,124 @@ var Sv = ({ id: e }) => {
 					})
 				}) }),
 				/* @__PURE__ */ (0, $.jsx)("rect", {
-					width: "280",
+					width: "320",
 					height: "120",
-					fill: "url(#prac-grid-vm)"
+					fill: "url(#prac-draft-vm)"
 				}),
 				/* @__PURE__ */ (0, $.jsx)("rect", {
-					x: "20",
+					x: "24",
 					y: "38",
-					width: "66",
+					width: "74",
 					height: "44",
-					rx: "4",
+					rx: "5",
 					stroke: "currentColor",
-					strokeOpacity: "0.45",
+					strokeOpacity: "0.42",
 					strokeWidth: "1.1"
 				}),
 				/* @__PURE__ */ (0, $.jsx)("text", {
-					x: "53",
-					y: "56",
+					x: "61",
+					y: "57",
 					textAnchor: "middle",
-					fontSize: "7.5",
+					fontSize: "8.5",
 					fontFamily: "monospace",
 					fill: "currentColor",
-					opacity: "0.85",
+					opacity: "0.88",
 					children: "CLIENT"
 				}),
 				/* @__PURE__ */ (0, $.jsx)("text", {
-					x: "53",
-					y: "69",
+					x: "61",
+					y: "71",
 					textAnchor: "middle",
-					fontSize: "6.5",
+					fontSize: "7.5",
 					fontFamily: "monospace",
 					fill: "currentColor",
 					opacity: "0.6",
 					children: "curl :8080"
 				}),
 				/* @__PURE__ */ (0, $.jsx)("path", {
-					d: "M 86 60 L 122 60",
+					d: "M 98 60 L 142 60",
 					className: "stroke-[#1e3a8a] dark:stroke-[#93c5fd]",
 					strokeWidth: "1.2"
 				}),
 				/* @__PURE__ */ (0, $.jsx)("path", {
-					d: "M 117 57 L 123 60 L 117 63",
+					d: "M 136 56.5 L 143 60 L 136 63.5",
 					className: "stroke-[#1e3a8a] dark:stroke-[#93c5fd]",
 					strokeWidth: "1.2"
 				}),
 				/* @__PURE__ */ (0, $.jsx)("text", {
-					x: "104",
-					y: "53",
+					x: "120",
+					y: "52",
 					textAnchor: "middle",
-					fontSize: "6.5",
+					fontSize: "7.5",
 					fontFamily: "monospace",
 					className: "fill-[#1e3a8a] dark:fill-[#93c5fd]",
 					children: "/health"
 				}),
 				/* @__PURE__ */ (0, $.jsx)("rect", {
-					x: "126",
+					x: "148",
 					y: "18",
-					width: "134",
+					width: "148",
 					height: "84",
-					rx: "5",
+					rx: "6",
 					stroke: "currentColor",
-					strokeOpacity: "0.45",
-					strokeWidth: "1.2",
-					strokeDasharray: "4 2"
+					strokeOpacity: "0.4",
+					strokeWidth: "1.1",
+					strokeDasharray: "4 2.5"
 				}),
 				/* @__PURE__ */ (0, $.jsx)("text", {
-					x: "135",
-					y: "31",
-					fontSize: "7",
+					x: "160",
+					y: "33",
+					fontSize: "7.5",
 					fontFamily: "monospace",
 					fill: "currentColor",
-					opacity: "0.7",
+					opacity: "0.68",
 					children: "UBUNTU 24.04 · VM"
 				}),
 				/* @__PURE__ */ (0, $.jsx)("rect", {
-					x: "136",
-					y: "38",
-					width: "114",
-					height: "30",
-					rx: "3",
+					x: "160",
+					y: "42",
+					width: "124",
+					height: "32",
+					rx: "4",
 					className: "stroke-[#1e3a8a] dark:stroke-[#93c5fd]",
 					strokeWidth: "1.2"
 				}),
 				/* @__PURE__ */ (0, $.jsx)("text", {
-					x: "143",
-					y: "50",
-					fontSize: "7",
+					x: "170",
+					y: "56",
+					fontSize: "8",
 					fontFamily: "monospace",
 					fill: "currentColor",
 					opacity: "0.9",
 					children: "netops-vm01.service"
 				}),
 				/* @__PURE__ */ (0, $.jsx)("text", {
-					x: "143",
-					y: "61",
-					fontSize: "6.5",
+					x: "170",
+					y: "68",
+					fontSize: "7.5",
 					fontFamily: "monospace",
 					className: "fill-[#1e3a8a] dark:fill-[#93c5fd]",
-					children: "journalctl · diff · 200 OK"
-				}),
-				/* @__PURE__ */ (0, $.jsx)("line", {
-					x1: "136",
-					y1: "80",
-					x2: "250",
-					y2: "80",
-					stroke: "currentColor",
-					strokeOpacity: "0.2",
-					strokeWidth: "0.9"
+					children: "journalctl · 200 OK"
 				}),
 				/* @__PURE__ */ (0, $.jsx)("text", {
-					x: "136",
-					y: "93",
-					fontSize: "6.5",
+					x: "160",
+					y: "92",
+					fontSize: "7.5",
 					fontFamily: "monospace",
 					fill: "currentColor",
-					opacity: "0.6",
-					children: "Host-only · snapshot ready"
+					opacity: "0.58",
+					children: "Host-only · snapshot"
 				})
 			]
 		});
 		case "ansible-01": return /* @__PURE__ */ (0, $.jsxs)("svg", {
-			viewBox: "0 0 280 120",
+			viewBox: "0 0 320 120",
 			className: t,
 			fill: "none",
 			"aria-hidden": "true",
 			children: [
 				/* @__PURE__ */ (0, $.jsx)("defs", { children: /* @__PURE__ */ (0, $.jsx)("pattern", {
-					id: "prac-grid-ans",
+					id: "prac-draft-ans",
 					width: "16",
 					height: "16",
 					patternUnits: "userSpaceOnUse",
@@ -68403,112 +68396,75 @@ var Sv = ({ id: e }) => {
 					})
 				}) }),
 				/* @__PURE__ */ (0, $.jsx)("rect", {
-					width: "280",
+					width: "320",
 					height: "120",
-					fill: "url(#prac-grid-ans)"
+					fill: "url(#prac-draft-ans)"
 				}),
 				/* @__PURE__ */ (0, $.jsx)("rect", {
-					x: "20",
-					y: "32",
-					width: "84",
-					height: "56",
-					rx: "4",
+					x: "24",
+					y: "30",
+					width: "96",
+					height: "60",
+					rx: "5",
 					className: "stroke-[#1e3a8a] dark:stroke-[#93c5fd]",
-					strokeWidth: "1.3"
+					strokeWidth: "1.25"
 				}),
 				/* @__PURE__ */ (0, $.jsx)("text", {
-					x: "62",
-					y: "48",
+					x: "72",
+					y: "49",
 					textAnchor: "middle",
-					fontSize: "7.5",
+					fontSize: "8.5",
 					fontFamily: "monospace",
 					fill: "currentColor",
-					opacity: "0.9",
+					opacity: "0.92",
 					fontWeight: "600",
 					children: "ANSIBLE"
 				}),
 				/* @__PURE__ */ (0, $.jsx)("text", {
-					x: "62",
-					y: "61",
+					x: "72",
+					y: "64",
 					textAnchor: "middle",
-					fontSize: "6.5",
+					fontSize: "7.5",
 					fontFamily: "monospace",
 					className: "fill-[#1e3a8a] dark:fill-[#93c5fd]",
 					children: "--check --diff"
 				}),
 				/* @__PURE__ */ (0, $.jsx)("text", {
-					x: "62",
-					y: "75",
+					x: "72",
+					y: "79",
 					textAnchor: "middle",
-					fontSize: "6.5",
+					fontSize: "7.5",
 					fontFamily: "monospace",
 					fill: "currentColor",
 					opacity: "0.6",
 					children: "workers: 1 → 4"
 				}),
 				/* @__PURE__ */ (0, $.jsx)("path", {
-					d: "M 104 52 C 132 52, 134 38, 162 38",
+					d: "M 120 50 C 152 50, 154 37, 186 37",
 					className: "stroke-[#1e3a8a] dark:stroke-[#93c5fd]",
 					strokeWidth: "1.2"
 				}),
 				/* @__PURE__ */ (0, $.jsx)("path", {
-					d: "M 104 68 C 132 68, 134 82, 162 82",
+					d: "M 120 70 C 152 70, 154 83, 186 83",
 					stroke: "currentColor",
-					strokeOpacity: "0.5",
+					strokeOpacity: "0.45",
 					strokeWidth: "1.1",
 					strokeDasharray: "3 2"
 				}),
 				/* @__PURE__ */ (0, $.jsx)("text", {
-					x: "133",
-					y: "41",
+					x: "152",
+					y: "63",
 					textAnchor: "middle",
-					fontSize: "6.5",
+					fontSize: "7.5",
 					fontFamily: "monospace",
 					fill: "currentColor",
 					opacity: "0.65",
 					children: "SSH"
 				}),
 				/* @__PURE__ */ (0, $.jsx)("rect", {
-					x: "164",
+					x: "190",
 					y: "20",
-					width: "96",
-					height: "34",
-					rx: "4",
-					stroke: "currentColor",
-					strokeOpacity: "0.5",
-					strokeWidth: "1.1"
-				}),
-				/* @__PURE__ */ (0, $.jsx)("text", {
-					x: "172",
-					y: "34",
-					fontSize: "7.5",
-					fontFamily: "monospace",
-					fill: "currentColor",
-					opacity: "0.9",
-					children: "app01"
-				}),
-				/* @__PURE__ */ (0, $.jsx)("text", {
-					x: "252",
-					y: "34",
-					textAnchor: "end",
-					fontSize: "6.5",
-					fontFamily: "monospace",
-					className: "fill-[#1e3a8a] dark:fill-[#93c5fd]",
-					children: "step 1"
-				}),
-				/* @__PURE__ */ (0, $.jsx)("text", {
-					x: "172",
-					y: "46",
-					fontSize: "6.5",
-					fontFamily: "monospace",
-					fill: "currentColor",
-					opacity: "0.6",
-					children: "changed=0 on re-run"
-				}),
-				/* @__PURE__ */ (0, $.jsx)("rect", {
-					x: "164",
-					y: "66",
-					width: "96",
+					width: "106",
 					height: "34",
 					rx: "4",
 					stroke: "currentColor",
@@ -68516,32 +68472,69 @@ var Sv = ({ id: e }) => {
 					strokeWidth: "1.1"
 				}),
 				/* @__PURE__ */ (0, $.jsx)("text", {
-					x: "172",
-					y: "80",
+					x: "200",
+					y: "35",
+					fontSize: "8.5",
+					fontFamily: "monospace",
+					fill: "currentColor",
+					opacity: "0.9",
+					children: "app01"
+				}),
+				/* @__PURE__ */ (0, $.jsx)("text", {
+					x: "286",
+					y: "35",
+					textAnchor: "end",
 					fontSize: "7.5",
+					fontFamily: "monospace",
+					className: "fill-[#1e3a8a] dark:fill-[#93c5fd]",
+					children: "step 1"
+				}),
+				/* @__PURE__ */ (0, $.jsx)("text", {
+					x: "200",
+					y: "47",
+					fontSize: "7.5",
+					fontFamily: "monospace",
+					fill: "currentColor",
+					opacity: "0.58",
+					children: "changed=0"
+				}),
+				/* @__PURE__ */ (0, $.jsx)("rect", {
+					x: "190",
+					y: "66",
+					width: "106",
+					height: "34",
+					rx: "4",
+					stroke: "currentColor",
+					strokeOpacity: "0.4",
+					strokeWidth: "1.1"
+				}),
+				/* @__PURE__ */ (0, $.jsx)("text", {
+					x: "200",
+					y: "81",
+					fontSize: "8.5",
 					fontFamily: "monospace",
 					fill: "currentColor",
 					opacity: "0.9",
 					children: "app02"
 				}),
 				/* @__PURE__ */ (0, $.jsx)("text", {
-					x: "252",
-					y: "80",
+					x: "286",
+					y: "81",
 					textAnchor: "end",
-					fontSize: "6.5",
+					fontSize: "7.5",
 					fontFamily: "monospace",
 					fill: "currentColor",
 					opacity: "0.6",
 					children: "step 2"
 				}),
 				/* @__PURE__ */ (0, $.jsx)("text", {
-					x: "172",
-					y: "92",
-					fontSize: "6.5",
+					x: "200",
+					y: "93",
+					fontSize: "7.5",
 					fontFamily: "monospace",
 					fill: "currentColor",
-					opacity: "0.6",
-					children: "changed=0 on re-run"
+					opacity: "0.58",
+					children: "changed=0"
 				})
 			]
 		});
@@ -68555,25 +68548,40 @@ var Sv = ({ id: e }) => {
 			children: [/* @__PURE__ */ (0, $.jsx)("div", {
 				role: "group",
 				"aria-label": "Фильтр практикумов по формату",
-				className: "flex flex-wrap items-center gap-1.5",
+				className: "inline-flex flex-wrap items-center gap-1 p-1 rounded-lg bg-[#f3efe7] dark:bg-[#1b1916] border border-[#dcd4c6] dark:border-[#35312b]",
 				children: [
-					["all", `Все · ${bv.length}`],
-					["browser", `В браузере · ${i}`],
-					["local", `Локально · ZIP · ${a}`]
-				].map(([e, r]) => {
-					let i = t === e;
-					return /* @__PURE__ */ (0, $.jsx)("button", {
+					[
+						"all",
+						"Все",
+						bv.length
+					],
+					[
+						"browser",
+						"В браузере",
+						i
+					],
+					[
+						"local",
+						"Локально · ZIP",
+						a
+					]
+				].map(([e, r, i]) => {
+					let a = t === e;
+					return /* @__PURE__ */ (0, $.jsxs)("button", {
 						type: "button",
-						"aria-pressed": i,
+						"aria-pressed": a,
 						"data-practicum-filter": e,
 						onClick: () => n(e),
-						className: `px-3 py-1.5 rounded-md border text-xs font-medium transition-colors cursor-pointer ${i ? "bg-[#1c1917] dark:bg-[#f5f0e6] text-[#faf8f4] dark:text-[#131210] border-[#1c1917] dark:border-[#f5f0e6]" : "bg-[#fffdf9] dark:bg-[#1b1916] text-[#57534e] dark:text-[#bfb7a9] border-[#dcd4c6] dark:border-[#35312b] hover:border-[#1c1917]/40 dark:hover:border-[#f5f0e6]/40 hover:text-[#1c1917] dark:hover:text-[#f5f0e6]"}`,
-						children: r
+						className: `px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${a ? "bg-[#fffdf9] dark:bg-[#2a2722] text-[#1c1917] dark:text-[#f5f0e6] shadow-xs" : "text-[#57534e] dark:text-[#bfb7a9] hover:text-[#1c1917] dark:hover:text-[#f5f0e6]"}`,
+						children: [/* @__PURE__ */ (0, $.jsx)("span", { children: r }), /* @__PURE__ */ (0, $.jsx)("span", {
+							className: "ml-1.5 font-mono tabular-nums text-[11px] opacity-70",
+							children: i
+						})]
 					}, e);
 				})
 			}), /* @__PURE__ */ (0, $.jsx)("p", {
-				className: "text-xs font-mono tabular-nums text-[#6e6860] dark:text-[#9e9688]",
-				children: "Отдельные страницы · независимые кейсы без квитанций"
+				className: "text-xs text-[#6e6860] dark:text-[#9e9688]",
+				children: "Отдельные редакционные страницы · тема синхронизируется автоматически"
 			})]
 		}), /* @__PURE__ */ (0, $.jsx)("div", {
 			className: "grid grid-cols-1 md:grid-cols-2 gap-5 items-stretch",
@@ -68592,21 +68600,39 @@ var Sv = ({ id: e }) => {
 							className: "space-y-2",
 							children: [
 								/* @__PURE__ */ (0, $.jsxs)("div", {
-									className: "flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono tabular-nums text-[#6e6860] dark:text-[#9e9688]",
-									children: [/* @__PURE__ */ (0, $.jsxs)("span", { children: [
-										t.textbookCode,
-										" · ",
-										t.domain,
-										" · ",
-										t.duration
-									] }), /* @__PURE__ */ (0, $.jsx)("span", {
+									className: "flex flex-wrap items-center justify-between gap-2 text-xs text-[#6e6860] dark:text-[#9e9688]",
+									children: [/* @__PURE__ */ (0, $.jsxs)("span", {
+										className: "inline-flex items-center gap-1.5",
+										children: [
+											/* @__PURE__ */ (0, $.jsx)("span", {
+												className: "font-mono tabular-nums text-[11px] font-medium text-[#1c1917]/75 dark:text-[#f5f0e6]/75",
+												children: t.textbookCode
+											}),
+											/* @__PURE__ */ (0, $.jsx)("span", {
+												"aria-hidden": "true",
+												children: "·"
+											}),
+											/* @__PURE__ */ (0, $.jsx)("span", { children: t.domain }),
+											/* @__PURE__ */ (0, $.jsx)("span", {
+												"aria-hidden": "true",
+												children: "·"
+											}),
+											/* @__PURE__ */ (0, $.jsx)("span", {
+												className: "font-mono tabular-nums text-[11px]",
+												children: t.duration
+											})
+										]
+									}), /* @__PURE__ */ (0, $.jsx)("span", {
 										className: n ? "text-[#14532d] dark:text-[#6ee7b7] font-semibold" : "text-[#1e3a8a] dark:text-[#93c5fd] font-semibold",
 										children: t.formatLabel
 									})]
 								}),
 								/* @__PURE__ */ (0, $.jsxs)("h2", {
-									className: "text-xl font-bold tracking-tight text-[#1c1917] dark:text-[#f5f0e6] group-hover:text-[#1e3a8a] dark:group-hover:text-[#93c5fd] transition-colors",
-									style: { fontFamily: "'Playfair Display', 'Fraunces', Georgia, serif" },
+									className: "text-xl font-semibold tracking-tight text-[#1c1917] dark:text-[#f5f0e6] group-hover:text-[#1e3a8a] dark:group-hover:text-[#93c5fd] transition-colors",
+									style: {
+										fontFamily: "'Source Serif 4', 'Playfair Display', Georgia, serif",
+										textWrap: "balance"
+									},
 									children: [
 										t.code,
 										" · ",
@@ -68614,17 +68640,17 @@ var Sv = ({ id: e }) => {
 									]
 								}),
 								/* @__PURE__ */ (0, $.jsx)("p", {
-									className: "text-[13px] leading-relaxed text-[#57534e] dark:text-[#bfb7a9]",
+									className: "text-[13.5px] leading-relaxed text-[#57534e] dark:text-[#bfb7a9]",
 									children: t.summary
 								})
 							]
 						}), /* @__PURE__ */ (0, $.jsxs)("div", {
 							className: "pt-3 border-t border-[#e9e2d6] dark:border-[#282520] flex flex-wrap items-center justify-between gap-2 text-xs",
 							children: [/* @__PURE__ */ (0, $.jsx)("span", {
-								className: "font-mono tabular-nums text-[#6e6860] dark:text-[#9e9688]",
+								className: "text-[#6e6860] dark:text-[#9e9688]",
 								children: t.environment
 							}), /* @__PURE__ */ (0, $.jsxs)("span", {
-								className: "inline-flex items-center gap-1 font-medium text-[#1e3a8a] dark:text-[#93c5fd]",
+								className: "inline-flex items-center gap-1 font-semibold text-[#1e3a8a] dark:text-[#93c5fd]",
 								children: [/* @__PURE__ */ (0, $.jsx)("span", { children: t.ctaLabel }), /* @__PURE__ */ (0, $.jsx)("span", {
 									"aria-hidden": "true",
 									className: "transition-transform duration-150 group-hover:translate-x-0.5",
@@ -79482,15 +79508,15 @@ var Xb = ({ receiptCount: e, onSelectLab: t, isDark: n = !1, onOpenPracticums: r
 			}),
 			/* @__PURE__ */ (0, $.jsxs)("section", {
 				"aria-labelledby": "hub-practicums-heading",
-				className: "pt-5 border-t border-[#dcd4c6] dark:border-[#35312b] space-y-3.5",
+				className: "pt-6 border-t border-[#dcd4c6] dark:border-[#35312b] space-y-4",
 				children: [/* @__PURE__ */ (0, $.jsxs)("div", {
 					className: "flex flex-wrap items-end justify-between gap-3",
 					children: [/* @__PURE__ */ (0, $.jsxs)("div", {
 						className: "space-y-1",
 						children: [/* @__PURE__ */ (0, $.jsxs)("div", {
-							className: "flex flex-wrap items-center gap-2 text-xs font-mono text-[#6e6860] dark:text-[#9e9688] tabular-nums",
+							className: "flex flex-wrap items-center gap-2 text-xs text-[#6e6860] dark:text-[#9e9688]",
 							children: [
-								/* @__PURE__ */ (0, $.jsx)("span", { children: "Отдельные кейсы и пилоты" }),
+								/* @__PURE__ */ (0, $.jsx)("span", { children: "Отдельные практикумы" }),
 								/* @__PURE__ */ (0, $.jsx)("span", {
 									"aria-hidden": "true",
 									children: "·"
@@ -79499,15 +79525,18 @@ var Xb = ({ receiptCount: e, onSelectLab: t, isDark: n = !1, onOpenPracticums: r
 							]
 						}), /* @__PURE__ */ (0, $.jsx)("h2", {
 							id: "hub-practicums-heading",
-							className: "text-xl font-bold tracking-tight text-[#1c1917] dark:text-[#f5f0e6]",
-							style: { fontFamily: "'Playfair Display', 'Fraunces', Georgia, serif" },
+							className: "text-xl font-semibold tracking-tight text-[#1c1917] dark:text-[#f5f0e6]",
+							style: {
+								fontFamily: "'Source Serif 4', 'Playfair Display', Georgia, serif",
+								textWrap: "balance"
+							},
 							children: "Практикумы: телеметрия, VM и Ansible"
 						})]
 					}), r && /* @__PURE__ */ (0, $.jsxs)("button", {
 						type: "button",
 						"data-open-practicums": "true",
 						onClick: r,
-						className: "inline-flex items-center gap-1.5 text-xs font-medium text-[#1e3a8a] dark:text-[#93c5fd] hover:underline underline-offset-4 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#1e3a8a] dark:focus-visible:outline-[#93c5fd] focus-visible:outline-offset-2 rounded",
+						className: "inline-flex items-center gap-1.5 text-xs font-semibold text-[#1e3a8a] dark:text-[#93c5fd] hover:underline underline-offset-4 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#1e3a8a] dark:focus-visible:outline-[#93c5fd] focus-visible:outline-offset-2 rounded",
 						children: [/* @__PURE__ */ (0, $.jsxs)("span", { children: [
 							"Все практикумы (",
 							bv.length,
@@ -79529,15 +79558,22 @@ var Xb = ({ receiptCount: e, onSelectLab: t, isDark: n = !1, onOpenPracticums: r
 								className: "space-y-1.5",
 								children: [
 									/* @__PURE__ */ (0, $.jsxs)("div", {
-										className: "flex items-center justify-between gap-2 text-[11px] font-mono tabular-nums text-[#6e6860] dark:text-[#9e9688]",
-										children: [/* @__PURE__ */ (0, $.jsx)("span", { children: e.code }), /* @__PURE__ */ (0, $.jsx)("span", {
+										className: "flex items-center justify-between gap-2 text-xs text-[#6e6860] dark:text-[#9e9688]",
+										children: [/* @__PURE__ */ (0, $.jsxs)("span", {
+											className: "font-mono tabular-nums text-[11px] font-medium",
+											children: [
+												e.index,
+												" · ",
+												e.code
+											]
+										}), /* @__PURE__ */ (0, $.jsx)("span", {
 											className: t ? "text-[#14532d] dark:text-[#6ee7b7] font-semibold" : "text-[#1e3a8a] dark:text-[#93c5fd] font-semibold",
 											children: e.formatShort
 										})]
 									}),
 									/* @__PURE__ */ (0, $.jsx)("h3", {
-										className: "text-base font-bold leading-snug text-[#1c1917] dark:text-[#f5f0e6] group-hover:text-[#1e3a8a] dark:group-hover:text-[#93c5fd] transition-colors",
-										style: { fontFamily: "'Playfair Display', 'Fraunces', Georgia, serif" },
+										className: "text-[16.5px] font-semibold leading-snug text-[#1c1917] dark:text-[#f5f0e6] group-hover:text-[#1e3a8a] dark:group-hover:text-[#93c5fd] transition-colors",
+										style: { fontFamily: "'Source Serif 4', 'Playfair Display', Georgia, serif" },
 										children: e.shortTitle
 									}),
 									/* @__PURE__ */ (0, $.jsx)("p", {
@@ -79546,17 +79582,23 @@ var Xb = ({ receiptCount: e, onSelectLab: t, isDark: n = !1, onOpenPracticums: r
 									})
 								]
 							}), /* @__PURE__ */ (0, $.jsxs)("div", {
-								className: "pt-2.5 border-t border-[#e9e2d6] dark:border-[#282520] flex items-center justify-between gap-2 text-[11px] font-mono tabular-nums text-[#6e6860] dark:text-[#9e9688]",
+								className: "pt-2.5 border-t border-[#e9e2d6] dark:border-[#282520] flex items-center justify-between gap-2 text-xs text-[#6e6860] dark:text-[#9e9688]",
 								children: [/* @__PURE__ */ (0, $.jsxs)("span", {
 									className: "truncate",
 									children: [
-										e.duration,
-										" · ",
-										e.textbookCode
+										/* @__PURE__ */ (0, $.jsx)("span", {
+											className: "font-mono tabular-nums text-[11px]",
+											children: e.duration
+										}),
+										/* @__PURE__ */ (0, $.jsx)("span", { children: " · " }),
+										/* @__PURE__ */ (0, $.jsx)("span", {
+											className: "font-mono text-[11px]",
+											children: e.textbookCode
+										})
 									]
 								}), /* @__PURE__ */ (0, $.jsx)("span", {
 									"aria-hidden": "true",
-									className: "text-[#1e3a8a] dark:text-[#93c5fd] font-sans text-xs transition-transform duration-150 group-hover:translate-x-0.5",
+									className: "text-[#1e3a8a] dark:text-[#93c5fd] font-semibold transition-transform duration-150 group-hover:translate-x-0.5",
 									children: "→"
 								})]
 							})]
@@ -79907,7 +79949,7 @@ var mx = ({ embedded: e = !1, onRequestThemeToggle: t }) => {
 					className: "space-y-0.5 min-w-0",
 					children: [
 						/* @__PURE__ */ (0, $.jsxs)("div", {
-							className: "flex flex-wrap items-center gap-2 text-xs font-mono text-[#6e6860] dark:text-[#9e9688] tabular-nums",
+							className: `flex flex-wrap items-center gap-2 text-xs text-[#6e6860] dark:text-[#9e9688] tabular-nums ${n === "practicums" ? "font-sans" : "font-mono"}`,
 							children: [
 								/* @__PURE__ */ (0, $.jsx)("span", { children: "NetOps Studio" }),
 								/* @__PURE__ */ (0, $.jsx)("span", {
@@ -79918,8 +79960,8 @@ var mx = ({ embedded: e = !1, onRequestThemeToggle: t }) => {
 							]
 						}),
 						/* @__PURE__ */ (0, $.jsx)("h1", {
-							className: "text-2xl font-bold tracking-tight text-[#1c1917] dark:text-[#f5f0e6]",
-							style: { fontFamily: "'Playfair Display', 'Fraunces', Georgia, serif" },
+							className: `text-2xl ${n === "practicums" ? "font-semibold" : "font-bold"} tracking-tight text-[#1c1917] dark:text-[#f5f0e6]`,
+							style: { fontFamily: n === "practicums" ? "'Source Serif 4', 'Playfair Display', Georgia, serif" : "'Playfair Display', 'Fraunces', Georgia, serif" },
 							children: T.label
 						}),
 						/* @__PURE__ */ (0, $.jsx)("p", {
