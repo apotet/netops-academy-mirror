@@ -248,6 +248,11 @@ const TEXTBOOK_STAGES = [
             label: 'Дальше · Linux Lab 8.4 · Доставка релиза',
             href: './?tab=linux-lab&lab=8.4#practice',
           },
+          {
+            label: 'VM 01 · Первый инцидент Linux · Вне браузера · ZIP',
+            href: './vm-labs/01-systemd/',
+            standalone: true,
+          },
         ],
       },
     ],
@@ -871,6 +876,11 @@ const TEXTBOOK_STAGES = [
             label: 'Linux Lab · 8.6 · Compose и проверка релиза',
             href: './?tab=linux-lab&lab=8.6#practice',
           },
+          {
+            label: 'Ansible 01 · Два узла, один конфиг · Вне браузера · ZIP',
+            href: './automation-labs/01-ansible/',
+            standalone: true,
+          },
         ],
       },
       {
@@ -992,6 +1002,16 @@ const TEXTBOOK_STAGES = [
           {
             label: 'Packet Lab',
             href: './?tab=packet-lab#practice',
+          },
+          {
+            label: 'SNMP · Ошибки порта при живом линке · В браузере',
+            href: './telemetry-pilot/snmp-01/',
+            standalone: true,
+          },
+          {
+            label: 'NetFlow · Кто забил канал? · В браузере',
+            href: './telemetry-pilot/flow-01/',
+            standalone: true,
           },
         ],
       },
@@ -1229,7 +1249,7 @@ export function createTextbookCatalog(F, l) {
                         {
                           className: 'tb-btn-practice',
                           href: withThemeParam(plink.href, theme),
-                          onClick: (ev) =>
+                          onClick: plink.standalone ? undefined : (ev) =>
                             handleSpaPracticeClick(ev, withThemeParam(plink.href, theme)),
                           children: `Практика · ${plink.label} →`,
                         },
@@ -1575,7 +1595,7 @@ export function createPracticeSurface(F, l) {
       const host = hostRef.current;
       if (!host) return undefined;
 
-      import('./practice-studio.js?v=20261210-net05-return')
+      import('./practice-studio.js?v=20261210-practicums')
         .then((mod) => {
           if (cancelled || !hostRef.current) return;
           handle = mod.mountPracticeStudio(hostRef.current, {
