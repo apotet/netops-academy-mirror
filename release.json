@@ -35,9 +35,9 @@
     "firmwareReference": "MES 4.0.22",
     "credit": "none"
   },
-  "studioSourceCommit": "b7bffa9a33fc797539ec768114a5bec93b411321",
-  "version": "20261210-practicums",
-  "studioCommit": "b7bffa9a33fc797539ec768114a5bec93b411321",
+  "studioSourceCommit": "ae5889767f5c3b414246da530cb0f66407904a4b",
+  "version": "20261210-net05-return",
+  "studioCommit": "ae5889767f5c3b414246da530cb0f66407904a4b",
   "notes": "45 graded scenarios, 10 tracks plus introductory track. Sandbox is ungraded. Mirror only.",
   "studioMixedScenarios": [
     "2.8",
@@ -67,10 +67,5 @@
       "0.6",
       "1.5"
     ]
-  },
-  "standalonePracticums": {
-    "tab": "practicums",
-    "count": 4,
-    "graded": false
   }
 }
