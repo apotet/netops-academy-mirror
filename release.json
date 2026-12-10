@@ -3,13 +3,13 @@
   "commit": "66e582faa5f37e39cf9d388f3dac3d940a968a46",
   "tree": "2090a9aab88860c1e1ccee9977dc0956a066de89",
   "base": "/netops-academy-mirror/",
-  "sourceDelta": "Stage 4 pre-production polish: unified shell typography to local Source Serif 4 (600), harmonized NET-05 Dark Mode to warm charcoal #131210/#1b1916 matching the main shell, extracted inline fullscreen CLI HUD styles/script out of index.html into assets/studio-cli-hud.{css,js}, promoted NET-05 to clean URL /net-05/ with query/hash-preserving redirects from net05-5-1-preview-v2/, and removed obsolete preview directories (net05-5-1-preview, gennady-labs-preview, studio-labs, studio-labs-review).",
+  "sourceDelta": "Removed all Practicum references, cards, tabs, KPI counters, links, and standalone folders (vm-labs, automation-labs, telemetry-pilot) across Overview, Competency Map, Textbook, NetOps Studio Practice Hub, Linux Lab, Progress, and Footer; rebalanced Quick-Start and Progress layouts around the 7 core interactive Studio labs and NET-05.",
   "surface": "public test mirror, no course credit",
   "interactiveReview": true,
   "manifestSha256": "8068360e1c0f2d2ac1ba2cb12bdf32b45cb9e695dd038ff7c8ddd9cc11aefaf5",
   "scenarioCount": 12,
   "reviewVersion": 3,
-  "updatedAt": "2026-12-10T10:58:35.884Z",
+  "updatedAt": "2026-12-10T11:22:52.371Z",
   "studioSourceBranch": "gennady-labs-src",
   "studioDrill": {
     "networkCli": 56,
@@ -36,7 +36,7 @@
     "credit": "none"
   },
   "studioSourceCommit": "a502da61adf10881b346fbe7a9431d8112a76db2",
-  "version": "20261210-stage4-polish",
+  "version": "20261210-stage4-clean",
   "studioCommit": "a502da61adf10881b346fbe7a9431d8112a76db2",
   "notes": "45 graded scenarios, 10 tracks plus introductory track. Sandbox is ungraded. Mirror only.",
   "studioMixedScenarios": [
@@ -67,11 +67,5 @@
       "0.6",
       "1.5"
     ]
-  },
-  "studioPracticums": [
-    "snmp-01",
-    "flow-01",
-    "vm-01",
-    "ansible-01"
-  ]
+  }
 }

@@ -70340,18 +70340,6 @@ var Lv = (e) => {
 							]
 						})
 					}, e.id))
-				}),
-				/* @__PURE__ */ (0, $.jsxs)("div", {
-					className: "pt-2.5 border-t border-[#dfd8c8] dark:border-[#35312b] flex flex-wrap items-center justify-between gap-2 text-xs",
-					children: [/* @__PURE__ */ (0, $.jsx)("span", {
-						className: "font-mono text-[11px] text-stone-500 dark:text-[#9e9688]",
-						children: "Следующий шаг вне браузера"
-					}), /* @__PURE__ */ (0, $.jsx)("a", {
-						href: xv("vm-labs/01-systemd", on),
-						"data-linux-practicum-link": "vm-01",
-						className: "font-medium text-[#1e3a8a] dark:text-[#93c5fd] hover:underline underline-offset-4",
-						children: "VM 01 · Первый инцидент Linux (локальная ВМ · ZIP) →"
-					})]
 				})
 			]
 		}) : /* @__PURE__ */ (0, $.jsxs)($.Fragment, { children: [
@@ -70450,22 +70438,6 @@ var Lv = (e) => {
 											children: [e.goals.length, " ц."]
 										})]
 									}, e.id);
-								})
-							}),
-							e.id === "track-8-automation" && /* @__PURE__ */ (0, $.jsx)("div", {
-								className: "pt-1.5 mt-1 border-t border-[#e9e2d6] dark:border-[#282520]",
-								children: /* @__PURE__ */ (0, $.jsxs)("a", {
-									href: xv("automation-labs/01-ansible", on),
-									"data-linux-practicum-link": "ansible-01",
-									className: "flex items-center justify-between gap-2 px-2 py-1 rounded text-xs font-medium text-[#1e3a8a] dark:text-[#93c5fd] hover:bg-[#ede7da]/70 dark:hover:bg-[#24211c] transition-colors",
-									children: [/* @__PURE__ */ (0, $.jsx)("span", {
-										className: "truncate",
-										children: "Практикум · Ansible 01 (ZIP)"
-									}), /* @__PURE__ */ (0, $.jsx)("span", {
-										"aria-hidden": "true",
-										className: "shrink-0",
-										children: "→"
-									})]
 								})
 							})
 						]
@@ -79505,106 +79477,6 @@ var Xb = ({ receiptCount: e, onSelectLab: t, isDark: n = !1, onOpenPracticums: r
 						})
 					})]
 				}, e.id))
-			}),
-			/* @__PURE__ */ (0, $.jsxs)("section", {
-				"aria-labelledby": "hub-practicums-heading",
-				className: "pt-6 border-t border-[#dcd4c6] dark:border-[#35312b] space-y-4",
-				children: [/* @__PURE__ */ (0, $.jsxs)("div", {
-					className: "flex flex-wrap items-end justify-between gap-3",
-					children: [/* @__PURE__ */ (0, $.jsxs)("div", {
-						className: "space-y-1",
-						children: [/* @__PURE__ */ (0, $.jsxs)("div", {
-							className: "flex flex-wrap items-center gap-2 text-xs text-[#6e6860] dark:text-[#9e9688]",
-							children: [
-								/* @__PURE__ */ (0, $.jsx)("span", { children: "Отдельные практикумы" }),
-								/* @__PURE__ */ (0, $.jsx)("span", {
-									"aria-hidden": "true",
-									children: "·"
-								}),
-								/* @__PURE__ */ (0, $.jsx)("span", { children: "2 в браузере · 2 локально (ZIP)" })
-							]
-						}), /* @__PURE__ */ (0, $.jsx)("h2", {
-							id: "hub-practicums-heading",
-							className: "text-xl font-semibold tracking-tight text-[#1c1917] dark:text-[#f5f0e6]",
-							style: {
-								fontFamily: "'Source Serif 4', 'Playfair Display', Georgia, serif",
-								textWrap: "balance"
-							},
-							children: "Практикумы: телеметрия, VM и Ansible"
-						})]
-					}), r && /* @__PURE__ */ (0, $.jsxs)("button", {
-						type: "button",
-						"data-open-practicums": "true",
-						onClick: r,
-						className: "inline-flex items-center gap-1.5 text-xs font-semibold text-[#1e3a8a] dark:text-[#93c5fd] hover:underline underline-offset-4 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#1e3a8a] dark:focus-visible:outline-[#93c5fd] focus-visible:outline-offset-2 rounded",
-						children: [/* @__PURE__ */ (0, $.jsxs)("span", { children: [
-							"Все практикумы (",
-							bv.length,
-							")"
-						] }), /* @__PURE__ */ (0, $.jsx)("span", {
-							"aria-hidden": "true",
-							children: "→"
-						})]
-					})]
-				}), /* @__PURE__ */ (0, $.jsx)("div", {
-					className: "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-stretch",
-					children: bv.map((e) => {
-						let t = e.format === "browser";
-						return /* @__PURE__ */ (0, $.jsxs)("a", {
-							href: xv(e.path, n),
-							"data-practicum-tile": e.id,
-							className: "group text-left flex flex-col justify-between gap-3 rounded-[10px] border border-[#dcd4c6] dark:border-[#35312b] bg-[#fffdf9] dark:bg-[#1b1916] hover:border-[#1e3a8a] dark:hover:border-[#93c5fd] hover:-translate-y-0.5 transition-all duration-150 p-4 focus-visible:outline-2 focus-visible:outline-[#1e3a8a] dark:focus-visible:outline-[#93c5fd] focus-visible:outline-offset-2",
-							children: [/* @__PURE__ */ (0, $.jsxs)("div", {
-								className: "space-y-1.5",
-								children: [
-									/* @__PURE__ */ (0, $.jsxs)("div", {
-										className: "flex items-center justify-between gap-2 text-xs text-[#6e6860] dark:text-[#9e9688]",
-										children: [/* @__PURE__ */ (0, $.jsxs)("span", {
-											className: "font-mono tabular-nums text-[11px] font-medium",
-											children: [
-												e.index,
-												" · ",
-												e.code
-											]
-										}), /* @__PURE__ */ (0, $.jsx)("span", {
-											className: t ? "text-[#14532d] dark:text-[#6ee7b7] font-semibold" : "text-[#1e3a8a] dark:text-[#93c5fd] font-semibold",
-											children: e.formatShort
-										})]
-									}),
-									/* @__PURE__ */ (0, $.jsx)("h3", {
-										className: "text-[16.5px] font-semibold leading-snug text-[#1c1917] dark:text-[#f5f0e6] group-hover:text-[#1e3a8a] dark:group-hover:text-[#93c5fd] transition-colors",
-										style: { fontFamily: "'Source Serif 4', 'Playfair Display', Georgia, serif" },
-										children: e.shortTitle
-									}),
-									/* @__PURE__ */ (0, $.jsx)("p", {
-										className: "text-xs leading-relaxed text-[#57534e] dark:text-[#bfb7a9]",
-										children: e.compactSummary
-									})
-								]
-							}), /* @__PURE__ */ (0, $.jsxs)("div", {
-								className: "pt-2.5 border-t border-[#e9e2d6] dark:border-[#282520] flex items-center justify-between gap-2 text-xs text-[#6e6860] dark:text-[#9e9688]",
-								children: [/* @__PURE__ */ (0, $.jsxs)("span", {
-									className: "truncate",
-									children: [
-										/* @__PURE__ */ (0, $.jsx)("span", {
-											className: "font-mono tabular-nums text-[11px]",
-											children: e.duration
-										}),
-										/* @__PURE__ */ (0, $.jsx)("span", { children: " · " }),
-										/* @__PURE__ */ (0, $.jsx)("span", {
-											className: "font-mono text-[11px]",
-											children: e.textbookCode
-										})
-									]
-								}), /* @__PURE__ */ (0, $.jsx)("span", {
-									"aria-hidden": "true",
-									className: "text-[#1e3a8a] dark:text-[#93c5fd] font-semibold transition-transform duration-150 group-hover:translate-x-0.5",
-									children: "→"
-								})]
-							})]
-						}, e.id);
-					})
-				})]
 			})
 		]
 	});
@@ -79786,7 +79658,7 @@ var lx = [
 	id: "hub",
 	label: "Все стенды",
 	shortMeta: "Обзор всех 7 интерактивных тренажёров NetOps Studio"
-}, ...lx.filter((e) => e.id !== "architecture")], dx = {
+}, ...lx.filter((e) => e.id !== "architecture" && e.id !== "practicums")], dx = {
 	hub: "hub",
 	all: "hub",
 	"network-cli": "network-cli",
@@ -79803,9 +79675,9 @@ var lx = [
 	code: "code-lab",
 	"cloud-lab": "cloud-lab",
 	cloud: "cloud-lab",
-	practicums: "practicums",
-	practicum: "practicums",
-	pilots: "practicums",
+	practicums: "hub",
+	practicum: "hub",
+	pilots: "hub",
 	architecture: "architecture"
 };
 function fx(e, t) {
