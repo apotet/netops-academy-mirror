@@ -1,0 +1,207 @@
+/* Practice hub only. Editorial v2.1: ink. */
+      html[data-theme="light"] .netops-studio-embed [data-practice-tile] h2 {
+        color: #1c1917;
+      }
+
+      html[data-theme="light"] .netops-studio-embed
+        nav[role="tablist"]:has(> [role="tab"]:first-child[aria-selected="true"]) > [role="tab"],
+      html[data-theme="light"] .netops-studio-embed
+        nav[role="tablist"]:has(> [role="tab"]:first-child[aria-selected="true"]) > [role="tab"] > span:first-child {
+        color: #1c1917;
+      }
+
+      /* Unselected IP Lab follows the same palette as its neighbors. */
+      .netops-studio-embed nav[aria-label="Выбор инженерной лаборатории"]
+        > [role="tab"][aria-selected="false"][class~="bg-[#ecf0fa]/85"] {
+        background-color: transparent;
+        border-color: transparent;
+        color: var(--color-stone-600, #57534e);
+      }
+      .netops-studio-embed nav[aria-label="Выбор инженерной лаборатории"]
+        > [role="tab"][aria-selected="false"][class~="bg-[#ecf0fa]/85"]:hover {
+        background-color: #fcfaf499;
+        color: var(--color-stone-950, #0c0a09);
+      }
+      html[data-theme="dark"] .netops-studio-embed nav[aria-label="Выбор инженерной лаборатории"]
+        > [role="tab"][aria-selected="false"][class~="bg-[#ecf0fa]/85"] {
+        color: var(--color-slate-300, #cbd5e1);
+      }
+      html[data-theme="dark"] .netops-studio-embed nav[aria-label="Выбор инженерной лаборатории"]
+        > [role="tab"][aria-selected="false"][class~="bg-[#ecf0fa]/85"]:hover {
+        background-color: var(--color-slate-800, #1e293b);
+        color: #fff;
+      }
+
+/* Mirror-only fullscreen layout for the two existing console dialogs. */
+      [role="dialog"][aria-label^="Полноэкранная консоль · "] {
+        height: var(--netops-focus-height, 100dvh);
+        top: var(--netops-focus-top, 0px);
+      }
+      [data-netops-console-focus] > header div:has(> [data-netops-task-toggle]) > div:first-child,
+      [data-netops-console-focus] [data-netops-task-toggle] > span {
+        display: none;
+      }
+      [data-netops-console-focus] [data-netops-task-toggle]::after {
+        content: "Панель";
+      }
+      [data-netops-console-focus] [data-netops-task-toggle][aria-expanded="true"]::after {
+        content: "Скрыть";
+      }
+      [data-netops-console-focus] [data-netops-task-panel] > div:last-child {
+        overscroll-behavior-y: contain;
+      }
+      [data-netops-console-focus][data-netops-short-view] > div > div:first-child > div:has(> form) {
+        overflow-y: auto;
+      }
+      [data-netops-console-focus][data-netops-short-view] > div > div:first-child > div > form {
+        position: sticky;
+        bottom: 0;
+        margin-top: auto;
+      }
+      [data-netops-console-focus][data-netops-short-view] aside[aria-label="Подсказка в консоли"] {
+        max-height: 2.75rem;
+      }
+      [data-netops-console-focus] [aria-label="Контекст полноэкранного терминала"] {
+        padding-block: .2rem;
+      }
+      [data-netops-console-focus] [aria-label="Контекст полноэкранного терминала"]:not(:has([role="group"])),
+      [data-netops-console-focus] [aria-label="Контекст полноэкранного терминала"]:has([data-netops-hud-task][aria-pressed="true"]) > div:not([role]) {
+        display: none;
+      }
+      [data-netops-console-focus] [data-netops-task-line] {
+        flex: 0 1 auto;
+        min-height: 1.55rem;
+        max-height: 32%;
+        overflow: auto;
+        overscroll-behavior: contain;
+        padding: .3rem .85rem;
+        border-bottom: 1px solid #293548;
+        color: #dbe4f0;
+        background: #0b1220;
+        font: .75rem/1.35 var(--font-mono, "JetBrains Mono", monospace);
+        overflow-wrap: anywhere;
+      }
+      [data-netops-task-line] strong { color: #93c5fd; }
+      [data-netops-goals-tab] { font-size: 0; }
+      [data-netops-goals-tab]::after { content: "Цели"; font-size: .75rem; }
+      [data-netops-task-panel] [data-netops-duplicate-task] { display: none; }
+      [data-netops-task-line] summary { cursor: pointer; position: relative; padding-right: 1.2rem; }
+      [data-netops-task-line] summary span {
+        display: inline;
+      }
+      [data-netops-task-line] details:not([open]) summary {
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+      [data-netops-task-line] details summary::after { content: "▾"; color: #93c5fd; position: absolute; right: 0; top: 0; }
+      [data-netops-task-line] details[open] summary::after { content: " ▴"; }
+      [data-netops-task-line] details[open] summary span { display: none; }
+      [data-netops-task-line] details p { margin: .35rem 0 0; white-space: pre-wrap; }
+      [data-netops-console-focus] [data-netops-replaced-mode-line] { display: none; }
+      @media (max-width: 639px) {
+        [data-netops-console-focus] > header { gap: .35rem; }
+        [data-netops-console-focus] > header > div:first-child { flex: 1 1 100%; }
+      }
+
+      /* Desktop pilot: Network CLI 2.1 only. Keep all native controls and state. */
+      @media (min-width: 64rem) {
+        [data-netops-vlan-pilot] > header {
+          justify-content: flex-start;
+          column-gap: 1rem;
+        }
+        [data-netops-vlan-pilot] > header > div:last-child { margin-inline-start: auto; }
+        [data-netops-vlan-pilot] [data-netops-task-line],
+        [data-netops-vlan-pilot] aside[aria-label="Подсказка в консоли"],
+        [data-netops-vlan-pilot] [data-netops-pilot-goals]:not([aria-pressed="true"]) {
+          display: none;
+        }
+        [data-netops-vlan-pilot] [aria-label="Контекст полноэкранного терминала"],
+        [data-netops-vlan-pilot][data-netops-console-focus] [aria-label="Контекст полноэкранного терминала"]:not(:has([role="group"])) {
+          display: flex;
+          align-items: center;
+          gap: .45rem .8rem;
+          min-height: 2.75rem;
+          padding: .4rem .9rem;
+          border-color: #293548;
+          background: #10192b;
+          color: #e2e8f0;
+          font-size: .8125rem;
+        }
+        [data-netops-vlan-pilot] [aria-label="Контекст полноэкранного терминала"] > div:not([role]),
+        [data-netops-vlan-pilot][data-netops-console-focus] [aria-label="Контекст полноэкранного терминала"]:has([data-netops-hud-task][aria-pressed="true"]) > div:not([role]) {
+          display: block;
+          min-width: min(25rem, 100%);
+        }
+        [data-netops-vlan-pilot] [aria-label="Контекст полноэкранного терминала"] [role="group"] {
+          background: #0d1626;
+          border-color: #334155;
+        }
+        [data-netops-vlan-pilot] [aria-label="Контекст полноэкранного терминала"] [role="group"] button {
+          color: #cbd5e1;
+          min-height: 1.75rem;
+          padding-inline: .65rem;
+        }
+        [data-netops-vlan-pilot] [aria-label="Контекст полноэкранного терминала"] [role="group"] button:hover {
+          background: #1e293b;
+        }
+        [data-netops-vlan-pilot] [aria-label="Контекст полноэкранного терминала"] [role="group"] button[aria-pressed="true"] {
+          color: #fff;
+          background: #2b3b53;
+        }
+        [data-netops-vlan-pilot] [aria-label="Контекст полноэкранного терминала"] p {
+          color: #e2e8f0;
+          padding-right: 0;
+        }
+        [data-netops-vlan-pilot] [aria-label="Контекст полноэкранного терминала"] code {
+          background: #24334b;
+          color: #bfdbfe;
+        }
+        [data-netops-vlan-pilot] [aria-label="Контекст полноэкранного терминала"] summary {
+          position: static;
+          display: inline-flex;
+          align-items: center;
+          gap: .25rem;
+          padding: .125rem .25rem;
+          color: #bfdbfe;
+          background: transparent;
+          cursor: pointer;
+        }
+        [data-netops-vlan-pilot] [aria-label="Контекст полноэкранного терминала"] summary::before { content: "Подробнее"; }
+        [data-netops-vlan-pilot] [aria-label="Контекст полноэкранного терминала"] details[open] summary::before { content: "Свернуть"; }
+        [data-netops-vlan-pilot] [aria-label="Контекст полноэкранного терминала"] details > p {
+          max-height: 11rem;
+          border-color: #334155;
+        }
+        [data-netops-vlan-pilot] [data-netops-pilot-duplicate-command] { display: none; }
+        /* Keep the stage objective visible independently of the optional CLI command. */
+        [data-netops-vlan-pilot] [data-netops-pilot-authored-stage] { display: none; }
+        [data-netops-vlan-pilot] [data-netops-pilot-readable-stage] {
+          display: block;
+          flex: 1 1 auto;
+          margin: 0;
+          color: #e2e8f0;
+          font-size: .8125rem;
+        }
+        [data-netops-vlan-pilot]:has(button[role="switch"][aria-checked="false"][title^="Включить динамические подсказки"]) :is([data-netops-pilot-steps], [data-netops-pilot-walkthrough]) {
+          display: none;
+        }
+        [data-netops-vlan-pilot]:has([data-netops-hud-task]) div:has(> [role="log"]):has(> form) {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) auto;
+          grid-template-rows: auto minmax(0, 1fr) auto;
+        }
+        [data-netops-vlan-pilot]:has([data-netops-hud-task]) div:has(> [role="log"]) > [role="log"],
+        [data-netops-vlan-pilot]:has([data-netops-hud-task]) div:has(> [role="log"]) > form {
+          grid-column: 1 / -1;
+        }
+        [data-netops-vlan-pilot] [data-netops-pilot-steps] {
+          display: block;
+          padding: .3rem 0;
+          font-size: .75rem;
+        }
+        [data-netops-vlan-pilot] [data-netops-pilot-steps] summary { cursor: pointer; width: fit-content; }
+        [data-netops-vlan-pilot] [data-netops-pilot-steps]:not([open]) + [data-netops-pilot-walkthrough] { display: none; }
+      }
+      [data-netops-pilot-steps], [data-netops-pilot-readable-stage] { display: none; }

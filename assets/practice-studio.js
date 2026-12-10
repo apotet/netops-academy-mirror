@@ -79608,7 +79608,7 @@ var Xb = ({ receiptCount: e, onSelectLab: t, isDark: n = !1, onOpenPracticums: r
 			})
 		]
 	});
-}, Zb = "https://apotet.github.io/netops-academy-mirror/net05-5-1-preview-v2/", Qb = /^net05-(5\.[1-5])$/i, $b = /^sys01-(1\.[1-9])$/i, ex = /^[a-z0-9._-]{1,64}$/i, tx = /\/(net05-5-1-preview(?:-v2)?|net05-[a-z0-9._-]+)(?:\/|$)/i;
+}, Zb = "https://apotet.github.io/netops-academy-mirror/net-05/", Qb = /^net05-(5\.[1-5])$/i, $b = /^sys01-(1\.[1-9])$/i, ex = /^[a-z0-9._-]{1,64}$/i, tx = /\/(net-05|net05-5-1-preview(?:-v2)?|net05-[a-z0-9._-]+)(?:\/|$)/i;
 function nx(e) {
 	if (!e) return null;
 	try {
@@ -79640,7 +79640,7 @@ function ax(e, t) {
 		let e = new URL(t.href);
 		return e.search = "", e.hash = "", e.pathname.endsWith("/") || (e.pathname = e.pathname.replace(/\/[^/]+\.html$/i, "/"), e.pathname.endsWith("/") || (e.pathname += "/")), e.href;
 	}
-	return n ? `${n}net05-5-1-preview-v2/` : Zb;
+	return n ? `${n}net-05/` : Zb;
 }
 function ox(e, t, n, r) {
 	let i = nx(n), a = ax(n, r), o = i?.searchParams.get("mode") ?? r?.searchParams.get("mode") ?? null, s = o === "practice" || o === "deep" || o === "base" ? o : null, c = i?.searchParams.get("theme") ?? r?.searchParams.get("theme") ?? null, l = c === "dark" || c === "light" ? c : null, u = (e) => {

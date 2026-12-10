@@ -387,14 +387,14 @@ const TEXTBOOK_STAGES = [
             title: 'IP-адрес, маска и 8 бит',
             summary: 'Анатомия 32-битного адреса, двоичная граница сети/хоста, роли коммутатора и шлюза.',
             status: 'ready',
-            href: './net05-5-1-preview-v2/',
+            href: './net-05/',
           },
           {
             code: '§ 5.2',
             title: 'Расчёт подсети: шаг, хосты и broadcast',
             summary: 'Быстрый устный расчёт шага подсети, первого/последнего хоста и broadcast для любой маски CIDR.',
             status: 'ready',
-            href: './net05-5-1-preview-v2/?section=5.2',
+            href: './net-05/?section=5.2',
             progressKey: 'net05-5.2',
           },
           {
@@ -402,21 +402,21 @@ const TEXTBOOK_STAGES = [
             title: 'Нарезка под задачу (VLSM) и суммаризация маршрутов',
             summary: 'Выделение подсетей разного размера с запасом под рост, проверка границ и суммаризация префиксов.',
             status: 'ready',
-            href: './net05-5-1-preview-v2/vlsm.html?section=5.3',
+            href: './net-05/vlsm.html?section=5.3',
           },
           {
             code: '§ 5.4',
             title: 'Частные и специальные адреса IPv4',
             summary: 'Диапазоны RFC 1918, APIPA 169.254/16, CGNAT 100.64/10, loopback и фильтрация bogon-префиксов.',
             status: 'ready',
-            href: './net05-5-1-preview-v2/special-ipv4.html',
+            href: './net-05/special-ipv4.html',
           },
           {
             code: '§ 5.5',
             title: 'IPv6, EUI-64, SLAAC и кейс fe80:: без шлюза',
             summary: 'Сокращение адресов по RFC 5952, link-local fe80::/10, префиксы /64 и автонастройка хостов SLAAC.',
             status: 'ready',
-            href: './net05-5-1-preview-v2/ipv6.html',
+            href: './net-05/ipv6.html',
           },
         ],
         practiceLinks: [
@@ -1316,7 +1316,7 @@ export function createTextbookCatalog(F, l) {
                     chapter.featuredChapter
                       ? jsx('a', {
                           className: 'tb-btn-primary',
-                          href: withThemeParam('./net05-5-1-preview-v2/', theme),
+                          href: withThemeParam('./net-05/', theme),
                           children: 'Читать § 5.1 →',
                         })
                       : null,
@@ -1485,7 +1485,7 @@ export function createTextbookCatalog(F, l) {
               children: [
                 jsxs('a', {
                   className: 'tb-ready-link is-primary',
-                  href: withThemeParam('./net05-5-1-preview-v2/', theme),
+                  href: withThemeParam('./net-05/', theme),
                   children: [
                     jsxs('span', {
                       className: 'tb-ready-meta',
@@ -1722,7 +1722,7 @@ export function createPracticeSurface(F, l) {
       const host = hostRef.current;
       if (!host) return undefined;
 
-      import('./practice-studio.js?v=20261210-stage3-progress')
+      import('./practice-studio.js?v=20261210-stage4-polish')
         .then((mod) => {
           if (cancelled || !hostRef.current) return;
           handle = mod.mountPracticeStudio(hostRef.current, {
@@ -2053,7 +2053,7 @@ export function createOverviewPage(F, l) {
                     }),
                     jsx('a', {
                       className: 'ov-hero-link',
-                      href: withThemeParam('./net05-5-1-preview-v2/', theme),
+                      href: withThemeParam('./net-05/', theme),
                       children: 'Читать NET-05 (§ 5.1–5.5) →',
                     }),
                   ],
@@ -2235,7 +2235,7 @@ export function createOverviewPage(F, l) {
                       children: [
                         jsx('a', {
                           className: 'ov-qs-action is-accent',
-                          href: withThemeParam('./net05-5-1-preview-v2/', theme),
+                          href: withThemeParam('./net-05/', theme),
                           children: 'Читать § 5.1 →',
                         }),
                         jsx('a', {
@@ -2532,35 +2532,35 @@ const NET05_PARAGRAPHS = [
     code: "§ 5.1",
     title: "Биты, октет и логика подсетей",
     readKey: "netops_51_completed",
-    href: "./net05-5-1-preview-v2/",
+    href: "./net-05/",
   },
   {
     num: "2",
     code: "§ 5.2",
     title: "Расчёт подсети: шаг, хосты и CIDR",
     readKey: "netops_52_completed",
-    href: "./net05-5-1-preview-v2/?section=5.2",
+    href: "./net-05/?section=5.2",
   },
   {
     num: "3",
     code: "§ 5.3",
     title: "VLSM и иерархическая адресация",
     readKey: "netops_53_completed",
-    href: "./net05-5-1-preview-v2/vlsm.html?section=5.3",
+    href: "./net-05/vlsm.html?section=5.3",
   },
   {
     num: "4",
     code: "§ 5.4",
     title: "Частные и спецдиапазоны IPv4",
     readKey: "netops_54_completed",
-    href: "./net05-5-1-preview-v2/special-ipv4.html",
+    href: "./net-05/special-ipv4.html",
   },
   {
     num: "5",
     code: "§ 5.5",
     title: "IPv6: структура, сжатие и SLAAC",
     readKey: "netops-textbook-read:netops-55",
-    href: "./net05-5-1-preview-v2/ipv6.html",
+    href: "./net-05/ipv6.html",
   },
 ];
 
@@ -3210,7 +3210,7 @@ export function createProgressPage(F, l) {
                   }),
                   (0, F.jsx)("a", {
                     className: "ov-hero-link",
-                    href: withThemeParam("./net05-5-1-preview-v2/", theme),
+                    href: withThemeParam("./net-05/", theme),
                     children: "Читать NET-05 § 5.1 →",
                   }),
                 ],

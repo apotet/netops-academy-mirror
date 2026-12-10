@@ -38,27 +38,27 @@
     }
 
     html[data-theme="dark"] {
-      --canvas: #0d131d;
-      --header-bg: #101723;
-      --ribbon-bg: #131b29;
-      --surface: #141d2c;
-      --surface-subtle: #1b2638;
-      --surface-code: #101723;
-      --border: #253349;
-      --border-strong: #344662;
+      --canvas: #131210;
+      --header-bg: #171513;
+      --ribbon-bg: #191714;
+      --surface: #1b1916;
+      --surface-subtle: #22201c;
+      --surface-code: #171513;
+      --border: #35312b;
+      --border-strong: #49433b;
 
-      --ink: #ede9e0;
-      --ink-body: #dad5cb;
-      --ink-secondary: #a5b1c4;
-      --ink-muted: #78869c;
+      --ink: #f5f0e6;
+      --ink-body: #dfd9ce;
+      --ink-secondary: #bfb7a9;
+      --ink-muted: #9e9688;
 
-      --accent: #8cb4f0;
-      --accent-hover: #abc9f5;
-      --accent-tint: #19263c;
-      --accent-border: #2f466b;
+      --accent: #93c5fd;
+      --accent-hover: #bfdbfe;
+      --accent-tint: #1b273a;
+      --accent-border: #2e4260;
 
-      --stone-tint: #1b2535;
-      --stone-ink: #c6cedb;
+      --stone-tint: #22201c;
+      --stone-ink: #cfc7b9;
 
       --ok-ink: #8fd1a8;
       --ok-tint: #13251d;
@@ -1180,7 +1180,7 @@
       transition: background-color 0.15s ease;
     }
     html[data-theme="dark"] .btn-primary {
-      color: #0d131d;
+      color: #131210;
     }
     .btn-primary:hover {
       background: var(--accent-hover);

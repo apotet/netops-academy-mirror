@@ -2117,3 +2117,22 @@ a.tb-para-row:focus-visible {
     padding-bottom: 0 !important;
   }
 }
+
+
+/* Stage 4: Editorial typography parity — Source Serif 4 (600) across shell */
+:root {
+  --font-serif: "Source Serif 4", Georgia, "Times New Roman", serif;
+}
+.brand-title,
+.hero-title,
+.section-head h2,
+.metric-cell h2,
+.pg-title,
+.ov-quickstart-head h2,
+.ov-core-role h3,
+.pg-section-head h2,
+.pg-empty-copy h2,
+.pg-receipts-head h2 {
+  font-family: var(--font-serif);
+  font-weight: 600;
+}
