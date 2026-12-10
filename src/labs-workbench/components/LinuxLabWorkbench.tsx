@@ -2523,6 +2523,7 @@ const LinuxScenarioWorkbench: React.FC<LinuxLabWorkbenchProps & { onOpenSandbox:
         isFullscreen={isFullscreen}
         onToggleFullscreen={setFullscreen}
         isMobile={isMobile}
+        lessonReturn={mobileStudioProps?.lessonReturn}
         compactMobileContext={scenario.trackId === 'track-8-automation' || scenario.trackId === 'track-10-capstone'}
         resetIndex={resetIndex}
         onReset={handleResetClick}

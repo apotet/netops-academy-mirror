@@ -75,6 +75,7 @@ export interface MinimalLinuxLabWorkspaceProps {
   readonly onToggleFullscreen: (next: boolean) => void;
   readonly isMobile: boolean;
   readonly compactMobileContext?: boolean;
+  readonly lessonReturn?: { readonly href: string; readonly title: string; readonly label: string } | null;
   readonly resetIndex: number;
   readonly onReset: () => void;
   readonly hasLinkedSwitch: boolean;
@@ -166,6 +167,7 @@ export const MinimalLinuxLabWorkspace: React.FC<MinimalLinuxLabWorkspaceProps> =
   onToggleFullscreen,
   isMobile,
   compactMobileContext,
+  lessonReturn,
   resetIndex,
   onReset,
   hasLinkedSwitch,
@@ -1752,6 +1754,15 @@ export const MinimalLinuxLabWorkspace: React.FC<MinimalLinuxLabWorkspaceProps> =
                       aria-label="Действия стенда"
                       className="absolute right-0 top-full z-50 mt-1 w-40 rounded-md border border-[#dfd8c8] dark:border-[#35312b] bg-[#fcfaf4] dark:bg-[#1b1916] p-1 shadow-md"
                     >
+                      {lessonReturn && (
+                        <a
+                          href={lessonReturn.href}
+                          title={lessonReturn.title}
+                          className="flex w-full items-center gap-2 rounded px-2.5 py-2 text-left text-xs font-medium text-stone-800 dark:text-[#e7e1d6] hover:bg-[#ede7da] dark:hover:bg-[#24211c] focus-visible:outline focus-visible:outline-1"
+                        >
+                          {lessonReturn.label}
+                        </a>
+                      )}
                       {([
                         { label: 'Схема', Icon: Network, run: () => { setInspectorOpen(false); setTopologyOpen(true); } },
                         { label: 'Инспектор', Icon: Layers, run: () => { setTopologyOpen(false); setInspectorOpen(true); } },
