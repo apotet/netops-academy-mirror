@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Кто забил канал? · NetOps Academy</title><style>
+:root{color-scheme:light dark;--page:#faf8f4;--panel:#fffdf9;--ink:#27211b;--muted:#675c50;--border:#d8cdbf;--accent:#25417a;--green:#18623d;--ok:#e5f1e9}
+@media(prefers-color-scheme:dark){:root{--page:#131210;--panel:#1b1916;--ink:#f5ecde;--muted:#c4b6a6;--border:#534838;--accent:#a0c5ff;--green:#a4e5bd;--ok:#263b2d}}
+*{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--ink);font:16px/1.55 system-ui,sans-serif}main{width:min(100% - 32px,900px);margin:0 auto;padding:24px 0 48px}header{padding:20px 0 14px}h1,h2{font-family:Georgia,serif;line-height:1.13}h1{font-size:clamp(2rem,5vw,3.4rem);margin:10px 0 12px}h2{font-size:1.45rem;margin:0 0 8px}p{margin:.65rem 0}a{color:var(--accent)}.meta,.quiet{color:var(--muted);font-size:.88rem}.meta{letter-spacing:.1em;text-transform:uppercase}.panel{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:clamp(13px,3vw,22px);margin-top:12px}.row,.buttons{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.spread{justify-content:space-between}.chip{color:var(--green);background:var(--ok);padding:2px 8px;border-radius:5px;font-weight:650;font-size:.8rem}button{font:inherit;font-size:.9rem;cursor:pointer;border:1px solid var(--border);border-radius:7px;padding:7px 11px;background:var(--panel);color:var(--ink)}button[aria-pressed=true],.primary{border-color:var(--accent);color:var(--accent);font-weight:700}button:disabled{opacity:.62;cursor:not-allowed}button:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}table{width:100%;border-collapse:collapse;font-size:.88rem;font-variant-numeric:tabular-nums}th,td{text-align:right;border-bottom:1px solid var(--border);padding:7px 3px}th:first-child,td:first-child{text-align:left}th{font-weight:650}.space{margin:.8rem 0}.pill{font-size:.9rem;font-weight:650}.feedback{padding-top:8px;min-height:3em}.good{border-color:var(--green)}ol{margin:.45rem 0;padding-left:1.3rem}[hidden]{display:none!important}
+
+.filters{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.filters label{font-size:.86rem;color:var(--muted)}select{display:block;width:100%;margin-top:4px;min-height:38px;color:var(--ink);background:var(--panel);border:1px solid var(--border);border-radius:7px;padding:4px 6px;font:inherit}.tables{display:grid;grid-template-columns:3fr 2fr;gap:14px}.tables section{min-width:0}.ranking td:first-child,.flows td:first-child,.flows td:nth-child(2){font-size:.85rem;text-align:left}.flows th:nth-child(2){text-align:left}.ranking button{padding:4px 6px;font-variant-numeric:tabular-nums}.rate{color:var(--accent);font-weight:700}.table-note{margin:.4rem 0}@media(max-width:650px){.tables{grid-template-columns:1fr}.filters{grid-template-columns:1fr 1fr}.filters label:last-child{grid-column:1/-1}}@media(max-width:350px){.flows td:first-child,.flows td:nth-child(2){font-size:.75rem}}
+</style></head><body><main>
+<a href="../snmp-01/">← Пилот SNMP</a>
+<header><div class="meta">Мониторинг · Пилот 02 · 8 минут</div><h1>Кто забил канал?</h1>
+<p><strong>Тикет:</strong> на WAN1 под нагрузкой подвисают приложения. Линк поднят, входящие ошибки не растут. Мониторинг указывает на высокую <strong>исходящую</strong> загрузку в <strong>текущем минутном окне</strong>. Скорость порта 100 Мбит/с.</p>
+<p class="quiet">Браузерная симуляция: синтетические записи без семплирования, реальных устройств и настройки коллектора.</p></header>
+<section class="panel"><div class="row spread"><h2>Коллектор потоков</h2><span class="pill" id="clock"></span></div>
+<div class="filters">
+<label>Интерфейс<select id="iface"><option value="">Все</option><option>WAN1</option><option>LAN1</option></select></label>
+<label>Направление<select id="dir"><option value="">Все</option><option value="in">Входящее</option><option value="out">Исходящее</option></select></label>
+<label>Минутное окно<select id="time"><option value="">Выберите окно</option><option value="earlier">До инцидента</option><option value="now">Текущее</option></select></label>
+</div>
+<p class="table-note" id="data-note" role="status"></p>
+<div class="tables" id="tables" hidden>
+<section><h3>Записи потоков</h3><table class="flows" aria-label="Записи потоков"><thead><tr><th>Источник</th><th>Назначение</th><th>Сервис</th><th>МБ</th></tr></thead><tbody id="flows"></tbody></table></section>
+<section><h3>Источники по объёму</h3><table class="ranking" aria-label="Источники по сумме байтов"><thead><tr><th>Источник</th><th>МБ</th><th>Доля</th></tr></thead><tbody id="ranking"></tbody></table><p class="quiet">Нажмите на адрес, чтобы проверить вывод.</p></section>
+</div></section>
+<section class="panel"><div class="row spread"><h2>Проверка решения</h2><span class="pill" id="score">Цели: 0/3</span></div>
+<div class="buttons" id="actions" hidden><button data-act="move">Перенести резервное копирование</button><button data-act="block">Отключить весь исходящий трафик</button><button data-act="toggle" id="toggle">Остановить экспорт</button></div>
+<div class="buttons space"><button class="primary" data-act="tick">Следующая минута</button><button data-act="reset">Начать заново</button></div>
+<p class="feedback" id="feedback" role="status"></p>
+<details><summary>Застрял? · 1</summary><p>График нагрузки относится к конкретному направлению на конкретном интерфейсе. Другие записи ответят на другой вопрос.</p></details>
+<details><summary>Застрял? · 2</summary><p>Соединений может быть несколько от одного отправителя: сначала сложите байты по источнику. После изменения нужны две свежие минуты с сохранением рабочего трафика.</p></details>
+</section>
+<section class="panel good" id="result" hidden><h2>Нагрузка вернулась к норме</h2><p>Коллектор получил два свежих окна с рабочим трафиком. Резервное копирование перенесено, исходящий канал разгрузился.</p>
+<details><summary>Разбор</summary><p>В минуту инцидента резервное копирование дало 630 из 720 МБ, то есть 87,5%. Для среднего потока 720 МБ × 8 ÷ 60 с = 96 Мбит/с. После переноса осталось 90 МБ за минуту, или 12 Мбит/с. Пустая таблица без свежего экспорта не подтверждает улучшение.</p></details></section>
+<p class="quiet"><a href="https://www.cisco.com/c/en/us/td/docs/switches/lan/c9000/fnf-avc/flexible-netflow-configuration-guide.html">Что измеряют записи Flexible NetFlow · Cisco</a></p>
+</main><script type="module">
+import {newCase,rows,top,mbps,progress,step} from './pilot.mjs';
+const $=id=>document.getElementById(id), n=x=>new Intl.NumberFormat('ru-RU',{maximumFractionDigits:1}).format(x);
+let s=newCase();
+function row(vals){let r=document.createElement('tr');for(const value of vals){let td=document.createElement('td');td.append(value);r.append(td);}return r;}
+function render(){
+ const list=rows(s), totals=top(list), volume=list.reduce((a,r)=>a+r.bytes,0), goal=progress(s);
+ $('clock').textContent=(s.min<60?'12':'13')+':'+String(s.min%60).padStart(2,'0')+' · '+(s.active?'экспорт включён':'экспорт остановлен');
+ for(const k of ['iface','dir','time']) $(k).value=s.filter[k];
+ $('tables').hidden=!list.length;
+ $('data-note').textContent=list.length?'В выбранном окне: '+n(volume/1e6)+' МБ. '+(s.filter.iface&&s.filter.dir ? n(mbps(list))+' Мбит/с в среднем.' : 'Сумма записей, не загрузка порта: уточните интерфейс и направление.'):
+    s.filter.time?'В выбранном окне нет записей. Ноль нагрузки из этого не следует.':'Сначала выберите минутное окно.';
+ $('flows').replaceChildren(...list.map(r=>row([r.src,r.dst,r.app,n(r.bytes/1e6)])));
+ $('ranking').replaceChildren(...totals.map(r=>{const button=document.createElement('button');button.type='button';button.textContent=r.src;
+ button.addEventListener('click',()=>act('identify',{src:r.src}));return row([button,n(r.bytes/1e6),n(100*r.bytes/volume)+'%']);}));
+ $('actions').hidden=!s.diagnosed;
+ $('toggle').textContent=s.active?'Остановить экспорт':'Возобновить экспорт';
+ document.querySelector('[data-act="move"]').disabled=s.movedAt!==null;
+ $('score').textContent='Цели: '+goal.filter(Boolean).length+'/3';
+ $('feedback').textContent=s.feedback;
+ $('result').hidden=!goal.every(Boolean);
+}
+function act(type,details={}){s=step(s,{type,...details});render();}
+document.querySelectorAll('[data-act]').forEach(b=>b.addEventListener('click',()=>act(b.dataset.act)));
+for(const k of ['iface','dir','time']) $(k).addEventListener('change',e=>act('filter',{key:k,value:e.target.value}));
+render();
+</script></body></html>
