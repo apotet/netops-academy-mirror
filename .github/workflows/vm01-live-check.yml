@@ -1,0 +1,73 @@
+name: VM 01 - Ubuntu acceptance
+on:
+  push:
+    branches: [qa/vm01-ubuntu24-live]
+permissions: {}
+jobs:
+  acceptance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    steps:
+      - name: Run release kit and verify the incident lifecycle
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          test "$(ps -p 1 -o comm=)" = systemd
+          systemd-detect-virt --vm
+          cd "$RUNNER_TEMP"
+          curl -fsSL --max-time 30 'https://apotet.github.io/netops-academy-mirror/vm-labs/01-systemd/netops-vm01.zip?v=93e2493' -o netops-vm01.zip
+          echo '1715c079e3ec246579d7fa82fd69f2dc717bb466fcd8f754571ad8eadd7cef7f  netops-vm01.zip' | sha256sum -c -
+          unzip -q netops-vm01.zip
+          cd netops-vm01
+          unit=netops-vm01.service
+          conf=/etc/netops-vm01/app.conf
+          cleanup() {
+            sudo journalctl -u "$unit" --no-pager -n 30 || true
+            sudo systemctl stop "$unit" || true
+            sudo ip netns del vm01client || true
+            sudo ip link del vm01host || true
+          }
+          trap cleanup EXIT
+          sudo ip netns add vm01client
+          sudo ip link add vm01host type veth peer name vm01peer netns vm01client
+          sudo ip addr add 192.0.2.1/30 dev vm01host
+          sudo ip link set vm01host up
+          sudo ip -n vm01client addr add 192.0.2.2/30 dev vm01peer
+          sudo ip -n vm01client link set vm01peer up
+          sudo ip -n vm01client link set lo up
+          check_client() { sudo ip netns exec vm01client bash "$PWD/check-client.sh" http://192.0.2.1:8080/health; }
+          expect_fail() {
+            for _ in {1..25}; do
+              if systemctl is-failed --quiet "$unit" &&
+                 [[ "$(systemctl show "$unit" -p ExecMainStatus --value)" = 78 ]]; then
+                local rc=0
+                check_client || rc=$?
+                test "$rc" -eq 1
+                return
+              fi
+              sleep .2
+            done
+            return 1
+          }
+          sudo bash prepare-vm.sh --isolated-vm
+          expect_fail
+          sudo journalctl -u "$unit" --no-pager | grep -F 'listen_port must be an integer'
+          echo 'PASS: failed unit (78) and client cannot reach it'
+          sudo cp -p "$conf" app.conf.before
+          sudo sed -i 's/^listen_port=unset$/listen_port=8080/' "$conf"
+          test "$(stat -c %a "$conf")" = 644
+          rc=0; sudo diff -u app.conf.before "$conf" || rc=$?
+          test "$rc" -eq 1
+          sudo systemctl restart "$unit"
+          for _ in {1..25}; do
+            if check_client; then break; fi
+            sleep .2
+          done
+          systemctl is-active --quiet "$unit"
+          check_client
+          echo 'PASS: exact HTTP 200 and JSON from separate client network namespace'
+          sudo install -m 0644 app.conf.before "$conf"
+          sudo cmp app.conf.before "$conf"
+          sudo systemctl restart "$unit" || true
+          expect_fail
+          echo 'PASS: restoring original file restores failed unit (78) and client failure'
