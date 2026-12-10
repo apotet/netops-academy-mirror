@@ -1,0 +1,14 @@
+[Unit]
+Description=NetOps Academy VM 01 exercise service
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 -u /opt/netops-vm01/app.py /etc/netops-vm01/app.conf 0.0.0.0
+DynamicUser=yes
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+RestrictAddressFamilies=AF_INET AF_UNIX
+Restart=no
