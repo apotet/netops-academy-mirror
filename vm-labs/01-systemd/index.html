@@ -15,12 +15,12 @@
     section{border:1px solid var(--line);background:var(--card);border-radius:.65rem;padding:1rem;margin-top:1rem}
     li+li{margin-top:.6rem}.muted{color:var(--muted)}code{font-family:ui-monospace,monospace;overflow-wrap:anywhere}
     .download{display:inline-block;font-weight:700;padding:.5rem .75rem;border:1px solid var(--accent);border-radius:.4rem;margin-top:.3rem}
-  </style>
+  :root[data-theme="light"]{color-scheme:light;--bg:#faf8f4;--card:#fffdf9;--ink:#26231f;--muted:#61594d;--line:#ded5c6;--accent:#1e3a8a}:root[data-theme="dark"]{color-scheme:dark;--bg:#131210;--card:#1b1916;--ink:#f5f0e6;--muted:#c9bfae;--line:#39342b;--accent:#93c5fd}.top-nav{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:0 0 .75rem;margin-bottom:.75rem;border-bottom:1px solid var(--line);font-size:.88rem}.top-nav-group{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.top-nav a{text-decoration:none;font-weight:500}.top-nav a:hover{text-decoration:underline;text-underline-offset:3px}.top-nav .sep{color:var(--muted)}</style><script>(function(){var keys=["netops_theme_v1","netops-academy-theme-v2","netops_51_theme","netops_labs_theme"];var t=null;try{var q=new URLSearchParams(location.search).get("theme");if(q==="dark"||q==="light"){t=q;for(var i=0;i<keys.length;i++)localStorage.setItem(keys[i],q);}else{for(var j=0;j<keys.length;j++){var v=localStorage.getItem(keys[j]);if(v==="dark"||v==="light"){t=v;break;}}}}catch(e){}if(t){document.documentElement.dataset.theme=t;}document.addEventListener("DOMContentLoaded",function(){var cur=document.documentElement.dataset.theme;if(!cur)return;document.querySelectorAll("a[data-practicum-nav]").forEach(function(a){var raw=a.getAttribute("href");if(!raw)return;var hi=raw.indexOf("#");var base=hi>=0?raw.slice(0,hi):raw;var hash=hi>=0?raw.slice(hi):"";var qi=base.indexOf("?");var p=qi>=0?base.slice(0,qi):base;var sp=new URLSearchParams(qi>=0?base.slice(qi+1):"");sp.set("theme",cur);a.setAttribute("href",p+"?"+sp.toString()+hash);});});})();</script>
 </head>
 <body>
 <main>
   <header>
-    <a href="../../?tab=linux-lab&amp;route=beginner#practice">← Linux Lab · С нуля</a>
+    <nav class="top-nav" aria-label="Навигация NetOps Academy"><div class="top-nav-group"><a data-practicum-nav href="../../?tab=practicums#practice">← К практикумам</a><span class="sep" aria-hidden="true">·</span><a data-practicum-nav href="../../#practice">Все стенды</a></div><a data-practicum-nav href="../../?tab=linux-lab&amp;route=beginner#practice">Linux Lab · С нуля →</a></nav>
     <p class="muted">NetOps Academy · Пилот VM 01 · 20–30 минут</p>
     <h1>После правки конфига служба не запускается</h1>
     <p>Первый инцидент в настоящем Linux после тренировок в браузере. Проходится на отдельной локальной виртуальной машине, не на сайте.</p>

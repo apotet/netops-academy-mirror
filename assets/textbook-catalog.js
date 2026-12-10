@@ -222,15 +222,15 @@ const TEXTBOOK_STAGES = [
         practiceLinks: [
           {
             label: 'Linux Lab · Маршрут «Linux с нуля»',
-            href: './?tab=linux-lab&route=beginner&v=20261210-net05-return#practice',
+            href: './?tab=linux-lab&route=beginner&v=20261210-practicums-ui#practice',
           },
           {
             label: 'Linux Lab · 0.6 · Безопасная правка конфига и откат',
-            href: './?tab=linux-lab&lab=0.6&v=20261210-net05-return#practice',
+            href: './?tab=linux-lab&lab=0.6&v=20261210-practicums-ui#practice',
           },
           {
             label: 'Linux Lab · 1.5 · Почему файл не записывается',
-            href: './?tab=linux-lab&lab=1.5&v=20261210-net05-return#practice',
+            href: './?tab=linux-lab&lab=1.5&v=20261210-practicums-ui#practice',
           },
           {
             label: 'Linux Lab · 0.1–3.4 (вкл. sudo, systemd, LVM)',
@@ -247,6 +247,11 @@ const TEXTBOOK_STAGES = [
           {
             label: 'Дальше · Linux Lab 8.4 · Доставка релиза',
             href: './?tab=linux-lab&lab=8.4#practice',
+          },
+          {
+            label: 'VM 01 · Первый инцидент Linux (ВМ · ZIP)',
+            href: './vm-labs/01-systemd/',
+            standalone: true,
           },
         ],
       },
@@ -288,6 +293,16 @@ const TEXTBOOK_STAGES = [
           {
             label: 'Packet Lab',
             href: './?tab=packet-lab#practice',
+          },
+          {
+            label: 'SNMP 01 · Ошибки порта при живом линке',
+            href: './telemetry-pilot/snmp-01/',
+            standalone: true,
+          },
+          {
+            label: 'NetFlow 01 · Кто забил канал?',
+            href: './telemetry-pilot/flow-01/',
+            standalone: true,
           },
         ],
       },
@@ -871,6 +886,11 @@ const TEXTBOOK_STAGES = [
             label: 'Linux Lab · 8.6 · Compose и проверка релиза',
             href: './?tab=linux-lab&lab=8.6#practice',
           },
+          {
+            label: 'Ansible 01 · Два узла, один конфиг (ZIP)',
+            href: './automation-labs/01-ansible/',
+            standalone: true,
+          },
         ],
       },
       {
@@ -1229,8 +1249,10 @@ export function createTextbookCatalog(F, l) {
                         {
                           className: 'tb-btn-practice',
                           href: withThemeParam(plink.href, theme),
-                          onClick: (ev) =>
-                            handleSpaPracticeClick(ev, withThemeParam(plink.href, theme)),
+                          onClick: plink.standalone
+                            ? undefined
+                            : (ev) =>
+                                handleSpaPracticeClick(ev, withThemeParam(plink.href, theme)),
                           children: `Практика · ${plink.label} →`,
                         },
                         `${chapter.id}-${plink.label}`
@@ -1575,7 +1597,7 @@ export function createPracticeSurface(F, l) {
       const host = hostRef.current;
       if (!host) return undefined;
 
-      import('./practice-studio.js?v=20261210-net05-return')
+      import('./practice-studio.js?v=20261210-practicums-ui')
         .then((mod) => {
           if (cancelled || !hostRef.current) return;
           handle = mod.mountPracticeStudio(hostRef.current, {

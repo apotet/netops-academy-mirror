@@ -3,13 +3,13 @@
   "commit": "66e582faa5f37e39cf9d388f3dac3d940a968a46",
   "tree": "2090a9aab88860c1e1ccee9977dc0956a066de89",
   "base": "/netops-academy-mirror/",
-  "sourceDelta": "Linux Lab: introduce a 15-step beginner route, safe config editing (0.6) and filesystem/inode diagnosis (1.5). Distinguish the titles of advanced networking labs 4.1–4.3. Keep Reset visible in the mobile Linux Lab toolbar. Restore the Linux Lab lesson return in the mobile actions menu.",
+  "sourceDelta": "Editorial integration of 4 standalone practicums (SNMP 01, NetFlow 01, VM 01, Ansible 01): compact 4-card strip on Practice Hub, dedicated Practicums · 4 Studio tab with schematic plates and format filters, contextual links in Linux Lab modal and textbook chapters (SYS-01, AUT-01, OPS-X), and unified Light/Dark theme sync with return navigation on all 4 pages. Linux Lab remains 45 scenarios.",
   "surface": "public test mirror, no course credit",
   "interactiveReview": true,
   "manifestSha256": "8068360e1c0f2d2ac1ba2cb12bdf32b45cb9e695dd038ff7c8ddd9cc11aefaf5",
   "scenarioCount": 12,
   "reviewVersion": 3,
-  "updatedAt": "2026-12-10T00:44:40.774Z",
+  "updatedAt": "2026-12-10T04:21:34.150Z",
   "studioSourceBranch": "gennady-labs-src",
   "studioDrill": {
     "networkCli": 56,
@@ -35,9 +35,9 @@
     "firmwareReference": "MES 4.0.22",
     "credit": "none"
   },
-  "studioSourceCommit": "ae5889767f5c3b414246da530cb0f66407904a4b",
-  "version": "20261210-net05-return",
-  "studioCommit": "ae5889767f5c3b414246da530cb0f66407904a4b",
+  "studioSourceCommit": "bd236cf106413330caac933c4fbdf6ea6488479f",
+  "version": "20261210-practicums-ui",
+  "studioCommit": "bd236cf106413330caac933c4fbdf6ea6488479f",
   "notes": "45 graded scenarios, 10 tracks plus introductory track. Sandbox is ungraded. Mirror only.",
   "studioMixedScenarios": [
     "2.8",
@@ -67,5 +67,11 @@
       "0.6",
       "1.5"
     ]
-  }
+  },
+  "studioPracticums": [
+    "snmp-01",
+    "flow-01",
+    "vm-01",
+    "ansible-01"
+  ]
 }
