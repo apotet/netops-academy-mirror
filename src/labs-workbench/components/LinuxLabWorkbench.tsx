@@ -52,7 +52,6 @@ import {
 import { buildLinuxTaskSteps } from './linuxTaskSteps';
 import { LINUX_LEGACY_REFERENCES } from './linuxLegacyReferences';
 import { LINUX_BEGINNER_ROUTE, LINUX_BEGINNER_ROUTE_PARAM } from './linuxBeginnerRoute';
-import { practicumHref } from './Practicums';
 import { DrillGuidance, drillBrief, drillGoalLabel } from './DrillGuidance';
 import { MinimalLinuxLabWorkspace } from './MinimalLinuxLabWorkspace';
 import { TaskSteps, WorkbenchInspector, WorkbenchTaskSummary, taskButton } from './WorkbenchTaskSummary';
@@ -2328,7 +2327,6 @@ const LinuxScenarioWorkbench: React.FC<LinuxLabWorkbenchProps & { onOpenSandbox:
       )
     : activeEntries;
 
-  const isDarkTheme = mobileStudioProps?.isDark ?? (typeof document !== 'undefined' && (document.documentElement.dataset.theme === 'dark' || document.documentElement.classList.contains('dark')));
 
   const minimalTrackCatalogPanel = (
     <div className="space-y-3">
@@ -2366,18 +2364,6 @@ const LinuxScenarioWorkbench: React.FC<LinuxLabWorkbenchProps & { onOpenSandbox:
               </li>
             ))}
           </ol>
-          <div className="pt-2.5 border-t border-[#dfd8c8] dark:border-[#35312b] flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span className="font-mono text-[11px] text-stone-500 dark:text-[#9e9688]">
-              Следующий шаг вне браузера
-            </span>
-            <a
-              href={practicumHref('vm-labs/01-systemd', isDarkTheme)}
-              data-linux-practicum-link="vm-01"
-              className="font-medium text-[#1e3a8a] dark:text-[#93c5fd] hover:underline underline-offset-4"
-            >
-              VM 01 · Первый инцидент Linux (локальная ВМ · ZIP) →
-            </a>
-          </div>
         </section>
       ) : (
       <>
@@ -2500,18 +2486,6 @@ const LinuxScenarioWorkbench: React.FC<LinuxLabWorkbenchProps & { onOpenSandbox:
                   );
                 })}
               </div>
-              {track.id === 'track-8-automation' && (
-                <div className="pt-1.5 mt-1 border-t border-[#e9e2d6] dark:border-[#282520]">
-                  <a
-                    href={practicumHref('automation-labs/01-ansible', isDarkTheme)}
-                    data-linux-practicum-link="ansible-01"
-                    className="flex items-center justify-between gap-2 px-2 py-1 rounded text-xs font-medium text-[#1e3a8a] dark:text-[#93c5fd] hover:bg-[#ede7da]/70 dark:hover:bg-[#24211c] transition-colors"
-                  >
-                    <span className="truncate">Практикум · Ansible 01 (ZIP)</span>
-                    <span aria-hidden="true" className="shrink-0">→</span>
-                  </a>
-                </div>
-              )}
             </div>
           );
         })}

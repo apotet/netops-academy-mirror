@@ -45,7 +45,7 @@ function unwrapUtilitiesLayer() {
 }
 
 export default defineConfig({
-  base: '/netops-academy-mirror/',
+  base: process.env.VITE_BASE_PATH || '/netops-academy-mirror/',
   plugins: [react(), tailwindcss(), unwrapUtilitiesLayer()],
   define: {
     'process.env.NODE_ENV': JSON.stringify('production'),

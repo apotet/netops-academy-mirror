@@ -10,13 +10,35 @@ export interface LessonReturnTarget {
   readonly goal?: number;
 }
 
-const DEFAULT_NET05_LESSON_URL =
-  'https://apotet.github.io/netops-academy-mirror/net05-5-1-preview-v2/';
+export interface ResolveLessonReturnOptions {
+  readonly currentHref?: string;
+  readonly referrer?: string;
+  readonly basePath?: string;
+}
 
+const NET05_DIR = 'net-05/';
 const NET05_FROM_PATTERN = /^net05-(5\.[1-5])$/i;
 const SYS01_FROM_PATTERN = /^sys01-(1\.[1-9])$/i;
 const SAFE_GENERIC_FROM_PATTERN = /^[a-z0-9._-]{1,64}$/i;
-const TEXTBOOK_PATH_PATTERN = /\/(net05-5-1-preview(?:-v2)?|net05-[a-z0-9._-]+)(?:\/|$)/i;
+const LEGACY_NET05_SEGMENT_PATTERN = /\/net05-5-1-preview(?:-v2)?(?:\/|$)/i;
+const TEXTBOOK_PATH_PATTERN = /\/(net-05|net05-5-1-preview(?:-v2)?|net05-[a-z0-9._-]+)(?:\/|$)/i;
+
+function normalizeBasePath(raw: string | null | undefined): string {
+  if (!raw) return '/';
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed === '.' || trimmed === './') return '/';
+  const withLeading = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
+  return withLeading.endsWith('/') ? withLeading : `${withLeading}/`;
+}
+
+export function getConfiguredBasePath(): string {
+  try {
+    const envBase: string | undefined = import.meta.env.BASE_URL;
+    return normalizeBasePath(envBase);
+  } catch {
+    return '/';
+  }
+}
 
 function parseSafeHttpUrl(raw: string | null | undefined): URL | null {
   if (!raw) return null;
@@ -34,23 +56,27 @@ function isTextbookUrl(url: URL): boolean {
   return TEXTBOOK_PATH_PATTERN.test(url.pathname);
 }
 
-function resolveMirrorRootBase(currentHref: string): string | null {
+function resolveAppRootBase(currentHref: string, configuredBasePath: string): string {
+  const basePath = normalizeBasePath(configuredBasePath);
   const currentUrl = parseSafeHttpUrl(currentHref);
-  if (!currentUrl) return null;
+  if (!currentUrl) return basePath;
+
   if (/\/gennady-labs-preview(?:\/|$)/i.test(currentUrl.pathname)) {
     const rootPath = currentUrl.pathname.replace(/\/gennady-labs-preview(?:\/.*)?$/i, '/');
     return `${currentUrl.origin}${rootPath}`;
   }
-  if (/\/netops-academy-mirror(?:\/|$)/i.test(currentUrl.pathname)) {
-    const rootPath = currentUrl.pathname.replace(/(\/netops-academy-mirror)(?:\/.*)?$/i, '$1/');
-    return `${currentUrl.origin}${rootPath}`;
-  }
-  return null;
+
+  return `${currentUrl.origin}${basePath}`;
 }
 
-function resolveNet05LessonBase(currentHref: string, safeReferrer: URL | null): string {
-  const mirrorRoot = resolveMirrorRootBase(currentHref);
-  if (safeReferrer && isTextbookUrl(safeReferrer)) {
+function resolveNet05LessonBase(
+  currentHref: string,
+  safeReferrer: URL | null,
+  configuredBasePath: string
+): string {
+  const appRoot = resolveAppRootBase(currentHref, configuredBasePath);
+
+  if (safeReferrer && isTextbookUrl(safeReferrer) && !LEGACY_NET05_SEGMENT_PATTERN.test(safeReferrer.pathname)) {
     const base = new URL(safeReferrer.href);
     base.search = '';
     base.hash = '';
@@ -61,21 +87,31 @@ function resolveNet05LessonBase(currentHref: string, safeReferrer: URL | null): 
     return base.href;
   }
 
-  if (mirrorRoot) {
-    return `${mirrorRoot}net05-5-1-preview-v2/`;
-  }
+  return `${appRoot}${NET05_DIR}`;
+}
 
-  return DEFAULT_NET05_LESSON_URL;
+function resolveRelativeToBase(fileName: string, lessonBase: string): URL {
+  if (/^https?:\/\//i.test(lessonBase)) {
+    return new URL(fileName, lessonBase);
+  }
+  return new URL(fileName, `https://app.local${normalizeBasePath(lessonBase)}`);
+}
+
+function formatHref(url: URL, isAbsoluteBase: boolean): string {
+  return isAbsoluteBase ? url.href : `${url.pathname}${url.search}${url.hash}`;
 }
 
 function buildNet05Target(
   paragraph: string,
   goal: number,
   currentHref: string,
-  safeReferrer: URL | null
+  safeReferrer: URL | null,
+  configuredBasePath: string
 ): LessonReturnTarget {
   const currentUrl = parseSafeHttpUrl(currentHref);
-  const lessonBase = resolveNet05LessonBase(currentHref, safeReferrer);
+  const lessonBase = resolveNet05LessonBase(currentHref, safeReferrer, configuredBasePath);
+  const isAbsoluteBase = /^https?:\/\//i.test(lessonBase);
+
   const rawMode =
     currentUrl?.searchParams.get('mode') ?? safeReferrer?.searchParams.get('mode') ?? null;
   const preservedMode =
@@ -91,11 +127,11 @@ function buildNet05Target(
 
   // § 5.3 grades its own VLSM exercise.
   if (paragraph === '5.3') {
-    const lesson = new URL('vlsm.html', lessonBase);
+    const lesson = resolveRelativeToBase('vlsm.html', lessonBase);
     applyPreserved(lesson);
     lesson.hash = 'practice-53';
     return {
-      href: lesson.href,
+      href: formatHref(lesson, isAbsoluteBase),
       label: '← К § 5.3',
       title: 'Вернуться к самостоятельной нарезке § 5.3',
       source: 'from-param',
@@ -106,11 +142,11 @@ function buildNet05Target(
   }
 
   if (paragraph === '5.4') {
-    const lesson = new URL('special-ipv4.html', lessonBase);
+    const lesson = resolveRelativeToBase('special-ipv4.html', lessonBase);
     lesson.searchParams.set('section', paragraph);
     applyPreserved(lesson);
     return {
-      href: lesson.href,
+      href: formatHref(lesson, isAbsoluteBase),
       label: '← К § 5.4',
       title: 'Вернуться к параграфу § 5.4 урока NET-05',
       source: 'from-param',
@@ -121,10 +157,10 @@ function buildNet05Target(
   }
 
   if (paragraph === '5.5') {
-    const lesson = new URL('ipv6.html', lessonBase);
+    const lesson = resolveRelativeToBase('ipv6.html', lessonBase);
     applyPreserved(lesson);
     return {
-      href: lesson.href,
+      href: formatHref(lesson, isAbsoluteBase),
       label: '← К § 5.5',
       title: 'Вернуться к параграфу § 5.5 урока NET-05',
       source: 'from-param',
@@ -134,13 +170,13 @@ function buildNet05Target(
     };
   }
 
-  const lesson = new URL(lessonBase);
+  const lesson = resolveRelativeToBase('', lessonBase);
   if (paragraph !== '5.1') {
     lesson.searchParams.set('section', paragraph);
   }
   applyPreserved(lesson);
   return {
-    href: lesson.href,
+    href: formatHref(lesson, isAbsoluteBase),
     label: `← К § ${paragraph}`,
     title: `Вернуться к параграфу § ${paragraph} урока NET-05`,
     source: 'from-param',
@@ -153,11 +189,12 @@ function buildNet05Target(
 function buildSys01Target(
   paragraph: string,
   goal: number,
-  currentHref: string
+  currentHref: string,
+  configuredBasePath: string
 ): LessonReturnTarget {
-  const mirrorRoot = resolveMirrorRootBase(currentHref) ?? 'https://apotet.github.io/netops-academy-mirror/';
+  const appRoot = resolveAppRootBase(currentHref, configuredBasePath);
   return {
-    href: `${mirrorRoot}#textbook`,
+    href: `${appRoot}#textbook`,
     label: `← К § ${paragraph}`,
     title: `Вернуться к главе SYS-01 (§ ${paragraph}) в учебнике`,
     source: 'from-param',
@@ -167,31 +204,40 @@ function buildSys01Target(
   };
 }
 
-export function resolveLessonReturnTarget(): LessonReturnTarget | null {
-  if (typeof window === 'undefined') return null;
+export function resolveLessonReturnTarget(
+  options?: ResolveLessonReturnOptions
+): LessonReturnTarget | null {
+  const currentHref =
+    options?.currentHref ?? (typeof window !== 'undefined' ? window.location.href : '');
+  if (!currentHref) return null;
 
-  const currentHref = window.location.href;
-  const referrer = parseSafeHttpUrl(document.referrer);
-  const safeReferrer = referrer?.origin === window.location.origin && isTextbookUrl(referrer) ? referrer : null;
-  const params = new URLSearchParams(window.location.search);
+  const currentUrl = parseSafeHttpUrl(currentHref);
+  if (!currentUrl) return null;
+
+  const configuredBasePath = normalizeBasePath(options?.basePath ?? getConfiguredBasePath());
+  const rawReferrer =
+    options?.referrer ?? (typeof document !== 'undefined' ? document.referrer : '');
+  const referrer = parseSafeHttpUrl(rawReferrer);
+  const safeReferrer =
+    referrer?.origin === currentUrl.origin && isTextbookUrl(referrer) ? referrer : null;
+
+  const params = currentUrl.searchParams;
   const rawFrom = params.get('from')?.trim() ?? '';
   const goal = parsePracticeGoal(params.get('goal'), DEFAULT_PRACTICE_GOAL);
 
   if (rawFrom) {
     const net05Match = NET05_FROM_PATTERN.exec(rawFrom);
     if (net05Match) {
-      const target = buildNet05Target(net05Match[1], goal, currentHref, safeReferrer);
-      return target;
+      return buildNet05Target(net05Match[1], goal, currentHref, safeReferrer, configuredBasePath);
     }
 
     const sys01Match = SYS01_FROM_PATTERN.exec(rawFrom);
     if (sys01Match) {
-      const target = buildSys01Target(sys01Match[1], goal, currentHref);
-      return target;
+      return buildSys01Target(sys01Match[1], goal, currentHref, configuredBasePath);
     }
 
     if (safeReferrer && SAFE_GENERIC_FROM_PATTERN.test(rawFrom)) {
-      const target: LessonReturnTarget = {
+      return {
         href: safeReferrer.href,
         label: '← К уроку',
         title: 'Вернуться к уроку',
@@ -199,12 +245,11 @@ export function resolveLessonReturnTarget(): LessonReturnTarget | null {
         fromId: rawFrom,
         goal,
       };
-      return target;
     }
   }
 
   if (safeReferrer) {
-    const rawSection = new URLSearchParams(safeReferrer.search).get('section');
+    const rawSection = safeReferrer.searchParams.get('section');
     const paragraph =
       rawSection && NET05_FROM_PATTERN.test(`net05-${rawSection}`) ? rawSection : '5.1';
     return {
