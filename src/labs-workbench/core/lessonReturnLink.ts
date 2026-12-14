@@ -56,17 +56,30 @@ function isTextbookUrl(url: URL): boolean {
   return TEXTBOOK_PATH_PATTERN.test(url.pathname);
 }
 
-function resolveAppRootBase(currentHref: string, configuredBasePath: string): string {
-  const basePath = normalizeBasePath(configuredBasePath);
-  const currentUrl = parseSafeHttpUrl(currentHref);
-  if (!currentUrl) return basePath;
-
-  if (/\/gennady-labs-preview(?:\/|$)/i.test(currentUrl.pathname)) {
-    const rootPath = currentUrl.pathname.replace(/\/gennady-labs-preview(?:\/.*)?$/i, '/');
-    return `${currentUrl.origin}${rootPath}`;
+function isPathWithinBase(pathname: string, basePath: string): boolean {
+  const normalizedBase = normalizeBasePath(basePath);
+  if (normalizedBase === '/') {
+    return pathname.startsWith('/');
   }
+  const baseWithoutTrailingSlash = normalizedBase.slice(0, -1);
+  return pathname === baseWithoutTrailingSlash || pathname.startsWith(normalizedBase);
+}
 
-  return `${currentUrl.origin}${basePath}`;
+function resolveAppBasePath(currentUrl: URL | null, configuredBasePath: string): string {
+  const basePath = normalizeBasePath(configuredBasePath);
+  if (currentUrl && /\/gennady-labs-preview(?:\/|$)/i.test(currentUrl.pathname)) {
+    return normalizeBasePath(
+      currentUrl.pathname.replace(/\/gennady-labs-preview(?:\/.*)?$/i, '/')
+    );
+  }
+  return basePath;
+}
+
+function resolveAppRootBase(currentHref: string, configuredBasePath: string): string {
+  const currentUrl = parseSafeHttpUrl(currentHref);
+  const appBasePath = resolveAppBasePath(currentUrl, configuredBasePath);
+  if (!currentUrl) return appBasePath;
+  return `${currentUrl.origin}${appBasePath}`;
 }
 
 function resolveNet05LessonBase(
@@ -215,11 +228,17 @@ export function resolveLessonReturnTarget(
   if (!currentUrl) return null;
 
   const configuredBasePath = normalizeBasePath(options?.basePath ?? getConfiguredBasePath());
+  const appBasePath = resolveAppBasePath(currentUrl, configuredBasePath);
   const rawReferrer =
     options?.referrer ?? (typeof document !== 'undefined' ? document.referrer : '');
   const referrer = parseSafeHttpUrl(rawReferrer);
   const safeReferrer =
-    referrer?.origin === currentUrl.origin && isTextbookUrl(referrer) ? referrer : null;
+    referrer &&
+    referrer.origin === currentUrl.origin &&
+    isPathWithinBase(referrer.pathname, appBasePath) &&
+    isTextbookUrl(referrer)
+      ? referrer
+      : null;
 
   const params = currentUrl.searchParams;
   const rawFrom = params.get('from')?.trim() ?? '';

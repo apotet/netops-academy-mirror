@@ -151,4 +151,105 @@ for (const basePath of ['/netops-academy-mirror/', '/netops/']) {
   assert.equal(sys01?.href, `${origin}${basePath}#textbook`);
 }
 
-console.log('PASS: Network CLI card, practicums removal, Linux Lab 45/15/Sandbox, and /net-05/ return links verified for both /netops-academy-mirror/ and /netops/');
+// 5. Same-origin cross-base referrer isolation (mirror -> prod & prod -> mirror)
+{
+  const origin = 'https://apotet.github.io';
+
+  // 5a. Mirror -> Prod: Studio opened on /netops/ with referrer from /netops-academy-mirror/
+  const mirrorToProd = resolveLessonReturnTarget({
+    currentHref: `${origin}/netops/?tab=linux-lab&lab=5.3&from=net05-5.4&mode=deep&theme=dark#practice`,
+    referrer: `${origin}/netops-academy-mirror/net-05/special-ipv4.html?section=5.4&mode=base&theme=light`,
+    basePath: '/netops/',
+  });
+  assert.ok(mirrorToProd, 'mirror -> prod: expected return target inside /netops/');
+  assert.equal(
+    mirrorToProd.href,
+    `${origin}/netops/net-05/special-ipv4.html?section=5.4&mode=deep&theme=dark`,
+    'mirror -> prod: must stay in /netops/ and preserve mode & theme from current URL'
+  );
+  assert.equal(mirrorToProd.label, '← К § 5.4');
+
+  // Foreign referrer must not leak mode/theme when omitted from current URL
+  const mirrorToProdNoParams = resolveLessonReturnTarget({
+    currentHref: `${origin}/netops/?tab=linux-lab&lab=5.3&from=net05-5.4#practice`,
+    referrer: `${origin}/netops-academy-mirror/net-05/special-ipv4.html?section=5.4&mode=base&theme=light`,
+    basePath: '/netops/',
+  });
+  assert.equal(
+    mirrorToProdNoParams?.href,
+    `${origin}/netops/net-05/special-ipv4.html?section=5.4`,
+    'mirror -> prod: must ignore foreign referrer query params'
+  );
+
+  // Foreign referrer without from param or with generic from must be ignored
+  assert.equal(
+    resolveLessonReturnTarget({
+      currentHref: `${origin}/netops/?tab=linux-lab&lab=5.3#practice`,
+      referrer: `${origin}/netops-academy-mirror/net-05/special-ipv4.html?section=5.4`,
+      basePath: '/netops/',
+    }),
+    null,
+    'mirror -> prod: referrer-only from another base must be ignored'
+  );
+  assert.equal(
+    resolveLessonReturnTarget({
+      currentHref: `${origin}/netops/?tab=linux-lab&from=custom-lesson#practice`,
+      referrer: `${origin}/netops-academy-mirror/net-05/special-ipv4.html?section=5.4`,
+      basePath: '/netops/',
+    }),
+    null,
+    'mirror -> prod: generic from with foreign referrer must be ignored'
+  );
+
+  // Segment-boundary guard: /netops-v2/ must NOT match /netops/
+  const prefixCollision = resolveLessonReturnTarget({
+    currentHref: `${origin}/netops/?tab=linux-lab&lab=5.3&from=net05-5.4&mode=practice&theme=light#practice`,
+    referrer: `${origin}/netops-v2/net-05/special-ipv4.html?section=5.4&mode=deep&theme=dark`,
+    basePath: '/netops/',
+  });
+  assert.equal(
+    prefixCollision?.href,
+    `${origin}/netops/net-05/special-ipv4.html?section=5.4&mode=practice&theme=light`,
+    'segment boundary: /netops-v2/ must not match /netops/'
+  );
+
+  // 5b. Prod -> Mirror: Studio opened on /netops-academy-mirror/ with referrer from /netops/
+  const prodToMirror = resolveLessonReturnTarget({
+    currentHref: `${origin}/netops-academy-mirror/?tab=linux-lab&lab=5.3&from=net05-5.4&mode=deep&theme=dark#practice`,
+    referrer: `${origin}/netops/net-05/special-ipv4.html?section=5.4&mode=base&theme=light`,
+    basePath: '/netops-academy-mirror/',
+  });
+  assert.ok(prodToMirror, 'prod -> mirror: expected return target inside /netops-academy-mirror/');
+  assert.equal(
+    prodToMirror.href,
+    `${origin}/netops-academy-mirror/net-05/special-ipv4.html?section=5.4&mode=deep&theme=dark`,
+    'prod -> mirror: must stay in /netops-academy-mirror/ and preserve mode & theme from current URL'
+  );
+
+  assert.equal(
+    resolveLessonReturnTarget({
+      currentHref: `${origin}/netops-academy-mirror/?tab=linux-lab&lab=5.3#practice`,
+      referrer: `${origin}/netops/net-05/special-ipv4.html?section=5.4`,
+      basePath: '/netops-academy-mirror/',
+    }),
+    null,
+    'prod -> mirror: referrer-only from another base must be ignored'
+  );
+
+  // 5c. Normal referrer-only return inside the SAME base still works for both bases
+  for (const basePath of ['/netops-academy-mirror/', '/netops/']) {
+    const sameBaseRefOnly = resolveLessonReturnTarget({
+      currentHref: `${origin}${basePath}?tab=linux-lab&lab=5.3#practice`,
+      referrer: `${origin}${basePath}net-05/special-ipv4.html?section=5.4&mode=deep&theme=dark`,
+      basePath,
+    });
+    assert.equal(
+      sameBaseRefOnly?.href,
+      `${origin}${basePath}net-05/special-ipv4.html?section=5.4&mode=deep&theme=dark`,
+      `${basePath}: same-base referrer-only return must still work`
+    );
+    assert.equal(sameBaseRefOnly?.source, 'referrer');
+  }
+}
+
+console.log('PASS: Network CLI card, practicums removal, Linux Lab 45/15/Sandbox, /net-05/ return links, and cross-base referrer isolation verified for both /netops-academy-mirror/ and /netops/');
